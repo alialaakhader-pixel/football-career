@@ -159,7 +159,26 @@ function startSeason(){
  for(let i=fx.length-1;i>0;i--){const j=RI(0,i);[fx[i],fx[j]]=[fx[j],fx[i]]}
  S.fixtures=fx;S.week=0;S.trained=false;
  S.clubs.forEach(x=>{x.pts=x.gf=x.ga=x.pl=0});
- S.st={apps:0,goals:0,ast:0,rat:0,mins:0}}
+ S.st={apps:0,goals:0,ast:0,rat:0,mins:0};
+ const lv=Math.max(0,3-c.tier);const gl=S.pos==='GK'||S.pos==='CB'?0:Math.round(4+S.age/3+lv*2);
+ S.obj=[{k:'rat',t:'متوسط تقييم 6.8 أو أعلى',v:6.8,pay:3000,fm:3},{k:'top',t:'إنهاء الموسم ضمن أول 4',v:4,pay:5000,fm:4}];
+ if(gl)S.obj.push({k:'g',t:'تسجيل '+gl+' أهداف',v:gl,pay:4000,fm:3});S.press=null}
+const PRESS=[
+ {q:'🎤 صحفي: كيف تقيّم مستواك الأخير؟',a:[['أنا راضٍ لكن أطمح للأفضل',{m:5,f:1}],['الفريق أهم من أي فرد',{m:8,f:0}],['أنا أفضل لاعب في الدوري!',{m:-2,f:5,fm:3}]]},
+ {q:'🎤 صحفي: هل تفكر في الانتقال لنادٍ أكبر؟',a:[['أنا سعيد هنا وأركّز على فريقي',{m:6,f:1}],['إن جاء عرض جيد سأفكر',{m:-3,f:3}],['لا تعليق',{m:0,f:0}]]},
+ {q:'🎤 صحفي: ماذا عن المدرب وخطته؟',a:[['أثق بالمدرب تماماً',{m:6,f:1}],['أتمنى فرصة أكبر للمشاركة',{m:-4,f:2}],['نحن عائلة واحدة',{m:4,f:1}]]},
+ {q:'🎤 صحفي: ما هدفك هذا الموسم؟',a:[['أريد الفوز بالدوري',{m:4,f:2}],['تسجيل أكبر عدد من الأهداف',{m:2,f:3}],['أن أتطور يوماً بعد يوم',{m:5,f:1}]]}];
+function objProg(o){if(o.k==='g')return S.st.goals;if(o.k==='rat')return S.st.apps?+(S.st.rat/S.st.apps).toFixed(1):0;const p=sorted().findIndex(x=>x.id===myClub().id)+1;return p}
+function objOk(o){const p=objProg(o);return o.k==='top'?p<=o.v:p>=o.v}
+function extraHub(){let h='';
+ if(S.press!=null&&PRESS[S.press]){const P=PRESS[S.press];h+=`<div class="card" style="border:1px solid #f2c23a"><h3>🎙️ مؤتمر صحفي</h3><div style="margin:8px 0">${P.q}</div>${P.a.map((a,i)=>`<button class="btn dark" data-pr="${i}" style="font-size:14px">${a[0]}</button>`).join('')}</div>`}
+ if(S.obj)h+=`<div class="card"><h3>🎯 أهداف الموسم</h3>${S.obj.map(o=>`<div class="row" style="margin:6px 0"><span>${objOk(o)?'✅':'⬜'} ${o.t}</span><b>${o.k==='top'?'المركز '+objProg(o):objProg(o)+'/'+o.v}</b></div>`).join('')}<div class="mut">المكافأة تُصرف في نهاية الموسم</div></div>`;
+ if(!S.sp&&S.fame>=6){const off=[{n:'سبونسر أحذية',pay:300+S.fame*20,fm:1},{n:'سبونسر مشروبات',pay:500+S.fame*25,fm:0}];S.spo=S.spo||off;h+=`<div class="card"><h3>💼 عروض رعاية</h3>${S.spo.map((o,i)=>`<button class="btn dark" data-sp="${i}" style="font-size:14px">${o.n}: +${fmtMoney(o.pay)} أسبوعياً</button>`).join('')}</div>`}
+ else if(S.sp)h+=`<div class="card"><h3>💼 الرعاية</h3><div>${S.sp.n}: <b>+${fmtMoney(S.sp.pay)}</b> أسبوعياً</div></div>`;
+ return h}
+function bindExtra(){
+ app.querySelectorAll('[data-pr]').forEach(b=>b.onclick=()=>{const P=PRESS[S.press],e=P.a[+b.dataset.pr][1];S.morale=cl(S.morale+e.m,0,100);S.fame+=e.f;if(e.fm)S.form=cl(S.form+e.fm,0,100);S.press=null;addLog('مؤتمر صحفي');save();toast('تأثير المؤتمر: معنويات '+(e.m>=0?'+':'')+e.m+' • شهرة +'+e.f);render()});
+ app.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{S.sp=S.spo[+b.dataset.sp];S.spo=null;save();toast('وقّعت عقد رعاية! 💼');render()})}
 const me=()=>ovrOf(S);
 const myClub=()=>S.clubs[S.club];
 function tierMates(){return S.clubs.filter(x=>x.tier===myClub().tier)}
@@ -202,8 +221,9 @@ function rHub(){
  <button class="btn" id="live" ${S.trained?'':'disabled'}>🎮 العب المباراة مباشرة</button><button class="btn dark" id="play" ${S.trained?'':'disabled'}>⚡ لحظات المباراة (سريع)</button>`}</div>`:
  `<div class="card"><h3>انتهى الموسم</h3><button class="btn" id="endS">ملخص الموسم ▶</button></div>`}
  <button class="btn alt" id="qm2">🏠 القائمة الرئيسية</button><div class="card"><h3>إحصائيات الموسم</h3><div class="grid3" style="text-align:center;margin-top:8px"><div><div class="big">${S.st.goals}</div><div class="mut">أهداف</div></div><div><div class="big">${S.st.ast}</div><div class="mut">صناعة</div></div><div><div class="big">${S.st.apps?(S.st.rat/S.st.apps).toFixed(1):'-'}</div><div class="mut">التقييم</div></div></div></div>
+ ${extraHub()}
  ${S.lastMatch?`<div class="card"><h3>آخر مباراة</h3><div style="margin-top:6px">${S.lastMatch}</div></div>`:''}`;
- app.querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>train(b.dataset.tr));
+ app.querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>train(b.dataset.tr));bindExtra();
  if($('#play'))$('#play').onclick=playMatch;if($('#live'))$('#live').onclick=playLiveCareer;if($('#qm2'))$('#qm2').onclick=goHome;
  if($('#skip'))$('#skip').onclick=()=>{weekPass(true);render()};
  if($('#endS'))$('#endS').onclick=endSeason}
@@ -211,6 +231,7 @@ function rProfile(){
  app.innerHTML=`<div class="card hero"><div class="row"><div><h2>${S.name}</h2><div class="mut">${POS[S.pos].n} • ${S.nat}</div><div class="mut">العمر ${S.age} • الإمكانات ${S.pot>=92?'أسطورية':S.pot>=86?'عالمية':'عالية'}</div></div><div class="ovr"><b>${me()}</b><span>${S.pos}</span></div></div></div>
  <div class="card"><h3>المهارات</h3>${attrBars()}</div>
  <div class="card"><h3>المسيرة الكاملة</h3><div class="grid3" style="text-align:center;margin-top:8px"><div><div class="big">${S.career.apps+S.st.apps}</div><div class="mut">مباريات</div></div><div><div class="big">${S.career.goals+S.st.goals}</div><div class="mut">أهداف</div></div><div><div class="big">${S.career.ast+S.st.ast}</div><div class="mut">صناعة</div></div></div></div>
+ <div class="card"><h3>📊 إحصائيات متقدمة</h3>${S.hist.length?`<div class="mut">أفضل موسم: ${Math.max(...S.hist.map(h=>h.g))} هدف • أعلى تقييم: ${Math.max(...S.hist.map(h=>h.r))}</div>`:''}<div class="mut">معدل الأهداف: ${((S.career.goals+S.st.goals)/Math.max(1,S.career.apps+S.st.apps)).toFixed(2)} للمباراة</div>${S.hist.slice(-5).map(h=>`<div class="ev">عمر ${h.age} • ${h.club} • ${h.apps} مباراة • ${h.g} هدف • ${h.a} صناعة • تقييم ${h.r}</div>`).join('')}</div>
  <div class="card"><h3>العقد</h3><div class="mut">${myClub().name} • ${S.contract} موسم متبقي</div><div>الراتب الأسبوعي: <b>${fmtMoney(S.wage)}</b></div><div>الرصيد: <b>${fmtMoney(S.money)}</b></div><div>الشهرة: <b>${S.fame}</b></div></div>
  <div class="card"><h3>🏅 الألقاب والجوائز</h3>${[...S.trophies,...S.awards].length?[...S.trophies,...S.awards].map(t=>`<div class="ev">${t}</div>`).join(''):'<div class="mut">لا شيء بعد... كمّل!</div>'}</div>
  <button class="btn alt" id="av1">🧍 مجسم لاعبي</button><button class="btn red" id="rs">حذف المسيرة والبدء من جديد</button>`;
@@ -258,7 +279,7 @@ function recordRes(h,a,[x,y]){h.pl++;a.pl++;h.gf+=x;h.ga+=y;a.gf+=y;a.ga+=x;if(x
 function weekPass(skipped){
  const fx=S.fixtures[S.week];
  if(skipped&&fx){const o=S.clubs[fx.opp],c=myClub();const r=fx.home?simScore(c.str,o.str):simScore(o.str,c.str);fx.home?recordRes(c,o,r):recordRes(o,c,r);simOthers(o.id);S.week++}
- S.money+=S.wage;S.energy=cl(S.energy+25,0,100);S.trained=false;
+ S.money+=S.wage+(S.sp?S.sp.pay:0);if(!skipped&&S.press==null&&Math.random()<.4)S.press=RI(0,PRESS.length-1);S.energy=cl(S.energy+25,0,100);S.trained=false;
  if(S.injury>0)S.injury--;
  save()}
 
@@ -349,6 +370,7 @@ function endSeason(){
  S.hist.push({age:S.age,club:c.name,apps:S.st.apps,g:S.st.goals,a:S.st.ast,r:avg});
  S.career.apps+=S.st.apps;S.career.goals+=S.st.goals;S.career.ast+=S.st.ast;
  const notes=[];
+ if(S.obj){let got=0;S.obj.forEach(o=>{if(objOk(o)){got++;S.money+=o.pay;S.fame+=o.fm;notes.push('🎯 حققت هدف: '+o.t+' (+'+fmtMoney(o.pay)+')')}else notes.push('❌ لم تحقق: '+o.t)})}
  // awards
  const topG=Math.max(...[S.st.goals]);
  if(pos===1){const nm=`${TIERS[c.tier]} ${S.year}`;S.trophies.push('🏆 بطل '+nm+' مع '+c.name);notes.push('🏆 فريقك بطل الدوري!');S.fame+=10+(3-c.tier)*10;S.money+=5000*(3-c.tier)}
