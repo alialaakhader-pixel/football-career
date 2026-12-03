@@ -11,7 +11,7 @@ window.addEventListener('error',function(e){if(e.target&&e.target!==window)retur
 window.addEventListener('unhandledrejection',function(e){var m=(e.reason&&e.reason.message)||e.reason||'';if(/ResizeObserver/.test(m))return;try{if(window.G3D&&!window.G3D.ready)window.G3D.failed=true}catch(x){}show(m)});
 if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})}).catch(function(){});})();
 </script>
-<script>window.__V='1796291227';
+<script>window.__V='1796300597';
 (function(){function chk(){fetch('version.json?'+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&window.__V!=='dev'&&j.v!==window.__V&&!document.getElementById('updb')){var b=document.createElement('button');b.id='updb';b.textContent='🔄 تحديث متوفر، اضغط للتحديث';b.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:100000;background:#ffd84a;color:#2a1a00;border:0;border-radius:999px;padding:10px 20px;font:800 15px sans-serif;box-shadow:0 4px 16px #000a';b.onclick=function(){try{caches&&caches.keys().then(function(k){k.forEach(function(x){caches.delete(x)})})}catch(e){}location.reload()};document.body.appendChild(b)}}).catch(function(){})}
 setInterval(chk,45000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});setTimeout(chk,5000)})();
 </script>
@@ -125,7 +125,7 @@ tr.me{background:#1d5a33;font-weight:800}
 <div id="nav2"><div><button data-t="home"><span>🏠</span>الرئيسية</button><button data-t="squad"><span>👕</span>التشكيلة</button><button data-t="packs"><span>🎴</span>الباكات</button><button data-t="tasks"><span>✅</span>المهام</button><button data-t="career"><span>⭐</span>المسيرة</button></div></div>
 <div id="ov"><div id="hud"><span id="hl"></span><span id="hr"></span></div><canvas id="cv" width="360" height="600"></canvas><div id="msg"></div></div>
 
-<div id="mo"><div id="mtop"><span id="mh1"></span><span id="mh0"></span><span id="mh2"></span></div><canvas id="mc" width="360" height="600"></canvas><canvas id="m3" style="display:none"></canvas><div id="msg3" style="position:absolute;top:70px;left:0;right:0;text-align:center;font-size:26px;font-weight:900;color:#ffcf3a;text-shadow:0 2px 8px #000;pointer-events:none;z-index:3"></div><div id="ctl"><div id="joy"><div id="knob"></div></div><button class="gb" id="bShoot">تسديد<br>/تدخل</button><button class="gb" id="bPass">تمرير</button><button class="gb" id="bRun">ركض</button><button class="gb" id="bSk1">مراوغة</button><button class="gb" id="bSk2">لوب</button><button id="mq" style="position:absolute;left:8px;top:2px">إنهاء</button><button id="mqq" style="position:absolute;left:8px;top:34px;font-size:12px;padding:3px 8px;border-radius:8px;background:#0b2a17;color:#fff;border:1px solid #2a6;z-index:5">الجودة</button></div></div>
+<div id="mo"><div id="mtop"><span id="mh1"></span><span id="mh0"></span><span id="mh2"></span></div><canvas id="mc" width="360" height="600"></canvas><canvas id="m3" style="display:none"></canvas><div id="msg3" style="position:absolute;top:70px;left:0;right:0;text-align:center;font-size:26px;font-weight:900;color:#ffcf3a;text-shadow:0 2px 8px #000;pointer-events:none;z-index:3"></div><div id="ctl"><div id="joy"><div id="knob"></div></div><button class="gb" id="bShoot">تسديد<br>/تدخل</button><button class="gb" id="bPass">تمرير</button><button class="gb" id="bRun">ركض</button><button class="gb" id="bSk1">مراوغة</button><button class="gb" id="bSk2">لوب</button><button id="mq" style="position:absolute;left:8px;top:2px">إنهاء</button><button id="mqc" style="position:absolute;left:8px;top:64px;font-size:12px;padding:3px 8px;border-radius:8px;background:#0b2a17;color:#cfe;border:1px solid #1b4a2c">📷 الكاميرا</button><button id="mqq" style="position:absolute;left:8px;top:34px;font-size:12px;padding:3px 8px;border-radius:8px;background:#0b2a17;color:#fff;border:1px solid #2a6;z-index:5">الجودة</button></div></div>
 <script>
 "use strict";
 /* ============ helpers ============ */
@@ -655,7 +655,7 @@ function mDefend(title,col,done){
  })}
 
 /* ============ REAL-TIME MATCH ENGINE ============ */
-const PW=640,PH=1000,GW=130,GX0=(PW-GW)/2,GX1=(PW+GW)/2,ZOOM=.85;
+const PS=+(localStorage.getItem('legend_ps')||1)||1;const PW=Math.round(640*PS),PH=Math.round(1000*PS),GW=130,GX0=(PW-GW)/2,GX1=(PW+GW)/2,ZOOM=.85;
 const FORM=[[.5,.95,'GK'],[.28,.74,'DF'],[.72,.74,'DF'],[.5,.55,'MF'],[.3,.34,'FW'],[.7,.34,'FW']];
 const SLOT={ST:4,W:5,CAM:3,CM:3,CB:1};
 const mc=$('#mc'),mx=mc.getContext('2d');
@@ -715,7 +715,7 @@ function liveStep(dt){
  if(M.half===1&&M.t>=halfT){M.half=2;M.state='half';M.st=1.6;flash('نهاية الشوط الأول');return}
  if(M.t>=total){return endLive()}
  // players
- M.P.forEach(p=>{p.skT=(p.skT||0)-dt;p.skCd=(p.skCd||0)-dt;p.cel=(p.cel||0)-dt;p.cd-=dt;p.tcd-=dt;p.dec-=dt;p.lunge-=dt;
+ M.P.forEach(p=>{p.skT=(p.skT||0)-dt;p.skCd=(p.skCd||0)-dt;p.cel=(p.cel||0)-dt;p.sad=(p.sad||0)-dt;p.hit=(p.hit||0)-dt;p.cd-=dt;p.tcd-=dt;p.dec-=dt;p.lunge-=dt;
   let tx=0,ty=0,sprint=false;
   if(p.i===M.ctrl&&p.t===0&&!p.gk){const l=Math.hypot(IN.x,IN.y);if(l>.15){tx=IN.x/Math.max(1,l);ty=IN.y/Math.max(1,l)};sprint=IN.sprint;
    if(l>.15){p.fx=tx;p.fy=ty}
@@ -742,7 +742,7 @@ function liveStep(dt){
   M.P.forEach(q=>{if(q.t!==o.t&&q.tcd<=0&&dist(q,B)<(q.lunge>0?24:17)&&!q.gk||q.gk&&q.t!==o.t&&dist(q,B)<19){
     const att=o.at?o.at.drib/100:o.str/100,dfn=q.at?q.at.def/100:q.str/100;
     let ch=.36+(dfn-att)*.6+(q.lunge>0?.25:0);q.tcd=.7;
-    if(Math.random()<ch){take(q);if(o.user)M.stats.lost++;if(q.user)M.stats.tk++;}}});
+    if(Math.random()<ch){o.hit=.7;take(q);if(o.user)M.stats.lost++;if(q.user)M.stats.tk++;}}});
  }else{
   const f=Math.exp(-dt*(B.lob>0?.5:1.15));B.vx*=f;B.vy*=f;B.x+=B.vx*dt;B.y+=B.vy*dt;
   // pickups
@@ -847,12 +847,15 @@ function ai(p){
  if(teamBall){fy+=dir*(p.role==='FW'?150:p.role==='MF'?90:35);}
  else{fy-=dir*(p.role==='FW'?10:0)}
  fy=cl(fy,60,PH-60);
+ if(own&&own.t!==p.t&&p.role==='DF'){const myG=p.t===0?PH:0;const att=M.P.filter(o=>o.t!==p.t&&!o.gk).sort((a,b)=>Math.abs(a.y-myG)-Math.abs(b.y-myG)).slice(0,3).sort((a,b)=>dist(a,p)-dist(b,p))[0];if(att&&dist(att,p)<260){fx=att.x;fy=att.y+(p.t===0?32:-32)}}
+ else if(teamBall&&own!==p&&p.role!=='DF'){const nr=M.P.filter(o=>o.t!==p.t&&!o.gk).sort((a,b)=>dist(a,p)-dist(b,p))[0];if(nr&&dist(nr,p)<90){fx+=(p.x<nr.x?-1:1)*55;fy+=dir*25}}
+ fy=cl(fy,60,PH-60);fx=cl(fx,30,PW-30);
  const dx=fx-p.x,dy=fy-p.y,l=Math.hypot(dx,dy);
  if(l<14){p.aiv={x:0,y:0,s:false};return}
  p.aiv={x:dx/l,y:dy/l,s:l>120&&teamBall}}
 function goal(team){
  const M=LM;M.sc[team]++;M.state='goal';M.st=6.4;M.concede=1-team;M.ball.own=null;
- const sc=M.ball.last;let txt='⚽ جوووول!';if(sc&&sc.t===team&&!sc.gk){sc.cel=2.0}
+ const sc=M.ball.last;let txt='⚽ جوووول!';if(sc&&sc.t===team&&!sc.gk){sc.cel=2.0}M.P.forEach(q=>{if(q.t!==team)q.sad=2.6});
  if(team===0&&sc&&sc.t===0){if(sc.user||(M.P[M.ctrl]===sc&&!M.cfg.career)){M.stats.g++;txt='⚽ جوووول! سجلت أنت!';
    if(sc.passer&&sc.passer.user)M.stats.a++}
   else if(M.cfg.career&&sc.passer&&sc.passer.user&&M.t-sc.pgot<8){M.stats.a++;txt='🅰️ هدف بتمريرتك!'}}
@@ -917,7 +920,8 @@ function drawP(c,p,M){
  jz.addEventListener('pointerup',up);jz.addEventListener('pointercancel',up);
  const bt=(id,fn,fn2)=>{const b=$(id);b.addEventListener('pointerdown',e=>{fn();b.classList.add('dn');e.preventDefault()});const u=()=>{b.classList.remove('dn');fn2&&fn2()};b.addEventListener('pointerup',u);b.addEventListener('pointerleave',u);b.addEventListener('pointercancel',u)};
  bt('#bShoot',()=>IN.shoot=true);bt('#bSk1',()=>IN.sk1=true);bt('#bSk2',()=>IN.sk2=true);bt('#bPass',()=>IN.pass=true);bt('#bRun',()=>{IN.sprintBtn=true;IN.sprint=true},()=>{IN.sprintBtn=false;if(!IN.touchJ)IN.sprint=false});
- $('#mqq').onclick=()=>{if(!window.G3D||!G3D.ready)return;G3D.noAuto=true;let n=G3D.off?-1:G3D.quality();n=n>=2?-1:n+1;if(n<0){G3D.off=true;localStorage.setItem('legend_3d','off');$('#mqq').textContent='الجودة: 2D';return}G3D.off=false;localStorage.setItem('legend_3d','on');G3D.setQuality(n);const t=['منخفضة','متوسطة','عالية'][n];$('#mqq').textContent='الجودة: '+t};
+ $('#mqc').onclick=()=>{if(!window.G3D||!G3D.setCam)return;const n=((+localStorage.getItem('legend_cm')||0)+1)%4;G3D.setCam(n);toast(['كاميرا التلفزيون','كاميرا خلف اللاعب (قريبة)','كاميرا واسعة عالية','كاميرا جانبية'][n])};
+$('#mqq').onclick=()=>{if(!window.G3D||!G3D.ready)return;G3D.noAuto=true;let n=G3D.off?-1:G3D.quality();n=n>=2?-1:n+1;if(n<0){G3D.off=true;localStorage.setItem('legend_3d','off');$('#mqq').textContent='الجودة: 2D';return}G3D.off=false;localStorage.setItem('legend_3d','on');G3D.setQuality(n);const t=['منخفضة','متوسطة','عالية'][n];$('#mqq').textContent='الجودة: '+t};
  $('#mq').onclick=()=>{if(LM&&confirm('إنهاء المباراة الآن؟')){LM.t=LM.dur}};
 })();
 /* quick match & career hook */
@@ -1000,9 +1004,9 @@ function objAdd(id,n){if(new Date().toDateString()!==U.obj.d)resetObj();const o=
 const STN=[['🌙','ملعب الأضواء الليلي'],['🌧️','ملعب إنجليزي ممطر'],['☀️','ملعب صحراوي نهاري']];
 const LKITS=[['#26c06a','أخضر'],['#d33','أحمر'],['#27c','أزرق'],['#fc2','أصفر'],['#eee','أبيض'],['#222','أسود'],['#a3d','بنفسجي'],['#d9c3a0','بيج 68']];
 function lookCard(){const st=+(localStorage.getItem('legend_st')||0),hk=localStorage.getItem('legend_hk')||'#26c06a';
- return `<div class="card" id="lkc"><h3>🏟️ الملعب والمظهر</h3><label>الملعب</label><div class="chips" id="stp">${STN.map((n,i)=>`<div class="chip ${i===st?'on':''}" data-k="${i}">${n[0]} ${n[1]}</div>`).join('')}</div><label>طقم فريقك</label><div class="chips" id="kp">${LKITS.map(k=>`<div class="chip ${k[0]===hk?'on':''}" data-k="${k[0]}"><i style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${k[0]};vertical-align:middle;margin-left:4px;border:1px solid #fff6"></i>${k[1]}</div>`).join('')}</div><label>تصميم القميص</label><div class="chips" id="kpt">${['سادة','خطوط طولية','خطوط عرضية','وشاح'].map((n,i)=>`<div class="chip ${i===+(localStorage.getItem('legend_kp')||0)?'on':''}" data-k="${i}">${n}</div>`).join('')}</div><button class="btn alt" id="kidl" style="margin-top:8px">👦 مظهر الولد الصغير 68 (طقم بيج)</button></div>`}
+ return `<div class="card" id="lkc"><h3>🏟️ الملعب والمظهر</h3><label>الملعب</label><div class="chips" id="stp">${STN.map((n,i)=>`<div class="chip ${i===st?'on':''}" data-k="${i}">${n[0]} ${n[1]}</div>`).join('')}</div><label>حجم الملعب</label><div class="chips" id="psz">${[[1,'عادي'],[1.25,'كبير'],[1.5,'ضخم']].map(([v,n])=>`<div class="chip ${v===+(localStorage.getItem('legend_ps')||1)?'on':''}" data-k="${v}">${n}</div>`).join('')}</div><label>طقم فريقك</label><div class="chips" id="kp">${LKITS.map(k=>`<div class="chip ${k[0]===hk?'on':''}" data-k="${k[0]}"><i style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${k[0]};vertical-align:middle;margin-left:4px;border:1px solid #fff6"></i>${k[1]}</div>`).join('')}</div><label>تصميم القميص</label><div class="chips" id="kpt">${['سادة','خطوط طولية','خطوط عرضية','وشاح'].map((n,i)=>`<div class="chip ${i===+(localStorage.getItem('legend_kp')||0)?'on':''}" data-k="${i}">${n}</div>`).join('')}</div><button class="btn alt" id="kidl" style="margin-top:8px">👦 مظهر الولد الصغير 68 (طقم بيج)</button></div>`}
 function bindLook(){const a=(id,fn)=>{const e=$(id);if(e)e.onclick=ev=>{const c=ev.target.closest('.chip');if(!c)return;e.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');fn(c.dataset.k)}};
- a('#stp',v=>{localStorage.setItem('legend_st',v);if(window.G3D&&G3D.setStadium&&G3D.ready)G3D.setStadium(v);toast('تم اختيار الملعب ✔')});a('#kpt',v=>{localStorage.setItem('legend_kp',v);toast('تم اختيار التصميم ✔')});a('#kp',v=>{localStorage.setItem('legend_hk',v);toast('تم اختيار الطقم ✔')});
+ a('#stp',v=>{localStorage.setItem('legend_st',v);if(window.G3D&&G3D.setStadium&&G3D.ready)G3D.setStadium(v);toast('تم اختيار الملعب ✔')});a('#psz',v=>{localStorage.setItem('legend_ps',v);toast('تم، سيُطبّق بعد إعادة تحميل اللعبة');setTimeout(()=>location.reload(),1200)});a('#kpt',v=>{localStorage.setItem('legend_kp',v);toast('تم اختيار التصميم ✔')});a('#kp',v=>{localStorage.setItem('legend_hk',v);toast('تم اختيار الطقم ✔')});
  const k=$('#kidl');if(k)k.onclick=()=>{Object.assign(window.AVATAR,{on:true,skin:'#e8c49a',hair:'#2a1a10',style:0,h:.9,b:.9,num:68,name:window.AVATAR.name||'68'});localStorage.setItem('legend_av_v1',JSON.stringify(window.AVATAR));localStorage.setItem('legend_hk','#d9c3a0');toast('تم تطبيق الولد 68 ✔');homeScreen()}}
 function homeScreen(){
  loadU&&0;uNav('home');if(new Date().toDateString()!==U.obj.d)resetObj();
