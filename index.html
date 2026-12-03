@@ -11,7 +11,7 @@ window.addEventListener('error',function(e){if(e.target&&e.target!==window)retur
 window.addEventListener('unhandledrejection',function(e){var m=(e.reason&&e.reason.message)||e.reason||'';if(/ResizeObserver/.test(m))return;try{if(window.G3D&&!window.G3D.ready)window.G3D.failed=true}catch(x){}show(m)});
 if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})}).catch(function(){});})();
 </script>
-<script>window.__V='1796301368';
+<script>window.__V='1796302122';
 (function(){function chk(){fetch('version.json?'+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&window.__V!=='dev'&&j.v!==window.__V&&!document.getElementById('updb')){var b=document.createElement('button');b.id='updb';b.textContent='🔄 تحديث متوفر، اضغط للتحديث';b.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:100000;background:#ffd84a;color:#2a1a00;border:0;border-radius:999px;padding:10px 20px;font:800 15px sans-serif;box-shadow:0 4px 16px #000a';b.onclick=function(){try{caches&&caches.keys().then(function(k){k.forEach(function(x){caches.delete(x)})})}catch(e){}location.reload()};document.body.appendChild(b)}}).catch(function(){})}
 setInterval(chk,45000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});setTimeout(chk,5000)})();
 </script>
@@ -139,6 +139,20 @@ input,select{background:#0a1226;border-color:var(--line);border-radius:6px 14px 
 #mo.show:after{content:'';position:absolute;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse at center,transparent 62%,#000a 100%),linear-gradient(180deg,#0006,transparent 14%,transparent 86%,#0007)}
 #mtop{background:linear-gradient(180deg,#000b,transparent);padding-top:8px}
 .ev{border-bottom-color:#27365e}
+
+/* card foil + pack burst */
+.fc:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,#ffffff10 0 6px,transparent 6px 14px);pointer-events:none;border-radius:inherit}
+.fc:after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,#ffffff77,transparent);transform:skewX(-20deg);animation:foil 3.2s infinite;pointer-events:none}
+.fc.bronze:after,.fc.empty:after{display:none}
+@keyframes foil{0%{left:-60%}55%,100%{left:130%}}
+.fc.gold{box-shadow:0 0 14px #ffd23f88,inset 0 0 0 2px #fff7}
+.fc.elite{box-shadow:0 0 22px #b574ffcc,inset 0 0 0 2px #fff8}
+.fc.legend{box-shadow:0 0 28px #5cf2ffcc,0 0 50px #ff4fd855,inset 0 0 0 2px #fffa;animation:lg 2s infinite alternate}
+@keyframes lg{to{box-shadow:0 0 38px #ff4fd8cc,0 0 60px #5cf2ff66,inset 0 0 0 2px #fff}}
+.reveal{position:relative}
+.reveal.elite:before,.reveal.legend:before,.reveal.gold:before{content:"";position:absolute;left:50%;top:50%;width:520px;height:520px;margin:-260px 0 0 -260px;background:conic-gradient(from 0deg,#ffffff00,#ffffff33,#ffffff00 12%,#ffffff33 25%,#ffffff00 37%,#ffffff33 50%,#ffffff00 62%,#ffffff33 75%,#ffffff00 87%);border-radius:50%;animation:spin 6s linear infinite;pointer-events:none;mask-image:radial-gradient(circle,#000 20%,transparent 70%);-webkit-mask-image:radial-gradient(circle,#000 20%,transparent 70%)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.reveal .fc{position:relative;z-index:1}
 </style>
 </head>
 <body>
@@ -1057,6 +1071,21 @@ function bindLook(){const a=(id,fn)=>{const e=$(id);if(e)e.onclick=ev=>{const c=
 function bkCard(){return `<div class="card"><h3>💾 نسخة احتياطية</h3><div class="mut">احفظ تقدمك وانقله لأي جهاز أو بعد إعادة التثبيت</div><button class="btn dark" id="bkx">📤 تصدير التقدم (نسخ الكود)</button><textarea id="bkt" placeholder="الصق كود التقدم هنا ثم اضغط استيراد" style="width:100%;height:70px;border-radius:12px;background:#0a1226;color:#fff;border:1px solid var(--line);padding:8px;user-select:text;display:none"></textarea><button class="btn dark" id="bki">📥 استيراد التقدم</button></div>`}
 function bindBk(){const x=$('#bkx'),i=$('#bki');if(!x)return;x.onclick=()=>{const d={};Object.keys(localStorage).filter(k=>/^legend|^lc_|football/i.test(k)||[KEY,UK,AVK].includes(k)).forEach(k=>d[k]=localStorage.getItem(k));const t='LEGEND1:'+btoa(unescape(encodeURIComponent(JSON.stringify(d))));try{navigator.clipboard.writeText(t).then(()=>toast('تم نسخ الكود ✔ الصقه في ملاحظة واحتفظ به'))}catch(e){}const a=$('#bkt');a.style.display='block';a.value=t};
  i.onclick=()=>{const a=$('#bkt');if(a.style.display==='none'){a.style.display='block';toast('الصق الكود ثم اضغط استيراد مرة أخرى');return}try{const t=a.value.trim().replace(/^LEGEND1:/,'');const d=JSON.parse(decodeURIComponent(escape(atob(t))));if(!confirm('سيتم استبدال تقدمك الحالي. متأكد؟'))return;Object.keys(d).forEach(k=>localStorage.setItem(k,d[k]));toast('تم الاستيراد ✔');setTimeout(()=>location.reload(),800)}catch(e){toast('الكود غير صحيح')}}}
+const CUPR=[['ربع النهائي',-6,1500],['نصف النهائي',2,3500],['النهائي',10,9000]];
+function cupScreen(){
+ uNav('home');if(!U.cup)U.cup={r:0,on:false,names:[]};const C=U.cup;
+ if(!C.on){app.innerHTML=`<div class="card hero" style="text-align:center"><div style="font-size:50px">🏆</div><h2>كأس الأساطير</h2><div class="mut">8 أندية • 3 أدوار إقصائية • اربح الكأس واحصل على 9000 عملة وباك مجاني</div></div><button class="btn" id="cs">ابدأ البطولة</button><button class="btn dark" id="ch">رجوع</button>`;$('#cs').onclick=()=>{C.on=true;C.r=0;C.names=[pick(CLUBNAMES),pick(CLUBNAMES),pick(CLUBNAMES)];saveU();cupScreen()};$('#ch').onclick=homeScreen;return}
+ const rr=CUPR[C.r],opp=C.names[C.r],str=cl(Math.round(48+(10-U.div)*3.6+rr[1]+RI(0,3)),44,92),kit=pick(KITS);
+ app.innerHTML=`<div class="card hero" style="text-align:center"><h2>🏆 كأس الأساطير</h2><div class="row" style="justify-content:center;gap:8px;margin-top:8px">${CUPR.map((x,i)=>`<div class="chip ${i===C.r?'on':''}" style="${i<C.r?'opacity:.5;text-decoration:line-through':''}">${x[0]}</div>`).join('')}</div></div>
+ <div class="card" style="text-align:center"><div class="mut">${rr[0]}</div><h2 style="color:${kit}">${opp}</h2><div>قوة الخصم <b>${str}</b> • قوة فريقك <b>${teamOvr()}</b></div><div class="mut">جائزة الفوز 🪙 ${rr[2].toLocaleString('en-US')} • التعادل يحسم بركلات الترجيح</div></div>${lookCard()}<button class="btn" id="cg">⚽ العب المباراة</button><button class="btn red" id="cq">انسحاب</button>`;
+ bindLook();$('#cq').onclick=()=>{C.on=false;saveU();cupScreen()};
+ $('#cg').onclick=()=>{$('#nav2').style.display='none';const F=FORMS[U.form],slots=F.s.map((s,i)=>{const c=cardById(U.squad[i]);return{ovr:fitOvr(c,s[0]),name:c?c.name:'-',a:c?c.a:null,pw:c?c.pw:null}});
+  startLive({homeName:'فريقك',homeKit:'#26c06a',homeStr:teamOvr(),awayName:opp,awayKit:kit,awayStr:str,dur:180,diff:1,career:false,formH:F.s,slots,ut:true},r=>{
+   let w=r.tg>r.og,pen='';if(r.tg===r.og){const p=cl(.5+(teamOvr()-str)/80,.25,.75);w=Math.random()<p;pen=w?'فزت بركلات الترجيح 🎯':'خسرت بركلات الترجيح'}
+   U.coins+=100+r.tg*100;addXP(w?50:15);objAdd('play',1);if(w)objAdd('win',1);objAdd('goal',r.tg);let end='';
+   if(w){U.coins+=rr[2];if(C.r>=2){C.on=false;U.freePacks++;end='🏆 أنت بطل الكأس! +باك مجاني'}else C.r++}else{C.on=false;end='خرجت من البطولة'}
+   saveU();
+   app.innerHTML=`<div class="card hero" style="text-align:center"><div class="mut">${rr[0]}</div><div class="big" style="margin:10px 0">${r.tg} - ${r.og}</div><h3>${opp}</h3>${pen?`<div class="mut">${pen}</div>`:''}<div class="${w?'pos':'neg'}"><b>${w?'تأهلت ✅':'خروج ❌'}</b></div>${w?`<div>🪙 +${rr[2]}</div>`:''}${end?`<div style="color:var(--gold);margin-top:8px">${end}</div>`:''}</div><button class="btn" id="cn">${C.on?'الدور التالي':'رجوع'}</button>`;uNav('home');$('#cn').onclick=()=>C.on?cupScreen():homeScreen()})}}
 function homeScreen(){
  loadU&&0;uNav('home');if(new Date().toDateString()!==U.obj.d)resetObj();
  const best=U.squad.map(cardById).filter(Boolean).sort((a,b)=>b.ovr-a.ovr)[0];
@@ -1069,11 +1098,12 @@ function homeScreen(){
  <div class="tile" id="t2"><span>⚽</span><b>المسيرة</b><small>كن لاعباً أسطورة</small></div>
  <div class="tile" id="t3"><span>🎮</span><b>مباراة سريعة</b><small>اختر الفريقين</small></div>
  <div class="tile" id="t4"><span>🧩</span><b>تدريبات</b><small>مهارات تمنحك عملات</small></div>
+ <div class="tile" id="t6" style="grid-column:span 2"><span>🏆</span><b>كأس الأساطير</b><small>بطولة إقصائية • جوائز كبيرة</small></div>
  <div class="tile" id="t5" style="grid-column:span 2"><span>🧍</span><b>مجسم لاعبي</b><small>اجعل اللاعب يشبهك</small></div></div>
  ${lookCard()}${bkCard()}
  <div class="card mut" style="font-size:12px">لعبة أصلية ومجانية بالكامل. العملات داخل اللعبة فقط ولا يوجد أي دفع حقيقي. جميع اللاعبين والأندية خيالية.</div>`;
  $('#dl').onclick=()=>{U.daily=today;U.streak++;const r=1000+Math.min(U.streak,7)*200;U.coins+=r;U.freePacks+=(U.streak%3===0?1:0);saveU();toast(`🎁 +${r} عملة`+(U.streak%3===0?' + باك مجاني':''));homeScreen()};
- $('#t1').onclick=rivalsScreen;$('#t2').onclick=openCareer;$('#t3').onclick=()=>{$('#nav2').style.display='none';quickSetup()};$('#t4').onclick=drillsScreen;$('#t5').onclick=avatarScreen;bindLook();bindBk()}
+ $('#t1').onclick=rivalsScreen;$('#t2').onclick=openCareer;$('#t3').onclick=()=>{$('#nav2').style.display='none';quickSetup()};$('#t4').onclick=drillsScreen;$('#t5').onclick=avatarScreen;$('#t6').onclick=cupScreen;bindLook();bindBk()}
 function rivalsScreen(){
  uNav('home');const ov=teamOvr();
  const str=cl(48+(10-U.div)*3.6+RI(-2,2),44,88);const opp=pick(CLUBNAMES),kit=pick(KITS);
