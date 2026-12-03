@@ -1,0 +1,4 @@
+Credits
+- Player model + Walk/Run animations: "Cartoon Soccer Player (rigged)" from vibeassets.io (https://vibeassets.io/a/6o7y1jytiy), CC0 public domain.
+- Three.js (MIT): https://threejs.org
+Team kit colors are recolored in code at runtime.
