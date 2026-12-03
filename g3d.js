@@ -31,11 +31,16 @@ function kitTex(hex,av){
 function makeQ(hex,av){
  const o=SU.clone(G.qg.scene);
  const kit=new THREE.Color(hex),dark=kit.clone().multiplyScalar(.55);
- const skin=av?av.skin:'#d9a07a',hair=av?av.hair:'#2c1e14';
+ const SKN=['#f1c8a5','#d9a07a','#b9794f','#8a5a3a','#5e3b25'],HRS=['#1a1210','#2c1e14','#5a3a1e','#c9a24a','#8a2f1a'];const kN=(G._n=(G._n||0)+1);const skin=av?av.skin:SKN[(kN*7+(kN>>2))%5],hair=av?av.hair:HRS[(kN*3+(kN>>1))%5];
  o.traverse(n=>{if(n.isMesh){n.frustumCulled=false;n.castShadow=QL>=1;n.material=(Array.isArray(n.material)?n.material:[n.material]).map(m=>{m=m.clone();
    if(m.name==='Shirt'){m.color.copy(kit);const KP=window.__KP;if(KP&&KP.pat>0&&normHex(KP.hex)===hex){const sec=new THREE.Color(KP.sec);const pt=KP.pat;m.onBeforeCompile=sh=>{sh.uniforms.kS={value:sec};sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vLP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvLP=position;');sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vLP;uniform vec3 kS;').replace('#include <color_fragment>','#include <color_fragment>\nfloat kk='+(pt===1?'step(.5,fract(vLP.x*4.2))':pt===2?'step(.5,fract(vLP.y*5.0))':'step(0.0,vLP.x+vLP.y*0.5-0.1)*step(vLP.x+vLP.y*0.5-0.1,0.14)')+';diffuseColor.rgb=mix(diffuseColor.rgb,kS,kk);')}}}else if(false){}else if(m.name==='Pants')m.color.set('#f2f2f2');else if(m.name==='Belt')m.color.copy(dark);else if(m.name==='Skin')m.color.set(skin);else if(m.name==='Hair')m.color.set(hair);
    m.roughness=m.name==='Skin'?.55:.85;m.metalness=0;return m});if(n.material.length===1)n.material=n.material[0]}});
  const bb=new THREE.Box3().setFromObject(o);const hgt=bb.max.y-bb.min.y||1.8;const s=3.4/hgt;o.scale.set(s*(av?av.b:1),s*(av?av.h:1),s*(av?av.b:1));
+ o.updateMatrixWorld(true);
+ try{const ws=new THREE.Vector3();const sockM=new THREE.MeshStandardMaterial({color:kit,roughness:.8});const bootM=new THREE.MeshStandardMaterial({color:['#111','#e8e8e8','#ff5a1f','#19c3ff','#c6ff3d'][kN%5],roughness:.45,metalness:.2});const soleM=new THREE.MeshStandardMaterial({color:0x080808});
+  o.traverse(b=>{if(!b.isBone)return;const side=b.name.endsWith('.L')||b.name.endsWith('.R');if(!side)return;b.getWorldScale(ws);const ch=b.children.find(c=>c.isBone);
+   if(b.name.startsWith('LowerLeg')){const len=ch?ch.position.length():.4;const m=new THREE.Mesh(new THREE.CylinderGeometry(.26,.2,1,10),sockM);m.scale.set(1/ws.x*1,len*.62,1/ws.z*1);m.position.y=len*.45;m.castShadow=false;b.add(m)}
+   if(b.name.startsWith('Foot')){const len=ch?ch.position.length():.3;const m=new THREE.Mesh(new THREE.BoxGeometry(.3,1,.3),bootM);m.scale.set(.3/ws.x*1,Math.max(len,.3/ws.y*1.1),.22/ws.z*1);m.position.y=Math.max(len,.3)*.4;b.add(m)}})}catch(e){console.warn('kit parts',e)}
  const g=new THREE.Group();g.add(o);
  const mixer=new THREE.AnimationMixer(o);const A={};
  ['Idle','Walk','Run','Victory','Defeat','Roll','RecieveHit'].forEach(n=>{const cl=G.qg.animations.find(a=>a.name===n);if(cl){A[n]=mixer.clipAction(cl);A[n].play();A[n].setEffectiveWeight(n==='Idle'?1:0)}});
@@ -76,13 +81,13 @@ function labelSprite(name,num){
 function pitchTex(detail){
  const c=document.createElement('canvas');c.width=1024;c.height=1600;const x=c.getContext('2d');x.scale(1.6,1.6);
  for(let i=0;i<20;i++){x.fillStyle=i%2?'#37a653':'#217a39';x.fillRect(0,i*50,640,50)}
- x.globalAlpha=.07;for(let i=0;i<10;i++)for(let k=0;k<8;k++){x.fillStyle=(i+k)%2?'#fff':'#000';x.fillRect(k*80,i*100,80,100)}x.globalAlpha=1;
+ 
  for(const gy of [0,1000]){const gg=x.createRadialGradient(320,gy,5,320,gy,150);gg.addColorStop(0,'rgba(120,95,50,.38)');gg.addColorStop(1,'rgba(120,95,50,0)');x.fillStyle=gg;x.fillRect(120,gy-150,400,300)}
  x.globalAlpha=.05;for(let i=0;i<2500;i++){x.fillStyle=Math.random()<.5?'#000':'#cfe';x.fillRect(Math.random()*640,Math.random()*1000,2,2)}x.globalAlpha=1;
  if(detail&&detail.image){x.save();x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='soft-light';x.globalAlpha=.85;const im=detail.image;for(let ty=0;ty<4;ty++)for(let tx=0;tx<3;tx++)x.drawImage(im,tx*400,ty*420,400,420);x.restore();x.save();x.setTransform(1,0,0,1,0,0);x.globalAlpha=.35;x.globalCompositeOperation='multiply';x.fillStyle='#fff';x.restore();x.scale(1.6,1.6)}
  x.strokeStyle='#ffffffcc';x.lineWidth=4;x.strokeRect(4,4,632,992);x.beginPath();x.moveTo(0,500);x.lineTo(640,500);x.stroke();x.beginPath();x.arc(320,500,70,0,7);x.stroke();
  x.strokeRect(170,0,300,140);x.strokeRect(170,860,300,140);x.strokeRect(255,0,130,50);x.strokeRect(255,950,130,50);
- x.beginPath();x.arc(320,500,4,0,7);x.fill();x.lineWidth=3;x.beginPath();x.arc(320,150,70,.2*Math.PI,.8*Math.PI);x.stroke();x.beginPath();x.arc(320,850,70,1.2*Math.PI,1.8*Math.PI);x.stroke();[[0,0,0],[640,0,.5],[640,1000,1],[0,1000,1.5]].forEach(([cx,cy,a])=>{x.beginPath();x.arc(cx,cy,14,a*Math.PI,(a+.5)*Math.PI);x.stroke()});x.beginPath();x.arc(320,110,3,0,7);x.fill();x.beginPath();x.arc(320,890,3,0,7);x.fill();
+ x.beginPath();x.arc(320,500,4,0,7);x.fill();x.lineWidth=3;x.beginPath();x.arc(320,110,75,.41,Math.PI-.41);x.stroke();x.beginPath();x.arc(320,890,75,Math.PI+.41,2*Math.PI-.41);x.stroke();[[0,0,0],[640,0,.5],[640,1000,1],[0,1000,1.5]].forEach(([cx,cy,a])=>{x.beginPath();x.arc(cx,cy,14,a*Math.PI,(a+.5)*Math.PI);x.stroke()});x.beginPath();x.arc(320,110,3,0,7);x.fill();x.beginPath();x.arc(320,890,3,0,7);x.fill();
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
 function ballTex(){const c=document.createElement('canvas');c.width=128;c.height=128;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,128,128);x.fillStyle='#222';for(let i=0;i<10;i++){x.beginPath();x.arc((i*37)%128,(i*53)%128,12,0,7);x.fill()}return new THREE.CanvasTexture(c)}
 function goalMesh(z,dir){
