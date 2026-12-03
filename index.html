@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script>
 <meta name="theme-color" content="#0b2a17">
 <title>مسيرة نجم | Football Career</title>
 <style>
@@ -63,6 +64,7 @@ tr.me{background:#1d5a33;font-weight:800}
 #bShoot{right:14px;bottom:62px;width:76px;height:76px;background:#ff7b3a;font-size:15px}
 #bPass{right:100px;bottom:20px;width:68px;height:68px;background:#4be07f;font-size:15px}
 #bRun{right:100px;bottom:96px;width:56px;height:56px;background:#e6f060;font-size:12px}
+#m3{width:min(100vw,440px,calc((100vh - 190px)*0.6));aspect-ratio:360/600;border-radius:10px;border:2px solid var(--line)}
 #mq{background:none;border:1px solid var(--line);color:var(--mut);border-radius:8px;padding:4px 8px;font-family:inherit}
 
 .uhead{display:flex;align-items:center;gap:10px;margin:4px 0}
@@ -101,7 +103,7 @@ tr.me{background:#1d5a33;font-weight:800}
 <div id="nav2"><div><button data-t="home"><span>🏠</span>الرئيسية</button><button data-t="squad"><span>👕</span>التشكيلة</button><button data-t="packs"><span>🎴</span>الباكات</button><button data-t="tasks"><span>✅</span>المهام</button><button data-t="career"><span>⭐</span>المسيرة</button></div></div>
 <div id="ov"><div id="hud"><span id="hl"></span><span id="hr"></span></div><canvas id="cv" width="360" height="600"></canvas><div id="msg"></div></div>
 
-<div id="mo"><div id="mtop"><span id="mh1"></span><span id="mh0"></span><span id="mh2"></span></div><canvas id="mc" width="360" height="600"></canvas><div id="ctl"><div id="joy"><div id="knob"></div></div><button class="gb" id="bShoot">تسديد<br>/تدخل</button><button class="gb" id="bPass">تمرير</button><button class="gb" id="bRun">ركض</button><button id="mq" style="position:absolute;left:8px;top:2px">إنهاء</button></div></div>
+<div id="mo"><div id="mtop"><span id="mh1"></span><span id="mh0"></span><span id="mh2"></span></div><canvas id="mc" width="360" height="600"></canvas><canvas id="m3" style="display:none"></canvas><div id="msg3" style="position:absolute;top:70px;left:0;right:0;text-align:center;font-size:26px;font-weight:900;color:#ffcf3a;text-shadow:0 2px 8px #000;pointer-events:none;z-index:3"></div><div id="ctl"><div id="joy"><div id="knob"></div></div><button class="gb" id="bShoot">تسديد<br>/تدخل</button><button class="gb" id="bPass">تمرير</button><button class="gb" id="bRun">ركض</button><button id="mq" style="position:absolute;left:8px;top:2px">إنهاء</button></div></div>
 <script>
 "use strict";
 /* ============ helpers ============ */
@@ -712,7 +714,7 @@ function doShoot(p){const M=LM,B=M.ball,s=skill(p);const dir=p.t===0?-1:1;
  const gy=p.t===0?-6:PH+6;let gx=PW/2+(p.user||p===M.P[M.ctrl]?cl(IN.x,-1,1)*48:(Math.random()-.5)*90);
  gx+= (Math.random()-.5)*(1-s.sh)*150;
  const d=Math.hypot(gx-p.x,gy-p.y),sp=cl(560+s.sh*220,500,820);
- release(p);B.x=p.x+p.fx*14;B.y=p.y+p.fy*14;B.vx=(gx-B.x)/d*sp;B.vy=(gy-B.y)/d*sp;
+ p.kk=.3;release(p);B.x=p.x+p.fx*14;B.y=p.y+p.fy*14;B.vx=(gx-B.x)/d*sp;B.vy=(gy-B.y)/d*sp;
  if(p.user||p.t===0&&p===M.P[M.ctrl])M.stats.sh++;beep(330,.12,'square')}
 function doPass(p,ix,iy,auto){const M=LM,B=M.ball,s=skill(p);
  const mates=M.P.filter(q=>q.t===p.t&&q!==p&&!q.gk);
@@ -732,7 +734,7 @@ function doPass(p,ix,iy,auto){const M=LM,B=M.ball,s=skill(p);
  const lead=d/sp*.55;let tx=best.x+best.vx*lead,ty=best.y+best.vy*lead;
  const err=(1-s.pa)*38;tx+=(Math.random()-.5)*err;ty+=(Math.random()-.5)*err;
  const dd=Math.hypot(tx-p.x,ty-p.y);
- release(p);B.x=p.x+p.fx*14;B.y=p.y+p.fy*14;B.vx=(tx-B.x)/dd*sp;B.vy=(ty-B.y)/dd*sp;
+ p.kk=.3;release(p);B.x=p.x+p.fx*14;B.y=p.y+p.fy*14;B.vx=(tx-B.x)/dd*sp;B.vy=(ty-B.y)/dd*sp;
  if(p.user||p.t===0&&p===LM.P[LM.ctrl])LM.stats.pa++;beep(520,.06)}
 function ai(p){
  const M=LM,B=M.ball,dir=p.t===0?-1:1,own=B.own;
@@ -795,6 +797,8 @@ function endLive(){
  setTimeout(()=>{$('#mo').classList.remove('show');const cb=M.cb;LM=null;cb(res)},900);flash('صافرة النهاية',true)}
 function liveDraw(){
  const M=LM,B=M.ball,c=mx;
+ if(window.G3D&&G3D.ready){$('#mc').style.display='none';$('#m3').style.display='block';G3D.render(M);if(M.flT>0){$('#msg3').textContent=M.fl}else $('#msg3').textContent='';$('#mh0').textContent=`${M.sc[0]} - ${M.sc[1]}  •  ${Math.min(90,Math.floor(M.t/M.dur*90))}'`;return}
+ $('#mc').style.display='block';$('#m3').style.display='none';
  const vw=360/ZOOM,vh=600/ZOOM;
  const focus=B.own?{x:B.own.x,y:B.own.y}:{x:B.x,y:B.y};
  M.cam.x+=(focus.x-M.cam.x)*.08;M.cam.y+=(focus.y-M.cam.y)*.08;
@@ -1012,5 +1016,6 @@ function drillsScreen(){
 load();loadU();homeScreen();
 if('serviceWorker' in navigator){}
 </script>
+<script type="module" src="g3d.js"></script>
 </body>
 </html>
