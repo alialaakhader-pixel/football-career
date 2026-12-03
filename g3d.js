@@ -75,11 +75,14 @@ function labelSprite(name,num){
  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true}));sp.scale.set(5.2,1.95,1);sp.position.y=5.4;sp.renderOrder=9;return sp}
 function pitchTex(detail){
  const c=document.createElement('canvas');c.width=1024;c.height=1600;const x=c.getContext('2d');x.scale(1.6,1.6);
- for(let i=0;i<20;i++){x.fillStyle=i%2?'#2f9b4b':'#26873f';x.fillRect(0,i*50,640,50)}
+ for(let i=0;i<20;i++){x.fillStyle=i%2?'#37a653':'#217a39';x.fillRect(0,i*50,640,50)}
+ x.globalAlpha=.07;for(let i=0;i<10;i++)for(let k=0;k<8;k++){x.fillStyle=(i+k)%2?'#fff':'#000';x.fillRect(k*80,i*100,80,100)}x.globalAlpha=1;
+ for(const gy of [0,1000]){const gg=x.createRadialGradient(320,gy,5,320,gy,150);gg.addColorStop(0,'rgba(120,95,50,.38)');gg.addColorStop(1,'rgba(120,95,50,0)');x.fillStyle=gg;x.fillRect(120,gy-150,400,300)}
+ x.globalAlpha=.05;for(let i=0;i<2500;i++){x.fillStyle=Math.random()<.5?'#000':'#cfe';x.fillRect(Math.random()*640,Math.random()*1000,2,2)}x.globalAlpha=1;
  if(detail&&detail.image){x.save();x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='soft-light';x.globalAlpha=.85;const im=detail.image;for(let ty=0;ty<4;ty++)for(let tx=0;tx<3;tx++)x.drawImage(im,tx*400,ty*420,400,420);x.restore();x.save();x.setTransform(1,0,0,1,0,0);x.globalAlpha=.35;x.globalCompositeOperation='multiply';x.fillStyle='#fff';x.restore();x.scale(1.6,1.6)}
  x.strokeStyle='#ffffffcc';x.lineWidth=4;x.strokeRect(4,4,632,992);x.beginPath();x.moveTo(0,500);x.lineTo(640,500);x.stroke();x.beginPath();x.arc(320,500,70,0,7);x.stroke();
  x.strokeRect(170,0,300,140);x.strokeRect(170,860,300,140);x.strokeRect(255,0,130,50);x.strokeRect(255,950,130,50);
- x.beginPath();x.arc(320,500,4,0,7);x.fill();
+ x.beginPath();x.arc(320,500,4,0,7);x.fill();x.lineWidth=3;x.beginPath();x.arc(320,150,70,.2*Math.PI,.8*Math.PI);x.stroke();x.beginPath();x.arc(320,850,70,1.2*Math.PI,1.8*Math.PI);x.stroke();[[0,0,0],[640,0,.5],[640,1000,1],[0,1000,1.5]].forEach(([cx,cy,a])=>{x.beginPath();x.arc(cx,cy,14,a*Math.PI,(a+.5)*Math.PI);x.stroke()});x.beginPath();x.arc(320,110,3,0,7);x.fill();x.beginPath();x.arc(320,890,3,0,7);x.fill();
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
 function ballTex(){const c=document.createElement('canvas');c.width=128;c.height=128;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,128,128);x.fillStyle='#222';for(let i=0;i<10;i++){x.beginPath();x.arc((i*37)%128,(i*53)%128,12,0,7);x.fill()}return new THREE.CanvasTexture(c)}
 function goalMesh(z,dir){
@@ -124,6 +127,17 @@ function buildStadium(){
  const shell=new THREE.MeshStandardMaterial({color:0x141a2e,roughness:.9});
  const roof=(w,d,x,z)=>{const r=new THREE.Mesh(new THREE.BoxGeometry(w,.6,d),shell);r.position.set(x,19,z);scene.add(r)};
  roof(10,Wd+30,-16,Wd/2);roof(10,Wd+30,L+16,Wd/2);roof(L+30,10,L/2,-16);roof(L+30,10,L/2,Wd+16);
+ // LED ring band, big screens, camera flashes
+ const ledC=document.createElement('canvas');ledC.width=1024;ledC.height=32;const lx=ledC.getContext('2d');lx.fillStyle='#050505';lx.fillRect(0,0,1024,32);const lg=lx.createLinearGradient(0,0,1024,0);['#19e3ff','#c6ff3d','#ff3df0','#ffd23f','#19e3ff'].forEach((c,i)=>lg.addColorStop(i/4,c));lx.fillStyle=lg;lx.font='bold 22px sans-serif';for(let i=0;i<4;i++)lx.fillText('★ LEGEND CUP ★ كأس الأساطير ★',i*256,23);
+ const ledT=new THREE.CanvasTexture(ledC);ledT.wrapS=THREE.RepeatWrapping;ledT.colorSpace=THREE.SRGBColorSpace;G.led=ledT;
+ const ledM=new THREE.MeshBasicMaterial({map:ledT});
+ [[L/2,-9,L+30,0],[L/2,Wd+9,L+30,0]].forEach(([x,z,w])=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,.8,.2),ledM);b.position.set(x,6.2,z);scene.add(b)});
+ [[-9],[L+9]].forEach(([x])=>{const b=new THREE.Mesh(new THREE.BoxGeometry(.2,.8,Wd+30),ledM);b.position.set(x,6.2,Wd/2);scene.add(b)});
+ const scC=document.createElement('canvas');scC.width=256;scC.height=96;const sx=scC.getContext('2d');sx.fillStyle='#0a1630';sx.fillRect(0,0,256,96);sx.fillStyle='#c6ff3d';sx.font='bold 34px sans-serif';sx.textAlign='center';sx.fillText('LEGEND CUP',128,44);sx.fillStyle='#19e3ff';sx.font='bold 22px sans-serif';sx.fillText('كأس الأساطير',128,78);
+ const scT=new THREE.CanvasTexture(scC);scT.colorSpace=THREE.SRGBColorSpace;
+ [[L/2,15,-14,0],[L/2,15,Wd+14,Math.PI]].forEach(([x,y,z,ry])=>{const s=new THREE.Mesh(new THREE.PlaneGeometry(22,8.2),new THREE.MeshBasicMaterial({map:scT}));s.position.set(x,y,z);s.rotation.y=ry;scene.add(s)});
+ { const n=90,pos=new Float32Array(n*3);const cp=[];for(let i=0;i<n;i++){const side=i%4,t=Math.random(),h=2+Math.random()*16,off=7+h*.55;let x,z;if(side===0){x=-off;z=t*Wd}else if(side===1){x=L+off;z=t*Wd}else if(side===2){z=-off;x=t*L}else{z=Wd+off;x=t*L}pos.set([x,h,z],i*3)}
+  const gm=new THREE.BufferGeometry();gm.setAttribute('position',new THREE.BufferAttribute(pos,3));G.flashM=new THREE.PointsMaterial({color:0xffffff,size:1.6,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});G.flashP=new THREE.Points(gm,G.flashM);G.flashP.frustumCulled=false;scene.add(G.flashP);G.flashPos=pos}
  // floodlight towers
  const lampM=new THREE.MeshBasicMaterial({color:0xffffff});const poleM=new THREE.MeshStandardMaterial({color:0x888e9a});
  [[-14,-14],[L+14,-14],[-14,Wd+14],[L+14,Wd+14]].forEach(([x,z])=>{
@@ -204,6 +218,7 @@ function renderCore(M){
  if(G.camOv)G.camOv(dt);
  {const cp=!G.camOv&&M.P.find(p=>p.cel>.5&&p.cel<1.95);if(cp){const px=cp.x*SC,pz=cp.y*SC,cz=PH*SC/2,dz=pz<cz?1:-1;const tp=new THREE.Vector3(px+2.2,2.6,pz+dz*7.5);if(!G._cu||!G._cp)G._cp=tp.clone();else G._cp.lerp(tp,Math.min(1,dt*6));cam.position.copy(G._cp);cam.fov+=(32-cam.fov)*Math.min(1,dt*3);cam.lookAt(px,2.9,pz);cam.updateProjectionMatrix();G._cu=1}else if(G._cu){cam.fov+=(46-cam.fov)*Math.min(1,dt*6);cam.updateProjectionMatrix();if(Math.abs(cam.fov-46)<.5){cam.fov=46;cam.updateProjectionMatrix();G._cu=0}}}
  sun.position.set(camLook.x+25,70,camLook.z+30);sun.target.position.set(camLook.x,0,camLook.z);
+ if(G.led)G.led.offset.x=(performance.now()/9000)%1;if(G.flashM&&G.fx!==false){const fp=G.flashPos;if(Math.random()<.07){G.flashM.opacity=.85;G._fl=2;G.flashM.size=1+Math.random()*1.4}if(G._fl>0){G._fl--}else G.flashM.opacity*=.7}
  crowdTex.forEach((t,i)=>{t.offset.y=Math.abs(Math.sin(performance.now()/(380+i*37)))*.01});
  if(composer)composer.render();else renderer.render(scene,cam);
  G.rainTick(Math.min(dt,.05));fpsN++;fpsA=fpsA*.95+(1/Math.max(dt,.001))*.05;if(QL===0&&fpsN>240&&fpsA<13&&!G.noAuto){G.ready=false;G.off=true;G.fallbackMsg='الجهاز بطيء على 3D، تم التحويل لوضع 2D الخفيف';fpsN=0}if(fpsN>120&&fpsA<24&&QL>0&&!G.noAuto){QL--;G.setQuality(QL);G.autoDrop=QL;fpsN=0;fpsA=60}};
