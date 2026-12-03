@@ -11,7 +11,7 @@ window.addEventListener('error',function(e){if(e.target&&e.target!==window)retur
 window.addEventListener('unhandledrejection',function(e){var m=(e.reason&&e.reason.message)||e.reason||'';if(/ResizeObserver/.test(m))return;try{if(window.G3D&&!window.G3D.ready)window.G3D.failed=true}catch(x){}show(m)});
 if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})}).catch(function(){});})();
 </script>
-<script>window.__V='1796303856';
+<script>window.__V='1796304611';
 (function(){function chk(){fetch('version.json?'+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&window.__V!=='dev'&&j.v!==window.__V&&!document.getElementById('updb')){var b=document.createElement('button');b.id='updb';b.textContent='🔄 تحديث متوفر، اضغط للتحديث';b.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:100000;background:#ffd84a;color:#2a1a00;border:0;border-radius:999px;padding:10px 20px;font:800 15px sans-serif;box-shadow:0 4px 16px #000a';b.onclick=function(){try{caches&&caches.keys().then(function(k){k.forEach(function(x){caches.delete(x)})})}catch(e){}location.reload()};document.body.appendChild(b)}}).catch(function(){})}
 setInterval(chk,45000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});setTimeout(chk,5000)})();
 </script>
@@ -309,12 +309,14 @@ function rProfile(){
  const sp=S.skp||0;
  app.innerHTML=`<div class="card" style="position:sticky;top:0;z-index:4;text-align:center;border-color:var(--gold)"><b style="color:var(--gold);font-size:18px">⭐ نقاط المهارة: ${sp}</b><div class="mut">تكسب نقطة لكل مباراة (+1 لهدف، +1 للفوز). اضغط + لرفع مهارة</div></div><div class="card hero"><div class="row"><div><h2>${S.name}</h2><div class="mut">${POS[S.pos].n} • ${S.nat}</div><div class="mut">العمر ${S.age} • الإمكانات ${S.pot>=92?'أسطورية':S.pot>=86?'عالمية':'عالية'}</div></div><div class="ovr"><b>${me()}</b><span>${S.pos}</span></div></div></div>
  <div class="card"><h3>المهارات</h3>${attrBars(true)}</div>
+ <div class="card"><h3>⚡ القوى الخارقة</h3><div class="mut">تظهر كأزرار داخل المباراة (30 ثانية انتظار)</div>${[['ss',2],['tb',2],['mg',3]].map(([k,c])=>{const has=(S.pws||[]).includes(k);return `<div class="row" style="margin-top:8px"><div><b>${PWN[k][0]} ${PWN[k][1]}</b></div>${has?'<span class="pos">مفعّلة ✅</span>':`<button class="btn" data-pw="${k}" style="width:auto;padding:8px 14px" ${sp>=c?'':'disabled style="opacity:.5;width:auto;padding:8px 14px"'}>فتح ⭐ ${c}</button>`}</div>`}).join('')}</div>
  <div class="card"><h3>المسيرة الكاملة</h3><div class="grid3" style="text-align:center;margin-top:8px"><div><div class="big">${S.career.apps+S.st.apps}</div><div class="mut">مباريات</div></div><div><div class="big">${S.career.goals+S.st.goals}</div><div class="mut">أهداف</div></div><div><div class="big">${S.career.ast+S.st.ast}</div><div class="mut">صناعة</div></div></div></div>
  <div class="card"><h3>📊 إحصائيات متقدمة</h3>${S.hist.length?`<div class="mut">أفضل موسم: ${Math.max(...S.hist.map(h=>h.g))} هدف • أعلى تقييم: ${Math.max(...S.hist.map(h=>h.r))}</div>`:''}<div class="mut">معدل الأهداف: ${((S.career.goals+S.st.goals)/Math.max(1,S.career.apps+S.st.apps)).toFixed(2)} للمباراة</div>${S.hist.slice(-5).map(h=>`<div class="ev">عمر ${h.age} • ${h.club} • ${h.apps} مباراة • ${h.g} هدف • ${h.a} صناعة • تقييم ${h.r}</div>`).join('')}</div>
  <div class="card"><h3>العقد</h3><div class="mut">${myClub().name} • ${S.contract} موسم متبقي</div><div>الراتب الأسبوعي: <b>${fmtMoney(S.wage)}</b></div><div>الرصيد: <b>${fmtMoney(S.money)}</b></div><div>الشهرة: <b>${S.fame}</b></div></div>
  <div class="card"><h3>🏅 الألقاب والجوائز</h3>${[...S.trophies,...S.awards].length?[...S.trophies,...S.awards].map(t=>`<div class="ev">${t}</div>`).join(''):'<div class="mut">لا شيء بعد... كمّل!</div>'}</div>
  <button class="btn alt" id="av1">🧍 مجسم لاعبي</button><button class="btn red" id="rs">حذف المسيرة والبدء من جديد</button>`;
  $('#av1').onclick=()=>{$('#nav').style.display='none';avatarScreen()};
+ app.querySelectorAll('[data-pw]').forEach(b=>b.onclick=()=>{const k=b.dataset.pw,c={ss:2,tb:2,mg:3}[k];if((S.skp||0)<c||(S.pws||[]).includes(k))return;S.skp-=c;S.pws=[...(S.pws||[]),k];save();vib(40);toast('تم فتح '+PWN[k][1]);rProfile()});
  app.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{if((S.skp||0)<=0)return;const k=b.dataset.up;S.skp--;S.a[k]=Math.min(99,Math.round((S.a[k]+1)*10)/10);save();vib(30);toast('+1 '+ATTRS.find(a=>a[0]===k)[1]);rProfile()});
  $('#rs').onclick=()=>{if(confirm('متأكد؟ سيتم حذف كل شيء')){localStorage.removeItem(KEY);S=null;render()}}}
 function rTable(){
@@ -760,7 +762,7 @@ function openLive0(cfg,cb){
  if(cfg.career){const u=P[cfg.userSlot];u.user=true;u.sp=128+cfg.attrs.pace*1.1;u.str=(cfg.attrs.shoot+cfg.attrs.pass+cfg.attrs.drib)/3;u.at=cfg.attrs}
  LM={cfg,P,ball:{x:PW/2,y:PH/2,vx:0,vy:0,own:null,last:null,lastT:-9,prev:null,pt:0,pv:null},sc:[0,0],t:0,half:1,
    dur:(ST.half?ST.half*120:cfg.dur),state:'kick',st:1.2,ctrl:cfg.career?cfg.userSlot:(cfg.formH?cfg.formH.findIndex(f=>f[0]==='FW'):4),cam:{x:PW/2,y:PH/2},cb,over:false,
-   stats:{g:0,a:0,sh:0,pa:0,pc:0,tk:0,lost:0,touch:0},fl:'',flT:0,swT:0,kick:0,pws:[...new Set((cfg.slots||[]).map(x=>x.pw).filter(Boolean))],pwCd:{ss:0,tb:0,mg:0},pwOn:{ss:0,tb:0,mg:0}};
+   stats:{g:0,a:0,sh:0,pa:0,pc:0,tk:0,lost:0,touch:0},fl:'',flT:0,swT:0,kick:0,pws:[...new Set([...(cfg.slots||[]).map(x=>x.pw).filter(Boolean),...(cfg.pwsExtra||[])])],pwCd:{ss:0,tb:0,mg:0},pwOn:{ss:0,tb:0,mg:0}};
  pwButtons();
  resetKick(0);
  $('#mo').classList.add('show');$('#mh1').textContent=cfg.homeName;$('#mh2').textContent=cfg.awayName;
@@ -1021,7 +1023,7 @@ function playLiveCareer(){
  const fx=S.fixtures[S.week],opp=S.clubs[fx.opp],c=myClub();
  const starter=(me()+(S.form-50)/10+(S.energy-60)/12>=c.str-7)||S.bench>=3;
  const eff=cl(1-(100-S.energy)/400,.75,1);
- startLive({homeName:c.name,homeKit:c.kit,homeStr:c.str,awayName:opp.name,awayKit:opp.kit,awayStr:opp.str,dur:S.liveDur||180,diff:S.liveDiff||1,career:true,userSlot:SLOT[S.pos],attrs:S.a},r=>{
+ startLive({homeName:c.name,homeKit:c.kit,homeStr:c.str,awayName:opp.name,awayKit:opp.kit,awayStr:opp.str,dur:S.liveDur||180,diff:S.liveDiff||1,career:true,userSlot:SLOT[S.pos],attrs:S.a,pwsExtra:S.pws||[]},r=>{
   const st=r.stats;const res=r.tg>r.og?'W':r.tg<r.og?'L':'D';
   let rt=6+st.g*1.1+st.a*.8+st.tk*.25+st.pc*.05-st.lost*.07+(st.sh&&!st.g?.05*st.sh:0)+(res==='W'?.5:res==='L'?-.4:0)+(S.pos==='CB'&&r.og===0?.8:0);
   rt=cl(Math.round(rt*10)/10,3.5,10);
