@@ -11,7 +11,7 @@ window.addEventListener('error',function(e){if(e.target&&e.target!==window)retur
 window.addEventListener('unhandledrejection',function(e){var m=(e.reason&&e.reason.message)||e.reason||'';if(/ResizeObserver/.test(m))return;try{if(window.G3D&&!window.G3D.ready)window.G3D.failed=true}catch(x){}show(m)});
 if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})}).catch(function(){});})();
 </script>
-<script>window.__V='1796305528';
+<script>window.__V='1796305739';
 (function(){function chk(){fetch('version.json?'+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&window.__V!=='dev'&&j.v!==window.__V&&!document.getElementById('updb')){var b=document.createElement('button');b.id='updb';b.textContent='🔄 تحديث متوفر، اضغط للتحديث';b.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:100000;background:#ffd84a;color:#2a1a00;border:0;border-radius:999px;padding:10px 20px;font:800 15px sans-serif;box-shadow:0 4px 16px #000a';b.onclick=function(){try{caches&&caches.keys().then(function(k){k.forEach(function(x){caches.delete(x)})})}catch(e){}location.reload()};document.body.appendChild(b)}}).catch(function(){})}
 setInterval(chk,45000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});setTimeout(chk,5000)})();
 </script>
@@ -591,6 +591,49 @@ function negoScreen(f,done,back){
   $('#nbk').onclick=()=>done(f.wage,{});
   $('#nof').onclick=()=>{if(Math.random()<prob()){done(wageNow(),{gb:O.gb,sb:O.sbw>0,sbw:O.sbw,st:O.st,years:O.yrs,rc:O.rc})}else{rounds--;if(rounds<=0){toast('النادي سحب التفاوض، العرض الأصلي فقط');done(f.wage,{})}else{O.up=Math.max(0,Math.round(O.up/2));O.sbw=Math.floor(O.sbw/2);O.gb=false;O.st=false;O.rc=0;draw('❌ رفض النادي. عرض مضاد: راتب أقل وبنود أقل، عدّل وحاول مرة أخرى')}}}};
  draw()}
+
+function chatNego(f,done){
+ const MG=[['كمال الرشيد','🧔','ودود',.1],['وليد المنصور','👨‍💼','صارم',-.08],['فؤاد الحداد','🧑‍💼','متوازن',0],['سامح الراوي','👴','بخيل',-.14]];
+ const mg=MG[(f.club.id*7+f.club.name.length)%MG.length];
+ let O={up:0,yrs:f.years,sbw:0,gb:false,st:false},pat=4,log=[],over=false;
+ const lev=()=>cl((me()-f.club.str)/18+S.fame/60,-.4,.6);
+ const pr=o=>cl(.86-o.up/100*1.35-o.sbw*.025-(o.gb?.08:0)-(o.st?.14:0)-Math.abs(o.yrs-f.years)*.02+lev()*.4+mg[3],.04,.95);
+ const W=o=>Math.round(f.wage*(1+o.up/100)/10)*10;
+ const say=(w,t)=>log.push([w,t]);
+ say('m',`أهلاً ${S.name}! أنا ${mg[0]}، المدير الرياضي في ${f.club.name}. نعرض عليك ${fmtMoney(f.wage)} أسبوعياً لمدة ${f.years} مواسم. ما رأيك؟`);
+ const okL=['اتفقنا، هذا مقبول 👍','حسناً، أستطيع قبول ذلك.','موافق. أنت تستحق.'],noL=['هذا كثير على ميزانيتنا...','لا أستطيع، الإدارة لن توافق.','أنت تطلب أكثر من اللازم!'];
+ const R2=a=>a[Math.floor(Math.random()*a.length)];
+ function ask(label,N,counterFn){
+  say('p',label);const p=pr(N);
+  if(Math.random()<p){O=N;say('m',R2(okL))}
+  else{pat--;if(pat<=0){say('m','انتهى صبري. لا أستطيع الاستمرار، سأبقي العرض الأول فقط.');over=true}
+   else{const c=counterFn&&counterFn();if(c){O=c.o;say('m',noL[0]+' '+c.t)}else say('m',R2(noL))}}
+  draw()}
+ function draw(){
+  const p=pr(O),col=p>.6?'var(--g)':p>.35?'var(--gold)':'var(--red)';
+  app.innerHTML=`<div class="card hero" style="padding:12px"><div class="row" style="gap:12px;justify-content:flex-start"><div style="width:58px;height:58px;border-radius:50%;background:linear-gradient(160deg,#2a3a6a,#101830);border:3px solid ${f.club.kit};display:flex;align-items:center;justify-content:center;font-size:32px;flex:none">${mg[1]}</div><div style="flex:1"><b>${mg[0]}</b><div class="mut">المدير الرياضي • ${f.club.name} • شخصية ${mg[2]}</div><div style="letter-spacing:3px">${'❤️'.repeat(Math.max(0,pat))}${'🖤'.repeat(Math.max(0,4-pat))}</div></div></div></div>
+  <div class="card" style="padding:10px"><div class="row" style="font-size:13px"><span>💵 ${fmtMoney(W(O))}</span><span>📅 ${O.yrs} مواسم</span><span>🎁 ${O.sbw?O.sbw+' أسابيع':'بدون'}</span><span>${O.gb?'⚽':''}${O.st?'⭐':''}</span></div><div class="bar" style="margin-top:6px"><i style="width:${Math.round(p*100)}%;background:${col}"></i></div><div class="mut" style="font-size:11px">مدى استعداد المدير للقبول ${Math.round(p*100)}%</div></div>
+  <div id="chl" style="max-height:38vh;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px">${log.map(([w,t])=>`<div style="align-self:${w==='m'?'flex-start':'flex-end'};max-width:84%;padding:9px 13px;border-radius:${w==='m'?'16px 16px 16px 4px':'16px 16px 4px 16px'};background:${w==='m'?'var(--card2)':'linear-gradient(160deg,#c6ff3d,#7fd91c)'};color:${w==='m'?'var(--tx)':'#06210f'};font-weight:${w==='m'?500:700};border:1px solid var(--line)">${t}</div>`).join('')}</div>
+  ${over?`<button class="btn" id="cxo">حسناً، أقبل العرض الأول</button>`:`<div class="card" style="padding:10px"><div class="mut" style="margin-bottom:6px">اختر ردك:</div><div class="chips" id="cop">
+  <div class="chip" data-a="up10">💵 أريد راتباً أعلى 10%</div><div class="chip" data-a="up25">💵 أعلى 25%</div><div class="chip" data-a="up40">💵 أعلى 40%</div>
+  <div class="chip" data-a="y+">📅 مدة أطول</div><div class="chip" data-a="y-">📅 مدة أقصر</div><div class="chip" data-a="sb">🎁 مكافأة توقيع</div>
+  <div class="chip" data-a="gb">⚽ مكافأة أهداف</div><div class="chip" data-a="st">⭐ ضمان الأساسية</div></div>
+  <div class="row" style="margin-top:8px;gap:8px"><input id="cam" type="number" inputmode="numeric" placeholder="اكتب راتباً أسبوعياً" style="flex:1"><button class="btn" id="cgo" style="width:auto;padding:10px 14px;margin:0">اقترح</button></div></div>
+  <button class="btn" id="csg">✍️ أوافق وأوقّع</button><button class="btn dark" id="cex">🚪 أنسحب (العرض الأصلي)</button><button class="btn alt" id="cadv">⚙️ شروط متقدمة</button>`}`;
+  const el=$('#chl');if(el)el.scrollTop=el.scrollHeight;
+  if(over){$('#cxo').onclick=()=>done(f.wage,{});return}
+  $('#cop').onclick=e=>{const c=e.target.closest('[data-a]');if(!c)return;const a=c.dataset.a,N={...O};
+   if(a.startsWith('up')){const v=+a.slice(2);N.up=O.up+v;ask(`أريد راتباً أعلى بـ ${v}% من العرض.`,N,()=>{const half=Math.round(v/2);const n2={...O,up:O.up+half};return pr(n2)>.3?{o:n2,t:`ما أقدر عليه هو زيادة ${O.up+half}% فقط.`}:null})}
+   else if(a==='y+'){N.yrs=Math.min(5,O.yrs+1);ask('أريد مدة عقد أطول، موسم إضافي.',N)}
+   else if(a==='y-'){N.yrs=Math.max(1,O.yrs-1);ask('أفضّل عقداً أقصر لأحتفظ بمرونتي.',N)}
+   else if(a==='sb'){N.sbw=Math.min(8,O.sbw+3);ask('أريد مكافأة توقيع.',N,()=>{const n2={...O,sbw:O.sbw+1};return pr(n2)>.3?{o:n2,t:'أستطيع أسبوعاً واحداً فقط.'}:null})}
+   else if(a==='gb'){N.gb=true;ask('أريد مكافأة عن كل هدف.',N)}
+   else if(a==='st'){N.st=true;ask('أريد ضمان مكاني أساسياً.',N)}};
+  $('#cgo').onclick=()=>{const v=+$('#cam').value;if(!v||v<=0)return;const up=cl(Math.round((v/f.wage-1)*100),0,100);if(up<=O.up){say('p',`أريد ${fmtMoney(v)} أسبوعياً.`);say('m','هذا أقل من أو يساوي ما عرضناه بالفعل، لدينا الاتفاق.');draw();return}const N={...O,up};ask(`أريد ${fmtMoney(v)} في الأسبوع.`,N,()=>{const n2={...O,up:Math.round(O.up+(up-O.up)/2)};return pr(n2)>.3?{o:n2,t:`أقصى ما أستطيعه ${fmtMoney(W(n2))}.`}:null})};
+  $('#csg').onclick=()=>done(W(O),{gb:O.gb,sb:O.sbw>0,sbw:O.sbw,st:O.st,years:O.yrs});
+  $('#cex').onclick=()=>done(f.wage,{});
+  $('#cadv').onclick=()=>negoScreen(f,done)}
+ draw()}
 function roleInfo(f){const d=me()-f.club.str;return d>=4?['⭐ نجم الفريق','var(--g)']:d>=-3?['✅ أساسي','var(--g)']:d>=-9?['🔄 تناوب','var(--gold)']:['🪑 بديل غالباً','var(--red)']}
 function offersScreen(mand){
  const offs=genOffers();
@@ -603,7 +646,7 @@ function offersScreen(mand){
  <button class="btn" data-o="${i}">✍️ وقّع مع ${f.club.name}</button><button class="btn alt" data-n="${i}">🤝 تفاوض على العقد</button></div>`}).join('')}
  <div class="card"><div class="row" style="gap:12px">${clubBadge(cur)}<div style="flex:1"><h3 style="margin:0">البقاء في ${cur.name}</h3><div class="mut">${mand?'تجديد العقد':'متابعة الالتزام'}</div></div><b>${fmtMoney(stayW)}</b></div><button class="btn dark" id="stay">${mand?'تجديد العقد':'البقاء'}</button></div>`;
  app.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const f=offs[+b.dataset.o];S.club=f.club.id;S.wage=f.wage;S.contract=f.years;S.bench=0;S.morale=cl(S.morale+10,0,100);S.fame+=f.club.tier===0?5:2;addLog('انتقل إلى '+f.club.name);toast('انتقال رسمي إلى '+f.club.name+' ✍️');nextSeason()});
- app.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{const f=offs[+b.dataset.n];negoScreen(f,(wage,c)=>{S.club=f.club.id;S.wage=wage;S.contract=c.years||f.years;S.bench=0;if(c.gb){S.gb=Math.round(wage/8/10)*10}if(c.sb){S.money+=wage*(c.sbw||6)}S.morale=cl(S.morale+10+(c.st?5:0),0,100);S.fame+=f.club.tier===0?5:2;addLog('وقّع مع '+f.club.name+(c.gb||c.sb||c.st?' بشروط خاصة':''));toast('تم توقيع العقد ✍️');nextSeason()})});
+ app.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{const f=offs[+b.dataset.n];chatNego(f,(wage,c)=>{S.club=f.club.id;S.wage=wage;S.contract=c.years||f.years;S.bench=0;if(c.gb){S.gb=Math.round(wage/8/10)*10}if(c.sb){S.money+=wage*(c.sbw||6)}S.morale=cl(S.morale+10+(c.st?5:0),0,100);S.fame+=f.club.tier===0?5:2;addLog('وقّع مع '+f.club.name+(c.gb||c.sb||c.st?' بشروط خاصة':''));toast('تم توقيع العقد ✍️');nextSeason()})});
  $('#stay').onclick=()=>{if(mand){S.contract=RI(2,4);S.wage=stayW;addLog('جدد عقده مع '+cur.name)}nextSeason()}}
 function renewOnly(){const cur=myClub();S.contract=RI(2,3);S.wage=Math.max(S.wage,Math.round(wageOf(me(),cur.tier)/10)*10);addLog('جدد عقده');nextSeason()}
 function contractScreen(){offersScreen(true)}
