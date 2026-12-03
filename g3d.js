@@ -149,7 +149,7 @@ G.setup=function(M){
  curKey=M;camPos.set(32,28,PH*SC*.7);}
 function normHex(h){const c=new THREE.Color();try{c.set(h)}catch(e){c.set('#d33')}return '#'+c.getHexString()}
 function resize(){const w=cvs.clientWidth||360,h=cvs.clientHeight||600;const k=w+'x'+h;if(curSize!==k){curSize=k;renderer.setSize(w,h,false);if(composer)composer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}}
-G.render=function(M){
+function renderCore(M){
  if(curKey!==M)G.setup(M);
  resize();const dt=Math.min(.05,clock.getDelta());
  M.P.forEach((p,i)=>{const c=pl[i];const sp=Math.hypot(p.vx,p.vy);
@@ -168,10 +168,36 @@ G.render=function(M){
  const tx=fx*SC*.85+PW*SC*.15,tz=fy*SC;
  camLook.x+=(tx-camLook.x)*Math.min(1,dt*4);camLook.z+=(tz-8-camLook.z)*Math.min(1,dt*4);
  cam.position.set(camLook.x*.9+PW*SC*.05,24,camLook.z+32);cam.lookAt(camLook.x,0,camLook.z-4);
+ if(G.camOv)G.camOv(dt);
  sun.position.set(camLook.x+25,70,camLook.z+30);sun.target.position.set(camLook.x,0,camLook.z);
  crowdTex.forEach((t,i)=>{t.offset.y=Math.abs(Math.sin(performance.now()/(380+i*37)))*.01});
  if(composer)composer.render();else renderer.render(scene,cam);
  fpsN++;fpsA=fpsA*.95+(1/Math.max(dt,.001))*.05;if(fpsN>120&&fpsA<24&&QL>0&&!G.noAuto){QL--;G.setQuality(QL);G.autoDrop=QL;fpsN=0;fpsA=60}};
+let hist=[],rpBadge=null,rpLast=null;
+function badge(on){if(!rpBadge){rpBadge=document.createElement('div');rpBadge.style.cssText='position:absolute;top:44px;right:12px;z-index:6;background:#e22;color:#fff;font:900 14px sans-serif;padding:4px 10px;border-radius:6px;letter-spacing:1px;pointer-events:none';rpBadge.textContent='🎬 إعادة';(cvs.parentNode||document.body).appendChild(rpBadge)}rpBadge.style.display=on?'block':'none'}
+G.render=function(M){
+ const now=performance.now();
+ if(curKey!==M){hist=[];}
+ if(M.state==='play'){
+  hist.push({t:now,P:M.P.map(p=>[p.x,p.y,p.fx,p.fy,p.vx,p.vy,p.skT||0,p.kk||0]),b:[M.ball.x,M.ball.y,M.ball.lob||0,M.ball.lobTot||1]});
+  while(hist.length&&now-hist[0].t>3400)hist.shift();badge(false);G.camOv=null;rpLast=null;
+  return renderCore(M)}
+ if(M.state==='goal'){
+  const dt0=Math.min(.05,(now-(G._lt||now))/1000);
+  const rpOn=M.st<4.4&&M.st>.5&&hist.length>20&&G.replayOn!==false;
+  if(!rpOn){badge(false);G.camOv=null;M.P.forEach(p=>{if(p.cel>0)p.cel-=dt0});G._lt=now;return renderCore(M)}
+  badge(true);
+  const prog=1-(M.st-.5)/3.9;const idx=Math.min(hist.length-1,Math.floor(prog*hist.length));const f=hist[idx];
+  const sv=M.P.map(p=>[p.x,p.y,p.fx,p.fy,p.vx,p.vy,p.skT,p.kk,p.cel,p.lunge]);const sb=[M.ball.x,M.ball.y,M.ball.lob,M.ball.lobTot,M.ball.own];
+  M.P.forEach((p,i)=>{const d=f.P[i];p.x=d[0];p.y=d[1];p.fx=d[2];p.fy=d[3];p.vx=d[4];p.vy=d[5];p.skT=d[6];p.kk=d[7];p.cel=0;p.lunge=0});
+  M.ball.x=f.b[0];M.ball.y=f.b[1];M.ball.lob=f.b[2];M.ball.lobTot=f.b[3];M.ball.own=null;
+  const fin=hist[hist.length-1].b;
+  G.camOv=function(dt){const sx=fin[0]<320?1:-1;const tx=f.b[0]*SC,tz=f.b[1]*SC;const side=Math.abs(fin[1]-500)>250?(fin[1]<500?-1:1):-1;
+   cam.position.set(tx+sx*14,5.5,tz-side*16+side*2*0);cam.lookAt(tx,1,tz+(-side)*(-3))};
+  renderCore(M);
+  M.P.forEach((p,i)=>{const d=sv[i];p.x=d[0];p.y=d[1];p.fx=d[2];p.fy=d[3];p.vx=d[4];p.vy=d[5];p.skT=d[6];p.kk=d[7];p.cel=d[8];p.lunge=d[9]});
+  M.ball.x=sb[0];M.ball.y=sb[1];M.ball.lob=sb[2];M.ball.lobTot=sb[3];M.ball.own=sb[4];G._lt=now;return}
+ badge(false);G.camOv=null;G._lt=now;return renderCore(M)};
 G.quality=()=>QL;
 const cl2=(v,a,b)=>Math.max(a,Math.min(b,v));
 G.init();
