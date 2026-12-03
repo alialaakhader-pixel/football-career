@@ -648,7 +648,7 @@ let LM=null,LRAF=0;
 function ld3(on,p,t){let d=document.getElementById('ld3');if(!on){d&&d.remove();return}if(!d){d=document.createElement('div');d.id='ld3';d.style.cssText='position:fixed;inset:0;z-index:9999;background:#06150c;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 18px sans-serif;direction:rtl';d.innerHTML='<div style="font-size:44px">⚽</div><div id="ld3t" style="margin:12px 0">جاري تحميل الملعب...</div><div style="width:70%;height:10px;background:#1b3a28;border-radius:6px;overflow:hidden"><i id="ld3b" style="display:block;height:100%;width:0;background:#38d56f"></i></div><button id="ld3s" style="margin-top:22px;padding:8px 18px;border-radius:10px;border:0;background:#24402f;color:#fff">العب بوضع 2D الخفيف</button>';document.body.appendChild(d)}
  document.getElementById('ld3b').style.width=Math.round((p||0)*100)+'%';if(t)document.getElementById('ld3t').textContent=t+'...'}
 function openLive(cfg,cb){
- const G=window.G3D;{const hk=localStorage.getItem('legend_hk');if(hk&&hk!=='#26c06a')cfg.homeKit=hk}
+ const G=window.G3D;{const hk=localStorage.getItem('legend_hk');if(hk&&hk!=='#26c06a')cfg.homeKit=hk;const kp=+(localStorage.getItem('legend_kp')||0);const lum=(c=>{c=c.replace('#','');if(c.length===3)c=c.split('').map(x=>x+x).join('');return parseInt(c.slice(0,2),16)*.3+parseInt(c.slice(2,4),16)*.6+parseInt(c.slice(4,6),16)*.1})(cfg.homeKit);window.__KP={pat:kp,hex:cfg.homeKit,sec:lum>150?'#1a1a1a':'#ffffff'}}
  if(G&&G.setStadium&&G.ready)G.setStadium(localStorage.getItem('legend_st')||0);
  if(G&&!G.ready&&!G.failed&&!G.off&&localStorage.getItem('legend_3d')!=='off'){
   let done=false;const go=(msg)=>{if(done)return;done=true;ld3(false);if(msg)toast(msg);openLive0(cfg,cb)};
@@ -975,9 +975,9 @@ function objAdd(id,n){if(new Date().toDateString()!==U.obj.d)resetObj();const o=
 const STN=[['🌙','ملعب الأضواء الليلي'],['🌧️','ملعب إنجليزي ممطر'],['☀️','ملعب صحراوي نهاري']];
 const LKITS=[['#26c06a','أخضر'],['#d33','أحمر'],['#27c','أزرق'],['#fc2','أصفر'],['#eee','أبيض'],['#222','أسود'],['#a3d','بنفسجي'],['#d9c3a0','بيج 68']];
 function lookCard(){const st=+(localStorage.getItem('legend_st')||0),hk=localStorage.getItem('legend_hk')||'#26c06a';
- return `<div class="card" id="lkc"><h3>🏟️ الملعب والمظهر</h3><label>الملعب</label><div class="chips" id="stp">${STN.map((n,i)=>`<div class="chip ${i===st?'on':''}" data-k="${i}">${n[0]} ${n[1]}</div>`).join('')}</div><label>طقم فريقك</label><div class="chips" id="kp">${LKITS.map(k=>`<div class="chip ${k[0]===hk?'on':''}" data-k="${k[0]}"><i style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${k[0]};vertical-align:middle;margin-left:4px;border:1px solid #fff6"></i>${k[1]}</div>`).join('')}</div><button class="btn alt" id="kidl" style="margin-top:8px">👦 مظهر الولد الصغير 68 (طقم بيج)</button></div>`}
+ return `<div class="card" id="lkc"><h3>🏟️ الملعب والمظهر</h3><label>الملعب</label><div class="chips" id="stp">${STN.map((n,i)=>`<div class="chip ${i===st?'on':''}" data-k="${i}">${n[0]} ${n[1]}</div>`).join('')}</div><label>طقم فريقك</label><div class="chips" id="kp">${LKITS.map(k=>`<div class="chip ${k[0]===hk?'on':''}" data-k="${k[0]}"><i style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${k[0]};vertical-align:middle;margin-left:4px;border:1px solid #fff6"></i>${k[1]}</div>`).join('')}</div><label>تصميم القميص</label><div class="chips" id="kpt">${['سادة','خطوط طولية','خطوط عرضية','وشاح'].map((n,i)=>`<div class="chip ${i===+(localStorage.getItem('legend_kp')||0)?'on':''}" data-k="${i}">${n}</div>`).join('')}</div><button class="btn alt" id="kidl" style="margin-top:8px">👦 مظهر الولد الصغير 68 (طقم بيج)</button></div>`}
 function bindLook(){const a=(id,fn)=>{const e=$(id);if(e)e.onclick=ev=>{const c=ev.target.closest('.chip');if(!c)return;e.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');fn(c.dataset.k)}};
- a('#stp',v=>{localStorage.setItem('legend_st',v);if(window.G3D&&G3D.setStadium&&G3D.ready)G3D.setStadium(v);toast('تم اختيار الملعب ✔')});a('#kp',v=>{localStorage.setItem('legend_hk',v);toast('تم اختيار الطقم ✔')});
+ a('#stp',v=>{localStorage.setItem('legend_st',v);if(window.G3D&&G3D.setStadium&&G3D.ready)G3D.setStadium(v);toast('تم اختيار الملعب ✔')});a('#kpt',v=>{localStorage.setItem('legend_kp',v);toast('تم اختيار التصميم ✔')});a('#kp',v=>{localStorage.setItem('legend_hk',v);toast('تم اختيار الطقم ✔')});
  const k=$('#kidl');if(k)k.onclick=()=>{Object.assign(window.AVATAR,{on:true,skin:'#e8c49a',hair:'#2a1a10',style:0,h:.9,b:.9,num:68,name:window.AVATAR.name||'68'});localStorage.setItem('legend_av_v1',JSON.stringify(window.AVATAR));localStorage.setItem('legend_hk','#d9c3a0');toast('تم تطبيق الولد 68 ✔');homeScreen()}}
 function homeScreen(){
  loadU&&0;uNav('home');if(new Date().toDateString()!==U.obj.d)resetObj();
@@ -1075,14 +1075,14 @@ function drillsScreen(){
 
 /* ============ AVATAR EDITOR ============ */
 const AVK='legend_av_v1';
-window.AVATAR=(()=>{try{return JSON.parse(localStorage.getItem(AVK))}catch(e){return null}})()||{on:false,skin:'#f0b08c',hair:'#6b4629',style:0,h:1,b:1,num:10,name:''};
+window.AVATAR=(()=>{try{return JSON.parse(localStorage.getItem(AVK))}catch(e){return null}})()||{on:true,skin:'#d2a679',hair:'#1c120c',style:0,h:1,b:.92,num:10,name:''};
 const SKINS=['#f0b08c','#e3a67c','#c68642','#a0693a','#7a4a2a','#4a2c1a'];
 const HAIRS=['#6b4629','#151515','#8a4b1f','#c79a42','#d8c58a','#a8342a','#6b6b6b'];
 let stopPv=null;
 function avatarScreen(){
  uNav('home');const A=window.AVATAR;if(!A.name)A.name=(S&&S.name)||'';
  app.innerHTML=`<div class="card hero" style="text-align:center"><h2>🧍 مجسم لاعبك</h2><div class="mut">اجعل اللاعب يشبهك — يظهر في المباريات ثلاثية الأبعاد</div><canvas id="pv" style="width:100%;height:300px;display:block;margin-top:6px"></canvas><div id="pvn" class="mut"></div></div>
- <div class="card"><button class="btn alt" id="kid">👦 شخصية كرتونية: ولد صغير بشعر مجعد رقم 68</button><label>لون البشرة</label><div class="chips" id="sk">${SKINS.map(c=>`<div class="chip ${c===A.skin?'on':''}" data-k="${c}" style="background:${c};width:44px;height:44px;padding:0"></div>`).join('')}</div>
+ <div class="card"><button class="btn" id="me">🧑 لاعبي (شعر مجعد داكن، بشرة قمحية، بنية رياضية)</button><button class="btn alt" id="kid">👦 شخصية كرتونية: ولد صغير بشعر مجعد رقم 68</button><label>لون البشرة</label><div class="chips" id="sk">${SKINS.map(c=>`<div class="chip ${c===A.skin?'on':''}" data-k="${c}" style="background:${c};width:44px;height:44px;padding:0"></div>`).join('')}</div>
  <label>لون الشعر</label><div class="chips" id="hr">${HAIRS.map(c=>`<div class="chip ${c===A.hair?'on':''}" data-k="${c}" style="background:${c};width:44px;height:44px;padding:0"></div>`).join('')}</div>
  <label>الشعر</label><div class="chips" id="st">${['شعر عادي','شعر داكن','حليق'].map((n,i)=>`<div class="chip ${i===A.style?'on':''}" data-k="${i}">${n}</div>`).join('')}</div>
  <label>الطول</label><input type="range" id="ht" min="90" max="112" value="${Math.round(A.h*100)}">
@@ -1092,6 +1092,7 @@ function avatarScreen(){
  let tm=0;const redraw=()=>{clearTimeout(tm);tm=setTimeout(()=>{if(stopPv)stopPv();if(window.G3D&&G3D.ready){stopPv=G3D.preview($('#pv'),{...A,on:true},'#26c06a');$('#pvn').textContent=''}else $('#pvn').textContent='المعاينة ثلاثية الأبعاد غير متاحة على هذا الجهاز'},120)};
  const sel=(id,key,fn)=>$(id).onclick=e=>{const c=e.target.closest('.chip');if(!c)return;$(id).querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');A[key]=fn(c.dataset.k);redraw()};
  sel('#sk','skin',v=>v);sel('#hr','hair',v=>v);sel('#st','style',v=>+v);sel('#bd','b',v=>+v);
+ $('#me').onclick=()=>{Object.assign(A,{on:true,skin:'#d2a679',hair:'#1c120c',style:0,h:1,b:.92});avatarScreen();toast('تم تطبيق لاعبي ✔ اضغط حفظ')};
  $('#kid').onclick=()=>{Object.assign(A,{skin:'#e8c49a',hair:'#2a1a10',style:0,h:.9,b:.9,num:68});avatarScreen();toast('تم تطبيق الشخصية ✔ اضغط حفظ')};
  $('#ht').oninput=e=>{A.h=e.target.value/100;redraw()};
  $('#nm2').oninput=e=>A.name=e.target.value;$('#nu').oninput=e=>A.num=cl(+e.target.value||10,1,99);
