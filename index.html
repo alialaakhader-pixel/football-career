@@ -788,7 +788,7 @@ function ai(p){
  if(l<14){p.aiv={x:0,y:0,s:false};return}
  p.aiv={x:dx/l,y:dy/l,s:l>120&&teamBall}}
 function goal(team){
- const M=LM;M.sc[team]++;M.state='goal';M.st=2.2;M.concede=1-team;M.ball.own=null;
+ const M=LM;M.sc[team]++;M.state='goal';M.st=6.4;M.concede=1-team;M.ball.own=null;
  const sc=M.ball.last;let txt='⚽ جوووول!';if(sc&&sc.t===team&&!sc.gk){sc.cel=2.0}
  if(team===0&&sc&&sc.t===0){if(sc.user||(M.P[M.ctrl]===sc&&!M.cfg.career)){M.stats.g++;txt='⚽ جوووول! سجلت أنت!';
    if(sc.passer&&sc.passer.user)M.stats.a++}
