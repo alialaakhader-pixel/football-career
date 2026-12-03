@@ -648,7 +648,8 @@ let LM=null,LRAF=0;
 function ld3(on,p,t){let d=document.getElementById('ld3');if(!on){d&&d.remove();return}if(!d){d=document.createElement('div');d.id='ld3';d.style.cssText='position:fixed;inset:0;z-index:9999;background:#06150c;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 18px sans-serif;direction:rtl';d.innerHTML='<div style="font-size:44px">⚽</div><div id="ld3t" style="margin:12px 0">جاري تحميل الملعب...</div><div style="width:70%;height:10px;background:#1b3a28;border-radius:6px;overflow:hidden"><i id="ld3b" style="display:block;height:100%;width:0;background:#38d56f"></i></div><button id="ld3s" style="margin-top:22px;padding:8px 18px;border-radius:10px;border:0;background:#24402f;color:#fff">العب بوضع 2D الخفيف</button>';document.body.appendChild(d)}
  document.getElementById('ld3b').style.width=Math.round((p||0)*100)+'%';if(t)document.getElementById('ld3t').textContent=t+'...'}
 function openLive(cfg,cb){
- const G=window.G3D;
+ const G=window.G3D;{const hk=localStorage.getItem('legend_hk');if(hk&&hk!=='#26c06a')cfg.homeKit=hk}
+ if(G&&G.setStadium&&G.ready)G.setStadium(localStorage.getItem('legend_st')||0);
  if(G&&!G.ready&&!G.failed&&!G.off&&localStorage.getItem('legend_3d')!=='off'){
   let done=false;const go=(msg)=>{if(done)return;done=true;ld3(false);if(msg)toast(msg);openLive0(cfg,cb)};
   ld3(true,0,'تحميل الملعب');document.getElementById('ld3s').onclick=()=>go();
@@ -906,7 +907,8 @@ function quickSetup(){
  <label>الخصم</label><select id="qa">${cs.map(c=>`<option value="${c.id}" ${c.id===1?'selected':''}>${c.name} (${c.str})</option>`).join('')}</select>
  <label>مدة المباراة</label><div class="chips" id="qd"><div class="chip" data-k="120">دقيقتان</div><div class="chip on" data-k="180">3 دقائق</div><div class="chip" data-k="300">5 دقائق</div></div>
  <label>الصعوبة</label><div class="chips" id="qf"><div class="chip" data-k="0.88">سهل</div><div class="chip on" data-k="1">متوسط</div><div class="chip" data-k="1.12">صعب</div></div>
- <button class="btn" id="qs">⚽ ابدأ المباراة</button><button class="btn dark" id="qb">رجوع</button></div>`;
+ </div>${lookCard()}<button class="btn" id="qs">⚽ ابدأ المباراة</button><button class="btn dark" id="qb">رجوع</button>`;
+ bindLook();
  const sel=(id,fn)=>$(id).onclick=e=>{const c=e.target.closest('.chip');if(!c)return;$(id).querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');fn(+c.dataset.k)};
  sel('#qd',v=>dur=v);sel('#qf',v=>df=v);
  $('#qb').onclick=goHome;
@@ -970,6 +972,13 @@ function xpFor(l){return 100+l*60}
 function addXP(n){U.xp+=n;while(U.xp>=xpFor(U.lvl)){U.xp-=xpFor(U.lvl);U.lvl++;U.coins+=500;toast('🆙 مستوى '+U.lvl+'  +500 عملة')}}
 function resetObj(){U.obj={d:new Date().toDateString(),list:[{id:'play',t:'العب 3 مباريات',n:3,p:0,r:600},{id:'win',t:'افز في مباراة واحدة',n:1,p:0,r:800},{id:'goal',t:'سجّل 3 أهداف',n:3,p:0,r:700},{id:'pack',t:'افتح باكاً واحداً',n:1,p:0,r:500}],done:{}}}
 function objAdd(id,n){if(new Date().toDateString()!==U.obj.d)resetObj();const o=U.obj.list.find(x=>x.id===id);if(o)o.p=Math.min(o.n,o.p+n)}
+const STN=[['🌙','ملعب الأضواء الليلي'],['🌧️','ملعب إنجليزي ممطر'],['☀️','ملعب صحراوي نهاري']];
+const LKITS=[['#26c06a','أخضر'],['#d33','أحمر'],['#27c','أزرق'],['#fc2','أصفر'],['#eee','أبيض'],['#222','أسود'],['#a3d','بنفسجي'],['#d9c3a0','بيج 68']];
+function lookCard(){const st=+(localStorage.getItem('legend_st')||0),hk=localStorage.getItem('legend_hk')||'#26c06a';
+ return `<div class="card" id="lkc"><h3>🏟️ الملعب والمظهر</h3><label>الملعب</label><div class="chips" id="stp">${STN.map((n,i)=>`<div class="chip ${i===st?'on':''}" data-k="${i}">${n[0]} ${n[1]}</div>`).join('')}</div><label>طقم فريقك</label><div class="chips" id="kp">${LKITS.map(k=>`<div class="chip ${k[0]===hk?'on':''}" data-k="${k[0]}"><i style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${k[0]};vertical-align:middle;margin-left:4px;border:1px solid #fff6"></i>${k[1]}</div>`).join('')}</div><button class="btn alt" id="kidl" style="margin-top:8px">👦 مظهر الولد الصغير 68 (طقم بيج)</button></div>`}
+function bindLook(){const a=(id,fn)=>{const e=$(id);if(e)e.onclick=ev=>{const c=ev.target.closest('.chip');if(!c)return;e.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');fn(c.dataset.k)}};
+ a('#stp',v=>{localStorage.setItem('legend_st',v);if(window.G3D&&G3D.setStadium&&G3D.ready)G3D.setStadium(v);toast('تم اختيار الملعب ✔')});a('#kp',v=>{localStorage.setItem('legend_hk',v);toast('تم اختيار الطقم ✔')});
+ const k=$('#kidl');if(k)k.onclick=()=>{Object.assign(window.AVATAR,{on:true,skin:'#e8c49a',hair:'#2a1a10',style:0,h:.9,b:.9,num:68,name:window.AVATAR.name||'68'});localStorage.setItem('legend_av_v1',JSON.stringify(window.AVATAR));localStorage.setItem('legend_hk','#d9c3a0');toast('تم تطبيق الولد 68 ✔');homeScreen()}}
 function homeScreen(){
  loadU&&0;uNav('home');if(new Date().toDateString()!==U.obj.d)resetObj();
  const best=U.squad.map(cardById).filter(Boolean).sort((a,b)=>b.ovr-a.ovr)[0];
@@ -983,9 +992,10 @@ function homeScreen(){
  <div class="tile" id="t3"><span>🎮</span><b>مباراة سريعة</b><small>اختر الفريقين</small></div>
  <div class="tile" id="t4"><span>🧩</span><b>تدريبات</b><small>مهارات تمنحك عملات</small></div>
  <div class="tile" id="t5" style="grid-column:span 2"><span>🧍</span><b>مجسم لاعبي</b><small>اجعل اللاعب يشبهك</small></div></div>
+ ${lookCard()}
  <div class="card mut" style="font-size:12px">لعبة أصلية ومجانية بالكامل. العملات داخل اللعبة فقط ولا يوجد أي دفع حقيقي. جميع اللاعبين والأندية خيالية.</div>`;
  $('#dl').onclick=()=>{U.daily=today;U.streak++;const r=1000+Math.min(U.streak,7)*200;U.coins+=r;U.freePacks+=(U.streak%3===0?1:0);saveU();toast(`🎁 +${r} عملة`+(U.streak%3===0?' + باك مجاني':''));homeScreen()};
- $('#t1').onclick=rivalsScreen;$('#t2').onclick=openCareer;$('#t3').onclick=()=>{$('#nav2').style.display='none';quickSetup()};$('#t4').onclick=drillsScreen;$('#t5').onclick=avatarScreen}
+ $('#t1').onclick=rivalsScreen;$('#t2').onclick=openCareer;$('#t3').onclick=()=>{$('#nav2').style.display='none';quickSetup()};$('#t4').onclick=drillsScreen;$('#t5').onclick=avatarScreen;bindLook()}
 function rivalsScreen(){
  uNav('home');const ov=teamOvr();
  const str=cl(48+(10-U.div)*3.6+RI(-2,2),44,88);const opp=pick(CLUBNAMES),kit=pick(KITS);
@@ -993,8 +1003,8 @@ function rivalsScreen(){
  <div class="card" style="text-align:center"><div class="mut">خصمك التالي</div><h2 style="color:${kit}">${opp}</h2><div>قوة الخصم <b>${str}</b> • قوة فريقك <b>${ov}</b></div>
  <div class="mut" style="margin-top:8px">المدة</div><div class="chips" id="rd" style="justify-content:center"><div class="chip" data-k="120">دقيقتان</div><div class="chip on" data-k="180">3 دقائق</div><div class="chip" data-k="300">5 دقائق</div></div>
  <div class="mut" style="margin-top:8px">التشكيل</div><div class="chips" id="rf" style="justify-content:center">${Object.keys(FORMS).map(k=>`<div class="chip ${k===U.form?'on':''}" data-k="${k}">${FORMS[k].n}</div>`).join('')}</div>
- <button class="btn" id="go">⚽ ابدأ المباراة</button></div>`;
- let dur=180;
+ </div>${lookCard()}<button class="btn" id="go">⚽ ابدأ المباراة</button>`;
+ let dur=180;bindLook();
  $('#rd').onclick=e=>{const c=e.target.closest('.chip');if(!c)return;$('#rd').querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');dur=+c.dataset.k};
  $('#rf').onclick=e=>{const c=e.target.closest('.chip');if(!c)return;U.form=c.dataset.k;autoSquad();saveU();rivalsScreen()};
  $('#go').onclick=()=>playUT({name:opp,kit,str},dur)}
