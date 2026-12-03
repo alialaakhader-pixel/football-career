@@ -69,8 +69,9 @@ function calcIdle(){
   idleT=bt}catch(e){idleT=0}}
 function labelSprite(name,num){
  const c=document.createElement('canvas');c.width=256;c.height=96;const x=c.getContext('2d');
- x.fillStyle='#000a';x.beginPath();x.roundRect(4,8,248,80,16);x.fill();x.fillStyle='#ffcf3a';x.font='bold 30px sans-serif';x.textAlign='center';
- x.fillText((name||'').slice(0,12),128,42);x.fillStyle='#fff';x.font='bold 26px sans-serif';x.fillText('#'+num,128,76);
+ x.textAlign='center';x.lineJoin='round';x.lineWidth=7;x.strokeStyle='#000c';
+ if(name){x.font='bold 30px sans-serif';x.strokeText(String(name).slice(0,12),128,42);x.fillStyle='#ffcf3a';x.fillText(String(name).slice(0,12),128,42)}
+ x.font='bold 28px sans-serif';x.strokeText('#'+num,128,name?78:56);x.fillStyle='#fff';x.fillText('#'+num,128,name?78:56);
  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true}));sp.scale.set(5.2,1.95,1);sp.position.y=5.4;sp.renderOrder=9;return sp}
 function pitchTex(detail){
  const c=document.createElement('canvas');c.width=1024;c.height=1600;const x=c.getContext('2d');x.scale(1.6,1.6);
