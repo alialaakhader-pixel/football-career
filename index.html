@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script>
 <meta name="theme-color" content="#0b2a17">
+<script>
+(function(){var n=0;function show(m){if(n++>2)return;var d=document.createElement('div');d.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;background:#7a1020;color:#fff;font:14px/1.5 sans-serif;padding:10px 12px;text-align:center;direction:rtl';d.innerHTML='⚠️ حدث خطأ في اللعبة، يتم التحويل للوضع الآمن.<br><small style="opacity:.8">'+String(m).replace(/</g,'&lt;').slice(0,140)+'</small><br><button style="margin:6px 4px 0;padding:6px 14px;border-radius:8px;border:0" onclick="location.reload()">إعادة تحميل</button><button style="margin:6px 4px 0;padding:6px 14px;border-radius:8px;border:0" onclick="this.parentNode.remove()">إغلاق</button>';(document.body||document.documentElement).appendChild(d)}
+window.addEventListener('error',function(e){if(e.target&&e.target!==window)return;var m=e.message||'';if(/ResizeObserver|Script error/.test(m))return;try{if(window.G3D&&!window.G3D.ready){window.G3D.failed=true}else if(window.G3D&&/g3d|three/.test(e.filename||'')){window.G3D.ready=false;window.G3D.off=true}}catch(x){}show(m)});
+window.addEventListener('unhandledrejection',function(e){var m=(e.reason&&e.reason.message)||e.reason||'';if(/ResizeObserver/.test(m))return;try{if(window.G3D&&!window.G3D.ready)window.G3D.failed=true}catch(x){}show(m)});
+if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})}).catch(function(){});})();
+</script>
 <title>مسيرة نجم | Football Career</title>
 <style>
 :root{--bg:#07190e;--card:#0f2d1a;--card2:#14391f;--line:#235a35;--g:#35d06a;--o:#c8d84a;--gold:#ffcf3a;--red:#ff5d5d;--tx:#eefaf0;--mut:#8fb69a}
@@ -639,7 +645,18 @@ const SLOT={ST:4,W:5,CAM:3,CM:3,CB:1};
 const mc=$('#mc'),mx=mc.getContext('2d');
 const IN={x:0,y:0,sprint:false,shoot:false,pass:false,keys:{}};
 let LM=null,LRAF=0;
+function ld3(on,p,t){let d=document.getElementById('ld3');if(!on){d&&d.remove();return}if(!d){d=document.createElement('div');d.id='ld3';d.style.cssText='position:fixed;inset:0;z-index:9999;background:#06150c;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 18px sans-serif;direction:rtl';d.innerHTML='<div style="font-size:44px">⚽</div><div id="ld3t" style="margin:12px 0">جاري تحميل الملعب...</div><div style="width:70%;height:10px;background:#1b3a28;border-radius:6px;overflow:hidden"><i id="ld3b" style="display:block;height:100%;width:0;background:#38d56f"></i></div><button id="ld3s" style="margin-top:22px;padding:8px 18px;border-radius:10px;border:0;background:#24402f;color:#fff">العب بوضع 2D الخفيف</button>';document.body.appendChild(d)}
+ document.getElementById('ld3b').style.width=Math.round((p||0)*100)+'%';if(t)document.getElementById('ld3t').textContent=t+'...'}
 function openLive(cfg,cb){
+ const G=window.G3D;
+ if(G&&!G.ready&&!G.failed&&!G.off&&localStorage.getItem('legend_3d')!=='off'){
+  let done=false;const go=(msg)=>{if(done)return;done=true;ld3(false);if(msg)toast(msg);openLive0(cfg,cb)};
+  ld3(true,0,'تحميل الملعب');document.getElementById('ld3s').onclick=()=>go();
+  const to=setTimeout(()=>go('التحميل بطيء، لعبنا بوضع 2D'),30000);
+  G.load((p,t)=>ld3(true,p,t)).then(()=>{clearTimeout(to);go()}).catch(e=>{clearTimeout(to);go('تعذّر تحميل 3D، وضع 2D')});
+  return}
+ openLive0(cfg,cb)}
+function openLive0(cfg,cb){
  // cfg:{homeName,homeKit,homeStr,awayName,awayKit,awayStr,dur,diff,career,userSlot,attrs}
  const D={0:{},1:{}};
  const mk=(t,k)=>{const str=t?cfg.awayStr*cfg.diff:cfg.homeStr;const arr=(t===0&&cfg.formH?cfg.formH.map(s=>[s[1],s[2],s[0]]):FORM).map((f,i)=>{
@@ -828,7 +845,7 @@ function endLive(){
  setTimeout(()=>{$('#mo').classList.remove('show');const cb=M.cb;LM=null;cb(res)},900);flash('صافرة النهاية',true)}
 function liveDraw(){
  const M=LM,B=M.ball,c=mx;
- if(window.G3D&&G3D.ready){$('#mc').style.display='none';$('#m3').style.display='block';G3D.render(M);if(M.flT>0){$('#msg3').textContent=M.fl}else $('#msg3').textContent='';$('#mh0').textContent=`${M.sc[0]} - ${M.sc[1]}  •  ${Math.min(90,Math.floor(M.t/M.dur*90))}'`;return}
+ if(window.G3D&&G3D.ready&&!G3D.off){$('#mc').style.display='none';$('#m3').style.display='block';G3D.render(M);if(M.flT>0){$('#msg3').textContent=M.fl}else $('#msg3').textContent='';$('#mh0').textContent=`${M.sc[0]} - ${M.sc[1]}  •  ${Math.min(90,Math.floor(M.t/M.dur*90))}'`;return}
  $('#mc').style.display='block';$('#m3').style.display='none';
  const vw=360/ZOOM,vh=600/ZOOM;
  const focus=B.own?{x:B.own.x,y:B.own.y}:{x:B.x,y:B.y};
@@ -876,7 +893,7 @@ function drawP(c,p,M){
  jz.addEventListener('pointerup',up);jz.addEventListener('pointercancel',up);
  const bt=(id,fn,fn2)=>{const b=$(id);b.addEventListener('pointerdown',e=>{fn();b.classList.add('dn');e.preventDefault()});const u=()=>{b.classList.remove('dn');fn2&&fn2()};b.addEventListener('pointerup',u);b.addEventListener('pointerleave',u);b.addEventListener('pointercancel',u)};
  bt('#bShoot',()=>IN.shoot=true);bt('#bSk1',()=>IN.sk1=true);bt('#bSk2',()=>IN.sk2=true);bt('#bPass',()=>IN.pass=true);bt('#bRun',()=>{IN.sprintBtn=true;IN.sprint=true},()=>{IN.sprintBtn=false;if(!IN.touchJ)IN.sprint=false});
- $('#mqq').onclick=()=>{if(!window.G3D||!G3D.ready)return;const n=(G3D.quality()+1)%3;G3D.noAuto=true;G3D.setQuality(n);const t=['منخفضة','متوسطة','عالية'][n];$('#mqq').textContent='الجودة: '+t};
+ $('#mqq').onclick=()=>{if(!window.G3D||!G3D.ready)return;G3D.noAuto=true;let n=G3D.off?-1:G3D.quality();n=n>=2?-1:n+1;if(n<0){G3D.off=true;localStorage.setItem('legend_3d','off');$('#mqq').textContent='الجودة: 2D';return}G3D.off=false;localStorage.setItem('legend_3d','on');G3D.setQuality(n);const t=['منخفضة','متوسطة','عالية'][n];$('#mqq').textContent='الجودة: '+t};
  $('#mq').onclick=()=>{if(LM&&confirm('إنهاء المباراة الآن؟')){LM.t=LM.dur}};
 })();
 /* quick match & career hook */
@@ -1003,6 +1020,7 @@ function squadScreen(sel){
  <div class="pitch">${F.s.map((s,i)=>`<div class="slot ${sel===i?'sel':''}" data-i="${i}" style="left:${s[1]*100}%;top:${(1-(s[2]))*100+5}%">${cardHTML(cardById(U.squad[i]),true,s[0])}</div>`).join('')}</div>
  ${sel!=null?`<div class="card"><h3>اختر لاعباً لمركز ${F.s[sel][0]}</h3><div class="clist">${U.cards.slice().sort((a,b)=>fitOvr(b,F.s[sel][0])-fitOvr(a,F.s[sel][0])).map(c=>`<div class="citem ${U.squad.includes(c.id)?'used':''}" data-c="${c.id}">${cardHTML(c,true,F.s[sel][0])}<small>${c.pos}${FITS[F.s[sel][0]].includes(c.pos)?' ✓':''}</small></div>`).join('')}</div></div>`:`<div class="mut" style="text-align:center">اضغط على مركز لتغيير اللاعب • لديك ${U.cards.length} بطاقة</div>`}
  <div class="card"><h3>كل البطاقات</h3><div class="clist">${U.cards.slice().sort((a,b)=>b.ovr-a.ovr).map(c=>`<div class="citem">${cardHTML(c,true)}<small>${c.pos}</small><button class="sellb" data-s="${c.id}">بيع 🪙${sellVal(c)}</button></div>`).join('')}</div></div>`;
+ if(sel!=null){const pk=app.querySelector('[data-c]');if(pk)setTimeout(()=>pk.closest('.card').scrollIntoView({behavior:'smooth',block:'start'}),50)}
  $('#fm').onclick=e=>{const c=e.target.closest('.chip');if(!c)return;if(c.id==='au'){autoSquad();saveU();return squadScreen()}U.form=c.dataset.k;autoSquad();saveU();squadScreen()};
  app.querySelectorAll('.slot').forEach(s=>s.onclick=()=>squadScreen(+s.dataset.i));
  app.querySelectorAll('[data-c]').forEach(e=>e.onclick=()=>{const id=e.dataset.c;const old=U.squad.indexOf(id);if(old>=0)U.squad[old]=U.squad[sel];U.squad[sel]=id;saveU();squadScreen()});
@@ -1054,7 +1072,7 @@ let stopPv=null;
 function avatarScreen(){
  uNav('home');const A=window.AVATAR;if(!A.name)A.name=(S&&S.name)||'';
  app.innerHTML=`<div class="card hero" style="text-align:center"><h2>🧍 مجسم لاعبك</h2><div class="mut">اجعل اللاعب يشبهك — يظهر في المباريات ثلاثية الأبعاد</div><canvas id="pv" style="width:100%;height:300px;display:block;margin-top:6px"></canvas><div id="pvn" class="mut"></div></div>
- <div class="card"><label>لون البشرة</label><div class="chips" id="sk">${SKINS.map(c=>`<div class="chip ${c===A.skin?'on':''}" data-k="${c}" style="background:${c};width:44px;height:44px;padding:0"></div>`).join('')}</div>
+ <div class="card"><button class="btn alt" id="kid">👦 شخصية كرتونية: ولد صغير بشعر مجعد رقم 68</button><label>لون البشرة</label><div class="chips" id="sk">${SKINS.map(c=>`<div class="chip ${c===A.skin?'on':''}" data-k="${c}" style="background:${c};width:44px;height:44px;padding:0"></div>`).join('')}</div>
  <label>لون الشعر</label><div class="chips" id="hr">${HAIRS.map(c=>`<div class="chip ${c===A.hair?'on':''}" data-k="${c}" style="background:${c};width:44px;height:44px;padding:0"></div>`).join('')}</div>
  <label>الشعر</label><div class="chips" id="st">${['شعر عادي','شعر داكن','حليق'].map((n,i)=>`<div class="chip ${i===A.style?'on':''}" data-k="${i}">${n}</div>`).join('')}</div>
  <label>الطول</label><input type="range" id="ht" min="90" max="112" value="${Math.round(A.h*100)}">
@@ -1064,6 +1082,7 @@ function avatarScreen(){
  let tm=0;const redraw=()=>{clearTimeout(tm);tm=setTimeout(()=>{if(stopPv)stopPv();if(window.G3D&&G3D.ready){stopPv=G3D.preview($('#pv'),{...A,on:true},'#26c06a');$('#pvn').textContent=''}else $('#pvn').textContent='المعاينة ثلاثية الأبعاد غير متاحة على هذا الجهاز'},120)};
  const sel=(id,key,fn)=>$(id).onclick=e=>{const c=e.target.closest('.chip');if(!c)return;$(id).querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');A[key]=fn(c.dataset.k);redraw()};
  sel('#sk','skin',v=>v);sel('#hr','hair',v=>v);sel('#st','style',v=>+v);sel('#bd','b',v=>+v);
+ $('#kid').onclick=()=>{Object.assign(A,{skin:'#e8c49a',hair:'#2a1a10',style:0,h:.9,b:.9,num:68});avatarScreen();toast('تم تطبيق الشخصية ✔ اضغط حفظ')};
  $('#ht').oninput=e=>{A.h=e.target.value/100;redraw()};
  $('#nm2').oninput=e=>A.name=e.target.value;$('#nu').oninput=e=>A.num=cl(+e.target.value||10,1,99);
  $('#sv').onclick=()=>{A.on=true;A.name=$('#nm2').value;A.num=cl(+$('#nu').value||10,1,99);localStorage.setItem(AVK,JSON.stringify(A));toast('تم حفظ مجسمك ✔');homeScreen()};
@@ -1074,6 +1093,6 @@ function avatarScreen(){
 load();loadU();homeScreen();
 if('serviceWorker' in navigator){}
 </script>
-<script type="module" src="g3d.js"></script>
+<script type="module" src="g3d.js?v=b12031101"></script>
 </body>
 </html>
