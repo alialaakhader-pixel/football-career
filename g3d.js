@@ -34,7 +34,7 @@ function makeQ(hex,av){
  const skin=av?av.skin:'#d9a07a',hair=av?av.hair:'#2c1e14';
  o.traverse(n=>{if(n.isMesh){n.frustumCulled=false;n.castShadow=QL>=1;n.material=(Array.isArray(n.material)?n.material:[n.material]).map(m=>{m=m.clone();
    if(m.name==='Shirt')m.color.copy(kit);else if(m.name==='Pants')m.color.set('#f2f2f2');else if(m.name==='Belt')m.color.copy(dark);else if(m.name==='Skin')m.color.set(skin);else if(m.name==='Hair')m.color.set(hair);
-   m.roughness=.8;m.metalness=0;return m});if(n.material.length===1)n.material=n.material[0]}});
+   m.roughness=m.name==='Skin'?.55:.85;m.metalness=0;return m});if(n.material.length===1)n.material=n.material[0]}});
  const bb=new THREE.Box3().setFromObject(o);const hgt=bb.max.y-bb.min.y||1.8;const s=3.4/hgt;o.scale.set(s*(av?av.b:1),s*(av?av.h:1),s*(av?av.b:1));
  const g=new THREE.Group();g.add(o);
  const mixer=new THREE.AnimationMixer(o);const A={};
@@ -227,7 +227,7 @@ const STD=[{bg:0x070d1c,fog:0x0a1226,fd:[90,260],hc:0xcfe0ff,hg:0x244a2a,hi:1.1,
  {bg:0x6f7882,fog:0x77808a,fd:[45,170],hc:0xb8c2cc,hg:0x2c4a30,hi:1.25,sc:0xdfe6ee,si:1.1,ex:.95,rain:1},
  {bg:0x8fcdf2,fog:0xe8d3a8,fd:[120,330],hc:0xffffff,hg:0xc9a46a,hi:1.5,sc:0xfff0c8,si:3.2,ex:1.12,rain:0}];
 let rainM=null;
-G.setStadium=function(i){i=Math.max(0,Math.min(2,+i||0));localStorage.setItem('legend_st',String(i));G.st=i;if(!scene)return;const s=STD[i];
+G.setStadium=function(i){if(renderer){renderer.toneMapping=QL>=1?THREE.ACESFilmicToneMapping:THREE.NoToneMapping}i=Math.max(0,Math.min(2,+i||0));localStorage.setItem('legend_st',String(i));G.st=i;if(!scene)return;const s=STD[i];
  scene.background=new THREE.Color(s.bg);scene.fog=new THREE.Fog(s.fog,s.fd[0],s.fd[1]);hemi.color.set(s.hc);hemi.groundColor.set(s.hg);hemi.intensity=s.hi;sun.color.set(s.sc);sun.intensity=s.si;if(renderer)renderer.toneMappingExposure=s.ex;
  if(!rainM){const n=QL>=1?700:300,pos=new Float32Array(n*6);for(let k=0;k<n;k++){const x=(Math.random()-.5)*160,y=Math.random()*50,z=(Math.random()-.5)*160;pos.set([x,y,z,x-.4,y-3,z],k*6)}const gm=new THREE.BufferGeometry();gm.setAttribute('position',new THREE.BufferAttribute(pos,3));rainM=new THREE.LineSegments(gm,new THREE.LineBasicMaterial({color:0xcfd8e6,transparent:true,opacity:.45}));rainM.frustumCulled=false;scene.add(rainM)}
  rainM.visible=!!s.rain};
