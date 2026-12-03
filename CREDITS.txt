@@ -2,3 +2,8 @@ Credits
 - Player model + Walk/Run animations: "Cartoon Soccer Player (rigged)" from vibeassets.io (https://vibeassets.io/a/6o7y1jytiy), CC0 public domain.
 - Three.js (MIT): https://threejs.org
 Team kit colors are recolored in code at runtime.
+
+Ground texture: "Leafy Grass" by Rob Tuytel via Poly Haven (poly haven), CC0 1.0.
+Characters and animations (Idle, Walk, Run, Victory, Roll): "Ultimate Animated Character Pack" (Casual_Male) by Quaternius, CC0 1.0, via GitHub mirror Yametech12/ghostname-3d-assets.
+Original player model: vibeassets.io soccer player, CC0.
+three.js: MIT.
