@@ -270,6 +270,23 @@ G.rainTick=function(dt){if(!rainM||!rainM.visible)return;rainM.position.set(camP
 const cl2=(v,a,b)=>Math.max(a,Math.min(b,v));
 G.load=function(cb){if(G.ready)return Promise.resolve();if(G.failed)return Promise.reject(new Error(G.err||'3D failed'));if(!G._p)G._p=G.init(cb).then(()=>{if(G.failed)throw new Error(G.err||'3D failed')});return G._p};
 
+let ultraP=null;const ultraTex={};
+function ultraTexture(img,hex){if(ultraTex[hex])return ultraTex[hex];const w=img.width,h=img.height,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(img,0,0,w,h);const id=x.getImageData(0,0,w,h),d=id.data;const t=new THREE.Color(hex),hs={};t.getHSL(hs);
+ for(let i=0;i<d.length;i+=4){const r=d[i]/255,g2=d[i+1]/255,b=d[i+2]/255,mx=Math.max(r,g2,b),mn=Math.min(r,g2,b),l=(mx+mn)/2,df=mx-mn;if(df<.12)continue;let hh;if(mx===r)hh=((g2-b)/df+6)%6;else if(mx===g2)hh=(b-r)/df+2;else hh=(r-g2)/df+4;hh*=60;
+  if(hh>38&&hh<75){const sat=df/(1-Math.abs(2*l-1)+1e-6);const col=new THREE.Color().setHSL(hs.h,Math.min(1,hs.s*Math.min(1,sat)),l);d[i]=col.r*255;d[i+1]=col.g*255;d[i+2]=col.b*255}}
+ x.putImageData(id,0,0);const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;tx.flipY=false;tx.anisotropy=4;ultraTex[hex]=tx;return tx}
+G.previewUltra=function(canvas,hex,cb){
+ const r=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});r.setPixelRatio(Math.min(window.devicePixelRatio||1,2));r.outputColorSpace=THREE.SRGBColorSpace;
+ const sc=new THREE.Scene();const cm=new THREE.PerspectiveCamera(28,canvas.clientWidth/canvas.clientHeight,.1,100);
+ sc.add(new THREE.HemisphereLight(0xffffff,0x446644,1.4));const dl=new THREE.DirectionalLight(0xffffff,2);dl.position.set(3,6,5);sc.add(dl);const rl=new THREE.DirectionalLight(0x9fc8ff,1);rl.position.set(-4,4,-5);sc.add(rl);
+ const fl=new THREE.Mesh(new THREE.CircleGeometry(1.6,40),new THREE.MeshBasicMaterial({color:0x14502a}));fl.rotation.x=-Math.PI/2;sc.add(fl);
+ let on=true,pivot=new THREE.Group();sc.add(pivot);
+ (ultraP||(ultraP=new Promise((res,rej)=>new GLTFLoader().load('assets/fb/scene.gltf',res,undefined,rej)))).then(gl=>{if(!on)return;const o=SU.clone(gl.scene);let base=null;o.traverse(n=>{if(n.isMesh){n.frustumCulled=false;base=n.material.map;const m=n.material.clone();n.material=m}});
+  const bb=new THREE.Box3().setFromObject(o);const hgt=bb.max.y-bb.min.y,s=2.0/hgt;o.scale.setScalar(s);const bb2=new THREE.Box3().setFromObject(o);o.position.y=-bb2.min.y;o.position.x=-(bb2.min.x+bb2.max.x)/2;o.position.z=-(bb2.min.z+bb2.max.z)/2;pivot.add(o);
+  cm.position.set(0,1.2,5.2);cm.lookAt(0,1.0,0);
+  o.traverse(n=>{if(n.isMesh&&base&&base.image){const t=ultraTexture(base.image,normHex(hex||'#26c06a'));n.material.map=t;n.material.needsUpdate=true}});cb&&cb(true)}).catch(e=>{cb&&cb(false)});
+ const loop=()=>{if(!on||!canvas.isConnected){r.dispose();return}pivot.rotation.y+=.014;r.setSize(canvas.clientWidth,canvas.clientHeight,false);cm.aspect=canvas.clientWidth/canvas.clientHeight;cm.updateProjectionMatrix();r.render(sc,cm);requestAnimationFrame(loop)};loop();
+ return()=>{on=false}};
 G.preview=function(canvas,av,hex){
  if(!G.ready)return null;
  const r=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});r.setPixelRatio(Math.min(window.devicePixelRatio||1,2));r.outputColorSpace=THREE.SRGBColorSpace;
