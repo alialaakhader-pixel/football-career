@@ -103,7 +103,7 @@ tr.me{background:#1d5a33;font-weight:800}
 <div id="nav2"><div><button data-t="home"><span>🏠</span>الرئيسية</button><button data-t="squad"><span>👕</span>التشكيلة</button><button data-t="packs"><span>🎴</span>الباكات</button><button data-t="tasks"><span>✅</span>المهام</button><button data-t="career"><span>⭐</span>المسيرة</button></div></div>
 <div id="ov"><div id="hud"><span id="hl"></span><span id="hr"></span></div><canvas id="cv" width="360" height="600"></canvas><div id="msg"></div></div>
 
-<div id="mo"><div id="mtop"><span id="mh1"></span><span id="mh0"></span><span id="mh2"></span></div><canvas id="mc" width="360" height="600"></canvas><canvas id="m3" style="display:none"></canvas><div id="msg3" style="position:absolute;top:70px;left:0;right:0;text-align:center;font-size:26px;font-weight:900;color:#ffcf3a;text-shadow:0 2px 8px #000;pointer-events:none;z-index:3"></div><div id="ctl"><div id="joy"><div id="knob"></div></div><button class="gb" id="bShoot">تسديد<br>/تدخل</button><button class="gb" id="bPass">تمرير</button><button class="gb" id="bRun">ركض</button><button id="mq" style="position:absolute;left:8px;top:2px">إنهاء</button></div></div>
+<div id="mo"><div id="mtop"><span id="mh1"></span><span id="mh0"></span><span id="mh2"></span></div><canvas id="mc" width="360" height="600"></canvas><canvas id="m3" style="display:none"></canvas><div id="msg3" style="position:absolute;top:70px;left:0;right:0;text-align:center;font-size:26px;font-weight:900;color:#ffcf3a;text-shadow:0 2px 8px #000;pointer-events:none;z-index:3"></div><div id="ctl"><div id="joy"><div id="knob"></div></div><button class="gb" id="bShoot">تسديد<br>/تدخل</button><button class="gb" id="bPass">تمرير</button><button class="gb" id="bRun">ركض</button><button id="mq" style="position:absolute;left:8px;top:2px">إنهاء</button><button id="mqq" style="position:absolute;left:8px;top:34px;font-size:12px;padding:3px 8px;border-radius:8px;background:#0b2a17;color:#fff;border:1px solid #2a6;z-index:5">الجودة</button></div></div>
 <script>
 "use strict";
 /* ============ helpers ============ */
@@ -846,6 +846,7 @@ function drawP(c,p,M){
  jz.addEventListener('pointerup',up);jz.addEventListener('pointercancel',up);
  const bt=(id,fn,fn2)=>{const b=$(id);b.addEventListener('pointerdown',e=>{fn();b.classList.add('dn');e.preventDefault()});const u=()=>{b.classList.remove('dn');fn2&&fn2()};b.addEventListener('pointerup',u);b.addEventListener('pointerleave',u);b.addEventListener('pointercancel',u)};
  bt('#bShoot',()=>IN.shoot=true);bt('#bPass',()=>IN.pass=true);bt('#bRun',()=>{IN.sprintBtn=true;IN.sprint=true},()=>{IN.sprintBtn=false;if(!IN.touchJ)IN.sprint=false});
+ $('#mqq').onclick=()=>{if(!window.G3D||!G3D.ready)return;const n=(G3D.quality()+1)%3;G3D.noAuto=true;G3D.setQuality(n);const t=['منخفضة','متوسطة','عالية'][n];$('#mqq').textContent='الجودة: '+t};
  $('#mq').onclick=()=>{if(LM&&confirm('إنهاء المباراة الآن؟')){LM.t=LM.dur}};
 })();
 /* quick match & career hook */
