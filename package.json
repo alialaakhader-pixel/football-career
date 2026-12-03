@@ -9,8 +9,9 @@
     "dist:win": "electron-builder --win nsis",
     "dist:linux": "electron-builder --linux AppImage",
     "dist:mac": "electron-builder --mac dmg",
-    "android:sync": "cap sync android",
-    "android:open": "cap open android"
+    "android:sync": "npm run android:prepare && cap sync android",
+    "android:open": "cap open android",
+    "android:prepare": "node scripts/prepare-android.cjs"
   },
   "devDependencies": {
     "@capacitor/android": "^7.4.3",
