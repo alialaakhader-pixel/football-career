@@ -11,7 +11,7 @@ window.addEventListener('error',function(e){if(e.target&&e.target!==window)retur
 window.addEventListener('unhandledrejection',function(e){var m=(e.reason&&e.reason.message)||e.reason||'';if(/ResizeObserver/.test(m))return;try{if(window.G3D&&!window.G3D.ready)window.G3D.failed=true}catch(x){}show(m)});
 if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})}).catch(function(){});})();
 </script>
-<script>window.__V='1796305739';
+<script>window.__V='1796305847';
 (function(){function chk(){fetch('version.json?'+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&window.__V!=='dev'&&j.v!==window.__V&&!document.getElementById('updb')){var b=document.createElement('button');b.id='updb';b.textContent='🔄 تحديث متوفر، اضغط للتحديث';b.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:100000;background:#ffd84a;color:#2a1a00;border:0;border-radius:999px;padding:10px 20px;font:800 15px sans-serif;box-shadow:0 4px 16px #000a';b.onclick=function(){try{caches&&caches.keys().then(function(k){k.forEach(function(x){caches.delete(x)})})}catch(e){}location.reload()};document.body.appendChild(b)}}).catch(function(){})}
 setInterval(chk,45000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});setTimeout(chk,5000)})();
 </script>
@@ -610,8 +610,8 @@ function chatNego(f,done){
    else{const c=counterFn&&counterFn();if(c){O=c.o;say('m',noL[0]+' '+c.t)}else say('m',R2(noL))}}
   draw()}
  function draw(){
-  const p=pr(O),col=p>.6?'var(--g)':p>.35?'var(--gold)':'var(--red)';
-  app.innerHTML=`<div class="card hero" style="padding:12px"><div class="row" style="gap:12px;justify-content:flex-start"><div style="width:58px;height:58px;border-radius:50%;background:linear-gradient(160deg,#2a3a6a,#101830);border:3px solid ${f.club.kit};display:flex;align-items:center;justify-content:center;font-size:32px;flex:none">${mg[1]}</div><div style="flex:1"><b>${mg[0]}</b><div class="mut">المدير الرياضي • ${f.club.name} • شخصية ${mg[2]}</div><div style="letter-spacing:3px">${'❤️'.repeat(Math.max(0,pat))}${'🖤'.repeat(Math.max(0,4-pat))}</div></div></div></div>
+  const p=pr(O),mood=over?'😠':pat>=4&&p>.6?'😊':pat>=3?'🙂':pat==2?'😐':'😟',col=p>.6?'var(--g)':p>.35?'var(--gold)':'var(--red)';
+  app.innerHTML=`<div class="card" style="padding:0;overflow:hidden"><div style="position:relative;height:170px;background:linear-gradient(#27324f 0,#1b2440 62%,#3b2a1c 62%,#2a1d12 100%)"><div style="position:absolute;top:14px;left:14px;width:70px;height:56px;border:3px solid #4a5a88;background:linear-gradient(#5fa8ff55,#1b3a6a55);border-radius:4px"></div><div style="position:absolute;top:18px;right:16px;padding:4px 10px;border-radius:6px;background:${f.club.kit};color:#fff;font-weight:800;font-size:12px;box-shadow:0 2px 6px #0008">${f.club.name}</div><div style="position:absolute;left:50%;top:12px;transform:translateX(-50%);font-size:68px;line-height:1;filter:drop-shadow(0 6px 6px #0009)">${mg[1]}</div><div style="position:absolute;left:50%;top:84px;transform:translateX(-50%);font-size:26px">${mood}</div><div style="position:absolute;left:0;right:0;top:106px;height:64px;background:linear-gradient(#6b4a2c,#4a3019);border-top:3px solid #8a6238"></div><div style="position:absolute;left:50%;top:112px;transform:translateX(-50%);padding:2px 12px;background:#d9b45a;color:#2a1d12;font-size:11px;font-weight:800;border-radius:3px">${mg[0]}</div><div style="position:absolute;right:18px;bottom:-26px;width:92px;height:92px;border-radius:50% 50% 8px 8px;background:radial-gradient(circle at 50% 30%,#2a1a0e 0 28%,transparent 29%),linear-gradient(#0d0f18,#05060b);box-shadow:0 0 0 3px ${myClub().kit}88"><div style="position:absolute;bottom:0;left:0;right:0;height:46px;border-radius:10px 10px 0 0;background:${myClub().kit};opacity:.9"></div></div><div style="position:absolute;left:12px;bottom:8px;color:#fff;font-size:12px;background:#0009;padding:3px 8px;border-radius:10px">${mg[0]} • ${mg[2]} <span style="letter-spacing:2px">${'❤️'.repeat(Math.max(0,pat))}${'🖤'.repeat(Math.max(0,4-pat))}</span></div></div></div></div>
   <div class="card" style="padding:10px"><div class="row" style="font-size:13px"><span>💵 ${fmtMoney(W(O))}</span><span>📅 ${O.yrs} مواسم</span><span>🎁 ${O.sbw?O.sbw+' أسابيع':'بدون'}</span><span>${O.gb?'⚽':''}${O.st?'⭐':''}</span></div><div class="bar" style="margin-top:6px"><i style="width:${Math.round(p*100)}%;background:${col}"></i></div><div class="mut" style="font-size:11px">مدى استعداد المدير للقبول ${Math.round(p*100)}%</div></div>
   <div id="chl" style="max-height:38vh;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px">${log.map(([w,t])=>`<div style="align-self:${w==='m'?'flex-start':'flex-end'};max-width:84%;padding:9px 13px;border-radius:${w==='m'?'16px 16px 16px 4px':'16px 16px 4px 16px'};background:${w==='m'?'var(--card2)':'linear-gradient(160deg,#c6ff3d,#7fd91c)'};color:${w==='m'?'var(--tx)':'#06210f'};font-weight:${w==='m'?500:700};border:1px solid var(--line)">${t}</div>`).join('')}</div>
   ${over?`<button class="btn" id="cxo">حسناً، أقبل العرض الأول</button>`:`<div class="card" style="padding:10px"><div class="mut" style="margin-bottom:6px">اختر ردك:</div><div class="chips" id="cop">
@@ -630,10 +630,27 @@ function chatNego(f,done){
    else if(a==='gb'){N.gb=true;ask('أريد مكافأة عن كل هدف.',N)}
    else if(a==='st'){N.st=true;ask('أريد ضمان مكاني أساسياً.',N)}};
   $('#cgo').onclick=()=>{const v=+$('#cam').value;if(!v||v<=0)return;const up=cl(Math.round((v/f.wage-1)*100),0,100);if(up<=O.up){say('p',`أريد ${fmtMoney(v)} أسبوعياً.`);say('m','هذا أقل من أو يساوي ما عرضناه بالفعل، لدينا الاتفاق.');draw();return}const N={...O,up};ask(`أريد ${fmtMoney(v)} في الأسبوع.`,N,()=>{const n2={...O,up:Math.round(O.up+(up-O.up)/2)};return pr(n2)>.3?{o:n2,t:`أقصى ما أستطيعه ${fmtMoney(W(n2))}.`}:null})};
-  $('#csg').onclick=()=>done(W(O),{gb:O.gb,sb:O.sbw>0,sbw:O.sbw,st:O.st,years:O.yrs});
+  $('#csg').onclick=()=>signPad(f,mg,{wage:W(O),yrs:O.yrs,sbw:O.sbw,gb:O.gb,st:O.st},()=>done(W(O),{gb:O.gb,sb:O.sbw>0,sbw:O.sbw,st:O.st,years:O.yrs}),draw);
   $('#cex').onclick=()=>done(f.wage,{});
   $('#cadv').onclick=()=>negoScreen(f,done)}
  draw()}
+function signPad(f,mg,T,ok,back){
+ app.innerHTML=`<div class="card" style="background:#f4ecd8;color:#2a2418;border:2px solid #c9b27a;padding:16px;position:relative">
+ <div style="text-align:center;font-weight:800;font-size:18px;letter-spacing:1px">📜 عقد احتراف</div>
+ <div style="height:2px;background:#c9b27a;margin:8px 0"></div>
+ <div style="font-size:14px;line-height:1.9">بين نادي <b>${f.club.name}</b> واللاعب <b>${S.name}</b>:<br>💵 الأجر الأسبوعي: <b>${fmtMoney(T.wage)}</b><br>📅 مدة العقد: <b>${T.yrs} مواسم</b><br>🎁 مكافأة التوقيع: <b>${T.sbw?T.sbw+' أسابيع':'لا يوجد'}</b><br>⚽ مكافأة الأهداف: <b>${T.gb?'نعم':'لا'}</b><br>⭐ ضمان الأساسية: <b>${T.st?'نعم':'لا'}</b></div>
+ <div style="display:flex;justify-content:space-between;margin-top:10px;font-size:12px"><span>المدير: ${mg[0]}</span><span>اللاعب: ${S.name}</span></div>
+ <div style="position:relative;margin-top:6px"><canvas id="sgc" width="640" height="220" style="width:100%;height:110px;background:#fffdf5;border:1.5px dashed #9a8650;border-radius:8px;touch-action:none"></canvas><div id="sgh" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#b0a27a;pointer-events:none;font-size:15px">✍️ وقّع هنا بإصبعك</div><div id="sgs" style="position:absolute;left:10px;bottom:6px;font-size:34px;font-weight:900;color:#c0392b;border:4px solid #c0392b;border-radius:10px;padding:0 10px;transform:rotate(-12deg) scale(0);opacity:.85;transition:transform .35s cubic-bezier(.3,1.8,.5,1);pointer-events:none">تم ✓</div></div></div>
+ <button class="btn" id="sgok" style="opacity:.4">✅ اعتمد التوقيع</button><button class="btn dark" id="sgcl">🧽 مسح</button><button class="btn alt" id="sgbk">↩️ رجوع للتفاوض</button>`;
+ const cv2=$('#sgc'),c=cv2.getContext('2d');let dr=false,n=0,lx=0,ly=0,fin=false;
+ c.lineWidth=5;c.lineCap='round';c.lineJoin='round';c.strokeStyle='#14246b';
+ const pt=e=>{const r=cv2.getBoundingClientRect();return[(e.clientX-r.left)/r.width*640,(e.clientY-r.top)/r.height*220]};
+ cv2.onpointerdown=e=>{if(fin)return;dr=true;[lx,ly]=pt(e);c.beginPath();c.arc(lx,ly,2.5,0,7);c.fill();try{cv2.setPointerCapture(e.pointerId)}catch(_){};$('#sgh').style.display='none';e.preventDefault()};
+ cv2.onpointermove=e=>{if(!dr)return;const[x,y]=pt(e);c.beginPath();c.moveTo(lx,ly);c.lineTo(x,y);c.stroke();n+=Math.hypot(x-lx,y-ly);lx=x;ly=y;if(n>120)$('#sgok').style.opacity=1};
+ cv2.onpointerup=cv2.onpointercancel=()=>{dr=false};
+ $('#sgcl').onclick=()=>{if(fin)return;c.clearRect(0,0,640,220);n=0;$('#sgok').style.opacity=.4;$('#sgh').style.display='flex'};
+ $('#sgbk').onclick=()=>{if(!fin)back()};
+ $('#sgok').onclick=()=>{if(n<120||fin)return;fin=true;$('#sgs').style.transform='rotate(-12deg) scale(1)';try{sfx&&0}catch(_){};setTimeout(ok,1300)}}
 function roleInfo(f){const d=me()-f.club.str;return d>=4?['⭐ نجم الفريق','var(--g)']:d>=-3?['✅ أساسي','var(--g)']:d>=-9?['🔄 تناوب','var(--gold)']:['🪑 بديل غالباً','var(--red)']}
 function offersScreen(mand){
  const offs=genOffers();
