@@ -173,7 +173,7 @@ G.init=async function(cb){
   P(.15,'تحميل العشب');const lowQ=(localStorage.getItem('legend_q')==='0')||(window.__Q0);
   const [gd,gn,gr]=await Promise.all([ld('assets/grass/diff.jpg',THREE.SRGBColorSpace),lowQ?null:ld('assets/grass/nor_gl.jpg'),lowQ?null:ld('assets/grass/rough.jpg')]);P(.35,'بناء الملعب');
   hemi=new THREE.HemisphereLight(0xcfe0ff,0x244a2a,1.1);scene.add(hemi);
-  sun=new THREE.DirectionalLight(0xfff4e0,2.2);sun.position.set(30,70,40);sun.castShadow=false;scene.add(sun);scene.add(sun.target);
+  sun=new THREE.DirectionalLight(0xfff4e0,2.2);sun.position.set(30,70,40);sun.castShadow=false;scene.add(sun);scene.add(sun.target);const rim=new THREE.DirectionalLight(0xaecbff,.55);rim.position.set(-25,35,-45);scene.add(rim);
   const pitchMap=pitchTex(gd);
   const pm=new THREE.MeshStandardMaterial({map:pitchMap,roughness:.95,metalness:0});
   if(gn){gn.repeat.set(26,40);pm.normalMap=gn;pm.normalScale.set(.6,.6)}
