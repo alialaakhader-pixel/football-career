@@ -6,9 +6,9 @@
   "main": "desktop/main.cjs",
   "scripts": {
     "start": "electron .",
-    "dist:win": "electron-builder --win nsis",
-    "dist:linux": "electron-builder --linux AppImage",
-    "dist:mac": "electron-builder --mac dmg",
+    "dist:win": "electron-builder --win nsis --publish never",
+    "dist:linux": "electron-builder --linux AppImage --publish never",
+    "dist:mac": "electron-builder --mac dmg --publish never",
     "android:sync": "npm run android:prepare && cap sync android",
     "android:open": "cap open android",
     "android:prepare": "node scripts/prepare-android.cjs"
@@ -23,24 +23,9 @@
   "build": {
     "appId": "com.footballcareer.game",
     "productName": "Football Career",
-    "directories": {
-      "output": "release"
-    },
-    "files": [
-      "index.html",
-      "manifest.webmanifest",
-      "sw.js",
-      "icons/**/*",
-      "desktop/**/*"
-    ],
-    "win": {
-      "target": [
-        "nsis"
-      ]
-    },
-    "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true
-    }
+    "directories": { "output": "release" },
+    "files": ["index.html", "manifest.webmanifest", "sw.js", "icons/**/*", "desktop/**/*"],
+    "win": { "target": ["nsis"] },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true }
   }
 }
