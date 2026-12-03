@@ -126,7 +126,7 @@ function buildStadium(){
  [[0,0],[L,0],[0,Wd],[L,Wd]].forEach(([x,z])=>{const f=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,1.8),new THREE.MeshBasicMaterial({color:0xffe14a}));f.position.set(x,.9,z);scene.add(f)})}
 G.setQuality=function(q){
  QL=q;localStorage.setItem('legend_q',String(q));if(!renderer)return;
- renderer.setPixelRatio(q===0?1:Math.min(window.devicePixelRatio||1,q===1?1.5:2));
+ renderer.setPixelRatio(q===0?.8:Math.min(window.devicePixelRatio||1,q===1?1.5:2));
  renderer.shadowMap.enabled=q>=1;renderer.shadowMap.type=q>=2?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;
  sun.castShadow=q>=1;if(q>=1){const sh=sun.shadow;const sz=q>=2?2048:1024;if(sh.mapSize.x!==sz){sh.mapSize.set(sz,sz);if(sh.map){sh.map.dispose();sh.map=null}}sh.camera.left=-30;sh.camera.right=30;sh.camera.top=30;sh.camera.bottom=-30;sh.camera.near=10;sh.camera.far=160;sh.bias=-.0004;sh.camera.updateProjectionMatrix()}
  pl.forEach(c=>c.g.traverse(n=>{if(n.isSkinnedMesh||n.isMesh&&n.material&&n.material.map)n.castShadow=q>=1}));
@@ -135,14 +135,16 @@ G.setQuality=function(q){
  if(q>=2){composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,cam));bloom=new UnrealBloomPass(new THREE.Vector2(360,600),.55,.7,.82);composer.addPass(bloom);composer.addPass(new OutputPass())}
  curSize='';};
 let curSize='';
-G.init=async function(){
- try{
+G.init=async function(cb){
+ const P=(v,t)=>{try{cb&&cb(v,t)}catch(e){}};
+ try{P(.05,'تجهيز المحرك');
   scene=new THREE.Scene();scene.background=new THREE.Color(0x070d1c);scene.fog=new THREE.Fog(0x0a1226,90,260);
   renderer=new THREE.WebGLRenderer({canvas:cvs,antialias:false,alpha:false,powerPreference:'high-performance'});
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   cam=new THREE.PerspectiveCamera(46,360/600,.5,400);
   const tl=new THREE.TextureLoader();const ld=(u,cs)=>new Promise(r=>tl.load(u,t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;if(cs)t.colorSpace=cs;r(t)},undefined,()=>r(null)));
-  const [gd,gn,gr]=await Promise.all([ld('assets/grass/diff.jpg',THREE.SRGBColorSpace),ld('assets/grass/nor_gl.jpg'),ld('assets/grass/rough.jpg')]);
+  P(.15,'تحميل العشب');const lowQ=(localStorage.getItem('legend_q')==='0')||(window.__Q0);
+  const [gd,gn,gr]=await Promise.all([ld('assets/grass/diff.jpg',THREE.SRGBColorSpace),lowQ?null:ld('assets/grass/nor_gl.jpg'),lowQ?null:ld('assets/grass/rough.jpg')]);P(.35,'بناء الملعب');
   hemi=new THREE.HemisphereLight(0xcfe0ff,0x244a2a,1.1);scene.add(hemi);
   sun=new THREE.DirectionalLight(0xfff4e0,2.2);sun.position.set(30,70,40);sun.castShadow=false;scene.add(sun);scene.add(sun.target);
   const pitchMap=pitchTex(gd);
@@ -156,11 +158,11 @@ G.init=async function(){
   ballM=new THREE.Mesh(new THREE.SphereGeometry(.75,16,12),new THREE.MeshStandardMaterial({map:ballTex()}));scene.add(ballM);
   ballShadow=new THREE.Mesh(new THREE.CircleGeometry(.8,12),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.4,depthWrite:false}));ballShadow.rotation.x=-Math.PI/2;ballShadow.position.y=.04;scene.add(ballShadow);
   markerM=new THREE.Mesh(new THREE.ConeGeometry(.55,1.2,4),new THREE.MeshBasicMaterial({color:0xffe84a}));markerM.rotation.x=Math.PI;scene.add(markerM);
-  gltf=await new Promise((res,rej)=>new GLTFLoader().load('assets/player.glb',res,undefined,rej));
-  try{G.qg=await new Promise((res,rej)=>new GLTFLoader().load('assets/Casual_Male.glb',res,undefined,rej))}catch(e){G.qg=null}
+  P(.5,'تحميل اللاعبين');gltf=await new Promise((res,rej)=>new GLTFLoader().load('assets/player.glb',res,undefined,rej));
+  P(.7,'تحميل الحركات');try{G.qg=await new Promise((res,rej)=>new GLTFLoader().load('assets/Casual_Male.glb',res,undefined,rej))}catch(e){G.qg=null}
   baseMap=null;gltf.scene.traverse(n=>{if(n.isMesh&&n.material.map)baseMap=n.material.map});
   if(!baseMap)throw new Error('no map');
-  calcIdle();G.setQuality(+(localStorage.getItem('legend_q')??(/Mobi|Android|iPhone/i.test(navigator.userAgent)?1:2)));G.ready=true;
+  P(.95,'تشغيل');calcIdle();G.setQuality(+(localStorage.getItem('legend_q')??(/Mobi|Android|iPhone/i.test(navigator.userAgent)||(navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)?0:2)));G.ready=true;
  }catch(e){G.failed=true;G.err=e.message;console.warn('3D unavailable',e)}};
 G.setup=function(M){
  pl.forEach(p=>scene.remove(p.g));pl=[];
@@ -194,7 +196,7 @@ function renderCore(M){
  sun.position.set(camLook.x+25,70,camLook.z+30);sun.target.position.set(camLook.x,0,camLook.z);
  crowdTex.forEach((t,i)=>{t.offset.y=Math.abs(Math.sin(performance.now()/(380+i*37)))*.01});
  if(composer)composer.render();else renderer.render(scene,cam);
- fpsN++;fpsA=fpsA*.95+(1/Math.max(dt,.001))*.05;if(fpsN>120&&fpsA<24&&QL>0&&!G.noAuto){QL--;G.setQuality(QL);G.autoDrop=QL;fpsN=0;fpsA=60}};
+ fpsN++;fpsA=fpsA*.95+(1/Math.max(dt,.001))*.05;if(QL===0&&fpsN>240&&fpsA<13&&!G.noAuto){G.ready=false;G.off=true;G.fallbackMsg='الجهاز بطيء على 3D، تم التحويل لوضع 2D الخفيف';fpsN=0}if(fpsN>120&&fpsA<24&&QL>0&&!G.noAuto){QL--;G.setQuality(QL);G.autoDrop=QL;fpsN=0;fpsA=60}};
 let hist=[],rpBadge=null,rpLast=null;
 function badge(on){if(!rpBadge){rpBadge=document.createElement('div');rpBadge.style.cssText='position:absolute;top:44px;right:12px;z-index:6;background:#e22;color:#fff;font:900 14px sans-serif;padding:4px 10px;border-radius:6px;letter-spacing:1px;pointer-events:none';rpBadge.textContent='🎬 إعادة';(cvs.parentNode||document.body).appendChild(rpBadge)}rpBadge.style.display=on?'block':'none'}
 G.render=function(M){
@@ -222,7 +224,7 @@ G.render=function(M){
  badge(false);G.camOv=null;G._lt=now;return renderCore(M)};
 G.quality=()=>QL;
 const cl2=(v,a,b)=>Math.max(a,Math.min(b,v));
-G.init();
+G.load=function(cb){if(G.ready)return Promise.resolve();if(G.failed)return Promise.reject(new Error(G.err||'3D failed'));if(!G._p)G._p=G.init(cb).then(()=>{if(G.failed)throw new Error(G.err||'3D failed')});return G._p};
 
 G.preview=function(canvas,av,hex){
  if(!G.ready)return null;
