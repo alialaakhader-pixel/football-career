@@ -11,7 +11,7 @@ window.addEventListener('error',function(e){if(e.target&&e.target!==window)retur
 window.addEventListener('unhandledrejection',function(e){var m=(e.reason&&e.reason.message)||e.reason||'';if(/ResizeObserver/.test(m))return;try{if(window.G3D&&!window.G3D.ready)window.G3D.failed=true}catch(x){}show(m)});
 if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})}).catch(function(){});})();
 </script>
-<script>window.__V='1796300892';
+<script>window.__V='1796301368';
 (function(){function chk(){fetch('version.json?'+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&window.__V!=='dev'&&j.v!==window.__V&&!document.getElementById('updb')){var b=document.createElement('button');b.id='updb';b.textContent='🔄 تحديث متوفر، اضغط للتحديث';b.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:100000;background:#ffd84a;color:#2a1a00;border:0;border-radius:999px;padding:10px 20px;font:800 15px sans-serif;box-shadow:0 4px 16px #000a';b.onclick=function(){try{caches&&caches.keys().then(function(k){k.forEach(function(x){caches.delete(x)})})}catch(e){}location.reload()};document.body.appendChild(b)}}).catch(function(){})}
 setInterval(chk,45000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});setTimeout(chk,5000)})();
 </script>
@@ -1054,6 +1054,9 @@ function lookCard(){const st=+(localStorage.getItem('legend_st')||0),hk=localSto
 function bindLook(){const a=(id,fn)=>{const e=$(id);if(e)e.onclick=ev=>{const c=ev.target.closest('.chip');if(!c)return;e.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');fn(c.dataset.k)}};
  a('#stp',v=>{localStorage.setItem('legend_st',v);if(window.G3D&&G3D.setStadium&&G3D.ready)G3D.setStadium(v);toast('تم اختيار الملعب ✔')});a('#psz',v=>{localStorage.setItem('legend_ps',v);toast('تم، سيُطبّق بعد إعادة تحميل اللعبة');setTimeout(()=>location.reload(),1200)});a('#kpt',v=>{localStorage.setItem('legend_kp',v);toast('تم اختيار التصميم ✔')});a('#kp',v=>{localStorage.setItem('legend_hk',v);toast('تم اختيار الطقم ✔')});
  const k=$('#kidl');if(k)k.onclick=()=>{Object.assign(window.AVATAR,{on:true,skin:'#e8c49a',hair:'#2a1a10',style:0,h:.9,b:.9,num:68,name:window.AVATAR.name||'68'});localStorage.setItem('legend_av_v1',JSON.stringify(window.AVATAR));localStorage.setItem('legend_hk','#d9c3a0');toast('تم تطبيق الولد 68 ✔');homeScreen()}}
+function bkCard(){return `<div class="card"><h3>💾 نسخة احتياطية</h3><div class="mut">احفظ تقدمك وانقله لأي جهاز أو بعد إعادة التثبيت</div><button class="btn dark" id="bkx">📤 تصدير التقدم (نسخ الكود)</button><textarea id="bkt" placeholder="الصق كود التقدم هنا ثم اضغط استيراد" style="width:100%;height:70px;border-radius:12px;background:#0a1226;color:#fff;border:1px solid var(--line);padding:8px;user-select:text;display:none"></textarea><button class="btn dark" id="bki">📥 استيراد التقدم</button></div>`}
+function bindBk(){const x=$('#bkx'),i=$('#bki');if(!x)return;x.onclick=()=>{const d={};Object.keys(localStorage).filter(k=>/^legend|^lc_|football/i.test(k)||[KEY,UK,AVK].includes(k)).forEach(k=>d[k]=localStorage.getItem(k));const t='LEGEND1:'+btoa(unescape(encodeURIComponent(JSON.stringify(d))));try{navigator.clipboard.writeText(t).then(()=>toast('تم نسخ الكود ✔ الصقه في ملاحظة واحتفظ به'))}catch(e){}const a=$('#bkt');a.style.display='block';a.value=t};
+ i.onclick=()=>{const a=$('#bkt');if(a.style.display==='none'){a.style.display='block';toast('الصق الكود ثم اضغط استيراد مرة أخرى');return}try{const t=a.value.trim().replace(/^LEGEND1:/,'');const d=JSON.parse(decodeURIComponent(escape(atob(t))));if(!confirm('سيتم استبدال تقدمك الحالي. متأكد؟'))return;Object.keys(d).forEach(k=>localStorage.setItem(k,d[k]));toast('تم الاستيراد ✔');setTimeout(()=>location.reload(),800)}catch(e){toast('الكود غير صحيح')}}}
 function homeScreen(){
  loadU&&0;uNav('home');if(new Date().toDateString()!==U.obj.d)resetObj();
  const best=U.squad.map(cardById).filter(Boolean).sort((a,b)=>b.ovr-a.ovr)[0];
@@ -1067,10 +1070,10 @@ function homeScreen(){
  <div class="tile" id="t3"><span>🎮</span><b>مباراة سريعة</b><small>اختر الفريقين</small></div>
  <div class="tile" id="t4"><span>🧩</span><b>تدريبات</b><small>مهارات تمنحك عملات</small></div>
  <div class="tile" id="t5" style="grid-column:span 2"><span>🧍</span><b>مجسم لاعبي</b><small>اجعل اللاعب يشبهك</small></div></div>
- ${lookCard()}
+ ${lookCard()}${bkCard()}
  <div class="card mut" style="font-size:12px">لعبة أصلية ومجانية بالكامل. العملات داخل اللعبة فقط ولا يوجد أي دفع حقيقي. جميع اللاعبين والأندية خيالية.</div>`;
  $('#dl').onclick=()=>{U.daily=today;U.streak++;const r=1000+Math.min(U.streak,7)*200;U.coins+=r;U.freePacks+=(U.streak%3===0?1:0);saveU();toast(`🎁 +${r} عملة`+(U.streak%3===0?' + باك مجاني':''));homeScreen()};
- $('#t1').onclick=rivalsScreen;$('#t2').onclick=openCareer;$('#t3').onclick=()=>{$('#nav2').style.display='none';quickSetup()};$('#t4').onclick=drillsScreen;$('#t5').onclick=avatarScreen;bindLook()}
+ $('#t1').onclick=rivalsScreen;$('#t2').onclick=openCareer;$('#t3').onclick=()=>{$('#nav2').style.display='none';quickSetup()};$('#t4').onclick=drillsScreen;$('#t5').onclick=avatarScreen;bindLook();bindBk()}
 function rivalsScreen(){
  uNav('home');const ov=teamOvr();
  const str=cl(48+(10-U.div)*3.6+RI(-2,2),44,88);const opp=pick(CLUBNAMES),kit=pick(KITS);
