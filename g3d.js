@@ -162,7 +162,7 @@ G.init=async function(cb){
   P(.7,'تحميل الحركات');try{G.qg=await new Promise((res,rej)=>new GLTFLoader().load('assets/Casual_Male.glb',res,undefined,rej))}catch(e){G.qg=null}
   baseMap=null;gltf.scene.traverse(n=>{if(n.isMesh&&n.material.map)baseMap=n.material.map});
   if(!baseMap)throw new Error('no map');
-  P(.95,'تشغيل');calcIdle();G.setQuality(+(localStorage.getItem('legend_q')??(/Mobi|Android|iPhone/i.test(navigator.userAgent)||(navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)?0:2)));G.ready=true;
+  G.setStadium(localStorage.getItem('legend_st')||0);P(.95,'تشغيل');calcIdle();G.setQuality(+(localStorage.getItem('legend_q')??(/Mobi|Android|iPhone/i.test(navigator.userAgent)||(navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)?0:2)));G.ready=true;
  }catch(e){G.failed=true;G.err=e.message;console.warn('3D unavailable',e)}};
 G.setup=function(M){
  pl.forEach(p=>scene.remove(p.g));pl=[];
@@ -196,7 +196,7 @@ function renderCore(M){
  sun.position.set(camLook.x+25,70,camLook.z+30);sun.target.position.set(camLook.x,0,camLook.z);
  crowdTex.forEach((t,i)=>{t.offset.y=Math.abs(Math.sin(performance.now()/(380+i*37)))*.01});
  if(composer)composer.render();else renderer.render(scene,cam);
- fpsN++;fpsA=fpsA*.95+(1/Math.max(dt,.001))*.05;if(QL===0&&fpsN>240&&fpsA<13&&!G.noAuto){G.ready=false;G.off=true;G.fallbackMsg='الجهاز بطيء على 3D، تم التحويل لوضع 2D الخفيف';fpsN=0}if(fpsN>120&&fpsA<24&&QL>0&&!G.noAuto){QL--;G.setQuality(QL);G.autoDrop=QL;fpsN=0;fpsA=60}};
+ G.rainTick(Math.min(dt,.05));fpsN++;fpsA=fpsA*.95+(1/Math.max(dt,.001))*.05;if(QL===0&&fpsN>240&&fpsA<13&&!G.noAuto){G.ready=false;G.off=true;G.fallbackMsg='الجهاز بطيء على 3D، تم التحويل لوضع 2D الخفيف';fpsN=0}if(fpsN>120&&fpsA<24&&QL>0&&!G.noAuto){QL--;G.setQuality(QL);G.autoDrop=QL;fpsN=0;fpsA=60}};
 let hist=[],rpBadge=null,rpLast=null;
 function badge(on){if(!rpBadge){rpBadge=document.createElement('div');rpBadge.style.cssText='position:absolute;top:44px;right:12px;z-index:6;background:#e22;color:#fff;font:900 14px sans-serif;padding:4px 10px;border-radius:6px;letter-spacing:1px;pointer-events:none';rpBadge.textContent='🎬 إعادة';(cvs.parentNode||document.body).appendChild(rpBadge)}rpBadge.style.display=on?'block':'none'}
 G.render=function(M){
@@ -223,6 +223,15 @@ G.render=function(M){
   M.ball.x=sb[0];M.ball.y=sb[1];M.ball.lob=sb[2];M.ball.lobTot=sb[3];M.ball.own=sb[4];G._lt=now;return}
  badge(false);G.camOv=null;G._lt=now;return renderCore(M)};
 G.quality=()=>QL;
+const STD=[{bg:0x070d1c,fog:0x0a1226,fd:[90,260],hc:0xcfe0ff,hg:0x244a2a,hi:1.1,sc:0xfff4e0,si:2.2,ex:1,rain:0},
+ {bg:0x6f7882,fog:0x77808a,fd:[45,170],hc:0xb8c2cc,hg:0x2c4a30,hi:1.25,sc:0xdfe6ee,si:1.1,ex:.95,rain:1},
+ {bg:0x8fcdf2,fog:0xe8d3a8,fd:[120,330],hc:0xffffff,hg:0xc9a46a,hi:1.5,sc:0xfff0c8,si:3.2,ex:1.12,rain:0}];
+let rainM=null;
+G.setStadium=function(i){i=Math.max(0,Math.min(2,+i||0));localStorage.setItem('legend_st',String(i));G.st=i;if(!scene)return;const s=STD[i];
+ scene.background=new THREE.Color(s.bg);scene.fog=new THREE.Fog(s.fog,s.fd[0],s.fd[1]);hemi.color.set(s.hc);hemi.groundColor.set(s.hg);hemi.intensity=s.hi;sun.color.set(s.sc);sun.intensity=s.si;if(renderer)renderer.toneMappingExposure=s.ex;
+ if(!rainM){const n=QL>=1?700:300,pos=new Float32Array(n*6);for(let k=0;k<n;k++){const x=(Math.random()-.5)*160,y=Math.random()*50,z=(Math.random()-.5)*160;pos.set([x,y,z,x-.4,y-3,z],k*6)}const gm=new THREE.BufferGeometry();gm.setAttribute('position',new THREE.BufferAttribute(pos,3));rainM=new THREE.LineSegments(gm,new THREE.LineBasicMaterial({color:0xcfd8e6,transparent:true,opacity:.45}));rainM.frustumCulled=false;scene.add(rainM)}
+ rainM.visible=!!s.rain};
+G.rainTick=function(dt){if(!rainM||!rainM.visible)return;rainM.position.set(camPos.x,0,camPos.z);rainM.position.y=-((performance.now()/1000*40)%50)*0;const a=rainM.geometry.attributes.position.array;for(let k=0;k<a.length;k+=6){a[k+1]-=dt*45;a[k+4]-=dt*45;if(a[k+1]<0){a[k+1]+=50;a[k+4]+=50}}rainM.geometry.attributes.position.needsUpdate=true};
 const cl2=(v,a,b)=>Math.max(a,Math.min(b,v));
 G.load=function(cb){if(G.ready)return Promise.resolve();if(G.failed)return Promise.reject(new Error(G.err||'3D failed'));if(!G._p)G._p=G.init(cb).then(()=>{if(G.failed)throw new Error(G.err||'3D failed')});return G._p};
 
