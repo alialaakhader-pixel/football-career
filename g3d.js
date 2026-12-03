@@ -33,7 +33,7 @@ function makeQ(hex,av){
  const kit=new THREE.Color(hex),dark=kit.clone().multiplyScalar(.55);
  const skin=av?av.skin:'#d9a07a',hair=av?av.hair:'#2c1e14';
  o.traverse(n=>{if(n.isMesh){n.frustumCulled=false;n.castShadow=QL>=1;n.material=(Array.isArray(n.material)?n.material:[n.material]).map(m=>{m=m.clone();
-   if(m.name==='Shirt')m.color.copy(kit);else if(m.name==='Pants')m.color.set('#f2f2f2');else if(m.name==='Belt')m.color.copy(dark);else if(m.name==='Skin')m.color.set(skin);else if(m.name==='Hair')m.color.set(hair);
+   if(m.name==='Shirt'){m.color.copy(kit);const KP=window.__KP;if(KP&&KP.pat>0&&normHex(KP.hex)===hex){const sec=new THREE.Color(KP.sec);const pt=KP.pat;m.onBeforeCompile=sh=>{sh.uniforms.kS={value:sec};sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vLP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvLP=position;');sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vLP;uniform vec3 kS;').replace('#include <color_fragment>','#include <color_fragment>\nfloat kk='+(pt===1?'step(.5,fract(vLP.x*4.2))':pt===2?'step(.5,fract(vLP.y*5.0))':'step(0.0,vLP.x+vLP.y*0.5-0.1)*step(vLP.x+vLP.y*0.5-0.1,0.14)')+';diffuseColor.rgb=mix(diffuseColor.rgb,kS,kk);')}}}else if(false){}else if(m.name==='Pants')m.color.set('#f2f2f2');else if(m.name==='Belt')m.color.copy(dark);else if(m.name==='Skin')m.color.set(skin);else if(m.name==='Hair')m.color.set(hair);
    m.roughness=m.name==='Skin'?.55:.85;m.metalness=0;return m});if(n.material.length===1)n.material=n.material[0]}});
  const bb=new THREE.Box3().setFromObject(o);const hgt=bb.max.y-bb.min.y||1.8;const s=3.4/hgt;o.scale.set(s*(av?av.b:1),s*(av?av.h:1),s*(av?av.b:1));
  const g=new THREE.Group();g.add(o);
@@ -141,7 +141,7 @@ G.init=async function(cb){
   scene=new THREE.Scene();scene.background=new THREE.Color(0x070d1c);scene.fog=new THREE.Fog(0x0a1226,90,260);
   renderer=new THREE.WebGLRenderer({canvas:cvs,antialias:false,alpha:false,powerPreference:'high-performance'});
   renderer.outputColorSpace=THREE.SRGBColorSpace;
-  cam=new THREE.PerspectiveCamera(46,360/600,.5,400);
+  cam=new THREE.PerspectiveCamera(46,360/600,.5,400);G.cam=cam;
   const tl=new THREE.TextureLoader();const ld=(u,cs)=>new Promise(r=>tl.load(u,t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;if(cs)t.colorSpace=cs;r(t)},undefined,()=>r(null)));
   P(.15,'تحميل العشب');const lowQ=(localStorage.getItem('legend_q')==='0')||(window.__Q0);
   const [gd,gn,gr]=await Promise.all([ld('assets/grass/diff.jpg',THREE.SRGBColorSpace),lowQ?null:ld('assets/grass/nor_gl.jpg'),lowQ?null:ld('assets/grass/rough.jpg')]);P(.35,'بناء الملعب');
@@ -193,6 +193,7 @@ function renderCore(M){
  camLook.x+=(tx-camLook.x)*Math.min(1,dt*4);camLook.z+=(tz-8-camLook.z)*Math.min(1,dt*4);
  cam.position.set(camLook.x*.9+PW*SC*.05,24,camLook.z+32);cam.lookAt(camLook.x,0,camLook.z-4);
  if(G.camOv)G.camOv(dt);
+ {const cp=!G.camOv&&M.P.find(p=>p.cel>.5&&p.cel<1.95);if(cp){const px=cp.x*SC,pz=cp.y*SC,cz=PH*SC/2,dz=pz<cz?1:-1;const tp=new THREE.Vector3(px+2.2,2.6,pz+dz*7.5);if(!G._cu||!G._cp)G._cp=tp.clone();else G._cp.lerp(tp,Math.min(1,dt*6));cam.position.copy(G._cp);cam.fov+=(32-cam.fov)*Math.min(1,dt*3);cam.lookAt(px,2.9,pz);cam.updateProjectionMatrix();G._cu=1}else if(G._cu){cam.fov+=(46-cam.fov)*Math.min(1,dt*6);cam.updateProjectionMatrix();if(Math.abs(cam.fov-46)<.5){cam.fov=46;cam.updateProjectionMatrix();G._cu=0}}}
  sun.position.set(camLook.x+25,70,camLook.z+30);sun.target.position.set(camLook.x,0,camLook.z);
  crowdTex.forEach((t,i)=>{t.offset.y=Math.abs(Math.sin(performance.now()/(380+i*37)))*.01});
  if(composer)composer.render();else renderer.render(scene,cam);
