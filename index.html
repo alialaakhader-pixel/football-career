@@ -11,7 +11,7 @@ window.addEventListener('error',function(e){if(e.target&&e.target!==window)retur
 window.addEventListener('unhandledrejection',function(e){var m=(e.reason&&e.reason.message)||e.reason||'';if(/ResizeObserver/.test(m))return;try{if(window.G3D&&!window.G3D.ready)window.G3D.failed=true}catch(x){}show(m)});
 if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})}).catch(function(){});})();
 </script>
-<script>window.__V='1796304919';
+<script>window.__V='1796305528';
 (function(){function chk(){fetch('version.json?'+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&window.__V!=='dev'&&j.v!==window.__V&&!document.getElementById('updb')){var b=document.createElement('button');b.id='updb';b.textContent='🔄 تحديث متوفر، اضغط للتحديث';b.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:100000;background:#ffd84a;color:#2a1a00;border:0;border-radius:999px;padding:10px 20px;font:800 15px sans-serif;box-shadow:0 4px 16px #000a';b.onclick=function(){try{caches&&caches.keys().then(function(k){k.forEach(function(x){caches.delete(x)})})}catch(e){}location.reload()};document.body.appendChild(b)}}).catch(function(){})}
 setInterval(chk,45000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});setTimeout(chk,5000)})();
 </script>
@@ -167,6 +167,27 @@ input,select{background:#0a1226;border-color:var(--line);border-radius:6px 14px 
 #msg3{animation:flt 1.6s ease-in-out infinite}
 .gb{transition:transform .1s}
 body.nofx #mlive i,body.nofx #msg3{animation:none}
+
+#app>*{animation:sIn .28s ease both}
+@keyframes sIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.card{box-shadow:0 6px 18px #0006,inset 0 1px 0 #ffffff12}
+.tile{transition:transform .15s,box-shadow .15s}.tile:active{transform:scale(.97)}
+.chip.on{box-shadow:0 0 12px var(--g)}
+input[type=range]{accent-color:var(--g);height:28px}
+.btn{letter-spacing:.3px}
+
+.goldhero{position:relative;text-align:center;padding:14px 12px 12px;margin:10px 0;border-radius:22px;background:radial-gradient(circle at 50% 0,#ffd23f40,transparent 60%),linear-gradient(180deg,#2a2208,#0d1426);border:2px solid var(--gold);box-shadow:0 0 28px #ffd23f55,inset 0 0 30px #ffd23f18;overflow:hidden}
+.goldhero:before{content:'';position:absolute;inset:-40%;background:conic-gradient(from 0deg,transparent,#ffd23f22,transparent 25%,#ffd23f18,transparent 60%);animation:ghr 9s linear infinite;pointer-events:none}
+@keyframes ghr{to{transform:rotate(360deg)}}
+.gh-top{position:relative;display:flex;justify-content:space-between;align-items:flex-start;text-align:right}
+.gh-card{position:relative;display:flex;justify-content:center;transform:scale(1.18);margin:22px 0 14px;filter:drop-shadow(0 0 16px #ffd23f88)}
+.actrow{display:flex;gap:10px;margin:6px 0 12px}
+.playbig{flex:3;font-size:22px;padding:18px 10px;margin:0;animation:ppl 2s ease-in-out infinite}
+@keyframes ppl{50%{box-shadow:0 4px 0 #14753a,0 0 24px #c6ff3daa}}
+.actsm{flex:1;margin:0;padding:8px 4px;font-size:22px;line-height:1.1}.actsm small{font-size:12px}
+#nav2,.nav{left:10px!important;right:10px!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;border-radius:26px!important;border:1px solid var(--line)!important;box-shadow:0 8px 28px #000a;padding-bottom:0!important}
+#nav2 button,.nav button{padding-bottom:10px!important}
+#app{padding-bottom:110px}
 </style>
 </head>
 <body>
@@ -540,31 +561,50 @@ function genOffers(){
  const top=offs.filter(c=>c.tier<cur.tier||c.str>=cur.str).slice(0,3);
  const rest=offs.filter(c=>!top.includes(c)).slice(0,2);
  return [...top,...rest].slice(0,4).map(c=>({club:c,wage:Math.round(wageOf(o,c.tier)*ags*R(.95,1.2)/10)*10,years:RI(2,4),role:o>=c.str?'نجم الفريق':o>=c.str-6?'أساسي':'بديل'}))}
+function clubBadge(c,sz){const ini=(c.name||'?').replace(/^(نادي|فريق)\s*/,'').trim().split(/\s+/).map(w=>w[0]).join('').slice(0,2);return `<div style="width:${sz||46}px;height:${sz||46}px;border-radius:50%;background:radial-gradient(circle at 30% 25%,#fff6,transparent 45%),${c.kit};border:3px solid #fff3;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:${Math.round((sz||46)*.38)}px;color:#fff;text-shadow:0 1px 3px #000;flex:none">${ini}</div>`}
 function negoScreen(f,done,back){
- const cur=myClub();let rounds=3,mult=1.15,cl_={gb:false,sb:false,st:false};
+ const cur=myClub();let rounds=3;const O={up:15,yrs:f.years,sbw:0,gb:false,st:false,rc:0};
  const lev=()=>cl((me()-f.club.str)/18+S.fame/60,-.4,.6);
- const prob=()=>cl(.8-(mult-1)*1.5-(cl_.gb?.1:0)-(cl_.sb?.1:0)-(cl_.st?.14:0)+lev()*.4,.05,.95);
- const draw=(msg)=>{app.innerHTML=`<div class="card hero" style="text-align:center"><div style="font-size:54px">🧑‍💼</div><h2>غرفة التفاوض</h2><div class="mut">${f.club.name} • العرض الأساسي ${fmtMoney(f.wage)} / أسبوع</div><div style="margin-top:8px;color:var(--gold)">${msg||'اطلب ما تريد... وتذكر: كل طلب يقلل فرصة القبول'}</div><div class="mut">محاولات متبقية: ${rounds}</div></div>
- <div class="card"><label>الراتب المطلوب</label><div class="chips" id="nm">${[1,1.15,1.3,1.5].map(v=>`<div class="chip ${v===mult?'on':''}" data-k="${v}">${v===1?'كما هو':'+'+Math.round((v-1)*100)+'%'}</div>`).join('')}</div>
- <div class="mut" style="margin:6px 0">الراتب الجديد: <b class="pos">${fmtMoney(Math.round(f.wage*mult/10)*10)}</b></div>
- <label>البنود</label><div class="chips" id="nc"><div class="chip ${cl_.gb?'on':''}" data-k="gb">⚽ مكافأة لكل هدف</div><div class="chip ${cl_.sb?'on':''}" data-k="sb">💰 مكافأة توقيع</div><div class="chip ${cl_.st?'on':''}" data-k="st">⭐ ضمان الأساسية</div></div>
- <div style="text-align:center;margin-top:10px">فرصة قبول النادي: <b style="color:${prob()>.6?'var(--g)':prob()>.35?'var(--gold)':'var(--red)'}">${Math.round(prob()*100)}%</b></div></div>
- <button class="btn" id="nof">🤝 قدّم العرض</button><button class="btn dark" id="nbk">قبول العرض الأصلي بدون تفاوض</button>`;
-  $('#nm').onclick=e=>{const c=e.target.closest('.chip');if(!c)return;mult=+c.dataset.k;draw()};
-  $('#nc').onclick=e=>{const c=e.target.closest('.chip');if(!c)return;cl_[c.dataset.k]=!cl_[c.dataset.k];draw()};
+ const wageNow=()=>Math.round(f.wage*(1+O.up/100)/10)*10;
+ const prob=()=>cl(.86-O.up/100*1.35-O.sbw*.025-(O.gb?.08:0)-(O.st?.14:0)-O.rc*.04-Math.abs(O.yrs-f.years)*.02+lev()*.4,.04,.95);
+ const total=()=>wageNow()*52*O.yrs+wageNow()*O.sbw;
+ const sl=(id,lbl,min,max,val,fmt)=>`<div style="margin:10px 0"><div class="row"><span class="mut">${lbl}</span><b id="v_${id}">${fmt(val)}</b></div><input type="range" id="${id}" min="${min}" max="${max}" value="${val}" style="width:100%"></div>`;
+ const mood=p=>p>.7?['😄','النادي متحمس لضمك'] :p>.45?['🙂','النادي مهتم لكنه يفكر'] :p>.2?['😐','العرض مرتفع قليلاً'] :['😠','هذا طلب كبير جداً'];
+ const draw=(msg)=>{const p=prob(),m=mood(p),col=p>.6?'var(--g)':p>.35?'var(--gold)':'var(--red)';
+ app.innerHTML=`<div class="card hero" style="text-align:center"><div class="row" style="justify-content:center;gap:12px">${clubBadge(f.club,54)}<div style="text-align:right"><h2 style="margin:0">غرفة التفاوض</h2><div class="mut">${f.club.name} • ${TIERS[f.club.tier]}</div></div></div><div style="margin-top:10px;color:var(--gold)">${msg||'اضبط شروط العقد ثم قدّم عرضك'}</div><div class="mut">محاولات متبقية: ${'●'.repeat(rounds)}${'○'.repeat(3-rounds)}</div></div>
+ <div class="card"><div style="text-align:center;font-size:40px">${m[0]}</div><div style="text-align:center" class="mut">${m[1]}</div><div class="bar" style="height:14px;margin:8px 0"><i id="pbar" style="width:${Math.round(p*100)}%;background:${col}"></i></div><div style="text-align:center">فرصة القبول <b id="pv2" style="color:${col}">${Math.round(p*100)}%</b></div></div>
+ <div class="card"><h3>📄 شروط العقد</h3>
+ ${sl('nu','زيادة الراتب',0,60,O.up,v=>'زيادة '+v+'%')}
+ <div class="mut">الراتب الأسبوعي: <b class="pos" id="nw">${fmtMoney(wageNow())}</b></div>
+ ${sl('ny','مدة العقد',1,5,O.yrs,v=>v+' مواسم')}
+ ${sl('ns','مكافأة التوقيع',0,8,O.sbw,v=>v?v+' أسابيع راتب':'بدون')}
+ <label>بنود إضافية</label><div class="chips" id="nc"><div class="chip ${O.gb?'on':''}" data-k="gb">⚽ مكافأة لكل هدف</div><div class="chip ${O.st?'on':''}" data-k="st">⭐ ضمان الأساسية (+معنويات)</div></div>
+ <label>شرط فسخ العقد</label><div class="chips" id="nr">${['بدون','منخفض','مرتفع'].map((t,i)=>`<div class="chip ${O.rc===i?'on':''}" data-k="${i}">${t}</div>`).join('')}</div></div>
+ <div class="card" style="text-align:center"><div class="mut">القيمة الإجمالية للعقد</div><div class="big" style="color:var(--gold)" id="tt">${fmtMoney(total())}</div><div class="mut">${O.yrs} مواسم × 52 أسبوع${O.sbw?' + مكافأة توقيع':''}</div></div>
+ <button class="btn" id="nof">🤝 قدّم العرض</button><button class="btn dark" id="nbk">قبول العرض الأصلي (${fmtMoney(f.wage)} • ${f.years} مواسم)</button>`;
+  const upd=()=>{const p2=prob(),c2=p2>.6?'var(--g)':p2>.35?'var(--gold)':'var(--red)';$('#pbar').style.width=Math.round(p2*100)+'%';$('#pbar').style.background=c2;$('#pv2').textContent=Math.round(p2*100)+'%';$('#pv2').style.color=c2;$('#nw').textContent=fmtMoney(wageNow());$('#tt').textContent=fmtMoney(total())};
+  $('#nu').oninput=e=>{O.up=+e.target.value;$('#v_nu').textContent='زيادة '+O.up+'%';upd()};
+  $('#ny').oninput=e=>{O.yrs=+e.target.value;$('#v_ny').textContent=O.yrs+' مواسم';upd()};
+  $('#ns').oninput=e=>{O.sbw=+e.target.value;$('#v_ns').textContent=O.sbw?O.sbw+' أسابيع راتب':'بدون';upd()};
+  $('#nc').onclick=e=>{const c=e.target.closest('.chip');if(!c)return;O[c.dataset.k]=!O[c.dataset.k];c.classList.toggle('on');upd()};
+  $('#nr').onclick=e=>{const c=e.target.closest('.chip');if(!c)return;O.rc=+c.dataset.k;$('#nr').querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===c));upd()};
   $('#nbk').onclick=()=>done(f.wage,{});
-  $('#nof').onclick=()=>{if(Math.random()<prob()){done(Math.round(f.wage*mult/10)*10,cl_)}else{rounds--;if(rounds<=0){toast('النادي سحب التفاوض، العرض الأصلي فقط');done(f.wage,{})}else{mult=Math.max(1,mult-.15);cl_={gb:false,sb:false,st:false};draw('❌ رفض النادي. اقترح راتباً أقل وبدون بنود')}}}};
+  $('#nof').onclick=()=>{if(Math.random()<prob()){done(wageNow(),{gb:O.gb,sb:O.sbw>0,sbw:O.sbw,st:O.st,years:O.yrs,rc:O.rc})}else{rounds--;if(rounds<=0){toast('النادي سحب التفاوض، العرض الأصلي فقط');done(f.wage,{})}else{O.up=Math.max(0,Math.round(O.up/2));O.sbw=Math.floor(O.sbw/2);O.gb=false;O.st=false;O.rc=0;draw('❌ رفض النادي. عرض مضاد: راتب أقل وبنود أقل، عدّل وحاول مرة أخرى')}}}};
  draw()}
+function roleInfo(f){const d=me()-f.club.str;return d>=4?['⭐ نجم الفريق','var(--g)']:d>=-3?['✅ أساسي','var(--g)']:d>=-9?['🔄 تناوب','var(--gold)']:['🪑 بديل غالباً','var(--red)']}
 function offersScreen(mand){
  const offs=genOffers();
  if(!offs.length){if(mand)return renewOnly();return nextSeason()}
- const cur=myClub();
- app.innerHTML=`<div class="card hero" style="text-align:center"><div style="font-size:42px">📨</div><h2>عروض انتقال</h2><div class="mut">${mand?'عقدك ينتهي — اختر مستقبلك':'أندية تريد ضمك!'}</div></div>
- ${offs.map((f,i)=>`<div class="card"><div class="row"><div><h3 style="color:${f.club.kit}">${f.club.name}</h3><div class="mut">${TIERS[f.club.tier]} • قوة ${f.club.str}</div><div class="mut">${f.years} مواسم • ${f.role}</div></div><div style="text-align:left"><div>راتب</div><b class="pos">${fmtMoney(f.wage)}</b></div></div><button class="btn" data-o="${i}">وقّع مع ${f.club.name}</button><button class="btn alt" data-n="${i}">🤝 تفاوض على العقد</button></div>`).join('')}
- <div class="card"><div class="row"><div><h3>البقاء في ${cur.name}</h3><div class="mut">تجديد ${mand?'العقد':'الالتزام'}</div></div><b>${fmtMoney(Math.round(wageOf(me(),cur.tier)*(1+S.agent*.08)/10)*10)}</b></div><button class="btn dark" id="stay">${mand?'تجديد العقد':'البقاء'}</button></div>`;
+ const cur=myClub(),mine=me();const stayW=Math.round(wageOf(mine,cur.tier)*(1+S.agent*.08)/10)*10;
+ app.innerHTML=`<div class="card hero" style="text-align:center"><div style="font-size:42px">📨</div><h2>عروض انتقال</h2><div class="mut">${mand?'عقدك ينتهي، اختر مستقبلك':'أندية تريد ضمك!'}</div><div class="row" style="justify-content:center;gap:16px;margin-top:8px"><div><div class="big" style="font-size:26px;color:var(--gold)">${mine}</div><div class="mut">تقييمك</div></div><div><div class="big" style="font-size:26px">${S.fame}</div><div class="mut">الشهرة</div></div><div><div class="big" style="font-size:26px">${offs.length}</div><div class="mut">عروض</div></div></div></div>
+ ${offs.map((f,i)=>{const ri=roleInfo(f),diff=Math.round((f.wage/Math.max(1,S.wage||stayW)-1)*100);return `<div class="card" style="border-top:3px solid ${f.club.kit}"><div class="row" style="gap:12px">${clubBadge(f.club)}<div style="flex:1"><h3 style="margin:0;color:${f.club.kit}">${f.club.name}</h3><div class="mut">${TIERS[f.club.tier]} • قوة النادي ${f.club.str}</div></div><div style="text-align:left"><b class="pos">${fmtMoney(f.wage)}</b><div class="mut" style="font-size:11px">/ أسبوع</div></div></div>
+ <div style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0"><span class="chip" style="color:${ri[1]}">${ri[0]}</span><span class="chip">📅 ${f.years} مواسم</span><span class="chip" style="color:${diff>=0?'var(--g)':'var(--red)'}">${diff>=0?'▲':'▼'} ${Math.abs(diff)}% عن راتبك</span></div>
+ <div class="mut" style="font-size:12px">القوة مقابل تقييمك</div><div class="bar"><i style="width:${cl(f.club.str,0,100)}%;background:${f.club.kit}"></i></div>
+ <button class="btn" data-o="${i}">✍️ وقّع مع ${f.club.name}</button><button class="btn alt" data-n="${i}">🤝 تفاوض على العقد</button></div>`}).join('')}
+ <div class="card"><div class="row" style="gap:12px">${clubBadge(cur)}<div style="flex:1"><h3 style="margin:0">البقاء في ${cur.name}</h3><div class="mut">${mand?'تجديد العقد':'متابعة الالتزام'}</div></div><b>${fmtMoney(stayW)}</b></div><button class="btn dark" id="stay">${mand?'تجديد العقد':'البقاء'}</button></div>`;
  app.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const f=offs[+b.dataset.o];S.club=f.club.id;S.wage=f.wage;S.contract=f.years;S.bench=0;S.morale=cl(S.morale+10,0,100);S.fame+=f.club.tier===0?5:2;addLog('انتقل إلى '+f.club.name);toast('انتقال رسمي إلى '+f.club.name+' ✍️');nextSeason()});
- app.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{const f=offs[+b.dataset.n];negoScreen(f,(wage,c)=>{S.club=f.club.id;S.wage=wage;S.contract=f.years;S.bench=c.st?0:0;if(c.gb){S.gb=Math.round(wage/8/10)*10}if(c.sb){S.money+=wage*6}S.morale=cl(S.morale+10,0,100);S.fame+=f.club.tier===0?5:2;addLog('وقّع مع '+f.club.name+(c.gb||c.sb||c.st?' بشروط خاصة':''));toast('تم توقيع العقد ✍️');nextSeason()})});
- $('#stay').onclick=()=>{if(mand){S.contract=RI(2,4);S.wage=Math.round(wageOf(me(),cur.tier)*(1+S.agent*.08)/10)*10;addLog('جدد عقده مع '+cur.name)}nextSeason()}}
+ app.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{const f=offs[+b.dataset.n];negoScreen(f,(wage,c)=>{S.club=f.club.id;S.wage=wage;S.contract=c.years||f.years;S.bench=0;if(c.gb){S.gb=Math.round(wage/8/10)*10}if(c.sb){S.money+=wage*(c.sbw||6)}S.morale=cl(S.morale+10+(c.st?5:0),0,100);S.fame+=f.club.tier===0?5:2;addLog('وقّع مع '+f.club.name+(c.gb||c.sb||c.st?' بشروط خاصة':''));toast('تم توقيع العقد ✍️');nextSeason()})});
+ $('#stay').onclick=()=>{if(mand){S.contract=RI(2,4);S.wage=stayW;addLog('جدد عقده مع '+cur.name)}nextSeason()}}
 function renewOnly(){const cur=myClub();S.contract=RI(2,3);S.wage=Math.max(S.wage,Math.round(wageOf(me(),cur.tier)/10)*10);addLog('جدد عقده');nextSeason()}
 function contractScreen(){offersScreen(true)}
 function nextSeason(){
@@ -1173,8 +1213,9 @@ function homeScreen(){
  loadU&&0;uNav('home');if(new Date().toDateString()!==U.obj.d)resetObj();
  const best=U.squad.map(cardById).filter(Boolean).sort((a,b)=>b.ovr-a.ovr)[0];
  const today=new Date().toDateString();const canDaily=U.daily!==today;
- app.innerHTML=`<div class="uhead"><div class="lvl"><b>${U.lvl}</b></div><div style="flex:1"><div class="mut">المستوى ${U.lvl}</div><div class="bar"><i style="width:${U.xp/xpFor(U.lvl)*100}%"></i></div></div><div class="coin">🪙 ${U.coins.toLocaleString('en-US')}</div></div>
- <div class="card hero" style="text-align:center;padding:16px"><div class="mut">قوة تشكيلتك</div><div class="big" style="color:var(--gold)">${teamOvr()}</div><div style="display:flex;justify-content:center;margin-top:10px">${cardHTML(best)}</div><div class="mut" style="margin-top:8px">القسم ${U.div} • ${U.divPts}/30 نقطة • فوز ${U.st.w} تعادل ${U.st.d} خسارة ${U.st.l}</div></div>
+ app.innerHTML=`<div class="uhead"><div class="lvl" style="position:relative"><b>${U.lvl}</b></div><div style="flex:1"><div class="mut">المستوى ${U.lvl} • ${(U.avName||'لاعبك')}</div><div class="bar"><i style="width:${U.xp/xpFor(U.lvl)*100}%"></i></div></div><div class="coin">🪙 ${U.coins.toLocaleString('en-US')}</div></div>
+ <div class="goldhero"><div class="gh-top"><div><div class="mut" style="color:#ffe9a0">قوة تشكيلتك</div><div class="big" style="color:var(--gold);font-size:44px;line-height:1">${teamOvr()}</div></div><div style="text-align:left"><div class="mut" style="color:#ffe9a0">${best?best.pos:''}</div><div style="font-weight:900;font-size:17px">${best?best.name:''}</div><div class="mut">القسم ${U.div} • ${U.divPts}/30</div></div></div><div class="gh-card">${cardHTML(best)}</div><div class="mut" style="margin-top:4px">فوز ${U.st.w} • تعادل ${U.st.d} • خسارة ${U.st.l}</div></div>
+ <div class="actrow"><button class="btn playbig" id="hplay">▶ العب الآن</button><button class="btn alt actsm" id="hsq">👕<br><small>التشكيلة</small></button><button class="btn actsm" id="hst" style="background:linear-gradient(180deg,#ffd86b,#e09a14);box-shadow:0 4px 0 #8a5a08">🛒<br><small>المتجر</small></button></div>
  ${canDaily?`<button class="btn alt" id="dl">🎁 مكافأة الدخول اليومية</button>`:''}
  <div class="grid2">
  <div class="tile" id="t1"><span>🏆</span><b>التصنيف</b><small>العب ضد أندية القسم</small></div>
@@ -1188,7 +1229,7 @@ function homeScreen(){
  ${lookCard()}${gradeCard()}${bkCard()}
  <div class="card mut" style="font-size:12px">لعبة أصلية ومجانية بالكامل. العملات داخل اللعبة فقط ولا يوجد أي دفع حقيقي. جميع اللاعبين والأندية خيالية.</div>`;
  $('#dl').onclick=()=>{U.daily=today;U.streak++;const r=1000+Math.min(U.streak,7)*200;U.coins+=r;U.freePacks+=(U.streak%3===0?1:0);saveU();toast(`🎁 +${r} عملة`+(U.streak%3===0?' + باك مجاني':''));homeScreen()};
- $('#t1').onclick=rivalsScreen;$('#t2').onclick=openCareer;$('#t3').onclick=()=>{$('#nav2').style.display='none';quickSetup()};$('#t4').onclick=drillsScreen;$('#t5').onclick=avatarScreen;$('#t6').onclick=cupScreen;$('#t7').onclick=()=>{const str=cl(Math.round(48+(10-U.div)*3.6),44,90);penaltyGame({my:teamOvr(),opp:str},r=>{if(r.win){U.coins+=300;addXP(20);saveU();toast('🪙 +300')}else{addXP(5);saveU()}homeScreen()})};$('#t8').onclick=clubHub;bindLook();bindBk()}
+ $('#hplay').onclick=rivalsScreen;$('#hsq').onclick=()=>document.querySelector('#nav2 [data-t="squad"]').click();$('#hst').onclick=()=>document.querySelector('#nav2 [data-t="packs"]').click();$('#t1').onclick=rivalsScreen;$('#t2').onclick=openCareer;$('#t3').onclick=()=>{$('#nav2').style.display='none';quickSetup()};$('#t4').onclick=drillsScreen;$('#t5').onclick=avatarScreen;$('#t6').onclick=cupScreen;$('#t7').onclick=()=>{const str=cl(Math.round(48+(10-U.div)*3.6),44,90);penaltyGame({my:teamOvr(),opp:str},r=>{if(r.win){U.coins+=300;addXP(20);saveU();toast('🪙 +300')}else{addXP(5);saveU()}homeScreen()})};$('#t8').onclick=clubHub;bindLook();bindBk()}
 function rivalsScreen(){
  uNav('home');const ov=teamOvr();
  const str=cl(48+(10-U.div)*3.6+RI(-2,2),44,88);const opp=pick(CLUBNAMES),kit=pick(KITS);
@@ -1363,7 +1404,7 @@ function openSettings(){let o=document.getElementById('setov');if(o)o.remove();w
   else{ST[k]=v;applySet()}draw()});
  o.querySelector('#stbody').addEventListener('input',e=>{const r=e.target.dataset.r;if(!r)return;ST[r]=+e.target.value;document.getElementById('rv_'+r).textContent=Math.round(ST[r]*100)/100;if(r==='res'){clearTimeout(window.__rt);window.__rt=setTimeout(applySet,150)}else applySet()})}
 window.openSettings=openSettings;
-(function(){const b=document.createElement('button');b.id='gearH';b.textContent='⚙️';b.onclick=openSettings;b.style.cssText='position:fixed;bottom:78px;left:10px;z-index:20;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:#fff;font-size:20px';document.body.appendChild(b);
+(function(){const b=document.createElement('button');b.id='gearH';b.textContent='⚙️';b.onclick=openSettings;b.style.cssText='position:fixed;bottom:100px;left:14px;z-index:20;width:38px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:#fff;font-size:20px';document.body.appendChild(b);
  const m=document.createElement('button');m.id='gearM';m.textContent='⚙️';m.onclick=openSettings;m.style.cssText='position:absolute;left:8px;top:98px;z-index:6;width:36px;height:36px;border-radius:50%;border:1px solid #ffffff44;background:#000a;color:#fff;font-size:18px';document.getElementById('mo').appendChild(m);
  const l=document.createElement('div');l.id='mlive';l.innerHTML='<i></i>LIVE';document.getElementById('mo').appendChild(l);
  setInterval(()=>{const live=document.getElementById('mo').classList.contains('show');b.style.display=live?'none':'block'},300)})();
