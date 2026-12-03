@@ -134,11 +134,11 @@ function buildStadium(){
  [[0,0],[L,0],[0,Wd],[L,Wd]].forEach(([x,z])=>{const f=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,1.8),new THREE.MeshBasicMaterial({color:0xffe14a}));f.position.set(x,.9,z);scene.add(f)})}
 G.setQuality=function(q){
  QL=q;localStorage.setItem('legend_q',String(q));if(!renderer)return;
- renderer.setPixelRatio(q===0?.8:Math.min(window.devicePixelRatio||1,q===1?1.5:2));
- renderer.shadowMap.enabled=q>=1;renderer.shadowMap.type=q>=2?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;
- sun.castShadow=q>=1;if(q>=1){const sh=sun.shadow;const sz=q>=2?2048:1024;if(sh.mapSize.x!==sz){sh.mapSize.set(sz,sz);if(sh.map){sh.map.dispose();sh.map=null}}sh.camera.left=-30;sh.camera.right=30;sh.camera.top=30;sh.camera.bottom=-30;sh.camera.near=10;sh.camera.far=160;sh.bias=-.0004;sh.camera.updateProjectionMatrix()}
- pl.forEach(c=>c.g.traverse(n=>{if(n.isSkinnedMesh||n.isMesh&&n.material&&n.material.map)n.castShadow=q>=1}));
- if(pitchMesh)pitchMesh.receiveShadow=q>=1;
+ renderer.setPixelRatio((G.rs||1)*(q===0?.8:Math.min(window.devicePixelRatio||1,q===1?1.5:2)));
+ renderer.shadowMap.enabled=q>=1&&!G.noSh;renderer.shadowMap.type=q>=2?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;
+ sun.castShadow=q>=1&&!G.noSh;if(q>=1){const sh=sun.shadow;const sz=q>=2?2048:1024;if(sh.mapSize.x!==sz){sh.mapSize.set(sz,sz);if(sh.map){sh.map.dispose();sh.map=null}}sh.camera.left=-30;sh.camera.right=30;sh.camera.top=30;sh.camera.bottom=-30;sh.camera.near=10;sh.camera.far=160;sh.bias=-.0004;sh.camera.updateProjectionMatrix()}
+ pl.forEach(c=>c.g.traverse(n=>{if(n.isSkinnedMesh||n.isMesh&&n.material&&n.material.map)n.castShadow=q>=1&&!G.noSh}));
+ if(pitchMesh)pitchMesh.receiveShadow=q>=1&&!G.noSh;
  composer=null;
  if(q>=2){composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,cam));bloom=new UnrealBloomPass(new THREE.Vector2(360,600),.55,.7,.82);composer.addPass(bloom);composer.addPass(new OutputPass())}
  curSize='';};
@@ -163,7 +163,7 @@ G.init=async function(cb){
   const out=new THREE.Mesh(new THREE.PlaneGeometry(600,600),new THREE.MeshStandardMaterial({color:0x123d22,roughness:1}));out.rotation.x=-Math.PI/2;out.position.set(PW*SC/2,-.06,PH*SC/2);scene.add(out);
   buildStadium();
   scene.add(goalMesh(0,-1));scene.add(goalMesh(PH*SC,1));
-  ballM=new THREE.Mesh(new THREE.SphereGeometry(.75,16,12),new THREE.MeshStandardMaterial({map:ballTex()}));scene.add(ballM);
+  ballM=new THREE.Mesh(new THREE.SphereGeometry(.75,16,12),new THREE.MeshStandardMaterial({map:ballTex()}));scene.add(ballM);G.trail=[];G.th=[];for(let i=0;i<9;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.62-i*.05,8,6),new THREE.MeshBasicMaterial({color:0xdff6ff,transparent:true,opacity:.42-i*.04,depthWrite:false,blending:THREE.AdditiveBlending}));m.visible=false;scene.add(m);G.trail.push(m)}
   ballShadow=new THREE.Mesh(new THREE.CircleGeometry(.8,12),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.4,depthWrite:false}));ballShadow.rotation.x=-Math.PI/2;ballShadow.position.y=.04;scene.add(ballShadow);
   markerM=new THREE.Mesh(new THREE.ConeGeometry(.55,1.2,4),new THREE.MeshBasicMaterial({color:0xffe84a}));markerM.rotation.x=Math.PI;scene.add(markerM);
   P(.5,'تحميل اللاعبين');gltf=await new Promise((res,rej)=>new GLTFLoader().load('assets/player.glb',res,undefined,rej));
@@ -194,6 +194,7 @@ function renderCore(M){
   if(!c.q&&p.cel>0){const t=2-p.cel;c.g.position.y=Math.abs(Math.sin(t*6))*1.1;c.g.rotation.y=c.ang+t*5;if(c.la){c.la.rotation.z=2.4;c.ra.rotation.z=-2.4}}
   if(c.rleg&&p.kk>0){p.kk-=dt;const k=Math.sin((1-p.kk/.3)*Math.PI);c.rleg.rotateX(-k*1.3)}
  });
+ {const B0=M.ball,sp0=Math.hypot(B0.vx,B0.vy);G.th.unshift([B0.x*SC,.75,B0.y*SC]);if(G.th.length>20)G.th.pop();G.trail.forEach((m,i)=>{const h=G.th[(i+1)*2];m.visible=!!(h&&sp0>430&&G.fx!==false);if(m.visible)m.position.set(h[0],h[1],h[2])})}
  const B=M.ball;ballM.position.set(B.x*SC,.75+(B.lob>0?Math.sin(Math.PI*(1-B.lob/B.lobTot))*5:0),B.y*SC);ballM.rotation.x+=Math.hypot(B.vx,B.vy)*SC*dt*.8+.02;ballShadow.position.x=B.x*SC;ballShadow.position.z=B.y*SC;
  const c=M.P[M.ctrl];if(c){markerM.visible=true;markerM.position.set(c.x*SC,5.2+Math.sin(performance.now()/180)*.3,c.y*SC);markerM.rotation.y+=.08}
  const fx=B.own?B.own.x:B.x,fy=B.own?B.own.y:B.y;
@@ -239,7 +240,12 @@ let rainM=null;
 G.setStadium=function(i){if(renderer){renderer.toneMapping=QL>=1?THREE.ACESFilmicToneMapping:THREE.NoToneMapping}i=Math.max(0,Math.min(2,+i||0));localStorage.setItem('legend_st',String(i));G.st=i;if(!scene)return;const s=STD[i];
  scene.background=new THREE.Color(s.bg);scene.fog=new THREE.Fog(s.fog,s.fd[0],s.fd[1]);hemi.color.set(s.hc);hemi.groundColor.set(s.hg);hemi.intensity=s.hi;sun.color.set(s.sc);sun.intensity=s.si;if(renderer)renderer.toneMappingExposure=s.ex;
  if(!rainM){const n=QL>=1?700:300,pos=new Float32Array(n*6);for(let k=0;k<n;k++){const x=(Math.random()-.5)*160,y=Math.random()*50,z=(Math.random()-.5)*160;pos.set([x,y,z,x-.4,y-3,z],k*6)}const gm=new THREE.BufferGeometry();gm.setAttribute('position',new THREE.BufferAttribute(pos,3));rainM=new THREE.LineSegments(gm,new THREE.LineBasicMaterial({color:0xcfd8e6,transparent:true,opacity:.45}));rainM.frustumCulled=false;scene.add(rainM)}
- rainM.visible=!!s.rain};
+ rainM.visible=!!s.rain;G.applyThm()};
+const THM=[null,{bg:0x04061a,fog:0x0a0a2a,hc:0x8fa8ff,hg:0x2a1a50,hi:.95,sc:0xb8c8ff,si:1.7,ex:1.05,tint:0x9fffe6},{bg:0xf29a55,fog:0xf0b080,hc:0xffd9a8,hg:0x8a6a3a,hi:1.3,sc:0xffa850,si:3.0,ex:1.1,tint:0xfff0b8},{bg:0x080a0c,fog:0x101418,hc:0x9aa8b0,hg:0x1c2a22,hi:.85,sc:0xdfe8ee,si:1.9,ex:.95,tint:0xb4c8b4}];
+G.thm=0;G.setTheme=function(i){G.thm=+i||0;G.applyThm()};
+G.applyThm=function(){if(!scene||!pitchMesh)return;const t=THM[G.thm];pitchMesh.material.color.set(t?t.tint:0xffffff);if(!t)return;scene.background=new THREE.Color(t.bg);if(scene.fog)scene.fog.color.set(t.fog);hemi.color.set(t.hc);hemi.groundColor.set(t.hg);hemi.intensity=t.hi;sun.color.set(t.sc);sun.intensity=t.si;if(renderer)renderer.toneMappingExposure=t.ex};
+G.setRes=function(f){G.rs=f;if(renderer)G.setQuality(QL)};
+G.setShadows=function(on){G.noSh=!on;if(renderer)G.setQuality(QL)};
 G.rainTick=function(dt){if(!rainM||!rainM.visible)return;rainM.position.set(camPos.x,0,camPos.z);rainM.position.y=-((performance.now()/1000*40)%50)*0;const a=rainM.geometry.attributes.position.array;for(let k=0;k<a.length;k+=6){a[k+1]-=dt*45;a[k+4]-=dt*45;if(a[k+1]<0){a[k+1]+=50;a[k+4]+=50}}rainM.geometry.attributes.position.needsUpdate=true};
 const cl2=(v,a,b)=>Math.max(a,Math.min(b,v));
 G.load=function(cb){if(G.ready)return Promise.resolve();if(G.failed)return Promise.reject(new Error(G.err||'3D failed'));if(!G._p)G._p=G.init(cb).then(()=>{if(G.failed)throw new Error(G.err||'3D failed')});return G._p};
