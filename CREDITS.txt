@@ -7,3 +7,5 @@ Ground texture: "Leafy Grass" by Rob Tuytel via Poly Haven (poly haven), CC0 1.0
 Characters and animations (Idle, Walk, Run, Victory, Roll): "Ultimate Animated Character Pack" (Casual_Male) by Quaternius, CC0 1.0, via GitHub mirror Yametech12/ghostname-3d-assets.
 Original player model: vibeassets.io soccer player, CC0.
 three.js: MIT.
+
+"Football Player - Brazil" (https://sketchfab.com/3d-models/football-player-brazil-aff336862de94f8299c3feebff6977a7) by neshallads (https://sketchfab.com/neshallads) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Modified: textures resized, shirt colour recoloured at runtime. Files in assets/fb/.
