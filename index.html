@@ -11,7 +11,7 @@ window.addEventListener('error',function(e){if(e.target&&e.target!==window)retur
 window.addEventListener('unhandledrejection',function(e){var m=(e.reason&&e.reason.message)||e.reason||'';if(/ResizeObserver/.test(m))return;try{if(window.G3D&&!window.G3D.ready)window.G3D.failed=true}catch(x){}show(m)});
 if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})}).catch(function(){});})();
 </script>
-<script>window.__V='1796302122';
+<script>window.__V='1796302316';
 (function(){function chk(){fetch('version.json?'+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&window.__V!=='dev'&&j.v!==window.__V&&!document.getElementById('updb')){var b=document.createElement('button');b.id='updb';b.textContent='🔄 تحديث متوفر، اضغط للتحديث';b.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:100000;background:#ffd84a;color:#2a1a00;border:0;border-radius:999px;padding:10px 20px;font:800 15px sans-serif;box-shadow:0 4px 16px #000a';b.onclick=function(){try{caches&&caches.keys().then(function(k){k.forEach(function(x){caches.delete(x)})})}catch(e){}location.reload()};document.body.appendChild(b)}}).catch(function(){})}
 setInterval(chk,45000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});setTimeout(chk,5000)})();
 </script>
@@ -55,7 +55,7 @@ tr.me{background:#1d5a33;font-weight:800}
 #ov{position:fixed;inset:0;background:#07190e;z-index:20;display:none;align-items:center;justify-content:center;flex-direction:column}
 #ov.show{display:flex}
 #hud{width:min(100vw,420px);display:flex;justify-content:space-between;padding:6px 12px;font-weight:800;font-size:16px}
-#cv{width:min(100vw,420px,calc((100vh - 120px)*0.6));aspect-ratio:360/600;border-radius:12px;border:2px solid var(--line);touch-action:none;background:#1b7a3a}
+#cv{width:min(100vw,420px,calc((100dvh - 120px)*0.6));aspect-ratio:360/600;border-radius:12px;border:2px solid var(--line);touch-action:none;background:#1b7a3a}
 #msg{min-height:44px;text-align:center;padding:6px 14px;font-size:16px;max-width:420px}
 .toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--gold);color:#2a1a00;padding:10px 18px;border-radius:12px;font-weight:800;z-index:30;box-shadow:0 4px 16px #0008;max-width:90%;text-align:center}
 .pos{color:var(--g)}.neg{color:var(--red)}
@@ -65,7 +65,7 @@ tr.me{background:#1d5a33;font-weight:800}
 #mo.show{display:flex}
 #mtop{width:min(100vw,440px);display:flex;justify-content:space-between;align-items:center;padding:6px 10px;font-weight:800;font-size:15px}
 #mh0{font-size:20px;color:#ffcf3a}
-#mc{width:min(100vw,440px,calc((100vh - 190px)*0.6));aspect-ratio:360/600;border-radius:10px;border:2px solid var(--line)}
+#mc{width:min(100vw,440px,calc((100dvh - 190px)*0.6));aspect-ratio:360/600;border-radius:10px;border:2px solid var(--line)}
 #ctl{position:relative;width:min(100vw,440px);flex:1;min-height:130px}
 #joy{position:absolute;left:14px;bottom:14px;width:130px;height:130px;border-radius:50%;background:#ffffff18;border:2px solid #ffffff44;display:flex;align-items:center;justify-content:center;touch-action:none}
 #knob{width:56px;height:56px;border-radius:50%;background:#ffffff77}
@@ -74,11 +74,11 @@ tr.me{background:#1d5a33;font-weight:800}
 #bShoot{right:14px;bottom:62px;width:76px;height:76px;background:#ff7b3a;font-size:15px}
 #bPass{right:100px;bottom:20px;width:68px;height:68px;background:#4be07f;font-size:15px}
 #bSk1{right:14px;bottom:152px;width:60px;height:60px;background:#b06cff;font-size:12px}#bSk2{right:86px;bottom:170px;width:56px;height:56px;background:#4bc8ff;font-size:12px}#bRun{right:100px;bottom:96px;width:56px;height:56px;background:#e6f060;font-size:12px}
-#m3{width:min(100vw,440px,calc((100vh - 190px)*0.6));aspect-ratio:360/600;border-radius:10px;border:2px solid var(--line)}
+#m3{width:min(100vw,440px,calc((100dvh - 190px)*0.6));aspect-ratio:360/600;border-radius:10px;border:2px solid var(--line)}
 @media (orientation:landscape){
 #mo{display:none}#mo.show{display:block}
-#m3{position:absolute!important;inset:0;width:100vw!important;height:100vh!important;aspect-ratio:auto!important;border:0!important;border-radius:0!important}
-#mc{position:absolute;top:0;bottom:0;left:50%;transform:translateX(-50%);height:100vh!important;width:auto!important;aspect-ratio:360/600;border-radius:0}
+#m3{position:absolute!important;inset:0;width:100vw!important;height:100dvh!important;aspect-ratio:auto!important;border:0!important;border-radius:0!important}
+#mc{position:absolute;top:0;bottom:0;left:50%;transform:translateX(-50%);height:100dvh!important;width:auto!important;aspect-ratio:360/600;border-radius:0}
 #mtop{position:absolute;top:0;left:50%;transform:translateX(-50%);width:min(100vw,520px);z-index:4;text-shadow:0 1px 4px #000}
 #ctl{position:absolute;inset:0;width:auto;min-height:0;z-index:3;pointer-events:none}
 #ctl>*{pointer-events:auto}
@@ -1069,7 +1069,11 @@ function bindLook(){const a=(id,fn)=>{const e=$(id);if(e)e.onclick=ev=>{const c=
  a('#stp',v=>{localStorage.setItem('legend_st',v);if(window.G3D&&G3D.setStadium&&G3D.ready)G3D.setStadium(v);toast('تم اختيار الملعب ✔')});a('#psz',v=>{localStorage.setItem('legend_ps',v);toast('تم، سيُطبّق بعد إعادة تحميل اللعبة');setTimeout(()=>location.reload(),1200)});a('#kpt',v=>{localStorage.setItem('legend_kp',v);toast('تم اختيار التصميم ✔')});a('#kp',v=>{localStorage.setItem('legend_hk',v);toast('تم اختيار الطقم ✔')});
  const k=$('#kidl');if(k)k.onclick=()=>{Object.assign(window.AVATAR,{on:true,skin:'#e8c49a',hair:'#2a1a10',style:0,h:.9,b:.9,num:68,name:window.AVATAR.name||'68'});localStorage.setItem('legend_av_v1',JSON.stringify(window.AVATAR));localStorage.setItem('legend_hk','#d9c3a0');toast('تم تطبيق الولد 68 ✔');homeScreen()}}
 function bkCard(){return `<div class="card"><h3>💾 نسخة احتياطية</h3><div class="mut">احفظ تقدمك وانقله لأي جهاز أو بعد إعادة التثبيت</div><button class="btn dark" id="bkx">📤 تصدير التقدم (نسخ الكود)</button><textarea id="bkt" placeholder="الصق كود التقدم هنا ثم اضغط استيراد" style="width:100%;height:70px;border-radius:12px;background:#0a1226;color:#fff;border:1px solid var(--line);padding:8px;user-select:text;display:none"></textarea><button class="btn dark" id="bki">📥 استيراد التقدم</button></div>`}
-function bindBk(){const x=$('#bkx'),i=$('#bki');if(!x)return;x.onclick=()=>{const d={};Object.keys(localStorage).filter(k=>/^legend|^lc_|football/i.test(k)||[KEY,UK,AVK].includes(k)).forEach(k=>d[k]=localStorage.getItem(k));const t='LEGEND1:'+btoa(unescape(encodeURIComponent(JSON.stringify(d))));try{navigator.clipboard.writeText(t).then(()=>toast('تم نسخ الكود ✔ الصقه في ملاحظة واحتفظ به'))}catch(e){}const a=$('#bkt');a.style.display='block';a.value=t};
+const GR={n:'',v:'saturate(1.25) contrast(1.06)',c:'saturate(1.1) contrast(1.15) brightness(.95) sepia(.12)'};
+function applyGrade(){let g=localStorage.getItem('legend_gr')||'v';let st=document.getElementById('grst');if(!st){st=document.createElement('style');st.id='grst';document.head.appendChild(st)}st.textContent='#m3,#mc{filter:'+(GR[g]||'none')+'}'}applyGrade();
+function gradeCard(){const g=localStorage.getItem('legend_gr')||'v';const b=(k,t)=>`<button class="btn ${g===k?'':'alt'}" data-gr="${k}" style="flex:1;margin:3px">${t}</button>`;return `<div class="card"><h3>🎨 ألوان الصورة</h3><div style="display:flex">${b('n','طبيعي')}${b('v','زاهي')}${b('c','سينمائي')}</div></div>`}
+function bindGrade(){document.querySelectorAll('[data-gr]').forEach(e=>e.onclick=()=>{localStorage.setItem('legend_gr',e.dataset.gr);applyGrade();document.querySelectorAll('[data-gr]').forEach(x=>x.className='btn '+(x===e?'':'alt'))})}
+function bindBk(){bindGrade();const x=$('#bkx'),i=$('#bki');if(!x)return;x.onclick=()=>{const d={};Object.keys(localStorage).filter(k=>/^legend|^lc_|football/i.test(k)||[KEY,UK,AVK].includes(k)).forEach(k=>d[k]=localStorage.getItem(k));const t='LEGEND1:'+btoa(unescape(encodeURIComponent(JSON.stringify(d))));try{navigator.clipboard.writeText(t).then(()=>toast('تم نسخ الكود ✔ الصقه في ملاحظة واحتفظ به'))}catch(e){}const a=$('#bkt');a.style.display='block';a.value=t};
  i.onclick=()=>{const a=$('#bkt');if(a.style.display==='none'){a.style.display='block';toast('الصق الكود ثم اضغط استيراد مرة أخرى');return}try{const t=a.value.trim().replace(/^LEGEND1:/,'');const d=JSON.parse(decodeURIComponent(escape(atob(t))));if(!confirm('سيتم استبدال تقدمك الحالي. متأكد؟'))return;Object.keys(d).forEach(k=>localStorage.setItem(k,d[k]));toast('تم الاستيراد ✔');setTimeout(()=>location.reload(),800)}catch(e){toast('الكود غير صحيح')}}}
 const CUPR=[['ربع النهائي',-6,1500],['نصف النهائي',2,3500],['النهائي',10,9000]];
 function cupScreen(){
@@ -1100,7 +1104,7 @@ function homeScreen(){
  <div class="tile" id="t4"><span>🧩</span><b>تدريبات</b><small>مهارات تمنحك عملات</small></div>
  <div class="tile" id="t6" style="grid-column:span 2"><span>🏆</span><b>كأس الأساطير</b><small>بطولة إقصائية • جوائز كبيرة</small></div>
  <div class="tile" id="t5" style="grid-column:span 2"><span>🧍</span><b>مجسم لاعبي</b><small>اجعل اللاعب يشبهك</small></div></div>
- ${lookCard()}${bkCard()}
+ ${lookCard()}${gradeCard()}${bkCard()}
  <div class="card mut" style="font-size:12px">لعبة أصلية ومجانية بالكامل. العملات داخل اللعبة فقط ولا يوجد أي دفع حقيقي. جميع اللاعبين والأندية خيالية.</div>`;
  $('#dl').onclick=()=>{U.daily=today;U.streak++;const r=1000+Math.min(U.streak,7)*200;U.coins+=r;U.freePacks+=(U.streak%3===0?1:0);saveU();toast(`🎁 +${r} عملة`+(U.streak%3===0?' + باك مجاني':''));homeScreen()};
  $('#t1').onclick=rivalsScreen;$('#t2').onclick=openCareer;$('#t3').onclick=()=>{$('#nav2').style.display='none';quickSetup()};$('#t4').onclick=drillsScreen;$('#t5').onclick=avatarScreen;$('#t6').onclick=cupScreen;bindLook();bindBk()}
