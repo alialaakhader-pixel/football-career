@@ -112,6 +112,13 @@ function buildStadium(){
   mk(Wd+24,9,L+off,hgt,Wd/2,-Math.PI/2,-slope,tier*3+2);
   mk(L+24,9,L/2,hgt,-off,0,-slope,tier*3+3);
   mk(L+24,9,L/2,hgt,Wd+off,Math.PI,-slope,tier*3+4)}
+ // corner stands (close the bowl)
+ for(let tier=0;tier<2;tier++){const off=6+tier*9,hgt=3+tier*8;
+  [[-off,-off,Math.PI/4],[L+off,-off,-Math.PI/4],[-off,Wd+off,3*Math.PI/4],[L+off,Wd+off,-3*Math.PI/4]].forEach(([x,z,ry],i)=>mk(off*1.5+10,9,x,hgt,z,ry,-slope,tier*7+i+10))}
+ // roof rim lights (steel white edge) and concourse fascia
+ const rimM=new THREE.MeshBasicMaterial({color:0xe9eef5});
+ [[L/2,-11.5,L+34,.5],[L/2,Wd+11.5,L+34,.5]].forEach(([x,z,w])=>{const r=new THREE.Mesh(new THREE.BoxGeometry(w,.5,.5),rimM);r.position.set(x,18.6,z);scene.add(r)});
+ [[-11.5],[L+11.5]].forEach(([x])=>{const r=new THREE.Mesh(new THREE.BoxGeometry(.5,.5,Wd+34),rimM);r.position.set(x,18.6,Wd/2);scene.add(r)});
  // dark shells + roofs behind the crowd
  const shell=new THREE.MeshStandardMaterial({color:0x141a2e,roughness:.9});
  const roof=(w,d,x,z)=>{const r=new THREE.Mesh(new THREE.BoxGeometry(w,.6,d),shell);r.position.set(x,19,z);scene.add(r)};
