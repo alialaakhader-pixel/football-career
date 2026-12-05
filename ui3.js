@@ -39,6 +39,14 @@ function applyLeague(k){
  if(S&&S.clubs){S.clubs.forEach((c,i)=>{c.name=CLUBNAMES[i];c.kit=KITS[i];if(c.tier===2)c.str=ovrOfName(c.name)})}}
 if(S){S.league=S.league||'eg';applyLeague(S.league)}else applyLeague('eg');
 
+Object.assign(POS,{
+ GK:{n:'حارس مرمى',w:{pace:.05,shoot:0,pass:.15,drib:0,def:.5,phys:.3},base:{pace:40,shoot:20,pass:45,drib:30,def:62,phys:58},m:['defend','defend','pass','defend','defend']},
+ RB:{n:'ظهير أيمن',w:{pace:.2,shoot:.05,pass:.15,drib:.1,def:.35,phys:.15},base:{pace:56,shoot:32,pass:50,drib:44,def:55,phys:52},m:['defend','pass','dribble','defend','pass']},
+ LB:{n:'ظهير أيسر',w:{pace:.2,shoot:.05,pass:.15,drib:.1,def:.35,phys:.15},base:{pace:56,shoot:32,pass:50,drib:44,def:55,phys:52},m:['defend','pass','dribble','defend','pass']},
+ DM:{n:'ارتكاز',w:{pace:.05,shoot:.05,pass:.25,drib:.1,def:.35,phys:.2},base:{pace:48,shoot:40,pass:55,drib:46,def:56,phys:56},m:['defend','pass','defend','pass','shoot']},
+ RW:{n:'جناح أيمن',w:POS.W.w,base:POS.W.base,m:POS.W.m},
+ LW:{n:'جناح أيسر',w:POS.W.w,base:POS.W.base,m:POS.W.m}});
+Object.assign(SLOT,{GK:0,RB:2,LB:1,DM:3,RW:5,LW:4});
 const st=document.createElement('style');
 st.textContent=`
 .bg3{min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#1d3a8a55,transparent 60%),#070d1f}
@@ -89,6 +97,9 @@ st.textContent=`
 .scn .an{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:min(96vw,760px);padding:8px 8px 14px}
 .scn .an button{background:#0f1f5a;border:1px solid #3a56b0;color:#fff;border-radius:9px;padding:12px 6px;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer}
 .seg{display:flex;gap:8px;margin-bottom:10px;overflow-x:auto}.seg button{flex:none;border:0;background:#12204f;color:#cdd6f4;border-radius:8px;padding:8px 18px;font-family:inherit;font-weight:700;cursor:pointer}.seg button.on{background:linear-gradient(135deg,#ff7a00,#ffb800);color:#fff}
+@media(min-width:761px){.dg>div{max-height:calc(100vh - 208px);overflow-y:auto;scrollbar-width:none}.dg>div::-webkit-scrollbar{display:none}
+.fxc s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fxs{padding-bottom:7px}
+#app.c2{padding-bottom:70px}}
 @media(max-width:700px){.cg{grid-template-columns:repeat(2,1fr)}.mn .gr{grid-template-columns:1fr}}
 `;
 document.head.appendChild(st);
@@ -118,8 +129,8 @@ window.homeScreen=function(){
 };
 
 /* ---------- create career ---------- */
-let CF={lg:'all',q:'',club:null,name:'',nat:NATS[0],pos:'W'};
-const POSG=[['هجوم',[['ST','رأس حربة'],['W','جناح']]],['وسط',[['CAM','صانع ألعاب'],['CM','وسط ملعب']]],['دفاع',[['CB','قلب دفاع']]]];
+let CF={lg:'all',q:'',club:null,name:'',nat:NATS[0],pos:'RW'};
+const POSG=[['هجوم',[['RW','جناح أيمن'],['LW','جناح أيسر'],['ST','رأس حربة']]],['وسط',[['CAM','صانع ألعاب'],['DM','ارتكاز'],['CM','محور']]],['دفاع',[['RB','ظهير أيمن'],['LB','ظهير أيسر'],['CB','قلب دفاع']]],['حارس',[['GK','حارس مرمى']]]];
 function lows(){const ks=CF.lg==='all'?Object.keys(LG):[CF.lg];let a=[];ks.forEach(k=>LG[k].c[2].forEach(n=>a.push({k,n,o:ovrOfName(n)})));return a}
 window.createFlow=window.renderStart=function(){
  $('#nav').style.display='none';$('#nav2').style.display='none';

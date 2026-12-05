@@ -11,7 +11,7 @@ window.addEventListener('error',function(e){if(e.target&&e.target!==window)retur
 window.addEventListener('unhandledrejection',function(e){var m=(e.reason&&e.reason.message)||e.reason||'';if(/ResizeObserver/.test(m))return;try{if(window.G3D&&!window.G3D.ready)window.G3D.failed=true}catch(x){}show(m)});
 if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})}).catch(function(){});})();
 </script>
-<script>window.__V='1796487138';
+<script>window.__V='1796487740';
 (function(){function chk(){fetch('version.json?'+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&window.__V!=='dev'&&j.v!==window.__V&&!document.getElementById('updb')){var b=document.createElement('button');b.id='updb';b.textContent='🔄 تحديث متوفر، اضغط للتحديث';b.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:100000;background:#ffd84a;color:#2a1a00;border:0;border-radius:999px;padding:10px 20px;font:800 15px sans-serif;box-shadow:0 4px 16px #000a';b.onclick=function(){try{caches&&caches.keys().then(function(k){k.forEach(function(x){caches.delete(x)})})}catch(e){}location.reload()};document.body.appendChild(b)}}).catch(function(){})}
 setInterval(chk,45000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});setTimeout(chk,5000)})();
 </script>
@@ -258,7 +258,7 @@ function startSeason(){
  S.fixtures=fx;S.week=0;S.trained=false;
  S.clubs.forEach(x=>{x.pts=x.gf=x.ga=x.pl=0});
  S.st={apps:0,goals:0,ast:0,rat:0,mins:0};
- const lv=Math.max(0,3-c.tier);const gl=S.pos==='GK'||S.pos==='CB'?0:Math.round(4+S.age/3+lv*2);
+ const lv=Math.max(0,3-c.tier);const gl=['GK','CB','RB','LB'].includes(S.pos)?0:Math.round(4+S.age/3+lv*2);
  S.obj=[{k:'rat',t:'متوسط تقييم 6.8 أو أعلى',v:6.8,pay:3000,fm:3},{k:'top',t:'إنهاء الموسم ضمن أول 4',v:4,pay:5000,fm:4}];
  if(gl)S.obj.push({k:'g',t:'تسجيل '+gl+' أهداف',v:gl,pay:4000,fm:3});S.press=null}
 const PRESS=[
@@ -415,7 +415,7 @@ function playMatch(){
    let txt='';
    if(kind==='shoot'){ if(sc>=.95){M.g++;tg++;M.rt+=1.1;txt='⚽ '+pick(COMM_GOAL);beep(880,.5);vib(120)}else{M.rt-=.1;txt=pick(COMM_MISS)}}
    else if(kind==='dribble'){ if(sc>=.5){M.dr++;M.rt+=.5;txt='💨 تجاوزت المدافع ببراعة'}else{M.rt-=.3;txt='ضاعت الكرة'}}
-   else if(kind==='pass'){ if(sc>=.9){M.rt+=.4;const ch=.45+S.a.shoot/250+(S.pos==='CB'?-.3:0);if(Math.random()<ch){M.a++;tg++;M.rt+=.9;txt='🅰️ تمريرة ذهبية وهدف! صناعة';beep(740,.4)}else txt='تمريرة رائعة لكن زميلك أهدرها'}else{M.rt-=.2;txt='تمريرة مقطوعة'}}
+   else if(kind==='pass'){ if(sc>=.9){M.rt+=.4;const ch=.45+S.a.shoot/250+(['CB','RB','LB','GK'].includes(S.pos)?-.3:0);if(Math.random()<ch){M.a++;tg++;M.rt+=.9;txt='🅰️ تمريرة ذهبية وهدف! صناعة';beep(740,.4)}else txt='تمريرة رائعة لكن زميلك أهدرها'}else{M.rt-=.2;txt='تمريرة مقطوعة'}}
    else if(kind==='defend'){ if(sc>=.9){M.rt+=.5;baseA=Math.max(0,baseA-1);txt='🛡️ تدخل نظيف! أوقفت الهجمة'}else{M.rt-=.4;if(Math.random()<.4)baseA++;txt='تأخرت في التدخل'}}
    $('#msg').textContent=txt;i++;
    // base team events
@@ -430,7 +430,7 @@ function playMatch(){
   M.conc=og;
   const res=tg>og?'W':tg<og?'L':'D';
   M.rt+=res==='W'?.5:res==='L'?-.4:0;
-  if(S.pos==='CB'||S.pos==='CM')M.rt+=og===0?.6:-.1*og;
+  if(['CB','RB','LB','GK','DM','CM'].includes(S.pos))M.rt+=og===0?.6:-.1*og;
   M.rt=cl(Math.round(M.rt*10)/10,3.5,10);
   showOverlay(false);
   applyResult(fx,opp,tg,og,M,res);
@@ -476,7 +476,7 @@ function endSeason(){
  // awards
  const topG=Math.max(...[S.st.goals]);
  if(pos===1){const nm=`${TIERS[c.tier]} ${S.year}`;S.trophies.push('🏆 بطل '+nm+' مع '+c.name);notes.push('🏆 فريقك بطل الدوري!');S.fame+=10+(3-c.tier)*10;S.money+=5000*(3-c.tier)}
- if(S.st.goals>=14&&S.pos!=='CB'){S.awards.push(`👟 هداف ${TIERS[c.tier]} ${S.year}`);notes.push('👟 هداف الدوري!');S.fame+=8}
+ if(S.st.goals>=14&&!['CB','RB','LB','GK'].includes(S.pos)){S.awards.push(`👟 هداف ${TIERS[c.tier]} ${S.year}`);notes.push('👟 هداف الدوري!');S.fame+=8}
  if(avg>=7.8&&S.st.apps>=8){S.awards.push(`⭐ أفضل لاعب في ${TIERS[c.tier]} ${S.year}`);notes.push('⭐ أفضل لاعب في الدوري');S.fame+=8}
  if(c.tier===0&&avg>=8&&S.fame>=60&&me()>=82){const bd=(avg>=8.4&&S.st.goals+S.st.ast>=18)||Math.random()<.2;if(bd){S.awards.push(`🏅 الكرة الذهبية ${S.year}`);notes.push('🏅🏅 الكرة الذهبية! أفضل لاعب في العالم!');S.fame+=40}}
  // national team
@@ -1087,12 +1087,21 @@ function drawP(c,p,M){
  const ku=e=>{IN.keys[e.key.toLowerCase()]=false;if(['shift','c'].includes(e.key.toLowerCase()))IN.sprint=false;recalc()};
  function recalc(){if(IN.touchJ)return;const K=IN.keys;IN.x=(K['arrowright']||K['d']?1:0)-(K['arrowleft']||K['a']?1:0);IN.y=(K['arrowdown']||K['s']?1:0)-(K['arrowup']||K['w']?1:0)}
  addEventListener('keydown',kd);addEventListener('keyup',ku);
- const jz=$('#joy'),knob=$('#knob');let jid=null,ox=0,oy=0;
- jz.addEventListener('pointerdown',e=>{jid=e.pointerId;jz.setPointerCapture(e.pointerId);const r=jz.getBoundingClientRect();ox=r.left+r.width/2;oy=r.top+r.height/2;IN.touchJ=true;mv(e);e.preventDefault()});
- const mv=e=>{let dx=e.clientX-ox,dy=e.clientY-oy;const l=Math.hypot(dx,dy),m=48;const k=Math.min(1,l/m*(window.ST?ST.joy:1));IN.x=dx/(l||1)*k;IN.y=dy/(l||1)*k;knob.style.transform=`translate(${IN.x*m}px,${IN.y*m}px)`;IN.sprint=l>m*1.15||IN.sprintBtn};
+ const jz=$('#joy'),knob=$('#knob');let jid=null,ox=0,oy=0,spr=false;
+ const jr=()=>{const r=jz.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}};
+ jz.addEventListener('pointerdown',e=>{jid=e.pointerId;try{jz.setPointerCapture(e.pointerId)}catch(_){};ox=e.clientX;oy=e.clientY;spr=false;IN.touchJ=true;mv(e);e.preventDefault()});
+ const mv=e=>{let dx=e.clientX-ox,dy=e.clientY-oy;const l=Math.hypot(dx,dy),m=48;
+  if(l<7){IN.x=IN.y=0;knob.style.transform='';IN.sprint=!!IN.sprintBtn;spr=false;return}
+  const k=Math.min(1,l/m)*(typeof ST!=='undefined'&&ST.joy||1);
+  IN.x=dx/l*Math.min(1,k);IN.y=dy/l*Math.min(1,k);
+  if(spr){if(l<46)spr=false}else if(l>58)spr=true;
+  IN.sprint=spr||!!IN.sprintBtn;
+  const c=jr();let kx=dx,ky=dy;const kl=Math.hypot(kx,ky);if(kl>m){kx=kx/kl*m;ky=ky/kl*m}
+  let px=c.x-ox+kx,py=c.y-oy+ky;const pl2=Math.hypot(px,py);if(pl2>m){px=px/pl2*m;py=py/pl2*m}
+  knob.style.transform=`translate(${px}px,${py}px)`};
  jz.addEventListener('pointermove',e=>{if(e.pointerId===jid)mv(e)});
- const up=e=>{if(e.pointerId===jid){jid=null;IN.x=IN.y=0;IN.touchJ=false;knob.style.transform='';IN.sprint=!!IN.sprintBtn}};
- jz.addEventListener('pointerup',up);jz.addEventListener('pointercancel',up);
+ const up=e=>{if(e.pointerId===jid){jid=null;IN.x=IN.y=0;IN.touchJ=false;spr=false;knob.style.transform='';IN.sprint=!!IN.sprintBtn}};
+ jz.addEventListener('pointerup',up);jz.addEventListener('pointercancel',up);jz.addEventListener('lostpointercapture',up);
  const bt=(id,fn,fn2)=>{const b=$(id);b.addEventListener('pointerdown',e=>{fn();b.classList.add('dn');e.preventDefault()});const u=()=>{b.classList.remove('dn');fn2&&fn2()};b.addEventListener('pointerup',u);b.addEventListener('pointerleave',u);b.addEventListener('pointercancel',u)};
  bt('#bShoot',()=>IN.shoot=true);bt('#bSk1',()=>IN.sk1=true);bt('#bSk2',()=>IN.sk2=true);bt('#bPass',()=>IN.pass=true);bt('#bRun',()=>{IN.sprintBtn=true;IN.sprint=true},()=>{IN.sprintBtn=false;if(!IN.touchJ)IN.sprint=false});
  $('#mqc').onclick=()=>{if(!window.G3D||!G3D.setCam)return;const n=((+localStorage.getItem('legend_cm')||0)+1)%4;G3D.setCam(n);toast(['كاميرا التلفزيون','كاميرا خلف اللاعب (قريبة)','كاميرا واسعة عالية','كاميرا جانبية'][n])};
@@ -1124,7 +1133,7 @@ function playLiveCareer(){
  const eff=cl(1-(100-S.energy)/400,.75,1);
  startLive({homeName:c.name,homeKit:c.kit,homeStr:c.str,awayName:opp.name,awayKit:opp.kit,awayStr:opp.str,dur:S.liveDur||180,diff:S.liveDiff||1,career:true,userSlot:SLOT[S.pos],attrs:S.a,pwsExtra:S.pws||[]},r=>{
   const st=r.stats;const res=r.tg>r.og?'W':r.tg<r.og?'L':'D';
-  let rt=6+st.g*1.1+st.a*.8+st.tk*.25+st.pc*.05-st.lost*.07+(st.sh&&!st.g?.05*st.sh:0)+(res==='W'?.5:res==='L'?-.4:0)+(S.pos==='CB'&&r.og===0?.8:0);
+  let rt=6+st.g*1.1+st.a*.8+st.tk*.25+st.pc*.05-st.lost*.07+(st.sh&&!st.g?.05*st.sh:0)+(res==='W'?.5:res==='L'?-.4:0)+(['CB','RB','LB','GK'].includes(S.pos)&&r.og===0?.8:0);
   rt=cl(Math.round(rt*10)/10,3.5,10);
   const M={g:st.g,a:st.a,rt,starter:true};
   S.bench=0;S.skp=(S.skp||0)+1+(st.g>0?1:0)+(res==='W'?1:0);if(S.gb&&st.g)S.money+=S.gb*st.g;applyResult(fx,opp,r.tg,r.og,M,res)})}
@@ -1470,8 +1479,8 @@ window.openSettings=openSettings;
 const _sl=setInterval(()=>{if(window.G3D&&G3D.ready){clearInterval(_sl);applySet()}},400);
 applySet();
 </script>
-<script src="ui2.js?v=2"></script>
-<script src="ui3.js?v=2"></script>
-<script type="module" src="g3d.js?v=b12031101"></script>
+<script src="ui2.js?v=3"></script>
+<script src="ui3.js?v=3"></script>
+<script type="module" src="g3d.js?v=b3"></script>
 </body>
 </html>

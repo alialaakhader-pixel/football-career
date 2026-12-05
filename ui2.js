@@ -36,6 +36,7 @@ css.textContent=`
 .pc{border-radius:16px;background:linear-gradient(160deg,#a01530,#5a0c1d 70%);border:2px solid #ffd23f;padding:10px;text-align:center;position:relative}
 .pc .ov{position:absolute;top:8px;left:8px;background:#ffd23f;color:#2a1a00;border-radius:6px 6px 14px 14px;padding:3px 10px 6px;font-weight:900;font-size:26px;line-height:1}.pc .ov small{display:block;font-size:10px}
 .pc .kit{margin:2px auto;width:64px;height:82px}
+.pc .pm{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;margin:6px 0}.pc .sx{display:flex;flex-direction:column;gap:5px}.pc .sx div{background:#0007;border-radius:7px;padding:4px 0;font-size:10px;color:#cdd6f4}.pc .sx b{display:block;color:#fff;font-size:15px}
 .pc .st{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:8px}
 .pc .st div{background:#0007;border-radius:7px;padding:4px 0;font-size:10px;color:#cdd6f4}.pc .st b{display:block;color:#fff;font-size:15px}
 .ob{display:flex;justify-content:space-between;font-size:12px;margin:5px 0}
@@ -86,9 +87,11 @@ new MutationObserver(()=>{tn.style.display=(nav.style.display==='none'||!S)?'non
 function dateOf(w){const d=new Date(S.year,7,15+7*w);return d.getDate()+' '+MON[d.getMonth()]}
 function kitSvg(col){return `<svg viewBox="0 0 92 118" class="kit"><circle cx="46" cy="22" r="14" fill="#e0ac84"/><path d="M26 44 Q46 36 66 44 L82 58 L72 70 L66 62 L66 108 L26 108 L26 62 L20 70 L10 58Z" fill="${col}"/><rect x="26" y="108" width="40" height="10" fill="#fff"/><text x="46" y="82" text-anchor="middle" font-size="26" font-weight="900" fill="#fff">7</text></svg>`}
 
-function playerCard(){const c=myClub();return `<div class="pc"><div class="ov">${me()}<small>${S.pos}</small></div><div style="font-weight:900;font-size:19px;margin-top:4px">مسيرة نجم</div><div style="font-size:11px;color:#f0b8c4">${POS[S.pos].n}</div>${kitSvg(c.kit)}<div style="font-weight:900;font-size:18px">${S.name}</div><div style="font-size:12px;color:#f0b8c4">${c.name} • ${S.nat}</div>
- <div class="st"><div><b>${S.career.apps+S.st.apps}</b>مباريات</div><div><b>${S.career.goals+S.st.goals}</b>أهداف</div><div><b>${S.career.ast+S.st.ast}</b>صناعة</div><div><b>${S.trophies.length}</b>بطولات</div><div><b>${S.awards.length}</b>جوائز</div><div><b>${S.fame}</b>شهرة</div></div></div>
- <div style="margin-top:10px">${[['اللياقة',S.energy,'#c6ff3d'],['المعنويات',S.morale,'#4aa3ff'],['الفورمة',S.form,'#ffd23f']].map(([n,v,c2])=>`<div class="ob"><span>${n}</span><b>${Math.round(v)}</b></div><div class="pr"><i style="width:${v}%;background:${c2}"></i></div>`).join('')}</div>`}
+function playerCard(){const c=myClub();const T=[['مباريات',S.career.apps+S.st.apps],['أهداف',S.career.goals+S.st.goals],['صناعة',S.career.ast+S.st.ast],['بطولات',S.trophies.length],['جوائز',S.awards.length],['شهرة',S.fame]];const bx=a=>`<div class="sx">${a.map(([n,v])=>`<div><b>${v}</b>${n}</div>`).join('')}</div>`;
+ return `<div class="pc"><div class="ov">${me()}<small>${S.pos}</small></div><div style="font-weight:900;font-size:17px;margin-top:2px">مسيرة نجم</div><div style="font-size:10px;color:#f0b8c4">${POS[S.pos].n} • ${S.nat}</div>
+ <div class="pm">${bx(T.slice(0,3))}${kitSvg(c.kit)}${bx(T.slice(3))}</div>
+ <div style="font-weight:900;font-size:17px">${S.name}</div><div style="font-size:11px;color:#f0b8c4">${c.name} • ${S.age} سنة</div></div>
+ <div style="margin-top:8px">${[['اللياقة',S.energy,'#c6ff3d'],['المعنويات',S.morale,'#4aa3ff'],['الفورمة',S.form,'#ffd23f']].map(([n,v,c2])=>`<div class="ob"><span>${n}</span><b>${Math.round(v)}</b></div><div class="pr"><i style="width:${v}%;background:${c2}"></i></div>`).join('')}</div>`}
 
 function fxStrip(){const fx=S.fixtures,a=Math.max(0,Math.min(S.week-1,fx.length-8));
  return `<div class="fxs">${fx.slice(a,a+8).map((f,i)=>{const w=a+i,o=S.clubs[f.opp];return `<div class="fxc ${w===S.week?'cur':''} ${w<S.week?'done':''}"><i>${w===S.week?'التالية':'دوري'}</i><b>${o.name}</b><s>${dateOf(w)} ${f.home?'• على أرضك':'• خارج'}</s></div>`}).join('')}</div>`}
