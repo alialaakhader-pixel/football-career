@@ -265,6 +265,19 @@ G.init=async function(cb){
   if(!baseMap)throw new Error('no map');
   G.setStadium(localStorage.getItem('legend_st')||0);P(.95,'تشغيل');calcIdle();G.setQuality(+(localStorage.getItem('legend_q')??(/Mobi|Android|iPhone/i.test(navigator.userAgent)||(navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)?0:2)));G.ready=true;
  }catch(e){G.failed=true;G.err=e.message;console.warn('3D unavailable',e)}};
+
+let propM={},propG=null,propMat={};
+G.setProps=function(list){if(!scene)return;if(!propG){propG=new THREE.Group();scene.add(propG)}
+ const seen={};const tm=performance.now()/1000;
+ (list||[]).forEach(o=>{seen[o.id]=1;let m=propM[o.id];if(m&&m.userData.k!==o.k){propG.remove(m);m=null}
+  if(!m){const mk=o.c+o.k;const mat=propMat[mk]||(propMat[mk]=o.k==='cone'?new THREE.MeshStandardMaterial({color:o.c,roughness:.6}):new THREE.MeshBasicMaterial({color:o.c,transparent:true,opacity:.85,side:THREE.DoubleSide,depthWrite:false}));
+   m=o.k==='cone'?new THREE.Mesh(new THREE.ConeGeometry(.32,.8,10),mat):o.k==='ring'?new THREE.Mesh(new THREE.RingGeometry(.78,1,32),mat):new THREE.Mesh(new THREE.CircleGeometry(1,24),mat);
+   if(o.k==='ring')m.rotation.x=-Math.PI/2;m.userData.k=o.k;propG.add(m);propM[o.id]=m}
+  m.visible=true;const s=(o.r||10)*SC;
+  if(o.k==='cone'){m.position.set(o.x*SC,.4,o.y*SC)}
+  else if(o.k==='ring'){const p=1+.08*Math.sin(tm*5);m.scale.setScalar(s*p);m.position.set(o.x*SC,.06,o.y*SC)}
+  else{const p=1+.1*Math.sin(tm*6);m.scale.setScalar(s*p);m.position.set(o.x*SC,o.h||1.6,o.y*SC)}});
+ for(const id in propM)if(!seen[id])propM[id].visible=false};
 G.setup=function(M){
  pl.forEach(p=>scene.remove(p.g));pl=[];
  const av=window.AVATAR&&window.AVATAR.on?window.AVATAR:null;
@@ -276,7 +289,7 @@ function resize(){const w=cvs.clientWidth||360,h=cvs.clientHeight||600;const k=w
 function renderCore(M){
  if(curKey!==M)G.setup(M);
  resize();const dt=Math.min(.05,clock.getDelta());
- M.P.forEach((p,i)=>{const c=pl[i];const sp=Math.hypot(p.vx,p.vy);
+ M.P.forEach((p,i)=>{const c=pl[i];const sp=Math.hypot(p.vx,p.vy);c.g.visible=!p.hide;if(p.hide)return;
   c.g.position.set(p.x*SC,0,p.y*SC);
   const target=Math.atan2(p.fx,p.fy);let d=target-c.ang;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;c.ang+=d*Math.min(1,dt*12);c.g.rotation.y=c.ang+(p.skT>0&&p.skty===1?(1-p.skT/.55)*Math.PI*2*(p.sd||1):0);c.g.rotation.x=0;
   if(p.skT>0)c.ang+=dt*0;c.g.rotation.order='YXZ';const rw=cl2((sp-60)/90,0,1),ww=sp>12?1-rw:0;
