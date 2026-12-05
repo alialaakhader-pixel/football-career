@@ -11,7 +11,7 @@ window.addEventListener('error',function(e){if(e.target&&e.target!==window)retur
 window.addEventListener('unhandledrejection',function(e){var m=(e.reason&&e.reason.message)||e.reason||'';if(/ResizeObserver/.test(m))return;try{if(window.G3D&&!window.G3D.ready)window.G3D.failed=true}catch(x){}show(m,(e.reason&&e.reason.stack)||'Promise rejection')});
 if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})}).catch(function(){});})();
 </script>
-<script>window.__V='1796508336';
+<script>window.__V='1796508773';
 (function(){
 function chk(){
  fetch('version.json?'+Date.now(),{cache:'no-store'})
@@ -997,7 +997,7 @@ function openLive0(cfg,cb){
  const D={0:{},1:{}};
  const mk=(t,k)=>{const str=t?cfg.awayStr*cfg.diff*(window.AIM?AIM():1):cfg.homeStr;const arr=(t===0&&cfg.formH?cfg.formH.map(s=>[s[1],s[2],s[0]]):FORM).map((f,i)=>{
    const x=t?PW*(1-f[0]):PW*f[0],y=t?PH*(1-f[1]):PH*f[1];
-   return{t,i,gk:i===0,role:f[2],bx:f[0],by:f[1],x,y,vx:0,vy:0,fx:0,fy:t?1:-1,sp:128+str*1.05,str,nm:'',cd:0,tcd:0,dec:R(0,.5),lunge:0,user:false}});return arr};
+   return{t,i,gk:i===0,role:f[2],bx:f[0],by:f[1],x,y,vx:0,vy:0,fx:0,fy:t?1:-1,sp:(128+str*1.05)*.9,str,nm:'',cd:0,tcd:0,dec:R(0,.5),lunge:0,user:false}});return arr};
  const P=[...mk(0),...mk(1)];
  if(cfg.slots){cfg.slots.forEach((s,i)=>{const p=P[i];p.str=s.ovr;p.sp=128+s.ovr*1.05;p.nm=s.name;if(s.a&&i===cfg.formH.findIndex(f=>f[0]==='FW')){p.at=s.a;p.sp=128+s.a.pace*1.1}})}
  if(cfg.career){const u=P[cfg.userSlot];u.user=true;u.sp=128+cfg.attrs.pace*1.1;u.str=(cfg.attrs.shoot+cfg.attrs.pass+cfg.attrs.drib)/3;u.at=cfg.attrs}
@@ -1040,8 +1040,8 @@ function liveStep0(dt){
    if(p.lunge>0){const lx=B.x-p.x,ly=B.y-p.y,ll=Math.hypot(lx,ly)||1;tx=lx/ll*1.6;ty=ly/ll*1.6}
   } else ai(p);
   if(p.aiv){tx=p.aiv.x;ty=p.aiv.y;sprint=p.aiv.s;p.aiv=null}
-  const sp=p.sp*(sprint?1.22:1)*(B.own===p?.93:1)*(p.skT>0?1.35:1)*(p===M.P[M.ctrl]&&p.t===0&&M.pwOn&&M.pwOn.tb>0?1.4:1);
-  const ax=tx*sp,ay=ty*sp;const k=Math.min(1,dt*9);
+  const sp=p.sp*(sprint?1.3:1)*(B.own===p?.93:1)*(p.skT>0?1.35:1)*(p===M.P[M.ctrl]&&p.t===0&&M.pwOn&&M.pwOn.tb>0?1.4:1);
+  const ax=tx*sp,ay=ty*sp;const k=Math.min(1,dt*(p.t===0&&p.i===M.ctrl?7.5:6));
   p.vx+=(ax-p.vx)*k;p.vy+=(ay-p.vy)*k;
   if(Math.hypot(p.vx,p.vy)>25){p.fx=p.vx;p.fy=p.vy;const l=Math.hypot(p.fx,p.fy);p.fx/=l;p.fy/=l}
   p.x=cl(p.x+p.vx*dt,8,PW-8);p.y=cl(p.y+p.vy*dt,8,PH-8)});
@@ -1063,7 +1063,7 @@ function liveStep0(dt){
  if(B.lob>0)B.lob-=dt;
  if(IN.pass){IN.pass=false;if(B.own===c)doPass(c,IN.x,IN.y);else if(!M.cfg.career){const mine=M.P.filter(p=>p.t===0&&!p.gk&&p!==c).sort((a,b)=>dist(a,B)-dist(b,B))[0];if(mine)M.ctrl=mine.i}}
  // ball
- if(B.own){const o=B.own;const bx=o.x+o.fx*13,by=o.y+o.fy*13;B.x+=(bx-B.x)*Math.min(1,dt*18);B.y+=(by-B.y)*Math.min(1,dt*18);B.vx=o.vx;B.vy=o.vy;B.last=o;
+ if(B.own){const o=B.own;const bx=o.x+o.fx*10,by=o.y+o.fy*10;B.x+=(bx-B.x)*Math.min(1,dt*24);B.y+=(by-B.y)*Math.min(1,dt*24);B.vx=o.vx;B.vy=o.vy;B.last=o;
   // tackles
   const defenders=M.P.filter(q=>q.t!==o.t&&!q.gk).sort((a,b)=>dist(a,B)-dist(b,B));
   const controlled=M.P[M.ctrl];
@@ -1179,7 +1179,7 @@ function ai(p){
   let vx=(PW/2-p.x)*.004,vy=dir;
   const near=M.P.filter(o=>o.t!==p.t&&!o.gk).sort((a,b)=>dist(a,p)-dist(b,p))[0];
   if(near&&dist(near,p)<80){vx+=(p.x<near.x?-1:1)*1.2}
-  const l=Math.hypot(vx,vy);p.aiv={x:vx/l,y:vy/l,s:Math.random()<.6};return}
+  const l=Math.hypot(vx,vy);p.aiv={x:vx/l,y:vy/l,s:Math.random()<.35};return}
  // off ball
  const cands=mates.slice().sort((a,b)=>dist(a,B)-dist(b,B));
  const rank=cands.indexOf(p);
@@ -1187,7 +1187,7 @@ function ai(p){
  if(p.i===M.ctrl&&p.t===0){return}
  if(loose&&rank<(p.t===1?2:1+ (M.cfg.career?1:0))||(!teamBall&&own&&rank<2&&p.role!=='DF'||(!teamBall&&own&&rank<1))){
    const tx=(own?own.x:B.x)+(own?own.vx:B.vx)*.2,ty=(own?own.y:B.y)+(own?own.vy:B.vy)*.2;
-   const dx=tx-p.x,dy=ty-p.y,l=Math.hypot(dx,dy)||1;p.aiv={x:dx/l,y:dy/l,s:true};return}
+   const dx=tx-p.x,dy=ty-p.y,l=Math.hypot(dx,dy)||1;if(rank===1&&!loose&&l<70){p.aiv={x:0,y:0,s:false};return}p.aiv={x:dx/l,y:dy/l,s:rank===0||l>160};return}
  // formation target
  let fx=p.t?PW*(1-p.bx):PW*p.bx,fy=p.t?PH*(1-p.by):PH*p.by;
  fy+=(B.y-PH/2)*(p.role==='DF'?.28:.45);fx+=(B.x-PW/2)*.18;
@@ -1197,8 +1197,9 @@ function ai(p){
  if(own&&own.t!==p.t&&p.role==='DF'){const myG=p.t===0?PH:0;const att=M.P.filter(o=>o.t!==p.t&&!o.gk).sort((a,b)=>Math.abs(a.y-myG)-Math.abs(b.y-myG)).slice(0,3).sort((a,b)=>dist(a,p)-dist(b,p))[0];if(att&&dist(att,p)<260){fx=att.x;fy=att.y+(p.t===0?32:-32)}}
  else if(teamBall&&own!==p&&p.role!=='DF'){const nr=M.P.filter(o=>o.t!==p.t&&!o.gk).sort((a,b)=>dist(a,p)-dist(b,p))[0];if(nr&&dist(nr,p)<90){fx+=(p.x<nr.x?-1:1)*55;fy+=dir*25}}
  fy=cl(fy,60,PH-60);fx=cl(fx,30,PW-30);
+ mates.forEach(q=>{if(q===p)return;const ex=fx-q.x,ey=fy-q.y,ed=Math.hypot(ex,ey);if(ed<80&&ed>.1){const pu=(80-ed)*.55;fx+=ex/ed*pu;fy+=ey/ed*pu}});fy=cl(fy,60,PH-60);fx=cl(fx,30,PW-30);
  const dx=fx-p.x,dy=fy-p.y,l=Math.hypot(dx,dy);
- if(l<14){p.aiv={x:0,y:0,s:false};return}
+ if(l<22){p.aiv={x:0,y:0,s:false};return}
  p.aiv={x:dx/l,y:dy/l,s:l>120&&teamBall}}
 function goal(team){
  const M=LM;if(M.cfg.drill&&window.DRL){DRL.onGoal(M,team);return}M.sc[team]++;M.state='goal';M.st=6.4;M.concede=1-team;M.ball.own=null;
