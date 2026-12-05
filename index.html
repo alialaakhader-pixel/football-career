@@ -901,7 +901,7 @@ function liveStep(dt){
   let tx=0,ty=0,sprint=false;
   if(p.i===M.ctrl&&p.t===0&&!p.gk){const l=Math.hypot(IN.x,IN.y);if(l>.15){tx=IN.x/Math.max(1,l);ty=IN.y/Math.max(1,l)};sprint=IN.sprint;
    if(l>.15){p.fx=tx;p.fy=ty}
-   if(p.lunge>0){tx=p.fx*1.6;ty=p.fy*1.6}
+   if(p.lunge>0){const lx=B.x-p.x,ly=B.y-p.y,ll=Math.hypot(lx,ly)||1;tx=lx/ll*1.6;ty=ly/ll*1.6}
   } else ai(p);
   if(p.aiv){tx=p.aiv.x;ty=p.aiv.y;sprint=p.aiv.s;p.aiv=null}
   const sp=p.sp*(sprint?1.22:1)*(B.own===p?.93:1)*(p.skT>0?1.35:1)*(p===M.P[M.ctrl]&&p.t===0&&M.pwOn&&M.pwOn.tb>0?1.4:1);
@@ -921,10 +921,19 @@ function liveStep(dt){
  // ball
  if(B.own){const o=B.own;const bx=o.x+o.fx*13,by=o.y+o.fy*13;B.x+=(bx-B.x)*Math.min(1,dt*18);B.y+=(by-B.y)*Math.min(1,dt*18);B.vx=o.vx;B.vy=o.vy;B.last=o;
   // tackles
-  M.P.forEach(q=>{if(q.t!==o.t&&q.tcd<=0&&dist(q,B)<(q.lunge>0?24:17)&&!q.gk||q.gk&&q.t!==o.t&&dist(q,B)<19){
-    const att=o.at?o.at.drib/100:o.str/100,dfn=q.at?q.at.def/100:q.str/100;
-    let ch=.36+(dfn-att)*.6+(q.lunge>0?.25:0);q.tcd=.7;
-    if(Math.random()<ch){o.hit=.7;take(q);if(o.user)M.stats.lost++;if(q.user)M.stats.tk++;}}});
+  const defenders=M.P.filter(q=>q.t!==o.t&&!q.gk).sort((a,b)=>dist(a,B)-dist(b,B));
+  const controlled=M.P[M.ctrl];
+  const manual=controlled&&controlled.t!==o.t&&!controlled.gk&&controlled.lunge>0&&dist(controlled,B)<34?controlled:null;
+  const nearest=defenders[0];
+  const keeper=M.P.find(q=>q.t!==o.t&&q.gk&&dist(q,B)<19);
+  const challenger=manual||(nearest&&nearest.tcd<=0&&dist(nearest,B)<23?nearest:keeper&&keeper.tcd<=0?keeper:null);
+  if(challenger){
+    const att=o.at?o.at.drib/100:o.str/100,dfn=challenger.at?challenger.at.def/100:challenger.str/100;
+    const ch=cl(.30+(dfn-att)*.55+(challenger.lunge>0?.22:0),.12,.62);
+    challenger.tcd=1.05;
+    if(challenger!==keeper){const dx=B.x-challenger.x,dy=B.y-challenger.y,ll=Math.hypot(dx,dy)||1;challenger.fx=dx/ll;challenger.fy=dy/ll;challenger.lunge=Math.max(challenger.lunge||0,.22)}
+    if(Math.random()<ch){o.hit=.7;take(challenger);if(o.user)M.stats.lost++;if(challenger.user)M.stats.tk++}
+  }
  }else{
   const f=Math.exp(-dt*(B.lob>0?.5:1.15));B.vx*=f;B.vy*=f;B.x+=B.vx*dt;B.y+=B.vy*dt;
   // pickups
