@@ -1,0 +1,206 @@
+/* ui3: splash, main menu, create-career flow (club picker by league, form, contract, press conference), competitions sub-tabs */
+(function(){
+const LG={
+ eg:{n:'مصر',t:['الدوري المصري الممتاز','الدرجة الثانية','الدرجة الثالثة'],c:[
+  ['الأهلي','الزمالك','بيراميدز','سيراميكا كليوباترا','المصري','سموحة','الإسماعيلي','الاتحاد السكندري'],
+  ['إنبي','طلائع الجيش','غزل المحلة','المقاولون العرب','البنك الأهلي','فاركو','زد','حرس الحدود'],
+  ['أسوان','دكرنس','أبو قير للأسمدة','الألومنيوم','مصر المقاصة','الداخلية','المنصورة','ديروط']]},
+ en:{n:'إنجلترا',t:['الدوري الإنجليزي الممتاز','التشامبيونشيب','الدرجة الرابعة'],c:[
+  ['مانشستر سيتي','أرسنال','ليفربول','تشيلسي','مانشستر يونايتد','توتنهام','نيوكاسل','أستون فيلا'],
+  ['ليدز يونايتد','ليستر سيتي','ساوثهامبتون','نوريتش سيتي','سندرلاند','ميدلزبره','وست بروميتش','واتفورد'],
+  ['بورت فايل','فليتوود تاون','غريمسبي','جيلينغهام','نورثهامبتون','أولدهام','روتشديل','نيوبورت كاونتي']]},
+ es:{n:'إسبانيا',t:['الدوري الإسباني','الدرجة الثانية','الدرجة الثالثة'],c:[
+  ['ريال مدريد','برشلونة','أتلتيكو مدريد','إشبيلية','ريال سوسيداد','فياريال','ريال بيتيس','أتلتيك بلباو'],
+  ['ليفانتي','ملقا','راسينغ سانتاندير','ديبورتيفو لاكورونيا','ريال سرقسطة','ريال أوفييدو','سبورتينغ خيخون','غرناطة'],
+  ['بلد الوليد','ليغانيس','بورغوس','ريال مورسيا','كاستيون','لوغرونيس','ألكوركون','ألميريا ب']]},
+ it:{n:'إيطاليا',t:['الدوري الإيطالي','الدرجة الثانية','الدرجة الثالثة'],c:[
+  ['إنتر ميلان','ميلان','يوفنتوس','نابولي','روما','لاتسيو','أتالانتا','فيورنتينا'],
+  ['كومو','كريمونيزي','ساسولو','بيزا','فينيتسيا','باري','بريشيا','مودينا'],
+  ['فيتشنزا','بادوفا','ريجيانا','لانسيانو','أسكولي','تيرنانا','سيزينا','بونتيدرا']]},
+ de:{n:'ألمانيا',t:['الدوري الألماني','الدرجة الثانية','الدرجة الثالثة'],c:[
+  ['بايرن ميونخ','بوروسيا دورتموند','باير ليفركوزن','لايبزيغ','آينتراخت فرانكفورت','شتوتغارت','فولفسبورغ','فرايبورغ'],
+  ['هامبورغ','شالكه','هانوفر','كولن','هيرتا برلين','نورنبيرغ','كايزرسلاوترن','فورتونا دوسلدورف'],
+  ['ساربروكن','فيرين','ديناموا درسدن','هانزا روستوك','فيسبادن','آخن','أوبرهاوزن','ساندهاوزن']]},
+ fr:{n:'فرنسا',t:['الدوري الفرنسي','الدرجة الثانية','الدرجة الثالثة'],c:[
+  ['باريس سان جيرمان','مارسيليا','موناكو','ليل','ليون','نيس','رين','لانس'],
+  ['سانت إتيان','بوردو','نانت','ميتز','ستراسبورغ','مونبلييه','أنجيه','أوكسير'],
+  ['نانسي','كان','فالنسيان','رودز','ديجون','بيزييه','ستاد نيون','لومان']]},
+ sa:{n:'السعودية',t:['دوري روشن السعودي','دوري يلو','الدرجة الثانية'],c:[
+  ['الهلال','النصر','الاتحاد','الأهلي السعودي','الشباب','الاتفاق','الفتح','الفيحاء'],
+  ['ضمك','الخليج','الرائد','التعاون','الأخدود','العروبة','أبها','الوحدة'],
+  ['الباطن','الجبلين','الحزم','العدالة','الطائي','الجندل','الصفا','الرياض']]}
+};
+const hv=n=>{let h=7;for(const ch of n)h=(h*31+ch.charCodeAt(0))%9973;return h};
+const col=n=>`hsl(${hv(n)%360},62%,${44+hv(n+'x')%14}%)`;
+const ovrOfName=n=>46+hv(n)%15;
+function applyLeague(k){
+ const L=LG[k]||LG.eg;const names=[].concat(...L.c);
+ CLUBNAMES.splice(0,24,...names);KITS.splice(0,24,...names.map(col));TIERS.splice(0,3,...L.t);
+ if(S&&S.clubs){S.clubs.forEach((c,i)=>{c.name=CLUBNAMES[i];c.kit=KITS[i];if(c.tier===2)c.str=ovrOfName(c.name)})}}
+if(S){S.league=S.league||'eg';applyLeague(S.league)}else applyLeague('eg');
+
+const st=document.createElement('style');
+st.textContent=`
+.bg3{min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#1d3a8a55,transparent 60%),#070d1f}
+.sp{position:fixed;inset:0;z-index:60;background:radial-gradient(ellipse at 50% 0,#1d3a8a99,transparent 60%),#070d1f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;cursor:pointer}
+.sp .lg{width:64px;height:64px;border-radius:50%;border:3px solid #ffb800;display:flex;align-items:center;justify-content:center;font-size:30px;color:#ffb800;margin-bottom:6px}
+.sp h1{font-size:42px;margin:0;color:#fff}.sp h1 b{display:block;color:#ffb800;font-size:48px}
+.sp small{letter-spacing:5px;color:#8d9bc4;font-size:11px}
+.sp .ld{width:60%;height:3px;background:#16224a;margin-top:16px;position:relative}.sp .ld i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#ff7a00,#ffb800);animation:ldx 1.4s forwards}@keyframes ldx{from{width:0}to{width:100%}}
+.sp p{color:#cdd6f4;font-size:14px;margin:6px;opacity:0;animation:fi .5s 1.2s forwards}@keyframes fi{to{opacity:1}}
+.mn{max-width:900px;margin:0 auto;padding-top:6px}
+.mn .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.mn .hd b{font-size:22px}.mn .hd span{color:#ffb800;font-weight:800}
+.mn .gr{display:grid;grid-template-columns:1.25fr 1fr;gap:12px}
+.mcard{background:linear-gradient(160deg,#16286a,#0c1840);border:1px solid #2a3f8a;border-radius:14px;min-height:240px;padding:20px;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start}
+.mcard:before{content:"";position:absolute;width:210px;height:210px;border:2px solid #ffffff18;border-radius:50%;left:30px;top:20px}
+.mcard .tg{background:#ffb800;color:#2a1a00;font-size:11px;font-weight:800;padding:2px 10px;border-radius:5px;margin-bottom:10px}
+.mcard h2{font-size:30px;margin:0 0 16px}
+.org{border:0;background:linear-gradient(135deg,#ff7a00,#ffb800);color:#fff;font-weight:900;font-size:17px;padding:13px 26px;border-radius:10px;font-family:inherit;cursor:pointer;box-shadow:0 6px 18px #ff7a0044}
+.org[disabled]{opacity:.4}
+.li{display:flex;align-items:center;gap:12px;background:linear-gradient(160deg,#16286a,#0c1840);border:1px solid #2a3f8a;border-radius:12px;padding:12px 14px;margin-bottom:9px;cursor:pointer}
+.li i{width:38px;height:38px;border-radius:10px;background:#1f3a7a;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:19px}
+.li b{display:block;font-size:15px}.li small{color:#8d9bc4;font-size:11px}
+.li:active{transform:scale(.98)}
+.cr{max-width:900px;margin:0 auto;padding:6px 0 20px}
+.cr .tp{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.cr .tp h2{font-size:22px;margin:0}.cr .tp small{display:block;color:#8d9bc4;font-size:11px;text-align:left}
+.lgs{display:flex;gap:7px;overflow-x:auto;padding:2px 2px 8px}.lgs button{flex:none;border:1px solid #2a3f8a;background:#12204f;color:#cdd6f4;border-radius:999px;padding:7px 15px;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer}.lgs button.on{background:#ffb800;color:#2a1a00;border-color:#ffb800}
+.srch{width:100%;margin:6px 0 10px;background:#0f1a44!important;border:1px solid #2a3f8a!important;color:#fff!important;border-radius:9px!important;padding:11px!important;font-size:14px!important}
+.cg{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-height:calc(100vh - 290px);overflow-y:auto;padding:2px}
+.cc{background:linear-gradient(160deg,#16286a,#0c1840);border:1px solid #2a3f8a;border-radius:10px;padding:12px 6px;text-align:center;cursor:pointer;font-size:13px;font-weight:800}
+.cc.on{border-color:#ffb800;box-shadow:0 0 0 2px #ffb80066}.cc small{display:block;color:#8d9bc4;font-weight:600;font-size:11px;margin-top:2px}
+.bt{display:flex;gap:10px;margin-top:12px}.bt .org{flex:1}.bt .dk{background:#0f1a44;border:1px solid #2a3f8a;color:#fff;border-radius:10px;padding:0 18px;font-family:inherit;font-weight:700;cursor:pointer}
+.fm{background:linear-gradient(160deg,#16286a,#0c1840);border:1px solid #2a3f8a;border-radius:14px;padding:18px}
+.fm label{color:#8d9bc4;font-size:12px;margin:10px 0 4px}
+.fm input,.fm select,.fm .pk{background:#0a1338!important;border:1px solid #2a3f8a!important;color:#fff!important;border-radius:9px!important;padding:11px!important;font-size:14px!important;width:100%;text-align:right;font-family:inherit;cursor:pointer}
+.fm .g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mdl{position:fixed;inset:0;z-index:70;background:#000a;display:flex;align-items:center;justify-content:center}
+.mdl>div{background:#0c1840;border:1px solid #2a3f8a;border-radius:12px;width:min(92vw,640px);max-height:88vh;overflow:auto;padding:12px}
+.mdl h4{margin:6px 0;color:#ffb800;font-size:14px}.mdl .pg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}
+.mdl .po{background:#16286a;border:1px solid #2a3f8a;border-radius:8px;padding:10px;font-weight:800;cursor:pointer;display:flex;justify-content:space-between;align-items:center}.mdl .po.on{border-color:#ffb800}.mdl .po em{font-style:normal;background:#ffb800;color:#2a1a00;font-size:11px;border-radius:4px;padding:0 6px}
+.ppr{max-width:640px;margin:0 auto;background:#fbf6dc;color:#1c1c1c;border-radius:6px;padding:16px 22px;font-family:Georgia,"Noto Naskh Arabic",serif}
+.ppr h3{margin:0 0 6px;color:#4a8fd0;text-align:center;border-bottom:2px solid #111;padding-bottom:6px}
+.ppr .r{display:flex;justify-content:space-between;border-bottom:1px dotted #777;padding:5px 0;font-size:13px}.ppr .r b{color:#000}
+.sig{height:90px;position:relative}.sig svg{position:absolute;inset:0;width:100%;height:100%}
+.sig path{stroke:#0b2a8a;stroke-width:3;fill:none;stroke-dasharray:600;stroke-dashoffset:600}.sig.go path{animation:dr 1.4s forwards}@keyframes dr{to{stroke-dashoffset:0}}
+.scn{position:fixed;inset:0;z-index:55;background:radial-gradient(ellipse at 50% 0,#1d3a8a88,transparent 60%),#070d1f;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+.scn .qb{position:absolute;top:10px;right:10px;left:10px;text-align:center;background:#fbf6dc;color:#111;border:2px solid #ffb800;border-radius:12px;padding:8px 14px;font-weight:800;font-size:14px;z-index:2}
+.scn svg{width:min(96vw,720px);height:calc(100vh - 150px)}
+.scn .an{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:min(96vw,760px);padding:8px 8px 14px}
+.scn .an button{background:#0f1f5a;border:1px solid #3a56b0;color:#fff;border-radius:9px;padding:12px 6px;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer}
+.seg{display:flex;gap:8px;margin-bottom:10px;overflow-x:auto}.seg button{flex:none;border:0;background:#12204f;color:#cdd6f4;border-radius:8px;padding:8px 18px;font-family:inherit;font-weight:700;cursor:pointer}.seg button.on{background:linear-gradient(135deg,#ff7a00,#ffb800);color:#fff}
+@media(max-width:700px){.cg{grid-template-columns:repeat(2,1fr)}.mn .gr{grid-template-columns:1fr}}
+`;
+document.head.appendChild(st);
+
+/* ---------- splash ---------- */
+function splash(){
+ const d=document.createElement('div');d.className='sp';
+ d.innerHTML=`<div class="lg">★</div><h1>مسيرة نجم<b>لاعب</b></h1><small>FOOTBALL CAREER EXPERIENCE</small><div class="ld"><i></i></div><p>اضغط في أي مكان للبدء</p>`;
+ d.onclick=()=>{d.remove();try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
+ document.body.appendChild(d)}
+
+/* ---------- main menu ---------- */
+window._oldHome=window.homeScreen;
+window.homeScreen=function(){
+ $('#nav').style.display='none';$('#nav2').style.display='none';
+ const has=!!S;
+ app.innerHTML=`<div class="mn"><div class="hd"><b>★ مسيرة نجم</b><span>${typeof U!=='undefined'?'🪙 '+U.coins.toLocaleString('en-US'):''}</span></div>
+ <div class="gr"><div class="mcard"><span class="tg">مباراة عادية</span><h2>ادخل الملعب</h2><button class="org" id="mq1">ابدأ المباراة ▶</button></div>
+ <div><div class="li" id="mn1"><i>★</i><div><b>${has?'كمّل مسيرتك':'مهنة لاعب'}</b><small>${has?S.name+' • '+myClub().name:'نجمك وتشكيلتك وتطويرك'}</small></div></div>
+ <div class="li" id="mn2"><i>🏆</i><div><b>الكأس</b><small>كأس الأساطير • خروج المغلوب</small></div></div>
+ <div class="li" id="mn3"><i>🎯</i><div><b>التدريب</b><small>مهارات وتسديد</small></div></div>
+ <div class="li" id="mn4"><i>👕</i><div><b>الفريق والباكات</b><small>التشكيلة، المتجر، المهام</small></div></div></div></div>
+ <div class="mut" style="margin-top:14px;font-size:12px;text-align:center">أسماء الأندية للتعريف فقط وبدون شعارات • لاعبون خياليون • مجانية بالكامل</div></div>`;
+ $('#mq1').onclick=()=>quickSetup();
+ $("#mn1").onclick=()=>{if(S){S.tab='hub';render()}else createFlow()};
+ $("#mn2").onclick=cupScreen;$("#mn3").onclick=drillsScreen;$("#mn4").onclick=window._oldHome;
+};
+
+/* ---------- create career ---------- */
+let CF={lg:'all',q:'',club:null,name:'',nat:NATS[0],pos:'W'};
+const POSG=[['هجوم',[['ST','رأس حربة'],['W','جناح']]],['وسط',[['CAM','صانع ألعاب'],['CM','وسط ملعب']]],['دفاع',[['CB','قلب دفاع']]]];
+function lows(){const ks=CF.lg==='all'?Object.keys(LG):[CF.lg];let a=[];ks.forEach(k=>LG[k].c[2].forEach(n=>a.push({k,n,o:ovrOfName(n)})));return a}
+window.createFlow=window.renderStart=function(){
+ $('#nav').style.display='none';$('#nav2').style.display='none';
+ const q=CF.q.trim(),list=lows().filter(c=>!q||c.n.includes(q));
+ app.innerHTML=`<div class="cr"><div class="tp"><button class="dk org" style="background:#12204f;padding:9px 16px;font-size:14px" id="bk">‹ رجوع</button><div><h2>اختر ناديك</h2><small>الخطوة 1 / 3</small></div></div>
+ <div class="lgs"><button data-l="all" class="${CF.lg==='all'?'on':''}">الكل</button>${Object.keys(LG).map(k=>`<button data-l="${k}" class="${CF.lg===k?'on':''}">${LG[k].n}</button>`).join('')}</div>
+ <input class="srch" id="sq" placeholder="ابحث عن نادٍ..." value="${CF.q}" style="user-select:text">
+ <div class="cg">${list.map(c=>`<div class="cc ${CF.club&&CF.club.n===c.n?'on':''}" data-n="${c.n}" data-k="${c.k}"><div style="display:flex;justify-content:center;margin-bottom:6px">${clubBadge({kit:col(c.n)},44)}</div>${c.n}<small>${LG[c.k].t[2]} • OVR ${c.o}</small></div>`).join('')}</div>
+ <div class="mut" style="font-size:11px;margin:8px 0">في مهنة لاعب تبدأ من الدرجة الأخيرة في الدوري وتصعد بأدائك.</div>
+ <div class="bt"><button class="org" id="nx" ${CF.club?'':'disabled'}>التالي: ${CF.club?CF.club.n:'اختر نادي'} ▶</button><button class="dk" id="rn">🎲 عشوائي</button></div></div>`;
+ app.querySelectorAll('.lgs button').forEach(b=>b.onclick=()=>{CF.lg=b.dataset.l;createFlow()});
+ const si=$('#sq');si.oninput=()=>{CF.q=si.value;const p=si.selectionStart;createFlow();const n=$('#sq');n.focus();n.setSelectionRange(p,p)};
+ app.querySelectorAll('.cc').forEach(c=>c.onclick=()=>{CF.club={n:c.dataset.n,k:c.dataset.k};createFlow()});
+ $('#rn').onclick=()=>{const a=lows();const c=a[Math.floor(Math.random()*a.length)];CF.club={n:c.n,k:c.k};createFlow()};
+ $('#nx').onclick=form;$('#bk').onclick=()=>{S?render():homeScreen()}};
+function posName(k){return POS[k].n}
+function form(){
+ const L=LG[CF.club.k];
+ app.innerHTML=`<div class="cr" style="max-width:640px"><div class="tp"><button class="dk org" style="background:#12204f;padding:9px 16px;font-size:14px" id="bk">‹ رجوع</button><div><h2>بيانات اللاعب</h2><small>الخطوة 2 / 3</small></div></div>
+ <div class="fm"><label>اكتب اسم لاعبك</label><input id="nm" maxlength="18" placeholder="اسم اللاعب" value="${CF.name}" style="user-select:text">
+ <div class="g2"><div><label>الدولة</label><select id="nt">${NATS.map(n=>`<option ${n===CF.nat?'selected':''}>${n}</option>`).join('')}</select></div><div><label>الدوري</label><div class="pk">🏆 ${L.t[2]} • ${L.n}</div></div></div>
+ <label>النادي</label><div class="pk">${CF.club.n}</div>
+ <label>المركز</label><div class="pk" id="pp">${posName(CF.pos)} <b style="background:#ffb800;color:#2a1a00;border-radius:4px;padding:0 6px;font-size:11px">${CF.pos}</b></div>
+ <div class="mut" style="font-size:12px;margin:12px 0">في مهنة لاعب تبدأ من الدرجة الأخيرة فقط ولا يمكنك اللعب مع أندية الدرجة الممتازة في البداية.</div>
+ <button class="org" id="go" style="width:100%">ابدأ مسيرتي ▶</button></div></div>`;
+ $('#bk').onclick=createFlow;
+ $('#nm').oninput=e=>CF.name=e.target.value;$('#nt').onchange=e=>CF.nat=e.target.value;
+ $('#pp').onclick=()=>{const m=document.createElement('div');m.className='mdl';m.innerHTML=`<div><h4 style="text-align:center;font-size:15px">اختر المركز</h4>${POSG.map(([g,a])=>`<h4>${g}</h4><div class="pg">${a.map(([k,n])=>`<div class="po ${k===CF.pos?'on':''}" data-k="${k}"><span>${n}</span><em>${k}</em></div>`).join('')}</div>`).join('')}</div>`;m.onclick=e=>{const o=e.target.closest('.po');if(o){CF.pos=o.dataset.k;m.remove();form()}else if(e.target===m)m.remove()};document.body.appendChild(m)};
+ $('#go').onclick=()=>{CF.name=$('#nm').value.trim();if(!CF.name)return toast('اكتب اسم اللاعب أولاً');contract()}}
+function contract(){
+ const L=LG[CF.club.k],y=2026;
+ app.innerHTML=`<div class="cr"><div class="ppr"><h3>عقد لاعب محترف</h3><div style="font-size:13px;margin:8px 0">أنا اللاعب <b>${CF.name}</b> أتعهد باللعب لصالح نادي <b>${CF.club.n}</b> وفق الشروط التالية:</div>
+ ${[['اللاعب',CF.name],['الدولة',CF.nat],['النادي',CF.club.n],['الدوري',L.t[2]+' - '+L.n],['المركز',posName(CF.pos)],['مدة العقد','موسم '+y+'/'+(y+1)],['قيمة الصفقة','انتقال حر'],['الراتب','$200 أسبوعياً']].map(([a,b])=>`<div class="r"><span>${a}</span><b>${b}</b></div>`).join('')}
+ <div style="margin-top:10px;font-size:12px">التوقيع</div><div class="sig" id="sg"><svg viewBox="0 0 300 90"><path d="M10 60 C 40 10, 60 90, 90 40 S 130 20, 150 60 S 190 80, 215 35 S 260 40, 290 20"/></svg></div></div>
+ <div class="bt" style="max-width:640px;margin:10px auto"><button class="org" id="sn" style="flex:1">وقّع العقد ✍</button><button class="dk" id="cx">إلغاء</button></div></div>`;
+ $('#cx').onclick=form;
+ $('#sn').onclick=()=>{$('#sg').classList.add('go');$('#sn').disabled=true;setTimeout(()=>{startCareer()},1700)}}
+function startCareer(){
+ applyLeague(CF.club.k);
+ newCareer(CF.name,CF.pos,CF.nat);
+ S.league=CF.club.k;
+ const L=LG[CF.club.k];const idx=L.c[2].indexOf(CF.club.n);
+ S.clubs.forEach(c=>{if(c.tier===2)c.str=ovrOfName(c.name)});
+ S.club=16+idx;S.clubs[S.club].kit=col(CF.club.n);startSeason();
+ S.log.push('['+S.year+'] '+CF.name+' ('+CF.nat+') يوقع مع '+CF.club.n+' في '+L.t[2]);save();
+ pressScene({q:'مؤتمر صحفي • ما شعورك بعد التوقيع مع '+CF.club.n+'؟',a:[['سعيد جداً وسأقدم كل ما عندي',{m:6,f:1}],['جئت لأكون النجم الأول هنا',{m:-2,f:4}],['سأحترم المدرب وأتعلم من زملائي',{m:5,f:1}]]},()=>{S.tab='hub';render()});
+}
+
+/* ---------- press conference scene ---------- */
+function pressScene(P,done){
+ const d=document.createElement('div');d.className='scn';
+ const person=(x,shirt,hair)=>`<g transform="translate(${x},0)"><rect x="-34" y="250" width="68" height="150" rx="16" fill="${shirt}"/><circle cx="0" cy="215" r="34" fill="#e0ac69"/><path d="M-34 205 Q0 160 34 205 L34 195 Q0 150 -34 195Z" fill="${hair}"/></g>`;
+ d.innerHTML=`<div class="qb">🎙️ ${P.q}</div><svg viewBox="0 0 720 420" preserveAspectRatio="xMidYMax meet"><rect x="150" y="10" width="420" height="110" rx="10" fill="#1d3a8a55"/>${[0,1,2,3,4].map(i=>`<path d="M${195+i*82} 22 h34 v24 q-17 16 -34 0z" fill="#2a7de1"/>`).join('')}
+ ${person(80,'#2f5fb0','#222')}${person(640,'#8a3a63','#222')}
+ <g><rect x="270" y="300" width="180" height="120" fill="#6a4423"/><rect x="250" y="292" width="220" height="16" rx="4" fill="#7a5230"/>
+ <rect x="296" y="196" width="128" height="104" rx="30" fill="#2a8ae8"/><circle cx="360" cy="160" r="38" fill="#e0ac69"/><path d="M322 150 Q360 100 398 150 L398 140 Q360 92 322 140Z" fill="#2a1a10"/><circle cx="347" cy="160" r="4" fill="#222"/><circle cx="373" cy="160" r="4" fill="#222"/><path d="M345 175 q15 14 30 0" stroke="#222" stroke-width="3" fill="none"/><rect x="330" y="250" width="10" height="38" fill="#222"/><rect x="380" y="250" width="10" height="38" fill="#222"/></g></svg>
+ <div class="an">${P.a.map((a,i)=>`<button data-i="${i}">${a[0]}</button>`).join('')}</div>`;
+ d.querySelectorAll('.an button').forEach(b=>b.onclick=()=>{const e=P.a[+b.dataset.i][1];S.morale=cl(S.morale+e.m,0,100);S.fame+=e.f;if(e.fm)S.form=cl(S.form+e.fm,0,100);save();d.remove();toast('المؤتمر: معنويات '+(e.m>=0?'+':'')+e.m+' • شهرة +'+e.f);done&&done()});
+ document.body.appendChild(d)}
+window.pressScene=pressScene;
+
+/* ---------- competitions sub-tabs ---------- */
+const baseTable=window.rTable;
+window.rTable=function(){
+ const sub=S.sub||'table';
+ const seg=`<div class="seg">${[['table','الترتيب'],['fix','الجدول'],['news','أخباري'],['trans','الانتقالات']].map(([k,n])=>`<button data-s="${k}" class="${sub===k?'on':''}">${n}</button>`).join('')}</div>`;
+ if(sub==='table'){baseTable();app.insertAdjacentHTML('afterbegin',seg)}
+ else{
+  let body='';
+  if(sub==='fix'){body=`<div class="pn nb"><table class="lt" style="font-size:13px"><tr style="color:#8d9bc4"><td>الجولة</td><td>المباراة</td><td>النتيجة</td></tr>${S.fixtures.map((f,i)=>{const o=S.clubs[f.opp],c=myClub();return `<tr class="${i===S.week?'me':''}"><td>${i+1}</td><td>${f.home?c.name+' - '+o.name:o.name+' - '+c.name}</td><td>${f.res||'—'}</td></tr>`}).join('')}</table></div>`}
+  else if(sub==='news'){body=`<div class="pn nb">${(S.log.slice(-15).reverse()).map(t=>`<div style="font-size:13px;margin:8px 0">• ${String(t).replace(/^\[\d+\]\s*/,'')}</div>`).join('')||'<div class="mut">لا أخبار</div>'}</div>`}
+  else{body=`<div class="pn nb"><div style="background:#14392e;border-radius:8px;padding:10px;font-size:13px;color:#9fe3c0;margin-bottom:10px">سوق الانتقالات مفتوح في نهاية كل موسم — تأتيك العروض حسب تقييمك ووكيلك</div><div style="font-size:13px">عقدك الحالي: ${myClub().name} • ${S.contract} موسم متبقي • راتب ${fmtMoney(S.wage)} أسبوعياً</div></div>`}
+  app.innerHTML=`${seg}${body}`;
+ }
+ app.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{S.sub=b.dataset.s;rTable()});
+ if(window.topbar)topbar()};
+window.rTable=window.rTable;
+
+const _ar=window.applyResult;
+window.applyResult=function(fx,opp,tg,og,M,res){fx.res=fx.home?tg+' - '+og:og+' - '+tg;return _ar(fx,opp,tg,og,M,res)};
+
+/* start */
+splash();homeScreen();
+})();
