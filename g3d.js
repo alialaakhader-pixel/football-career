@@ -5,7 +5,7 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import * as SU from 'three/addons/utils/SkeletonUtils.js';
-const PS=+(localStorage.getItem('legend_ps')||1)||1;const PW=Math.round(640*PS),PH=Math.round(1000*PS),SC=.1;
+const PS=+(localStorage.getItem('legend_ps')||1)||1;const PW=Math.round(648*PS),PH=Math.round(1000*PS),SC=.105/PS;
 const G={ready:false,failed:false};window.G3D=G;
 let hemi,sun,pitchMesh,composer,bloom,crowdTex=[],QL=1,fpsA=60,fpsN=0,renderer,scene,cam,gltf,baseMap,texCache={},pl=[],ballM,ballShadow,markerM,camPos=new THREE.Vector3(32,30,70),camLook=new THREE.Vector3(32,0,50),clock=new THREE.Clock(),rendered=false,curKey='';
 const cvs=document.getElementById('m3');
@@ -96,9 +96,10 @@ function pitchTex(detail){
  x.beginPath();x.arc(320,500,4,0,7);x.fill();x.lineWidth=3;x.beginPath();x.arc(320,110,75,.41,Math.PI-.41);x.stroke();x.beginPath();x.arc(320,890,75,Math.PI+.41,2*Math.PI-.41);x.stroke();[[0,0,0],[640,0,.5],[640,1000,1],[0,1000,1.5]].forEach(([cx,cy,a])=>{x.beginPath();x.arc(cx,cy,14,a*Math.PI,(a+.5)*Math.PI);x.stroke()});x.beginPath();x.arc(320,110,3,0,7);x.fill();x.beginPath();x.arc(320,890,3,0,7);x.fill();
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
 function ballTex(){const c=document.createElement('canvas');c.width=128;c.height=128;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,128,128);x.fillStyle='#222';for(let i=0;i<10;i++){x.beginPath();x.arc((i*37)%128,(i*53)%128,12,0,7);x.fill()}return new THREE.CanvasTexture(c)}
+const GWV=100;
 function goalMesh(z,dir){
  const g=new THREE.Group();const m=new THREE.MeshStandardMaterial({color:0xffffff});
- const w=130*SC,h=3.4,d=3;
+ const w=GWV*SC,h=3.4,d=3;
  [[-w/2,0],[w/2,0]].forEach(([x])=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,h),m);p.position.set(x,h/2,0);g.add(p)});
  const bar=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,w),m);bar.rotation.z=Math.PI/2;bar.position.y=h;g.add(bar);
  const net=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({color:0xffffff,wireframe:true,transparent:true,opacity:.25}));net.position.set(0,h/2,dir*d/2);g.add(net);
@@ -157,6 +158,20 @@ function buildStadium(){
   const glow=new THREE.Mesh(new THREE.PlaneGeometry(14,10),new THREE.MeshBasicMaterial({color:0xcfe4ff,transparent:true,opacity:.25,depthWrite:false,blending:THREE.AdditiveBlending}));glow.position.set(x,31,z);glow.lookAt(L/2,31,Wd/2);scene.add(glow)});
  // corner flags + benches
  [[0,0],[L,0],[0,Wd],[L,Wd]].forEach(([x,z])=>{const f=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,1.8),new THREE.MeshBasicMaterial({color:0xffe14a}));f.position.set(x,.9,z);scene.add(f)})}
+
+async function buildReal(){
+ try{
+  const gl=await new Promise((res,rej)=>new GLTFLoader().load('assets/stadium.glb',res,undefined,rej));
+  const L=PW*SC,Wd=PH*SC;const root=new THREE.Group();root.add(gl.scene);root.rotation.y=Math.PI/2;root.position.set(L/2,0,Wd/2);
+  const mx=renderer.capabilities.getMaxAnisotropy();let pm=null;
+  gl.scene.traverse(n=>{if(!n.isMesh)return;n.frustumCulled=true;n.matrixAutoUpdate=false;n.updateMatrix();
+   const ms=Array.isArray(n.material)?n.material:[n.material];ms.forEach(m=>{if(m.map){m.map.anisotropy=Math.min(8,mx);m.map.needsUpdate=true}if(m.name==='Grass pitch with markings'){pm=n;n.receiveShadow=true}if(m.name==='Blue stadium seat rows'){m.color.set(0xb9c4e0)}});
+   if(n.name==='Pitch'){n.receiveShadow=true}});
+  if(pitchMesh){scene.remove(pitchMesh)}
+  scene.add(root);
+  gl.scene.traverse(n=>{if(n.isMesh&&n.name==='Pitch'){pitchMesh=n;n.material=(Array.isArray(n.material)?n.material:[n.material]).find(m=>m.name==='Grass pitch with markings')||n.material}});
+  [[0,0],[L,0],[0,Wd],[L,Wd]].forEach(([x,z])=>{const f=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,1.5),new THREE.MeshBasicMaterial({color:0xffe14a}));f.position.set(x,.75,z);scene.add(f)});
+  G.realStadium=true;return true}catch(e){console.warn('stadium asset failed, using built-in',e);return false}}
 G.setQuality=function(q){
  QL=q;localStorage.setItem('legend_q',String(q));if(!renderer)return;
  renderer.setPixelRatio((G.rs||1)*(q===0?.8:Math.min(window.devicePixelRatio||1,q===1?1.5:2)));
@@ -186,7 +201,7 @@ G.init=async function(cb){
   if(gr){gr.repeat.set(26,40);pm.roughnessMap=gr}
   pitchMesh=new THREE.Mesh(new THREE.PlaneGeometry(PW*SC,PH*SC),pm);pitchMesh.rotation.x=-Math.PI/2;pitchMesh.position.set(PW*SC/2,0,PH*SC/2);pitchMesh.receiveShadow=true;scene.add(pitchMesh);
   const out=new THREE.Mesh(new THREE.PlaneGeometry(600,600),new THREE.MeshStandardMaterial({color:0x123d22,roughness:1}));out.rotation.x=-Math.PI/2;out.position.set(PW*SC/2,-.06,PH*SC/2);scene.add(out);
-  buildStadium();
+  if(!(await buildReal()))buildStadium();
   scene.add(goalMesh(0,-1));scene.add(goalMesh(PH*SC,1));
   ballM=new THREE.Mesh(new THREE.SphereGeometry(.75,16,12),new THREE.MeshStandardMaterial({map:ballTex()}));scene.add(ballM);G.trail=[];G.th=[];for(let i=0;i<9;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.62-i*.05,8,6),new THREE.MeshBasicMaterial({color:0xdff6ff,transparent:true,opacity:.42-i*.04,depthWrite:false,blending:THREE.AdditiveBlending}));m.visible=false;scene.add(m);G.trail.push(m)}
   ballShadow=new THREE.Mesh(new THREE.CircleGeometry(.8,12),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.4,depthWrite:false}));ballShadow.rotation.x=-Math.PI/2;ballShadow.position.y=.04;scene.add(ballShadow);
