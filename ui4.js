@@ -1,0 +1,57 @@
+/* FIFA-style touch controls: remap, size, position, opacity, sensitivity. Saved per device. */
+(function(){
+const KEY='legend_ctl2';
+const ACT={shoot:['تسديد','⚽','#ff6a3d'],pass:['تمرير','➜','#3fd37a'],lob:['لوب','⤴','#45b8ff'],skill:['مراوغة','✦','#b06cff'],sprint:['ركض','⚡','#e6f060']};
+const DEF={joy:{s:1,x:0,y:0,o:1,sens:1},b:{bShoot:{a:'shoot',s:1,x:0,y:0,o:1},bPass:{a:'pass',s:1,x:0,y:0,o:1},bSk1:{a:'skill',s:1,x:0,y:0,o:1},bSk2:{a:'lob',s:1,x:0,y:0,o:1},bRun:{a:'sprint',s:1,x:0,y:0,o:1}}};
+let C;try{C=JSON.parse(localStorage.getItem(KEY));}catch(e){}
+if(!C||!C.b)C=JSON.parse(JSON.stringify(DEF));for(const k in DEF.b)C.b[k]=Object.assign({},DEF.b[k],C.b[k]);C.joy=Object.assign({},DEF.joy,C.joy);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(C))}catch(e){}};
+const $=s=>document.querySelector(s);let edit=false;
+function apply(){
+ const j=$('#joy');if(j){j.style.transform=`translate(${C.joy.x}px,${C.joy.y}px) scale(${C.joy.s})`;j.style.transformOrigin='center';j.style.opacity=C.joy.o;if(window.ST)ST.joy=C.joy.sens}
+ for(const id in C.b){const b=document.getElementById(id),c=C.b[id];if(!b)continue;const A=ACT[c.a];
+  b.style.transform=`translate(${c.x}px,${c.y}px) scale(${c.s})`;b.style.transformOrigin='center';b.style.opacity=c.o;
+  b.style.background=`radial-gradient(circle at 35% 30%,#ffffff55,${A[2]}cc 55%,${A[2]}99)`;b.style.border='2px solid #ffffffaa';b.style.color='#fff';b.style.textShadow='0 1px 3px #000a';b.style.backdropFilter='blur(2px)';
+  const hh=`<div style="font-size:20px;line-height:1">${A[1]}</div><div style="font-size:11px;line-height:1.1">${A[0]}</div>`;if(b.__h!==hh){b.__h=hh;b.innerHTML=hh}}
+}
+/* mapped actions via capture so the original handlers never fire */
+function fire(a,down){
+ if(a==='shoot'){if(down)IN.shoot=true}else if(a==='pass'){if(down)IN.pass=true}else if(a==='lob'){if(down)IN.sk2=true}else if(a==='skill'){if(down)IN.sk1=true}
+ else if(a==='sprint'){if(down){IN.sprintBtn=true;IN.sprint=true}else{IN.sprintBtn=false;if(!IN.touchJ)IN.sprint=false}}
+}
+function wire(){
+ for(const id in C.b){const b=document.getElementById(id);if(!b||b.__w)continue;b.__w=1;
+  const dn=e=>{e.stopImmediatePropagation();e.preventDefault();if(edit)return;b.classList.add('dn');b.__a=C.b[id].a;fire(b.__a,true)};
+  const up=e=>{e.stopImmediatePropagation();if(edit)return;b.classList.remove('dn');if(b.__a){fire(b.__a,false);b.__a=null}};
+  /* drag in edit mode */
+  b.addEventListener('pointerdown',e=>{if(!edit)return;sel=id;refreshPanel();let sx=e.clientX,sy=e.clientY,ox=C.b[id].x,oy=C.b[id].y;b.setPointerCapture(e.pointerId);
+   const mv=ev=>{C.b[id].x=Math.round(ox+ev.clientX-sx);C.b[id].y=Math.round(oy+ev.clientY-sy);apply()};const end=()=>{b.removeEventListener('pointermove',mv);b.removeEventListener('pointerup',end);save()};b.addEventListener('pointermove',mv);b.addEventListener('pointerup',end)},true);
+  b.addEventListener('pointerdown',dn,true);['pointerup','pointerleave','pointercancel'].forEach(t=>b.addEventListener(t,up,true));}
+ const j=$('#joy');if(j&&!j.__w){j.__w=1;j.addEventListener('pointerdown',e=>{if(!edit)return;e.stopImmediatePropagation();sel='joy';refreshPanel();let sx=e.clientX,sy=e.clientY,ox=C.joy.x,oy=C.joy.y;j.setPointerCapture(e.pointerId);
+  const mv=ev=>{C.joy.x=Math.round(ox+ev.clientX-sx);C.joy.y=Math.round(oy+ev.clientY-sy);apply()};const end=()=>{j.removeEventListener('pointermove',mv);j.removeEventListener('pointerup',end);save()};j.addEventListener('pointermove',mv);j.addEventListener('pointerup',end)},true);
+  j.addEventListener('pointermove',e=>{if(edit)e.stopImmediatePropagation()},true)}
+}
+let sel='bShoot',panel=null;
+const NAMES={joy:'العصا',bShoot:'زر 1',bPass:'زر 2',bSk1:'زر 3',bSk2:'زر 4',bRun:'زر 5'};
+function refreshPanel(){if(!panel)return;const isJ=sel==='joy',c=isJ?C.joy:C.b[sel];
+ panel.innerHTML=`<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:center"><b style="color:#ffcf3a">تخصيص التحكم</b>${Object.keys(NAMES).map(k=>`<button data-s="${k}" style="padding:3px 8px;border-radius:8px;border:1px solid #fff5;background:${k===sel?'#ffcf3a':'#0008'};color:${k===sel?'#000':'#fff'};font-family:inherit;font-size:12px">${NAMES[k]}</button>`).join('')}</div>
+ <div style="display:grid;grid-template-columns:auto 1fr auto;gap:4px 8px;align-items:center;margin-top:6px;font-size:12px;direction:rtl">
+ ${isJ?'':`<span>الوظيفة</span><select id="cA" style="grid-column:2/4;font-family:inherit;padding:3px">${Object.keys(ACT).map(a=>`<option value="${a}" ${c.a===a?'selected':''}>${ACT[a][0]}</option>`).join('')}</select>`}
+ <span>الحجم</span><input type=range id="cS" min=".6" max="1.8" step=".05" value="${c.s}"><span id="vS">${c.s}</span>
+ <span>الشفافية</span><input type=range id="cO" min=".25" max="1" step=".05" value="${c.o}"><span id="vO">${c.o}</span>
+ ${isJ?`<span>الحساسية</span><input type=range id="cH" min=".6" max="1.6" step=".05" value="${c.sens}"><span id="vH">${c.sens}</span>`:''}
+ </div><div style="display:flex;gap:8px;justify-content:center;margin-top:6px"><span style="font-size:11px;color:#bcd">اسحب الزر أو العصا لتغيير مكانها</span><button id="cR" style="font-family:inherit;padding:3px 10px;border-radius:8px;border:1px solid #fff5;background:#0008;color:#fff">إعادة ضبط</button><button id="cD" style="font-family:inherit;padding:3px 12px;border-radius:8px;border:0;background:#3fd37a;color:#000;font-weight:800">تم</button></div>`;
+ const bind=(id,fn,vid)=>{const el=panel.querySelector(id);if(!el)return;el.oninput=()=>{fn(+el.value);if(vid)panel.querySelector(vid).textContent=el.value;apply();save()}};
+ bind('#cS',v=>c.s=v,'#vS');bind('#cO',v=>c.o=v,'#vO');bind('#cH',v=>c.sens=v,'#vH');
+ const A=panel.querySelector('#cA');if(A)A.onchange=()=>{c.a=A.value;apply();save()};
+ panel.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{sel=b.dataset.s;refreshPanel()});
+ panel.querySelector('#cR').onclick=()=>{if(isJ)C.joy=Object.assign({},DEF.joy);else C.b[sel]=Object.assign({},DEF.b[sel]);apply();save();refreshPanel()};
+ panel.querySelector('#cD').onclick=closeEdit}
+function openEdit(){if(edit)return;edit=true;window.__pause=true;panel=document.createElement('div');panel.style.cssText='position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:80;background:#0a1530ee;border:1px solid #ffffff44;border-radius:12px;padding:8px 12px;max-width:min(94vw,460px);color:#fff;font-family:inherit';document.body.appendChild(panel);refreshPanel();wire()}
+function closeEdit(){edit=false;window.__pause=false;if(panel){panel.remove();panel=null}save()}
+window.openCtlEdit=openEdit;
+function init(){const mo=document.getElementById('mo');if(!mo||document.getElementById('bCfg'))return;
+ const b=document.createElement('button');b.id='bCfg';b.textContent='🎮 تخصيص';b.style.cssText='position:absolute;left:8px;top:140px;z-index:6;font-size:12px;padding:4px 8px;border-radius:8px;background:#000a;border:1px solid #ffffff44;color:#fff;font-family:inherit';b.onclick=openEdit;mo.appendChild(b);wire();apply()}
+const css=document.createElement('style');css.textContent='#bShoot,#bPass,#bSk1,#bSk2,#bRun{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0}#bShoot{width:84px;height:84px}';document.head.appendChild(css);
+addEventListener('load',()=>{init();setInterval(()=>{init();wire();if(!edit)apply()},1500)});
+})();
