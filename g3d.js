@@ -135,14 +135,22 @@ function pitchTex(detail){
  x.beginPath();x.arc(320,500,4,0,7);x.fill();x.lineWidth=3;x.beginPath();x.arc(320,110,75,.41,Math.PI-.41);x.stroke();x.beginPath();x.arc(320,890,75,Math.PI+.41,2*Math.PI-.41);x.stroke();[[0,0,0],[640,0,.5],[640,1000,1],[0,1000,1.5]].forEach(([cx,cy,a])=>{x.beginPath();x.arc(cx,cy,14,a*Math.PI,(a+.5)*Math.PI);x.stroke()});x.beginPath();x.arc(320,110,3,0,7);x.fill();x.beginPath();x.arc(320,890,3,0,7);x.fill();
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
 function ballTex(){const c=document.createElement('canvas');c.width=128;c.height=128;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,128,128);x.fillStyle='#222';for(let i=0;i<10;i++){x.beginPath();x.arc((i*37)%128,(i*53)%128,12,0,7);x.fill()}return new THREE.CanvasTexture(c)}
-const GWV=175;
+const GWV=210;
+let netTex=null;
+function getNetTex(){if(netTex)return netTex;const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle='rgba(8,16,24,.38)';x.fillRect(0,0,64,64);x.strokeStyle='#fff';x.lineWidth=7;x.beginPath();x.moveTo(0,3.5);x.lineTo(64,3.5);x.moveTo(3.5,0);x.lineTo(3.5,64);x.stroke();netTex=new THREE.CanvasTexture(c);netTex.wrapS=netTex.wrapT=THREE.RepeatWrapping;netTex.anisotropy=4;return netTex}
 function goalMesh(z,dir){
- const g=new THREE.Group();const m=new THREE.MeshStandardMaterial({color:0xffffff});
- const w=GWV*SC,h=4.8,d=3.8;
- [[-w/2,0],[w/2,0]].forEach(([x])=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,h),m);p.position.set(x,h/2,0);g.add(p)});
- const bar=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,w),m);bar.rotation.z=Math.PI/2;bar.position.y=h;g.add(bar);
- const net=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({color:0xffffff,wireframe:true,transparent:true,opacity:.25}));net.position.set(0,h/2,dir*d/2);g.add(net);
- g.position.set(PW/2*SC,0,z);return g}
+ const g=new THREE.Group();const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.4});
+ const w=GWV*SC,h=5.4,d=3.6,pr=.22;
+ [-w/2,w/2].forEach(x=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(pr,pr,h,10),m);p.position.set(x,h/2,0);g.add(p);const bk=new THREE.Mesh(new THREE.CylinderGeometry(pr*.6,pr*.6,h,8),m);bk.position.set(x,h/2,dir*d);g.add(bk)});
+ const bar=new THREE.Mesh(new THREE.CylinderGeometry(pr,pr,w,10),m);bar.rotation.z=Math.PI/2;bar.position.y=h;g.add(bar);
+ const bb=new THREE.Mesh(new THREE.CylinderGeometry(pr*.6,pr*.6,w,8),m);bb.rotation.z=Math.PI/2;bb.position.set(0,h,dir*d);g.add(bb);
+ const mk=(pw,ph,rx,ry,pos,rep)=>{const t=getNetTex().clone();t.needsUpdate=true;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep[0],rep[1]);const mt=new THREE.MeshBasicMaterial({map:t,transparent:true,alphaTest:.02,side:THREE.DoubleSide,depthWrite:false});const pl=new THREE.Mesh(new THREE.PlaneGeometry(pw,ph),mt);pl.rotation.x=rx;pl.rotation.y=ry;pl.position.set(...pos);g.add(pl);return pl};
+ const back=mk(w,h,0,0,[0,h/2,dir*d],[Math.round(w/.9),Math.round(h/.9)]);
+ mk(d,h,0,Math.PI/2,[-w/2,h/2,dir*d/2],[Math.round(d/.9),Math.round(h/.9)]);
+ mk(d,h,0,Math.PI/2,[w/2,h/2,dir*d/2],[Math.round(d/.9),Math.round(h/.9)]);
+ mk(w,d,-Math.PI/2,0,[0,h,dir*d/2],[Math.round(w/.9),Math.round(d/.9)]);
+ g.userData.back=back;g.userData.d=d;g.userData.dir=dir;
+ g.position.set(PW/2*SC,0,z);(G._goals=G._goals||[]).push(g);return g}
 G.dbg=()=>pl;G.camObj=()=>cam;G.T=THREE;function crowdTexture(seed){
  const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d');x.fillStyle='#10152a';x.fillRect(0,0,256,128);
  const cols=['#e8e8f0','#d33','#2a64d6','#f2c23a','#2bb36a','#c9c9d6','#f08a2a','#9a5cf0'];
@@ -291,7 +299,7 @@ function renderCore(M){
  resize();const dt=Math.min(.05,clock.getDelta());
  M.P.forEach((p,i)=>{const c=pl[i];const sp=Math.hypot(p.vx,p.vy);c.g.visible=!p.hide;if(p.hide)return;
   c.g.position.set(p.x*SC,0,p.y*SC);
-  const target=Math.atan2(p.fx,p.fy);let d=target-c.ang;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;c.ang+=d*Math.min(1,dt*12);c.g.rotation.y=c.ang+(p.skT>0&&p.skty===1?(1-p.skT/.55)*Math.PI*2*(p.sd||1):0);c.g.rotation.x=0;
+  const target=Math.atan2(p.fx,p.fy);let d=target-c.ang;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;c.ang+=d*Math.min(1,dt*12);c.g.rotation.y=c.ang+(p.skT>0&&p.skty===1?(1-p.skT/.9)*Math.PI*2*(p.sd||1):0);c.g.rotation.x=0;
   if(p.skT>0)c.ang+=dt*0;c.g.rotation.order='YXZ';const rw=cl2((sp-60)/90,0,1),ww=sp>12?1-rw:0;
   if(c.q){qAnim(c,p,sp,dt)}else{
   c.run.setEffectiveWeight(rw);c.walk.setEffectiveWeight(sp>12?Math.max(ww,.001):1);
@@ -306,7 +314,7 @@ function renderCore(M){
  const fx=B.own?B.own.x:B.x,fy=B.own?B.own.y:B.y;
  const tx=fx*SC*.85+PW*SC*.15,tz=fy*SC;
  camLook.x+=(tx-camLook.x)*Math.min(1,dt*4);camLook.z+=(tz-8-camLook.z)*Math.min(1,dt*4);
- {const CM=CAMS[G.cm|0];const nearGoal=Math.min(fy,PH-fy)<PH*.2;const wanted=nearGoal?-2.8:0;G._dynamicZoom=(G._dynamicZoom||0)+(wanted-(G._dynamicZoom||0))*Math.min(1,dt*2.8);const playerFocus=M.cfg.career&&M.P[M.cfg.userSlot]?M.P[M.cfg.userSlot]:c;const fxCam=playerFocus?playerFocus.x*SC:camLook.x;const focusX=camLook.x*.78+fxCam*.22;cam.position.set(focusX*.9+PW*SC*.05+CM[2],CM[0]+G._dynamicZoom,camLook.z+CM[1]);cam.lookAt(focusX,0,camLook.z-CM[3])}
+ {const CM=CAMS[G.cm|0];const nearGoal=Math.min(fy,PH-fy)<PH*.3;const wanted=nearGoal?-4.6:0;G._dynamicZoom=(G._dynamicZoom||0)+(wanted-(G._dynamicZoom||0))*Math.min(1,dt*2.8);const playerFocus=M.cfg.career&&M.P[M.cfg.userSlot]?M.P[M.cfg.userSlot]:c;const fxCam=playerFocus?playerFocus.x*SC:camLook.x;const focusX=camLook.x*.78+fxCam*.22;cam.position.set(focusX*.9+PW*SC*.05+CM[2],CM[0]+G._dynamicZoom,camLook.z+CM[1]);cam.lookAt(focusX,0,camLook.z-CM[3])}
  if(G.camOv)G.camOv(dt);
  {const cp=!G.camOv&&M.P.find(p=>p.cel>.5&&p.cel<1.95);if(cp){const px=cp.x*SC,pz=cp.y*SC,cz=PH*SC/2,dz=pz<cz?1:-1;const tp=new THREE.Vector3(px+2.2,2.6,pz+dz*7.5);if(!G._cu||!G._cp)G._cp=tp.clone();else G._cp.lerp(tp,Math.min(1,dt*6));cam.position.copy(G._cp);cam.fov+=(32-cam.fov)*Math.min(1,dt*3);cam.lookAt(px,2.9,pz);cam.updateProjectionMatrix();G._cu=1}else if(G._cu){cam.fov+=(46-cam.fov)*Math.min(1,dt*6);cam.updateProjectionMatrix();if(Math.abs(cam.fov-46)<.5){cam.fov=46;cam.updateProjectionMatrix();G._cu=0}}}
  sun.position.set(camLook.x+25,70,camLook.z+30);sun.target.position.set(camLook.x,0,camLook.z);
@@ -323,6 +331,7 @@ G.render=function(M){
   hist.push({t:now,P:M.P.map(p=>[p.x,p.y,p.fx,p.fy,p.vx,p.vy,p.skT||0,p.kk||0]),b:[M.ball.x,M.ball.y,M.ball.lob||0,M.ball.lobTot||1]});
   while(hist.length&&now-hist[0].t>3400)hist.shift();badge(false);G.camOv=null;rpLast=null;
   return renderCore(M)}
+ {const gl=G._goals;if(gl&&gl.length){if(M.state==='goal'&&!G._ngo){G._ngo=1;G._ngT=0;G._ngG=gl.slice(-2).reduce((a,q)=>Math.abs(q.position.z-B.y*SC)<Math.abs(a.position.z-B.y*SC)?q:a)}if(M.state!=='goal')G._ngo=0;if(G._ngG){const U=G._ngG.userData;G._ngT+=Math.min(.05,dt||.016);const q=Math.max(0,1-G._ngT/1.3);U.back.position.z=U.dir*(U.d+(Math.sin(G._ngT*13)*.5+.6)*q);if(q<=0){U.back.position.z=U.dir*U.d;G._ngG=null}}}}
  if(M.state==='goal'){
   const dt0=Math.min(.05,(now-(G._lt||now))/1000);
   const rpOn=M.st<4.4&&M.st>.5&&hist.length>20&&G.replayOn!==false;
