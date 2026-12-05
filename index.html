@@ -11,7 +11,7 @@ window.addEventListener('error',function(e){if(e.target&&e.target!==window)retur
 window.addEventListener('unhandledrejection',function(e){var m=(e.reason&&e.reason.message)||e.reason||'';if(/ResizeObserver/.test(m))return;try{if(window.G3D&&!window.G3D.ready)window.G3D.failed=true}catch(x){}show(m,(e.reason&&e.reason.stack)||'Promise rejection')});
 if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})}).catch(function(){});})();
 </script>
-<script>window.__V='1796508123';
+<script>window.__V='1796508336';
 (function(){
 function chk(){
  fetch('version.json?'+Date.now(),{cache:'no-store'})
@@ -1276,7 +1276,7 @@ function drawP(c,p,M){
  jz.addEventListener('pointerup',up);jz.addEventListener('pointercancel',up);jz.addEventListener('lostpointercapture',up);
  const bt=(id,fn,fn2)=>{const b=$(id);b.addEventListener('pointerdown',e=>{fn();b.classList.add('dn');e.preventDefault()});const u=()=>{b.classList.remove('dn');fn2&&fn2()};b.addEventListener('pointerup',u);b.addEventListener('pointerleave',u);b.addEventListener('pointercancel',u)};
  bt('#bShoot',()=>IN.shoot=true);bt('#bSlow',()=>IN.slowBtn=true,()=>IN.slowBtn=false);bt('#bSk1',()=>IN.sk1=true);bt('#bSk2',()=>IN.sk2=true);bt('#bPass',()=>IN.pass=true);bt('#bRun',()=>{IN.sprintBtn=true;IN.sprint=true},()=>{IN.sprintBtn=false;if(!IN.touchJ)IN.sprint=false});
- $('#mqc').onclick=()=>{if(!window.G3D||!G3D.setCam)return;const n=((+localStorage.getItem('legend_cm')||0)+1)%4;G3D.setCam(n);toast(['كاميرا التلفزيون','كاميرا خلف اللاعب (قريبة)','كاميرا واسعة عالية','كاميرا جانبية'][n])};
+ $('#mqc').onclick=()=>{if(!window.G3D||!G3D.setCam)return;const n=((+localStorage.getItem('legend_cm')||0)+1)%5;G3D.setCam(n);toast(['كاميرا التلفزيون','كاميرا خلف اللاعب (قريبة)','كاميرا واسعة عالية','كاميرا جانبية','كاميرا اللعبة (عالية)'][n])};
 $('#mqq').onclick=()=>{if(!window.G3D||!G3D.ready)return;G3D.noAuto=true;let n=G3D.off?-1:G3D.quality();n=n>=2?-1:n+1;if(n<0){G3D.off=true;localStorage.setItem('legend_3d','off');$('#mqq').textContent='الجودة: 2D';return}G3D.off=false;localStorage.setItem('legend_3d','on');G3D.setQuality(n);const t=['منخفضة','متوسطة','عالية'][n];$('#mqq').textContent='الجودة: '+t};
  $('#mq').onclick=()=>{if(LM&&confirm('إنهاء المباراة الآن؟')){LM.t=LM.dur}};
 })();
@@ -1680,6 +1680,6 @@ applySet();
 <script defer src="drills.js?v=4"></script>
 <script src="save-io.js?v=1"></script>
 <script defer src="events.js?v=2"></script>
-<script type="module" src="g3d.js?v=d12"></script>
+<script type="module" src="g3d.js?v=d13"></script>
 </body>
 </html>

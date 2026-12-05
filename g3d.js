@@ -169,8 +169,10 @@ function stadiumCrowdTex(){
    x.fillStyle=SH[(rnd()*SH.length)|0];x.fillRect(px,y+3,6,5);
    x.fillStyle=SK[(rnd()*SK.length)|0];x.fillRect(px+1,y,4,3)}}
  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;return t}
-function adTexture(txt){const c=document.createElement('canvas');c.width=512;c.height=64;const x=c.getContext('2d');
- const g=x.createLinearGradient(0,0,512,0);g.addColorStop(0,'#0b6b34');g.addColorStop(1,'#0a3c66');x.fillStyle=g;x.fillRect(0,0,512,64);x.fillStyle='#fff';x.font='bold 34px sans-serif';x.textAlign='center';x.fillText(txt,256,44);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
+function adTexture(txt){const c=document.createElement('canvas');c.width=1024;c.height=64;const x=c.getContext('2d');
+ const cols=[['#111','#ffd21a'],['#00c8e6','#06212a'],['#ffd21a','#111'],['#111','#00c8e6']];const tx=['MASIRET NAGM','\u0645\u0633\u064a\u0631\u0629 \u0646\u062c\u0645','\u0643\u0623\u0633 \u0627\u0644\u0623\u0633\u0627\u0637\u064a\u0631','MASIRET NAGM'];
+ for(let i=0;i<4;i++){x.fillStyle=cols[i][0];x.fillRect(i*256,0,256,64);x.fillStyle=cols[i][1];x.font='bold 30px sans-serif';x.textAlign='center';x.fillText(tx[i],i*256+128,43)}
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
 function buildStadium(){
  const L=PW*SC,Wd=PH*SC;
  // ad boards
@@ -218,6 +220,18 @@ function buildStadium(){
  // corner flags + benches
  [[0,0],[L,0],[0,Wd],[L,Wd]].forEach(([x,z])=>{const f=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,1.8),new THREE.MeshBasicMaterial({color:0xffe14a}));f.position.set(x,.9,z);scene.add(f)})}
 
+function wearOverlay(L,Wd){
+ const c=document.createElement('canvas');c.width=512;c.height=768;const x=c.getContext('2d');let r=987654;const rnd=()=>{r=(r*1103515245+12345)%2147483648;return r/2147483648};
+ const blob=(cx,cy,rad,col,a)=>{const gr=x.createRadialGradient(cx,cy,0,cx,cy,rad);gr.addColorStop(0,col.replace('A',a));gr.addColorStop(1,col.replace('A',0));x.fillStyle=gr;x.beginPath();x.arc(cx,cy,rad,0,7);x.fill()};
+ const D='rgba(120,80,38,A)',L2='rgba(190,205,110,A)';
+ [[256,40],[256,728]].forEach(([cx,cy])=>{blob(cx,cy,120,D,.75);blob(cx,cy+(cy<300?60:-60),90,D,.5)});
+ blob(256,384,70,D,.5);blob(256,384,140,D,.22);
+ [[256,150],[256,618]].forEach(([cx,cy])=>blob(cx,cy,26,D,.65));
+ for(let i=0;i<46;i++){blob(20+rnd()*472,20+rnd()*728,16+rnd()*46,rnd()<.6?D:L2,.12+rnd()*.2)}
+ for(let i=0;i<10;i++){blob(rnd()<.5?30:482,60+rnd()*650,40+rnd()*40,D,.28)}
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(L*.93,Wd*.96),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
+ m.rotation.x=-Math.PI/2;m.position.set(L/2,.2,Wd/2);m.renderOrder=1;return m}
 async function buildReal(){
  try{
   const gl=await new Promise((res,rej)=>new GLTFLoader().load('assets/stadium.glb',res,undefined,rej));
@@ -229,7 +243,7 @@ async function buildReal(){
    if(n.name==='Perimeter boards'||n.name==='Perimeter_boards'){const at=adTexture('LEGEND CUP  \u2022  \u0643\u0623\u0633 \u0627\u0644\u0623\u0633\u0627\u0637\u064a\u0631  \u2022  LEGEND CUP');at.wrapS=at.wrapT=THREE.RepeatWrapping;at.repeat.set(6,1);n.material=new THREE.MeshBasicMaterial({map:at})}
    if(n.name==='Pitch'){n.receiveShadow=true}});
   if(pitchMesh){scene.remove(pitchMesh)}
-  scene.add(root);
+  scene.add(root);scene.add(wearOverlay(L,Wd));
   gl.scene.traverse(n=>{if(n.isMesh&&n.name==='Pitch'){pitchMesh=n;n.material=(Array.isArray(n.material)?n.material:[n.material]).find(m=>m.name==='Grass pitch with markings')||n.material}});
   [[0,0],[L,0],[0,Wd],[L,Wd]].forEach(([x,z])=>{const f=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,1.5),new THREE.MeshBasicMaterial({color:0xffe14a}));f.position.set(x,.75,z);scene.add(f)});
   G.realStadium=true;return true}catch(e){console.warn('stadium asset failed, using built-in',e);return false}}
@@ -267,6 +281,7 @@ G.init=async function(cb){
   ballM=new THREE.Mesh(new THREE.SphereGeometry(.36,16,12),new THREE.MeshStandardMaterial({map:ballTex()}));scene.add(ballM);G.trail=[];G.th=[];for(let i=0;i<9;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.26-i*.02,8,6),new THREE.MeshBasicMaterial({color:0xdff6ff,transparent:true,opacity:.42-i*.04,depthWrite:false,blending:THREE.AdditiveBlending}));m.visible=false;scene.add(m);G.trail.push(m)}
   ballShadow=new THREE.Mesh(new THREE.CircleGeometry(.4,12),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.4,depthWrite:false}));ballShadow.rotation.x=-Math.PI/2;ballShadow.position.y=.04;scene.add(ballShadow);
   markerM=new THREE.Mesh(new THREE.ConeGeometry(.55,1.2,4),new THREE.MeshBasicMaterial({color:0xffe84a}));markerM.rotation.x=Math.PI;scene.add(markerM);
+  {const rg=new THREE.Mesh(new THREE.RingGeometry(1.5,1.95,40),new THREE.MeshBasicMaterial({color:0xffe84a,transparent:true,opacity:.95,depthWrite:false,side:THREE.DoubleSide}));rg.rotation.x=-Math.PI/2;rg.renderOrder=3;scene.add(rg);G._ctrlRing=rg;}
   P(.5,'تحميل اللاعبين');gltf=await new Promise((res,rej)=>new GLTFLoader().load('assets/player.glb',res,undefined,rej));
   P(.7,'تحميل الحركات');try{await loadReal()}catch(e){console.warn('realistic player failed',e);G.rp=null}try{G.qg=await new Promise((res,rej)=>new GLTFLoader().load('assets/Casual_Male.glb',res,undefined,rej));G.qg.animations.forEach(c=>{c.tracks=c.tracks.filter(t=>!/Head\.scale$/.test(t.name))})}catch(e){G.qg=null}
   baseMap=null;gltf.scene.traverse(n=>{if(n.isMesh&&n.material.map)baseMap=n.material.map});
@@ -310,7 +325,7 @@ function renderCore(M){
  });
  {const B0=M.ball,sp0=Math.hypot(B0.vx,B0.vy);G.th.unshift([B0.x*SC,.3,B0.y*SC]);if(G.th.length>20)G.th.pop();G.trail.forEach((m,i)=>{const h=G.th[(i+1)*2];m.visible=!!(h&&sp0>430&&G.fx!==false);if(m.visible)m.position.set(h[0],h[1],h[2])})}
  const B=M.ball;ballM.position.set(B.x*SC,.36+(B.lob>0?Math.sin(Math.PI*(1-B.lob/B.lobTot))*5:0),B.y*SC);ballM.rotation.x+=Math.hypot(B.vx,B.vy)*SC*dt*.8+.02;ballShadow.position.x=B.x*SC;ballShadow.position.z=B.y*SC;
- const c=M.P[M.ctrl];if(c){markerM.visible=true;markerM.position.set(c.x*SC,5.2+Math.sin(performance.now()/180)*.3,c.y*SC);markerM.rotation.y+=.08}
+ const c=M.P[M.ctrl];if(c){markerM.visible=true;markerM.position.set(c.x*SC,5.2+Math.sin(performance.now()/180)*.3,c.y*SC);markerM.rotation.y+=.08;if(G._ctrlRing){G._ctrlRing.visible=true;G._ctrlRing.position.set(c.x*SC,.24,c.y*SC);const rs=1+.06*Math.sin(performance.now()/220);G._ctrlRing.scale.set(rs,rs,1)}}else if(G._ctrlRing)G._ctrlRing.visible=false;if(false){}
  const fx=B.own?B.own.x:B.x,fy=B.own?B.own.y:B.y;
  const tx=fx*SC*.85+PW*SC*.15,tz=fy*SC;
  camLook.x+=(tx-camLook.x)*Math.min(1,dt*4);camLook.z+=(tz-8-camLook.z)*Math.min(1,dt*4);
@@ -348,7 +363,7 @@ G.render=function(M){
   M.P.forEach((p,i)=>{const d=sv[i];p.x=d[0];p.y=d[1];p.fx=d[2];p.fy=d[3];p.vx=d[4];p.vy=d[5];p.skT=d[6];p.kk=d[7];p.cel=d[8];p.lunge=d[9]});
   M.ball.x=sb[0];M.ball.y=sb[1];M.ball.lob=sb[2];M.ball.lobTot=sb[3];M.ball.own=sb[4];G._lt=now;return}
  badge(false);G.camOv=null;G._lt=now;return renderCore(M)};
-G.dbg=()=>pl;G.T=THREE;G.info=()=>renderer?{calls:renderer.info.render.calls,tris:renderer.info.render.triangles,tex:renderer.info.memory.textures}:null;G.quality=()=>QL;const CAMS=[[17,25,0,5],[12.5,22.5,0,10],[43,52,0,2],[18,9,38,0]];G.cm=+(localStorage.getItem('legend_cm')||0);G.setCam=n=>{G.cm=n;localStorage.setItem('legend_cm',n)};
+G.dbg=()=>pl;G.T=THREE;G.info=()=>renderer?{calls:renderer.info.render.calls,tris:renderer.info.render.triangles,tex:renderer.info.memory.textures}:null;G.quality=()=>QL;const CAMS=[[17,25,0,5],[12.5,22.5,0,10],[43,52,0,2],[18,9,38,0],[27,34,0,8]];if(!localStorage.getItem('legend_cm_v2')){localStorage.setItem('legend_cm_v2','1');localStorage.setItem('legend_cm','4')}G.cm=+(localStorage.getItem('legend_cm')||0);if(!CAMS[G.cm])G.cm=4;G.setCam=n=>{G.cm=n;localStorage.setItem('legend_cm',n)};
 const STD=[{bg:0x070d1c,fog:0x0a1226,fd:[90,260],hc:0xcfe0ff,hg:0x244a2a,hi:1.1,sc:0xfff4e0,si:2.2,ex:1,rain:0},
  {bg:0x6f7882,fog:0x77808a,fd:[45,170],hc:0xb8c2cc,hg:0x2c4a30,hi:1.25,sc:0xdfe6ee,si:1.1,ex:.95,rain:1},
  {bg:0x8fcdf2,fog:0xe8d3a8,fd:[120,330],hc:0xffffff,hg:0xc9a46a,hi:1.5,sc:0xfff0c8,si:3.2,ex:1.12,rain:0}];
