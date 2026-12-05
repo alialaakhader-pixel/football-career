@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script>
-<meta name="theme-color" content="#0b2a17">
+<meta name="theme-color" content="#0b2a17"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="assets/icon-192.png">
 <script>
 (function(){var n=0;function show(m,detail){if(n++>2)return;var d=document.createElement('div');d.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;background:#7a1020;color:#fff;font:14px/1.5 sans-serif;padding:10px 12px;text-align:center;direction:rtl';d.innerHTML='⚠️ حدث خطأ في اللعبة، يتم التحويل للوضع الآمن.<br><small style="opacity:.8">'+(String(m)+' '+String(detail||'')).replace(/</g,'&lt;').slice(0,240)+'</small><br><button style="margin:6px 4px 0;padding:6px 14px;border-radius:8px;border:0" onclick="location.reload()">إعادة تحميل</button><button style="margin:6px 4px 0;padding:6px 14px;border-radius:8px;border:0" onclick="this.parentNode.remove()">إغلاق</button>';(document.body||document.documentElement).appendChild(d)}
 window.addEventListener('error',function(e){if(e.target&&e.target!==window)return;var m=e.message||'';if(/ResizeObserver|Script error/.test(m))return;try{if(window.G3D&&!window.G3D.ready){window.G3D.failed=true}else if(window.G3D&&/g3d|three/.test(e.filename||'')){window.G3D.ready=false;window.G3D.off=true}}catch(x){}show(m,(e.filename||'')+':'+(e.lineno||0)+':'+(e.colno||0))});
 window.addEventListener('unhandledrejection',function(e){var m=(e.reason&&e.reason.message)||e.reason||'';if(/ResizeObserver/.test(m))return;try{if(window.G3D&&!window.G3D.ready)window.G3D.failed=true}catch(x){}show(m,(e.reason&&e.reason.stack)||'Promise rejection')});
 if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})}).catch(function(){});})();
 </script>
-<script>window.__V='1796499452';
+<script>window.__V='1796499608';
 (function(){
 function chk(){
  fetch('version.json?'+Date.now(),{cache:'no-store'})
@@ -1601,10 +1601,10 @@ function markOff(p,best){const B=LM.ball;B.offF=null;if(!ST.offside)return;
  const opp=LM.P.filter(o=>o.t!==p.t).map(o=>atk(p,o.y)).sort((a,b)=>b-a);const line=opp[1]||0;const ab=atk(p,best.y);
  if(ab>line+10&&ab>atk(p,p.y)+10&&ab>PH/2)B.offF=best}
 /* UI */
-const SETT={g:'الرسوميات',a:'الصوت',c:'التحكم',p:'اللعب'};let sTab='g';
+const SETT={g:'الرسوميات',a:'الصوت',c:'التحكم',p:'اللعب',d:'الحفظ'};let sTab='g';
 function chips(key,arr,val){return `<div style="display:flex;flex-wrap:wrap;gap:6px">${arr.map((t,i)=>{const L=Array.isArray(t)?t[0]:t,V=Array.isArray(t)?t[1]:i;return `<button class="chip ${val===V?'on':''}" data-k="${key}" data-v="${V}">${L}</button>`}).join('')}</div>`}
 function rng(key,min,max,step,val,lbl){return `<div style="margin:6px 0"><div class="mut">${lbl}: <b id="rv_${key}">${Math.round(val*100)/100}</b></div><input type="range" data-r="${key}" min="${min}" max="${max}" step="${step}" value="${val}" style="width:100%"></div>`}
-function settingsHTML(){let h='';
+function settingsHTML(){let h='';if(sTab==='d'&&window.SIO)return SIO.html();
  if(sTab==='g'){const q=window.G3D&&G3D.ready&&!G3D.off?G3D.quality():-1;
   h+=`<div class="mut">الثيم (ألوان الملعب والواجهة)</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">${THC.map((t,i)=>`<button class="chip ${ST.theme===i?'on':''}" data-k="theme" data-v="${i}"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${t.c};margin-left:6px"></span>${t.n}</button>`).join('')}</div>`;
   h+=`<div class="mut" style="margin-top:8px">مستوى الجودة</div>`+chips('q',[['منخفضة',0],['متوسطة',1],['عالية',2]],q);
@@ -1641,6 +1641,7 @@ applySet();
 <script src="training-pro.js?v=4"></script>
 <script type="module" src="training-3d.js?v=4"></script>
 <script defer src="drills.js?v=2"></script>
+<script src="save-io.js?v=1"></script>
 <script type="module" src="g3d.js?v=d5"></script>
 </body>
 </html>
