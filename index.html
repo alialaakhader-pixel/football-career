@@ -6,12 +6,12 @@
 <script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script>
 <meta name="theme-color" content="#0b2a17">
 <script>
-(function(){var n=0;function show(m){if(n++>2)return;var d=document.createElement('div');d.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;background:#7a1020;color:#fff;font:14px/1.5 sans-serif;padding:10px 12px;text-align:center;direction:rtl';d.innerHTML='⚠️ حدث خطأ في اللعبة، يتم التحويل للوضع الآمن.<br><small style="opacity:.8">'+String(m).replace(/</g,'&lt;').slice(0,140)+'</small><br><button style="margin:6px 4px 0;padding:6px 14px;border-radius:8px;border:0" onclick="location.reload()">إعادة تحميل</button><button style="margin:6px 4px 0;padding:6px 14px;border-radius:8px;border:0" onclick="this.parentNode.remove()">إغلاق</button>';(document.body||document.documentElement).appendChild(d)}
-window.addEventListener('error',function(e){if(e.target&&e.target!==window)return;var m=e.message||'';if(/ResizeObserver|Script error/.test(m))return;try{if(window.G3D&&!window.G3D.ready){window.G3D.failed=true}else if(window.G3D&&/g3d|three/.test(e.filename||'')){window.G3D.ready=false;window.G3D.off=true}}catch(x){}show(m)});
-window.addEventListener('unhandledrejection',function(e){var m=(e.reason&&e.reason.message)||e.reason||'';if(/ResizeObserver/.test(m))return;try{if(window.G3D&&!window.G3D.ready)window.G3D.failed=true}catch(x){}show(m)});
+(function(){var n=0;function show(m,detail){if(n++>2)return;var d=document.createElement('div');d.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;background:#7a1020;color:#fff;font:14px/1.5 sans-serif;padding:10px 12px;text-align:center;direction:rtl';d.innerHTML='⚠️ حدث خطأ في اللعبة، يتم التحويل للوضع الآمن.<br><small style="opacity:.8">'+(String(m)+' '+String(detail||'')).replace(/</g,'&lt;').slice(0,240)+'</small><br><button style="margin:6px 4px 0;padding:6px 14px;border-radius:8px;border:0" onclick="location.reload()">إعادة تحميل</button><button style="margin:6px 4px 0;padding:6px 14px;border-radius:8px;border:0" onclick="this.parentNode.remove()">إغلاق</button>';(document.body||document.documentElement).appendChild(d)}
+window.addEventListener('error',function(e){if(e.target&&e.target!==window)return;var m=e.message||'';if(/ResizeObserver|Script error/.test(m))return;try{if(window.G3D&&!window.G3D.ready){window.G3D.failed=true}else if(window.G3D&&/g3d|three/.test(e.filename||'')){window.G3D.ready=false;window.G3D.off=true}}catch(x){}show(m,(e.filename||'')+':'+(e.lineno||0)+':'+(e.colno||0))});
+window.addEventListener('unhandledrejection',function(e){var m=(e.reason&&e.reason.message)||e.reason||'';if(/ResizeObserver/.test(m))return;try{if(window.G3D&&!window.G3D.ready)window.G3D.failed=true}catch(x){}show(m,(e.reason&&e.reason.stack)||'Promise rejection')});
 if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})}).catch(function(){});})();
 </script>
-<script>window.__V='20261205-10';
+<script>window.__V='20261205-11';
 (function(){
 function chk(){
  fetch('version.json?'+Date.now(),{cache:'no-store'})
@@ -1569,7 +1569,7 @@ const _sl=setInterval(()=>{if(window.G3D&&G3D.ready){clearInterval(_sl);applySet
 applySet();
 </script>
 <script src="ui2.js?v=3"></script>
-<script src="ui3.js?v=6"></script>
+<script src="ui3.js?v=7"></script>
 <script src="ui4.js?v=2"></script>
 <script src="career-pro.js?v=2"></script>
 <script src="training-pro.js?v=3"></script>
