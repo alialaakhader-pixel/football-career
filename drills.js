@@ -146,10 +146,17 @@ function run(k,cb){
    // match overlay is removed by endLive's callback; wait a tick
    setTimeout(show,50)})};
  go()}
+
+// weekly challenge banner on the career hub
+function banner(){try{if(typeof S==='undefined'||!S||!S.clubs)return;const wk=weekly();if(!wk||document.getElementById('wkCh'))return;const tr=document.querySelector('#app [data-tr]'),trc=tr&&(tr.closest('.card')||tr.parentElement.parentElement),host=document.getElementById('ptOpen')||trc||document.querySelector('#app .card.hero');if(!host)return;const where=document.getElementById('ptOpen')?'afterend':trc?'beforebegin':'afterend';
+ const b=(S.drillBest||{})[wk.k],pct=b?Math.round(b.ratio*100):0;const d=document.createElement('div');d.id='wkCh';d.className='card';d.style.cssText='border:1px solid #c9a227;background:linear-gradient(120deg,#2a2208,#14110a)';
+ d.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><div class="mut">🏅 تحدي الأسبوع</div><b>${TITLES[wk.k]}</b><div class="mut" style="font-size:12px">${wk.done?'✅ أنجزته هذا الأسبوع':'حقق 70% للحصول على $500 ومعنويات +4 • أفضل نتيجة لك '+pct+'%'}</div></div><button class="btn" id="wkGo" style="width:auto;padding:10px 16px">${wk.done?'العب مجدداً':'ابدأ'}</button></div>`;
+ host.insertAdjacentElement(where,d);d.querySelector('#wkGo').onclick=()=>run(wk.k,()=>{try{if(typeof save==='function')save();if(typeof render==='function')render()}catch(e){}})}catch(e){}}
+function wrapHub(){if(wrapHub.on)return;wrapHub.on=1;const a=document.getElementById('app');if(!a)return;let busy=0;new MutationObserver(()=>{if(busy)return;busy=1;setTimeout(()=>{banner();busy=0},60)}).observe(a,{childList:true})}
 // keep the old module reachable as a fallback and install ours
 function install(){const o=window.G3DTraining;if(o&&!o.run0){window.G3DTraining={run:run,run0:o.run,drills:o.drills}}else if(!o){window.G3DTraining={run:run,run0:null}}}
 setInterval(()=>{if(typeof LM==='undefined'||!LM){const g=document.getElementById('drPw');g&&g.remove()}},600);
-install();window.addEventListener('load',()=>setTimeout(install,0));
+install();window.addEventListener('load',()=>setTimeout(()=>{install();wrapHub()},50));wrapHub();
 // training-3d.js is a module that assigns window.G3DTraining at load; re-install after it.
 const iv=setInterval(()=>{const o=window.G3DTraining;if(o&&!o.run0){install();clearInterval(iv)}},100);setTimeout(()=>clearInterval(iv),8000);
 })();
