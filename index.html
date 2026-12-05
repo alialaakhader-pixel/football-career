@@ -259,23 +259,51 @@ const COMM_MISS=['كانت قريبة جداً!','الحارس يتألق!','ا�
 const KEY='legend_career_v1';
 let S=null;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}}
+function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
+ if(S&&Array.isArray(S.clubs)){
+  const generated=mkClubs();
+  if(S.clubs.length<60)generated.slice(24).forEach(c=>{if(!S.clubs.some(x=>x.id===c.id))S.clubs.push(c)});
+  S.contractTerms=S.contractTerms||{years:S.contract||3,releaseClause:0,mandatorySale:false,saleThreshold:0,signedYear:S.year||2026};
+  S.contractTerms.years=S.contract;
+  if(!Array.isArray(S.fixtures))S.fixtures=[];
+  if(S.fixtures.length<38){
+   const old=S.fixtures.slice(),played=old.slice(0,Math.min(S.week||0,old.length)),fresh=makeSeasonFixtures(S.club,S.clubs);
+   if((S.week||0)>=old.length){S.fixtures=fresh;S.week=38}
+   else{const used=new Set(played.map(x=>x.opp+':'+x.home));S.fixtures=played.concat(fresh.filter(x=>!used.has(x.opp+':'+x.home))).slice(0,38)}
+  }
+  save();
+ }
+}
 function ovrOf(p,pos){pos=POS[pos||p.pos];let s=0;for(const k in pos.w)s+=p.a[k]*pos.w[k];return Math.round(s)}
-function mkClubs(){const cs=[];for(let i=0;i<24;i++){const t=Math.floor(i/8),[a,b]=TIER_STR[t];cs.push({id:i,name:CLUBNAMES[i],kit:KITS[i],tier:t,str:Math.round(R(a,b)),pts:0,gf:0,ga:0,pl:0})}return cs}
+function mkClubs(){
+ const extra=['سيراميكا كليوباترا','مودرن سبورت','البنك الأهلي','الاتحاد السكندري','فاركو','زد إف سي','الجونة','بلدية المحلة','حرس الحدود','بتروجيت','غزل المحلة','وادي دجلة','المقاولون العرب','طنطا','لاڤيينا','القناة','أبو قير للأسمدة','الداخلية','الترسانة','المنصورة','الأولمبي','بروكسي','مكادي','أسوان','بترول أسيوط','دكرنس','النصر للتعدين','مصر المقاصة','كيما أسوان','مالية كفر الزيات','النجوم','السويس','الإنتاج الحربي','شبين','طامية','راية'];
+ const palette=['#16a085','#e67e22','#2980b9','#8e44ad','#c0392b','#27ae60','#d35400','#2c3e50','#7f8c8d','#1abc9c','#9b59b6','#f39c12'],cs=[];
+ for(let i=0;i<24;i++){const t=Math.floor(i/8),[a,b]=TIER_STR[t];cs.push({id:i,name:CLUBNAMES[i],kit:KITS[i],tier:t,str:Math.round(R(a,b)),pts:0,gf:0,ga:0,pl:0})}
+ for(let j=0;j<extra.length;j++){const t=Math.floor(j/12),[a,b]=TIER_STR[t],id:24+j;cs.push({id,name:extra[j],kit:palette[j%palette.length],tier:t,str:Math.round(R(a,b)),pts:0,gf:0,ga:0,pl:0})}
+ return cs
+}
+function makeSeasonFixtures(clubId,clubs){
+ const group=clubs.filter(x=>x.tier===clubs[clubId].tier).map(x=>x.id),n=group.length,ring=group.slice(),first=[];
+ for(let round=0;round<n-1;round++){
+  for(let i=0;i<n/2;i++){const a=ring[i],b=ring[n-1-i];if(a===clubId)first.push({opp:b,home:round%2===0});else if(b===clubId)first.push({opp:a,home:round%2!==0})}
+  ring.splice(1,0,ring.pop());
+ }
+ return first.concat(first.map(x=>({opp:x.opp,home:!x.home})))
+}
 function newCareer(name,pos,nat){
  const base=POS[pos].base,a={};
  for(const k in base)a[k]=cl(Math.round(base[k]-R(2,10)+R(0,6)),20,99);
  const club=16+RI(0,7);
  S={v:1,name,pos,nat,age:16,a,pot:RI(80,94),energy:100,morale:60,form:50,money:2000,fame:0,
-  club,clubs:mkClubs(),contract:3,wage:200,season:1,year:2026,week:0,fixtures:[],trained:false,
+  club,clubs:mkClubs(),contract:3,wage:200,contractTerms:{years:3,releaseClause:0,mandatorySale:false,saleThreshold:0,signedYear:2026},season:1,year:2026,week:0,fixtures:[],trained:false,
   st:{apps:0,goals:0,ast:0,rat:0,mins:0},career:{apps:0,goals:0,ast:0,rat:0},
   coach:0,agent:0,injury:0,hist:[],trophies:[],awards:[],log:[],bench:0,tab:'hub',lastMatch:null};
  startSeason();save()}
 function startSeason(){
- const c=S.clubs[S.club],mates=S.clubs.filter(x=>x.tier===c.tier&&x.id!==c.id);
- const fx=[];mates.forEach((m,i)=>{fx.push({opp:m.id,home:true});fx.push({opp:m.id,home:false})});
- for(let i=fx.length-1;i>0;i--){const j=RI(0,i);[fx[i],fx[j]]=[fx[j],fx[i]]}
- S.fixtures=fx;S.week=0;S.trained=false;
+ const c=S.clubs[S.club];
+ S.fixtures=makeSeasonFixtures(S.club,S.clubs);S.week=0;S.trained=false;
+ S.contractTerms=S.contractTerms||{years:S.contract||3,releaseClause:0,mandatorySale:false,saleThreshold:0,signedYear:S.year};
+ S.contractTerms.years=S.contract;
  S.clubs.forEach(x=>{x.pts=x.gf=x.ga=x.pl=0});
  S.st={apps:0,goals:0,ast:0,rat:0,mins:0};
  const lv=Math.max(0,3-c.tier);const gl=['GK','CB','RB','LB'].includes(S.pos)?0:Math.round(4+S.age/3+lv*2);
@@ -425,7 +453,7 @@ function simScore(a,b){return[poisson(1.35*Math.pow(a/b,2.2)*1.05),poisson(1.35*
 function recordRes(h,a,[x,y]){h.pl++;a.pl++;h.gf+=x;h.ga+=y;a.gf+=y;a.ga+=x;if(x>y)h.pts+=3;else if(y>x)a.pts+=3;else{h.pts++;a.pts++}}
 function weekPass(skipped){
  const fx=S.fixtures[S.week];
- if(skipped&&fx){const o=S.clubs[fx.opp],c=myClub();const r=fx.home?simScore(c.str,o.str):simScore(o.str,c.str);fx.home?recordRes(c,o,r):recordRes(o,c,r);simOthers(o.id);S.week++}
+ if(skipped&&fx){const o=S.clubs[fx.opp],c=myClub();const r=fx.home?simScore(c.str,o.str):simScore(o.str,c.str);fx.score=r.slice();fx.home?recordRes(c,o,r):recordRes(o,c,r);simOthers(o.id);S.week++}
  S.money+=S.wage+(S.sp?S.sp.pay:0);if(!skipped&&S.press==null&&Math.random()<.4)S.press=RI(0,PRESS.length-1);S.energy=cl(S.energy+25,0,100);S.trained=false;
  if(S.injury>0)S.injury--;
  save()}
@@ -484,7 +512,7 @@ function playMatch(){
 function applyResult(fx,opp,tg,og,M,res){
  const c=myClub();
  const hs=fx.home?tg:og,as=fx.home?og:tg;
- if(fx.home)recordRes(c,opp,[hs,as]);else recordRes(opp,c,[hs,as]);
+ fx.score=[hs,as];if(fx.home)recordRes(c,opp,[hs,as]);else recordRes(opp,c,[hs,as]);
  simOthers(opp.id);
  S.st.apps++;S.st.goals+=M.g;S.st.ast+=M.a;S.st.rat+=M.rt;
  S.energy=cl(S.energy-(M.starter?18:7),0,100);
@@ -531,23 +559,23 @@ function endSeason(){
  const tm=tierMates();
  // promotion / relegation
  let promo=0;
- if(pos===1&&c.tier>0)promo=-1;
- else if(pos===t.length&&c.tier<2)promo=1;
- S.age++;S.year++;S.season++;S.contract--;
+ if(pos<=2&&c.tier>0)promo=-1;
+ else if(pos>=t.length-1&&c.tier<2)promo=1;
+ S.age++;S.year++;S.season++;S.contract--;if(S.contractTerms)S.contractTerms.years=S.contract;
  // aging
  for(const k in S.a){
   if(S.age>=31){S.a[k]-=(k==='pace'?R(.8,2.2):k==='phys'?R(.5,1.6):R(0,.8))}
   else if(S.age>=29&&k==='pace')S.a[k]-=R(.2,.8);
   S.a[k]=cl(Math.round(S.a[k]*10)/10,20,99)}
  // passive growth from match experience
- if(S.age<=25){for(const k in S.a)S.a[k]=Math.min(99,S.a[k]+R(.2,1.2)*(S.st.apps/14))}
+ if(S.age<=25){for(const k in S.a)S.a[k]=Math.min(99,S.a[k]+R(.2,1.2)*(S.st.apps/38))}
  for(const k in S.a)S.a[k]=Math.round(S.a[k]*10)/10;
  // clubs evolve
  S.clubs.forEach(x=>{x.str=cl(Math.round(x.str+R(-3,3)),38,88)});
  if(promo&&tm.length){/* swap with team of adjacent tier */
   const oldT=c.tier,newT=oldT+(promo<0?-1:1);
   const other=S.clubs.filter(x=>x.tier===newT).sort((a,b)=>promo<0?a.pts-b.pts:b.pts-a.pts)[0];
-  if(other&&promo<0){c.tier=newT;other.tier=oldT;notes.push('⬆️ صعد فريقك إلى '+TIERS[newT])}
+  if(other){c.tier=newT;other.tier=oldT;notes.push(promo<0?'⬆️ صعد فريقك إلى '+TIERS[newT]:'⬇️ هبط فريقك إلى '+TIERS[newT])}
  }
  // career end?
  S.energy=100;S.injury=0;S.coach=Math.max(0,S.coach);
