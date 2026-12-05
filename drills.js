@@ -20,10 +20,10 @@ function resolve(M,pts,msg,ok){const d=M.d;if(d.phase!=='fly'&&d.phase!=='ready'
 function finish(M){if(M.dEnd)return;M.dEnd=true;const d=M.d;const r=cl(d.score/d.max,0,1);M.drill={k:d.k,title:d.title,score:Math.round(d.score),max:d.max,ratio:r,ok:d.ok,n:d.n,N:d.N,log:d.log,time:M.t};say(M,'انتهى التمرين',true);M.dur=.0001;M.half=2;M.state='play';{const g=document.getElementById('drPw');g&&g.remove()}try{G3D.setProps([])}catch(e){}}
 // ---------- drills
 const D={};
-D.shoot={N:8,per:9,max:8*150,setup(M){const d=M.d;d.spots=(d.box?SPOTS_BOX:SPOTS_ALL).slice();d.tg=[{id:'t1',k:'tgt',x:GX0+12,y:2,h:1.7,r:8,c:'#ffd23a'},{id:'t2',k:'tgt',x:GX1-12,y:2,h:1.7,r:8,c:'#ffd23a'}]},
+D.shoot={N:8,per:9,max:8*150,setup(M){const d=M.d;d.spots=(d.box?SPOTS_BOX:SPOTS_ALL).slice();d.tg=[{id:'t1',k:'tgt',x:GX0+12,y:2,h:2.6,r:9,c:'#ffd23a'},{id:'t2',k:'tgt',x:GX1-12,y:2,h:2.6,r:9,c:'#ffd23a'}]},
  next(M){const d=M.d,s=d.spots[(d.n-1)%d.spots.length];place(M,s[0],s[1],0,-1);const g=M.gk1;g.x=PW/2;g.y=34;g.vx=g.vy=0;d.wall=null},
  goalAt(M){const x=M.ball.x,d=M.d;let pts=100,m='هدف';if(d.tg.some(t=>Math.abs(x-t.x)<22)){pts+=50;m='هدف في الزاوية!'}resolve(M,pts,m,true)}};
-D.set={N:5,per:12,max:5*150,setup(M){const d=M.d;d.spots=[[200,300],[324,290],[448,300],[110,230],'pen'];d.tg=D.shoot.setup(M)||d.tg;d.tg=[{id:'t1',k:'tgt',x:GX0+12,y:2,h:1.7,r:8,c:'#ffd23a'},{id:'t2',k:'tgt',x:GX1-12,y:2,h:1.7,r:8,c:'#ffd23a'}]},
+D.set={N:5,per:12,max:5*150,setup(M){const d=M.d;d.spots=[[200,300],[324,290],[448,300],[110,230],'pen'];d.tg=D.shoot.setup(M)||d.tg;d.tg=[{id:'t1',k:'tgt',x:GX0+12,y:2,h:2.6,r:9,c:'#ffd23a'},{id:'t2',k:'tgt',x:GX1-12,y:2,h:2.6,r:9,c:'#ffd23a'}]},
  next(M){const d=M.d,s=d.spots[(d.n-1)%d.spots.length],g=M.gk1;g.x=PW/2;g.y=34;g.vx=g.vy=0;
   if(s==='pen'){place(M,PW/2,150,0,-1);M.opp.slice(0,4).forEach(p=>park(p,-900,-900,false));d.wall=null;say(M,'ضربة جزاء',true);return}
   const bx=s[0],by=s[1],dx=PW/2-bx,dy=-by,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L;place(M,bx-ux*13,by-uy*13,ux,uy);M.ball.x=bx;M.ball.y=by;

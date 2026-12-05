@@ -1,8 +1,8 @@
 /* FIFA-style touch controls: remap, size, position, opacity, sensitivity. Saved per device. */
 (function(){
 const KEY='legend_ctl2';
-const ACT={shoot:['تسديد','⚽','#ff6a3d'],pass:['تمرير','➜','#3fd37a'],lob:['لوب','⤴','#45b8ff'],skill:['مراوغة','✦','#b06cff'],sprint:['ركض','⚡','#e6f060']};
-const DEF={joy:{s:1,x:0,y:0,o:1,sens:1},b:{bShoot:{a:'shoot',s:1,x:0,y:0,o:1},bPass:{a:'pass',s:1,x:0,y:0,o:1},bSk1:{a:'skill',s:1,x:0,y:0,o:1},bSk2:{a:'lob',s:1,x:0,y:0,o:1},bRun:{a:'sprint',s:1,x:0,y:0,o:1}}};
+const ACT={shoot:['تسديد','⚽','#ff6a3d'],pass:['تمرير','➜','#3fd37a'],lob:['لوب','⤴','#45b8ff'],skill:['مراوغة','✦','#b06cff'],sprint:['ركض','⚡','#e6f060'],power:['باور شوت','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 5 14h6l-1 8 9-13h-6z" fill="#fff"/></svg>','#ff3d3d'],curve:['كورة منحنية','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20C4 8 14 4 20 5"/><path d="M15 2l5 3-4 4"/></svg>','#3dd9ff'],through:['تمريرة بينية','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 20 4"/><path d="M11 4h9v9"/><circle cx="5" cy="19" r="1.2" fill="#fff"/></svg>','#7be0a0'],driven:['تمريرة قوية','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l7 6-7 6M12 6l7 6-7 6"/></svg>','#ffa13d'],short:['تمريرة قصيرة','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>','#8fd0ff']};
+const DEF={joy:{s:1,x:0,y:0,o:1,sens:1},b:{bShoot:{a:'shoot',s:1,x:0,y:0,o:1},bPass:{a:'pass',s:1,x:0,y:0,o:1},bSk1:{a:'skill',s:1,x:0,y:0,o:1},bSk2:{a:'lob',s:1,x:0,y:0,o:1},bRun:{a:'sprint',s:1,x:0,y:0,o:1},bPow:{a:'power',s:.9,x:0,y:0,o:1},bCur:{a:'curve',s:.9,x:0,y:0,o:1},bThr:{a:'through',s:.9,x:0,y:0,o:1},bDrv:{a:'driven',s:.9,x:0,y:0,o:1}}};
 let C;try{C=JSON.parse(localStorage.getItem(KEY));}catch(e){}
 if(!C||!C.b)C=JSON.parse(JSON.stringify(DEF));for(const k in DEF.b)C.b[k]=Object.assign({},DEF.b[k],C.b[k]);C.joy=Object.assign({},DEF.joy,C.joy);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(C))}catch(e){}};
@@ -17,6 +17,7 @@ function apply(){
 /* mapped actions via capture so the original handlers never fire */
 function fire(a,down){
  if(a==='shoot'){if(down)IN.shoot=true}else if(a==='pass'){if(down)IN.pass=true}else if(a==='lob'){if(down)IN.sk2=true}else if(a==='skill'){if(down)IN.sk1=true}
+ else if(a==='through'){if(down)IN.pthr=true}else if(a==='driven'){if(down)IN.pdrv=true}else if(a==='short'){if(down)IN.pshort=true}else if(a==='power'){if(down)IN.pow=true}else if(a==='curve'){if(down)IN.crv=true}
  else if(a==='sprint'){if(down){IN.sprintBtn=true;IN.sprint=true}else{IN.sprintBtn=false;if(!IN.touchJ)IN.sprint=false}}
 }
 function wire(){
@@ -32,7 +33,7 @@ function wire(){
   j.addEventListener('pointermove',e=>{if(edit)e.stopImmediatePropagation()},true)}
 }
 let sel='bShoot',panel=null;
-const NAMES={joy:'العصا',bShoot:'زر 1',bPass:'زر 2',bSk1:'زر 3',bSk2:'زر 4',bRun:'زر 5'};
+const NAMES={joy:'العصا',bShoot:'زر 1',bPass:'زر 2',bSk1:'زر 3',bSk2:'زر 4',bRun:'زر 5',bPow:'زر 6',bCur:'زر 7',bThr:'زر 8',bDrv:'زر 9'};
 function refreshPanel(){if(!panel)return;const isJ=sel==='joy',c=isJ?C.joy:C.b[sel];
  panel.innerHTML=`<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:center"><b style="color:#ffcf3a">تخصيص التحكم</b>${Object.keys(NAMES).map(k=>`<button data-s="${k}" style="padding:3px 8px;border-radius:8px;border:1px solid #fff5;background:${k===sel?'#ffcf3a':'#0008'};color:${k===sel?'#000':'#fff'};font-family:inherit;font-size:12px">${NAMES[k]}</button>`).join('')}</div>
  <div style="display:grid;grid-template-columns:auto 1fr auto;gap:4px 8px;align-items:center;margin-top:6px;font-size:12px;direction:rtl">
@@ -50,8 +51,9 @@ function refreshPanel(){if(!panel)return;const isJ=sel==='joy',c=isJ?C.joy:C.b[s
 function openEdit(){if(edit)return;edit=true;window.__pause=true;panel=document.createElement('div');panel.style.cssText='position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:80;background:#0a1530ee;border:1px solid #ffffff44;border-radius:12px;padding:8px 12px;max-width:min(94vw,460px);color:#fff;font-family:inherit';document.body.appendChild(panel);refreshPanel();wire()}
 function closeEdit(){edit=false;window.__pause=false;if(panel){panel.remove();panel=null}save()}
 window.openCtlEdit=openEdit;
-function init(){const mo=document.getElementById('mo');if(!mo||document.getElementById('bCfg'))return;
+function mkBtn(){const mo=document.getElementById('mo');if(!mo)return;[['bPow','right:22px;bottom:128px'],['bCur','right:236px;bottom:76px'],['bThr','right:22px;bottom:200px'],['bDrv','right:92px;bottom:200px']].forEach(([id,pos])=>{if(document.getElementById(id))return;const b=document.createElement('button');b.id=id;b.className='gb';b.style.cssText='position:absolute;width:60px;height:60px;border-radius:50%;'+pos;mo.appendChild(b)})}
+function init(){mkBtn();const mo=document.getElementById('mo');if(!mo||document.getElementById('bCfg'))return;
  const b=document.createElement('button');b.id='bCfg';b.textContent='🎮 تخصيص';b.style.cssText='position:absolute;left:8px;top:140px;z-index:6;font-size:12px;padding:4px 8px;border-radius:8px;background:#000a;border:1px solid #ffffff44;color:#fff;font-family:inherit';b.onclick=openEdit;mo.appendChild(b);wire();apply()}
-const css=document.createElement('style');css.textContent='#bShoot,#bPass,#bSk1,#bSk2,#bRun{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0}#bShoot{width:84px;height:84px}';document.head.appendChild(css);
+const css=document.createElement('style');css.textContent='#bShoot,#bPass,#bSk1,#bSk2,#bRun,#bPow,#bCur,#bThr,#bDrv{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0}#bShoot{width:84px;height:84px}';document.head.appendChild(css);
 addEventListener('load',()=>{init();setInterval(()=>{init();wire();if(!edit)apply()},1500)});
 })();
