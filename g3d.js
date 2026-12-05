@@ -60,7 +60,7 @@ function qAnim(c,p,sp,dt){const A=c.A;let w={Idle:0,Walk:0,Run:0,Victory:0,Roll:
  A.Run&&(A.Run.timeScale=cl2(sp/150,.6,1.5));A.Walk&&(A.Walk.timeScale=cl2(sp/70,.6,1.3));
  c.mixer.update(dt);if(c.fbones&&c.fbones.length){c.g.updateMatrixWorld(true);let by=1e9;const v=QV;c.fbones.forEach(b=>{b.getWorldPosition(v);c.g.worldToLocal(v);if(v.y<by)by=v.y});const sole=by+G.rpK*c.sc;c.o.position.y+=(c.o.position.y-sole-c.o.position.y)*Math.min(1,dt*14)}}
 
-const RMAP={Idle:'8da20730',Walk:'8da20730',Run:'8da20730',Victory:'b6d52770',Defeat:'bac8da69',Roll:'7684ab1e',RecieveHit:'c40123a0'};
+const RMAP={Idle:'8da20730',Walk:'8da20730',Run:'8da20730',Victory:'b6d52770',Defeat:'bac8da69',Roll:'7684ab1e',RecieveHit:'c40123a0',X1:'885b149d',X2:'c63fff66',X3:'93bbfe34',X4:'d8b03a7a',X5:'f8126dfc',X6:'f937ab74',X7:'c573490f'};
 function rClip(c,bones,rest){const tr=c.tr.map(t=>{const k=t.n.split('.');const b=bones[k[0].replace('mixamorig','')];if(!b)return null;
   if(k[1]==='position'){const v=new Float32Array(t.v.length);for(let i=0;i<v.length;i+=3){v[i]=rest[0];v[i+1]=t.v[i+1]*.01;v[i+2]=rest[2]}return new THREE.VectorKeyframeTrack(b+'.position',t.t,v)}
   return new THREE.QuaternionKeyframeTrack(b+'.quaternion',t.t,Float32Array.from(t.v))}).filter(Boolean);return new THREE.AnimationClip(c.id,c.dur,tr)}
@@ -139,7 +139,7 @@ function goalMesh(z,dir){
  const bar=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,w),m);bar.rotation.z=Math.PI/2;bar.position.y=h;g.add(bar);
  const net=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({color:0xffffff,wireframe:true,transparent:true,opacity:.25}));net.position.set(0,h/2,dir*d/2);g.add(net);
  g.position.set(PW/2*SC,0,z);return g}
-G.dbg=()=>pl;G.T=THREE;function crowdTexture(seed){
+G.dbg=()=>pl;G.camObj=()=>cam;G.T=THREE;function crowdTexture(seed){
  const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d');x.fillStyle='#10152a';x.fillRect(0,0,256,128);
  const cols=['#e8e8f0','#d33','#2a64d6','#f2c23a','#2bb36a','#c9c9d6','#f08a2a','#9a5cf0'];
  let r=seed*9301+49297;const rnd=()=>{r=(r*9301+49297)%233280;return r/233280};

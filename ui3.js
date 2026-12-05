@@ -49,7 +49,7 @@ Object.assign(POS,{
 Object.assign(SLOT,{GK:0,RB:2,LB:1,DM:3,RW:5,LW:4});
 const st=document.createElement('style');
 st.textContent=`
-.bg3{min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#1d3a8a55,transparent 60%),#070d1f}
+.bg3{min-height:calc(100vh / var(--z,1));background:radial-gradient(ellipse at 50% -10%,#1d3a8a55,transparent 60%),#070d1f}
 .sp{position:fixed;inset:0;z-index:60;background:radial-gradient(ellipse at 50% 0,#1d3a8a99,transparent 60%),#070d1f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;cursor:pointer}
 .sp .lg{width:64px;height:64px;border-radius:50%;border:3px solid #ffb800;display:flex;align-items:center;justify-content:center;font-size:30px;color:#ffb800;margin-bottom:6px}
 .sp h1{font-size:42px;margin:0;color:#fff}.sp h1 b{display:block;color:#ffb800;font-size:48px}
@@ -74,7 +74,7 @@ st.textContent=`
 .cr .tp{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.cr .tp h2{font-size:22px;margin:0}.cr .tp small{display:block;color:#8d9bc4;font-size:11px;text-align:left}
 .lgs{display:flex;gap:7px;overflow-x:auto;padding:2px 2px 8px}.lgs button{flex:none;border:1px solid #2a3f8a;background:#12204f;color:#cdd6f4;border-radius:999px;padding:7px 15px;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer}.lgs button.on{background:#ffb800;color:#2a1a00;border-color:#ffb800}
 .srch{width:100%;margin:6px 0 10px;background:#0f1a44!important;border:1px solid #2a3f8a!important;color:#fff!important;border-radius:9px!important;padding:11px!important;font-size:14px!important}
-.cg{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-height:calc(100vh - 290px);overflow-y:auto;padding:2px}
+.cg{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-height:calc(100vh / var(--z,1) - 290px);overflow-y:auto;padding:2px}
 .cc{background:linear-gradient(160deg,#16286a,#0c1840);border:1px solid #2a3f8a;border-radius:10px;padding:12px 6px;text-align:center;cursor:pointer;font-size:13px;font-weight:800}
 .cc.on{border-color:#ffb800;box-shadow:0 0 0 2px #ffb80066}.cc small{display:block;color:#8d9bc4;font-weight:600;font-size:11px;margin-top:2px}
 .bt{display:flex;gap:10px;margin-top:12px}.bt .org{flex:1}.bt .dk{background:#0f1a44;border:1px solid #2a3f8a;color:#fff;border-radius:10px;padding:0 18px;font-family:inherit;font-weight:700;cursor:pointer}
@@ -97,7 +97,7 @@ st.textContent=`
 .scn .an{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:min(96vw,760px);padding:8px 8px 14px}
 .scn .an button{background:#0f1f5a;border:1px solid #3a56b0;color:#fff;border-radius:9px;padding:12px 6px;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer}
 .seg{display:flex;gap:8px;margin-bottom:10px;overflow-x:auto}.seg button{flex:none;border:0;background:#12204f;color:#cdd6f4;border-radius:8px;padding:8px 18px;font-family:inherit;font-weight:700;cursor:pointer}.seg button.on{background:linear-gradient(135deg,#ff7a00,#ffb800);color:#fff}
-@media(min-width:761px){.dg>div{max-height:calc(100vh - 208px);overflow-y:auto;scrollbar-width:none}.dg>div::-webkit-scrollbar{display:none}
+@media(min-width:761px){.dg>div{max-height:calc(100vh / var(--z,1) - 208px);overflow-y:auto;scrollbar-width:none}.dg>div::-webkit-scrollbar{display:none}
 .fxc s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fxs{padding-bottom:7px}
 #app.c2{padding-bottom:70px}}
 @media(max-width:700px){.cg{grid-template-columns:repeat(2,1fr)}.mn .gr{grid-template-columns:1fr}}
