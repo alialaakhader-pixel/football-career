@@ -11,7 +11,7 @@ window.addEventListener('error',function(e){if(e.target&&e.target!==window)retur
 window.addEventListener('unhandledrejection',function(e){var m=(e.reason&&e.reason.message)||e.reason||'';if(/ResizeObserver/.test(m))return;try{if(window.G3D&&!window.G3D.ready)window.G3D.failed=true}catch(x){}show(m,(e.reason&&e.reason.stack)||'Promise rejection')});
 if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})}).catch(function(){});})();
 </script>
-<script>window.__V='1796500140';
+<script>window.__V='1796500459';
 (function(){
 function chk(){
  fetch('version.json?'+Date.now(),{cache:'no-store'})
@@ -261,6 +261,12 @@ let S=null;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
  if(S&&Array.isArray(S.clubs)){
+  try{['log','hist','trophies','awards','obj'].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});S.log=S.log.map(x=>x==null?'':x);
+   ['st','career'].forEach(k=>{if(!S[k]||typeof S[k]!=='object')S[k]={};['apps','goals','ast','rat','mins'].forEach(f=>{if(typeof S[k][f]!=='number')S[k][f]=0})});
+   if(!S.a||typeof S.a!=='object')S.a={};['pace','shoot','pass','drib','def','phys'].forEach(f=>{if(typeof S.a[f]!=='number')S.a[f]=50});
+   [['energy',100],['morale',60],['form',50],['money',0],['fame',0],['coach',0],['agent',0],['injury',0],['bench',0],['week',0],['season',1],['year',2026],['age',17],['pot',85],['contract',1],['wage',200]].forEach(([f,d])=>{if(typeof S[f]!=='number'||isNaN(S[f]))S[f]=d});
+   if(typeof S.tab!=='string')S.tab='hub';if(typeof S.name!=='string')S.name='لاعب';
+   ['drillBest','weeklyCh','ev'].forEach(k=>{if(S[k]!=null&&typeof S[k]!=='object')delete S[k]})}catch(e){console.warn('save normalize',e)}
   const generated=mkClubs();
   if(S.clubs.length<60)generated.slice(24).forEach(c=>{if(!S.clubs.some(x=>x.id===c.id))S.clubs.push(c)});
   S.contractTerms=S.contractTerms||{years:S.contract||3,releaseClause:0,mandatorySale:false,saleThreshold:0,signedYear:S.year||2026};
@@ -1634,7 +1640,7 @@ window.openSettings=openSettings;
 const _sl=setInterval(()=>{if(window.G3D&&G3D.ready){clearInterval(_sl);applySet()}},400);
 applySet();
 </script>
-<script src="ui2.js?v=4"></script>
+<script src="ui2.js?v=5"></script>
 <script src="ui3.js?v=7"></script>
 <script src="ui4.js?v=2"></script>
 <script src="career-pro.js?v=3"></script>
