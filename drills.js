@@ -7,15 +7,17 @@ const dst=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const GRADES=[[.9,'أسطوري','#ffd23a'],[.75,'ممتاز','#7dff9b'],[.55,'جيد','#7fd0ff'],[.35,'متوسط','#ffb15a'],[0,'ضعيف','#ff6b6b']];
 const grade=r=>GRADES.find(g=>r>=g[0]);
 const TITLES={shoot:'إنهاء الهجمات',set:'الركلات الثابتة',drib:'مراوغة الأقماع',pass:'دقة التمرير',phys:'السرعة وتغيير الاتجاه'};
-const GOALS={shoot:'تحرك بالعصا واضغط تسديد. استهدف الزوايا الصفراء',set:'مرر فوق الجدار نحو الزوايا. آخر ركلة ضربة جزاء',drib:'مرّ من بوابات الأقماع بالترتيب وتجنب المدافعين',pass:'مرّر للزميل المضيء. وجّه العصا نحوه ثم اضغط تمرير',phys:'اجمع الدوائر الخضراء بأسرع وقت. استخدم الجري السريع'};
+const GOALS={shoot:'تحرك بالعصا واضغط تسديد. استهدف الزوايا الصفراء',set:'اضغط تسديد والمؤشر في الأخضر',drib:'مرّ من بوابات الأقماع بالترتيب وتجنب المدافعين',pass:'مرّر للزميل المضيء. وجّه العصا نحوه ثم اضغط تمرير',phys:'اجمع الدوائر الخضراء بأسرع وقت. استخدم الجري السريع'};
 const SPOTS_ALL=[[324,150],[324,270],[200,130],[450,130],[120,215],[528,215],[324,350],[240,300]];
 const SPOTS_BOX=[[324,140],[230,120],[418,120],[150,170],[498,170],[324,240],[260,200],[388,200]];
+function lvOf(k){try{const b=(S.drillBest||{})[k];const r=b?b.ratio:0;return 1+(r>=.55?1:0)+(r>=.75?1:0)}catch(e){return 1}}
+function weekly(){try{const key=(S.season||1)+'-'+(S.week||0),ks=['shoot','drib','pass','set','phys'];if(!S.weeklyCh||S.weeklyCh.key!==key){S.weeklyCh={key,k:ks[((S.season||1)*7+(S.week||0))%5],done:false}}return S.weeklyCh}catch(e){return null}}
 function U(M){return M.P[M.cfg.userSlot]}
 function place(M,x,y,fx,fy){const u=U(M),B=M.ball;u.x=x;u.y=y;u.vx=u.vy=0;u.fx=fx;u.fy=fy;B.own=u;B.last=u;B.prev=null;B.x=x+fx*13;B.y=y+fy*13;B.vx=B.vy=0;B.lob=0;M.ctrl=M.cfg.userSlot}
 function park(p,x,y,show){p.park=true;p.hide=!show;p.x=x;p.y=y;p.vx=p.vy=0}
 function say(M,t,big){M.fl=t;M.flT=big?2:1.3}
 function resolve(M,pts,msg,ok){const d=M.d;if(d.phase!=='fly'&&d.phase!=='ready')return;d.score+=pts;if(ok)d.ok++;d.log.push([msg,pts]);d.phase='wait';d.wt=1.15;say(M,(pts>0?'+'+pts+' ':'')+msg,pts>=100)}
-function finish(M){if(M.dEnd)return;M.dEnd=true;const d=M.d;const r=cl(d.score/d.max,0,1);M.drill={k:d.k,title:d.title,score:Math.round(d.score),max:d.max,ratio:r,ok:d.ok,n:d.n,N:d.N,log:d.log,time:M.t};say(M,'انتهى التمرين',true);M.dur=.0001;M.half=2;M.state='play';try{G3D.setProps([])}catch(e){}}
+function finish(M){if(M.dEnd)return;M.dEnd=true;const d=M.d;const r=cl(d.score/d.max,0,1);M.drill={k:d.k,title:d.title,score:Math.round(d.score),max:d.max,ratio:r,ok:d.ok,n:d.n,N:d.N,log:d.log,time:M.t};say(M,'انتهى التمرين',true);M.dur=.0001;M.half=2;M.state='play';{const g=document.getElementById('drPw');g&&g.remove()}try{G3D.setProps([])}catch(e){}}
 // ---------- drills
 const D={};
 D.shoot={N:8,per:9,max:8*150,setup(M){const d=M.d;d.spots=(d.box?SPOTS_BOX:SPOTS_ALL).slice();d.tg=[{id:'t1',k:'tgt',x:GX0+12,y:2,h:1.7,r:8,c:'#ffd23a'},{id:'t2',k:'tgt',x:GX1-12,y:2,h:1.7,r:8,c:'#ffd23a'}]},
@@ -27,10 +29,13 @@ D.set={N:5,per:12,max:5*150,setup(M){const d=M.d;d.spots=[[200,300],[324,290],[4
   const bx=s[0],by=s[1],dx=PW/2-bx,dy=-by,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L;place(M,bx-ux*13,by-uy*13,ux,uy);M.ball.x=bx;M.ball.y=by;
   d.wall=[bx+ux*92,by+uy*92];M.opp.slice(0,4).forEach((p,i)=>{const o=(i-1.5)*19;park(p,d.wall[0]-uy*o,d.wall[1]+ux*o,true);p.fx=-ux;p.fy=-uy})},
  goalAt:D.shoot.goalAt,
- shot(M,p){const d=M.d,B=M.ball;if(!d.wall)return;const sp=Math.hypot(B.vx,B.vy)||600,dw=Math.hypot(d.wall[0]-B.x,d.wall[1]-B.y);B.lobTot=B.lob=(dw+45)/sp}};
+ shot(M,p){const d=M.d,B=M.ball,pw=d.pwv==null?.7:d.pwv,sp=Math.hypot(B.vx,B.vy)||600;
+  if(pw>.92){setTimeout(()=>{if(M.d&&M.d.phase==='fly')resolve(M,0,'فوق العارضة! قوة زائدة')},350);B.lobTot=B.lob=3;return}
+  if(!d.wall){if(pw<.4){B.vx*=.55;B.vy*=.55}return}
+  const dw=Math.hypot(d.wall[0]-B.x,d.wall[1]-B.y);B.lobTot=B.lob=pw<.45?dw*.5/sp:(dw+45)/sp}};
 D.drib={N:8,per:60,max:8*100+110,setup(M){const d=M.d;d.gates=[];d.cones=[];for(let i=0;i<8;i++){const cx=PW/2+(i%2?95:-95)*(i===0?.6:1),gy=790-i*76;d.gates.push({x:cx,y:gy,done:false});d.cones.push({x:cx-36,y:gy,hit:false},{x:cx+36,y:gy,hit:false})}
   d.timeLimit=55;d.g=0;d.py=880},
- next(M){const d=M.d;if(d.n===1){place(M,PW/2,880,0,-1);d.py=880;d.start=M.t;const df=M.opp.slice(0,2);df.forEach((p,i)=>{p.park=false;p.hide=false;p.x=PW/2+(i?70:-70);p.y=520-i*170;p.sp=82;p.str=38;p.at=null});d.df=df}}};
+ next(M){const d=M.d;if(d.n===1){place(M,PW/2,880,0,-1);d.py=880;d.start=M.t;const df=M.opp.slice(0,2);df.forEach((p,i)=>{p.park=false;p.hide=false;p.x=PW/2+(i?70:-70);p.y=520-i*170;p.sp=82+((d.lv||1)-1)*24;p.str=38;p.at=null});d.df=df}}};
 D.pass={N:10,per:9,max:10*140,setup(M){const d=M.d;d.mates=M.mine.slice(0,d.mt||3);d.last=-1},
  next(M){const d=M.d,B=M.ball;const ps=[[130,520],[324,420],[518,520],[324,560]];
   d.mates.forEach((m,i)=>{const b=ps[i];park(m,b[0]+rnd(-40,40),b[1]+rnd(-50,50),true);m.fx=0;m.fy=1});
@@ -53,8 +58,8 @@ const DRL=window.DRL={
   if(k==='pass'){const n=M.cfg.mates||3;for(let i=0;i<n;i++){const p=M.hidden.find(q=>q.i!==undefined&&!q.gk&&q.mate===undefined&&q!==M.gk0);if(!p)break;p.mate=1;p.t=0;p.hide=false;M.hidden.splice(M.hidden.indexOf(p),1);}M.mine=M.P.filter(p=>p.mate===1)}
   const fat=cl(window.__PTFATIGUE||0,0,100),f=1-fat/400;u.at=Object.assign({},M.cfg.attrs);['shoot','pass','drib'].forEach(a=>{u.at[a]=(u.at[a]||60)*f});
   M.stats={g:0,a:0,sh:0,pa:0,pc:0,tk:0,lost:0,touch:0};
-  M.d=Object.assign({k,title:M.cfg.drillTitle,score:0,ok:0,n:0,N:def.N,max:def.max,log:[],phase:'wait',wt:1.2,box:M.cfg.box,mt:M.cfg.mates},{});
-  def.setup(M);M.dd=def;M.cfg.homeName=M.d.title;M.cfg.awayName='';
+  M.d=Object.assign({k,title:M.cfg.drillTitle+(M.cfg.lv>1?' • م'+M.cfg.lv:''),score:0,ok:0,n:0,N:def.N,max:def.max,log:[],phase:'wait',wt:1.2,box:M.cfg.box,mt:M.cfg.mates},{});
+  const lv=M.cfg.lv||1;M.d.lv=lv;def.setup(M);if(k==='shoot'||k==='set'){M.gk1.str=62+(lv-1)*14;M.gk1.at=null}if(k==='drib'){M.d.timeLimit-=(lv-1)*5;(M.d.df||[]).forEach(p=>{p.sp=82+(lv-1)*24})}if(k==='pass'){D.pass.per=9-(lv-1)*1.5}M.dd=def;M.cfg.homeName=M.d.title;M.cfg.awayName='';
   if(def.next&&k!=='drib'&&k!=='phys'){u.x=PW/2;u.y=700;place(M,PW/2,700,0,-1)}
   else{place(M,PW/2,880,0,-1)}
   M.ball.own=M.ball.own||null;
@@ -64,6 +69,8 @@ const DRL=window.DRL={
   const props=[];
   if(d.tg&&(k==='shoot'||k==='set'))d.tg.forEach(t=>props.push(t));
   if(d.wait!==undefined){}
+  if(k==='set'){let g=document.getElementById('drPw');if(!g){g=document.createElement('div');g.id='drPw';g.style.cssText='position:fixed;left:50%;bottom:78px;transform:translateX(-50%);width:200px;height:14px;border-radius:8px;background:linear-gradient(90deg,#c0392b 0 40%,#e6b800 40% 55%,#2ecc71 55% 90%,#c0392b 90%);border:2px solid #fff;z-index:30;opacity:.95';g.innerHTML='<i style="position:absolute;top:-5px;width:6px;height:20px;background:#fff;border-radius:3px;box-shadow:0 0 6px #000"></i>';(document.getElementById('mo')||document.body).appendChild(g)}
+   if(d.phase==='ready'||d.phase==='wait'){d.pwv=.5+.5*Math.sin(M.t*3.2-1.57)}g.firstChild.style.left=(d.pwv*100)+'%';g.style.display=d.phase==='fly'||d.phase==='ready'?'block':'none'}
   if(d.phase==='wait'){d.wt-=dt;if(d.wt<=0){if(k==='phys'){d.phase='ready';d.n=1;D.phys.next(M)}else if(k==='drib'){if(d.n===0){d.n=1;d.phase='ready';D.drib.next(M)}else d.phase='ready'}
    else{d.n++;if(d.n>d.N)return finish(M);d.phase='ready';d.timer=0;D[k].next(M)}}}
   else if(k==='shoot'||k==='set'){d.timer=(d.timer||0)+dt;
@@ -112,7 +119,7 @@ const old=()=>window.G3DTraining;
 function overlay(res,again,done){
  const g=grade(res.ratio),o=document.createElement('div');o.id='drRes';o.style.cssText='position:fixed;inset:0;z-index:10001;background:rgba(4,10,20,.88);display:flex;align-items:center;justify-content:center;direction:rtl;font-family:inherit;color:#fff';
  const rows=res.log.slice(-12).map(r=>`<div style="display:flex;justify-content:space-between;padding:2px 0;font-size:13px;opacity:.9"><span>${r[0]}</span><b style="color:${r[1]>0?'#7dff9b':r[1]<0?'#ff8a8a':'#999'}">${r[1]>0?'+':''}${r[1]}</b></div>`).join('');
- o.innerHTML=`<div style="width:min(92vw,420px);max-height:92vh;overflow:auto;background:linear-gradient(160deg,#10243a,#0a1422);border:1px solid #2c5a86;border-radius:18px;padding:16px;text-align:center"><div style="opacity:.7;font-size:13px">نتيجة التمرين</div><h2 style="margin:4px 0">${res.title}</h2><div style="font-size:42px;font-weight:900;color:${g[2]};margin:6px 0">${g[1]}</div><div style="font-size:15px">النقاط <b>${res.score}</b> من ${res.max} • نجاح ${res.ok}</div><div style="background:#0b1626;border-radius:10px;padding:8px 12px;margin:10px 0;text-align:right">${rows||'<div style="opacity:.6">لا توجد محاولات</div>'}</div><div style="display:flex;gap:8px"><button id="drAg" style="flex:1;padding:12px;border-radius:12px;border:1px solid #3b6c9a;background:#13314d;color:#fff;font-weight:800">🔁 إعادة التمرين</button><button id="drOk" style="flex:1;padding:12px;border-radius:12px;border:0;background:#c6ff3d;color:#102000;font-weight:900">متابعة ▶</button></div></div>`;
+ o.innerHTML=`<div style="width:min(92vw,420px);max-height:92vh;overflow:auto;background:linear-gradient(160deg,#10243a,#0a1422);border:1px solid #2c5a86;border-radius:18px;padding:16px;text-align:center"><div style="opacity:.7;font-size:13px">نتيجة التمرين</div><h2 style="margin:4px 0">${res.title}</h2><div style="font-size:42px;font-weight:900;color:${g[2]};margin:6px 0">${g[1]}</div><div style="font-size:15px">النقاط <b>${res.score}</b> من ${res.max} • نجاح ${res.ok}</div>${res.extra?`<div style="margin:8px 0;color:#ffd23a;font-size:13px">${res.extra}</div>`:''}<div style="background:#0b1626;border-radius:10px;padding:8px 12px;margin:10px 0;text-align:right">${rows||'<div style="opacity:.6">لا توجد محاولات</div>'}</div><div style="display:flex;gap:8px"><button id="drAg" style="flex:1;padding:12px;border-radius:12px;border:1px solid #3b6c9a;background:#13314d;color:#fff;font-weight:800">🔁 إعادة التمرين</button><button id="drOk" style="flex:1;padding:12px;border-radius:12px;border:0;background:#c6ff3d;color:#102000;font-weight:900">متابعة ▶</button></div></div>`;
  document.body.appendChild(o);o.querySelector('#drAg').onclick=()=>{o.remove();again()};o.querySelector('#drOk').onclick=()=>{o.remove();done()}}
 function kindFor(k){
  if(k==='pos'){const p=(typeof S!=='undefined'&&S&&S.pos)||'ST';if(['ST','CF'].includes(p))return{k:'shoot',box:true,title:'إنهاء داخل المنطقة'};if(['W','LW','RW','LM','RM'].includes(p))return{k:'drib',title:'مراوغة الأجنحة'};return{k:'pass',title:'صناعة اللعب',mates:3}}
@@ -124,9 +131,16 @@ function run(k,cb){
  if(!D[m.k]||typeof startLive!=='function'||typeof S==='undefined'||!S||!S.clubs||(window.G3D&&G3D.failed)||localStorage.getItem('legend_3d')==='off'){const o=old();return o&&o.run0?o.run0(k,cb):cb(.4,{score:0,actions:0,success:0,seconds:0})}
  let best=null;
  const go=()=>{const c=myClub();
-  startLive({homeName:m.title,homeKit:c.kit,homeStr:c.str,awayName:'',awayKit:'#d52b3d',awayStr:50,dur:9999,diff:1,career:true,userSlot:SLOT[S.pos]!=null?SLOT[S.pos]:9,attrs:Object.assign({pace:60,shoot:60,pass:60,drib:60,def:60,phys:60},S.a),drill:m.k,drillTitle:m.title,box:m.box,mates:m.mates},r=>{
+  startLive({homeName:m.title,homeKit:c.kit,homeStr:c.str,awayName:'',awayKit:'#d52b3d',awayStr:50,dur:9999,diff:1,career:true,userSlot:SLOT[S.pos]!=null?SLOT[S.pos]:9,attrs:Object.assign({pace:60,shoot:60,pass:60,drib:60,def:60,phys:60},S.a),drill:m.k,lv:lvOf(m.k),drillTitle:m.title,box:m.box,mates:m.mates},r=>{
    const res=r.drill;if(!res){cb(.3,{score:0,actions:0,success:0,seconds:0});return}
    if(!best||res.score>best.score)best=res;
+   let extra='';try{S.drillBest=S.drillBest||{};const pb=S.drillBest[m.k];const lv0=lvOf(m.k);if(!pb||res.ratio>pb.ratio)S.drillBest[m.k]={ratio:+res.ratio.toFixed(3),score:res.score};const lv1=lvOf(m.k);
+    if(lv1>lv0)extra+='🔓 فتحت المستوى '+lv1+' لهذا التمرين';
+    const wk=weekly();if(wk&&wk.k===m.k&&!wk.done&&res.ratio>=.7){wk.done=true;S.money=(S.money||0)+500;S.morale=Math.min(100,(S.morale||50)+4);extra+=(extra?'<br>':'')+'🏅 أنجزت تحدي الأسبوع! +$500 ومعنويات +4'}
+    else if(wk&&wk.k===m.k&&!wk.done)extra+=(extra?'<br>':'')+'🏅 تحدي الأسبوع: حقق 70% أو أكثر في هذا التمرين'
+    else if(wk&&!wk.done)extra+=(extra?'<br>':'')+'🏅 تحدي الأسبوع: '+(TITLES[wk.k]||wk.k);
+    if(typeof save==='function')save()}catch(e){}
+   res.extra=extra;
    try{G3D.setProps([])}catch(e){}
    const show=()=>overlay(res,go,()=>{const q=cl(.2+best.ratio*.8,0,1);$('#nav')&&($('#nav').style.display='block');cb(q,{score:best.score,actions:best.N,success:best.ok,seconds:Math.round(best.time)})});
    // match overlay is removed by endLive's callback; wait a tick
@@ -134,6 +148,7 @@ function run(k,cb){
  go()}
 // keep the old module reachable as a fallback and install ours
 function install(){const o=window.G3DTraining;if(o&&!o.run0){window.G3DTraining={run:run,run0:o.run,drills:o.drills}}else if(!o){window.G3DTraining={run:run,run0:null}}}
+setInterval(()=>{if(typeof LM==='undefined'||!LM){const g=document.getElementById('drPw');g&&g.remove()}},600);
 install();window.addEventListener('load',()=>setTimeout(install,0));
 // training-3d.js is a module that assigns window.G3DTraining at load; re-install after it.
 const iv=setInterval(()=>{const o=window.G3DTraining;if(o&&!o.run0){install();clearInterval(iv)}},100);setTimeout(()=>clearInterval(iv),8000);

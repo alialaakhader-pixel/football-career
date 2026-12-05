@@ -104,7 +104,7 @@ function install(){
  // Cinematic match entrance and post-match presentation.
  if(window.startLive&&!window.startLive.__cinematicWrapped){
   var oldStart=window.startLive;
-  var start=function(cfg,cb){
+  var start=function(cfg,cb){if(cfg&&cfg.drill)return oldStart.call(this,cfg,cb);
    var played=false,begin=function(){if(played)return;played=true;var o=Q('#matchCine');if(o)o.remove();oldStart.call(this,cfg,function(result){showResultCine(cfg,result,function(){if(typeof cb==='function')cb(result)})})}.bind(this);
    matchIntro(cfg,begin);
   };

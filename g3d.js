@@ -275,7 +275,7 @@ G.setProps=function(list){if(!scene)return;if(!propG){propG=new THREE.Group();sc
    if(o.k==='ring')m.rotation.x=-Math.PI/2;m.userData.k=o.k;propG.add(m);propM[o.id]=m}
   m.visible=true;const s=(o.r||10)*SC;
   if(o.k==='cone'){m.position.set(o.x*SC,.4,o.y*SC)}
-  else if(o.k==='ring'){const p=1+.08*Math.sin(tm*5);m.scale.setScalar(s*p);m.position.set(o.x*SC,.06,o.y*SC)}
+  else if(o.k==='ring'){const p=1+.08*Math.sin(tm*5);m.scale.setScalar(s*p);m.position.set(o.x*SC,.22,o.y*SC)}
   else{const p=1+.1*Math.sin(tm*6);m.scale.setScalar(s*p);m.position.set(o.x*SC,o.h||1.6,o.y*SC)}});
  for(const id in propM)if(!seen[id])propM[id].visible=false};
 G.setup=function(M){
