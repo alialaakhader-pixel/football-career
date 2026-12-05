@@ -11,7 +11,7 @@ window.addEventListener('error',function(e){if(e.target&&e.target!==window)retur
 window.addEventListener('unhandledrejection',function(e){var m=(e.reason&&e.reason.message)||e.reason||'';if(/ResizeObserver/.test(m))return;try{if(window.G3D&&!window.G3D.ready)window.G3D.failed=true}catch(x){}show(m,(e.reason&&e.reason.stack)||'Promise rejection')});
 if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})}).catch(function(){});})();
 </script>
-<script>window.__V='20261205-17';
+<script>window.__V='20261205-18';
 (function(){
 function chk(){
  fetch('version.json?'+Date.now(),{cache:'no-store'})
@@ -1518,8 +1518,16 @@ function drillsScreen(){
  app.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{
   const best=U.squad.map(cardById).filter(Boolean).sort((a,b)=>b.ovr-a.ovr)[0];
   const sv=S;S={a:best?best.a:{pace:60,shoot:60,pass:60,drib:60,def:60,phys:60},pos:'ST',clubs:[{kit:'#26c06a'}],club:0};
-  showOverlay(true);$('#hl').textContent='تدريب';$('#hr').textContent='';$('#msg').textContent='';
-  runMini(b.dataset.d,0,'تدريب',sc=>{showOverlay(false);S=sv;const win=sc>=.9||(b.dataset.d==='dribble'&&sc>=.5);const c=win?250:60;U.coins+=c;addXP(win?15:5);saveU();toast(win?`ممتاز! +${c} 🪙`:`حاول مجدداً +${c} 🪙`);drillsScreen()})})}
+  const kind=({shoot:'shoot',dribble:'drib',pass:'pass',defend:'team'})[b.dataset.d]||'team';
+  if(!window.G3DTraining||typeof window.G3DTraining.run!=='function'){S=sv;toast('ملعب التدريب ثلاثي الأبعاد لم يتم تحميله. أعد فتح اللعبة.');return}
+  window.G3DTraining.run(kind,(quality,stats)=>{
+   S=sv;const q=Math.max(0,Math.min(1,Number(quality)||0));
+   const win=q>=.72||(b.dataset.d==='dribble'&&q>=.5),c=win?250:60;
+   U.coins+=c;addXP(win?15:5);saveU();
+   toast(win?`أداء ممتاز! ${stats?.score||0} نقطة • +${c} 🪙`:`أكمل التدريب وحاول مجدداً • +${c} 🪙`);
+   drillsScreen();
+  });
+ })}
 
 /* ============ AVATAR EDITOR ============ */
 const AVK='legend_av_v1';
