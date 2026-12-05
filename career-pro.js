@@ -59,7 +59,7 @@ function playerPhone(view){
   var ask=d.querySelector('#phoneAskAgent');if(ask)ask.onclick=()=>{store.messages.unshift({title:'تقييم الوكيل',body:'تم استلام طلبك. واصل التدريب والمشاركة وسنراجع تطورك بعد المباراة القادمة.',icon:'🤵',time:'الآن',read:false});localStorage.setItem('legend_player_phone_v1',JSON.stringify(store));go('messages')};
   screen.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>go(b.dataset.open));
  }
- d.querySelector('#phoneClose').onclick=()=>{close();if(window.homeScreen)window.homeScreen()};
+ var fromCareer=!!(Q('#nav')&&getComputedStyle(Q('#nav')).display!=='none');d.querySelector('#phoneClose').onclick=()=>{close();if(fromCareer&&typeof render==='function')render();else if(window.homeScreen)window.homeScreen()};
  d.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>go(b.dataset.pv));
  go(view||'home');
 }
