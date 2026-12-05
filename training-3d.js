@@ -72,7 +72,7 @@ function run(kind,onFinish){
   if(cfg.kind==='phys'||cfg.kind==='pos'){const r=rings[targetIdx%rings.length];r.material.emissiveIntensity=.6;if(p.position.distanceTo(r.position)<2.2){scoreAdd(cfg.kind==='phys'?10:12,'وصلت إلى نقطة الهدف!');r.position.z=-38;targetIdx++;r.material.color.set(0xffdf58)}}
   if(ballVel.length()>.08){ball.position.addScaledVector(ballVel,dt);ballVel.multiplyScalar(Math.pow(.12,dt));ball.position.y=Math.max(.35,ball.position.y+ballVel.y*dt);ballVel.y-=9.8*dt;if(ball.position.y<=.35)ballVel.y=0;if(Math.abs(ball.position.x)>25||ball.position.z<-37||ball.position.z>37){ball.position.set(0,.35,10);ballVel.set(0,0,0)}}
   else{const p0=actors[0].pivot;if(ball.position.distanceTo(p0.position)<1.7){ball.position.x=p0.position.x;ball.position.z=p0.position.z-1.1}}
-  if(cfg.kind==='shoot'&&ball.position.z<-34&&Math.abs(ball.position.x)<4){scoreAdd(20,'جوووول! تسديدة ناجحة');ball.position.set(0,.35,10);ballVel.set(0,0,0)}
+  if((cfg.kind==='shoot'||cfg.kind==='set')&&ball.position.z<-34&&Math.abs(ball.position.x)<4){scoreAdd(20,'جوووول! تسديدة ناجحة');ball.position.set(0,.35,10);ballVel.set(0,0,0)}
   if(cfg.kind==='pass'&&ball.position.z<-14){scoreAdd(15,'تمريرة وصلت للزميل!');ball.position.set(0,.35,10);ballVel.set(0,0,0)}
  }
  function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
