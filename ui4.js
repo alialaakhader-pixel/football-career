@@ -2,7 +2,7 @@
 (function(){
 const KEY='legend_ctl2';
 const ACT={shoot:['تسديد','⚽','#ff6a3d'],pass:['تمرير','➜','#3fd37a'],lob:['لوب','⤴','#45b8ff'],skill:['مراوغة','✦','#b06cff'],sprint:['ركض','⚡','#e6f060'],power:['باور شوت','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 5 14h6l-1 8 9-13h-6z" fill="#fff"/></svg>','#ff3d3d'],curve:['كورة منحنية','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20C4 8 14 4 20 5"/><path d="M15 2l5 3-4 4"/></svg>','#3dd9ff'],through:['تمريرة بينية','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 20 4"/><path d="M11 4h9v9"/><circle cx="5" cy="19" r="1.2" fill="#fff"/></svg>','#7be0a0'],driven:['تمريرة قوية','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l7 6-7 6M12 6l7 6-7 6"/></svg>','#ffa13d'],short:['تمريرة قصيرة','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>','#8fd0ff']};
-const DEF={joy:{s:1,x:0,y:0,o:1,sens:1},b:{bShoot:{a:'shoot',s:1,x:0,y:0,o:1},bPass:{a:'pass',s:1,x:0,y:0,o:1},bSk1:{a:'skill',s:1,x:0,y:0,o:1},bSk2:{a:'lob',s:1,x:0,y:0,o:1},bRun:{a:'sprint',s:1,x:0,y:0,o:1},bPow:{a:'power',s:.9,x:0,y:0,o:1},bCur:{a:'curve',s:.9,x:0,y:0,o:1},bThr:{a:'through',s:.9,x:0,y:0,o:1}}};
+const DEF={joy:{s:1,x:0,y:0,o:1,sens:1},b:{bShoot:{a:'shoot',s:1,x:0,y:0,o:1},bPass:{a:'pass',s:1,x:0,y:0,o:1},bSk1:{a:'skill',s:1,x:0,y:0,o:1},bSk2:{a:'lob',s:1,x:0,y:0,o:1,h:1},bRun:{a:'sprint',s:1,x:0,y:0,o:1},bPow:{a:'power',s:.9,x:0,y:0,o:1,h:1},bCur:{a:'curve',s:.9,x:0,y:0,o:1,h:1},bThr:{a:'through',s:.9,x:0,y:0,o:1,h:1}}};
 let C;try{C=JSON.parse(localStorage.getItem(KEY));}catch(e){}
 if(!C||!C.b)C=JSON.parse(JSON.stringify(DEF));for(const k in DEF.b)C.b[k]=Object.assign({},DEF.b[k],C.b[k]);C.joy=Object.assign({},DEF.joy,C.joy);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(C))}catch(e){}};
@@ -10,7 +10,7 @@ const $=s=>document.querySelector(s);let edit=false;
 function apply(){
  const j=$('#joy');if(j){j.style.transform=`translate(${C.joy.x}px,${C.joy.y}px) scale(${C.joy.s})`;j.style.transformOrigin='center';j.style.opacity=C.joy.o;if(window.ST)ST.joy=C.joy.sens}
  for(const id in C.b){const b=document.getElementById(id),c=C.b[id];if(!b)continue;const A=ACT[c.a];
-  b.style.transform=`translate(${c.x}px,${c.y}px) scale(${c.s})`;b.style.transformOrigin='center';b.style.opacity=c.o;
+  b.style.display=(c.h&&!edit)?'none':'';b.style.transform=`translate(${c.x}px,${c.y}px) scale(${c.s})`;b.style.transformOrigin='center';b.style.opacity=c.o;
   b.style.background=`radial-gradient(circle at 35% 30%,#ffffff55,${A[2]}cc 55%,${A[2]}99)`;b.style.border='2px solid #ffffffaa';b.style.color='#fff';b.style.textShadow='0 1px 3px #000a';b.style.backdropFilter='blur(2px)';
   const hh=`<div style="font-size:20px;line-height:1">${A[1]}</div><div style="font-size:11px;line-height:1.1">${A[0]}</div>`;if(b.__h!==hh){b.__h=hh;b.innerHTML=hh}}
 }
@@ -58,12 +58,14 @@ function refreshPanel(){if(!panel)return;const isJ=sel==='joy',c=isJ?C.joy:C.b[s
  panel.innerHTML=`<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:center"><b style="color:#ffcf3a">تخصيص التحكم</b>${Object.keys(NAMES).map(k=>`<button data-s="${k}" style="padding:3px 8px;border-radius:8px;border:1px solid #fff5;background:${k===sel?'#ffcf3a':'#0008'};color:${k===sel?'#000':'#fff'};font-family:inherit;font-size:12px">${NAMES[k]}</button>`).join('')}</div>
  <div style="display:grid;grid-template-columns:auto 1fr auto;gap:4px 8px;align-items:center;margin-top:6px;font-size:12px;direction:rtl">
  ${isJ?'':`<span>الوظيفة</span><select id="cA" style="grid-column:2/4;font-family:inherit;padding:3px">${Object.keys(ACT).map(a=>`<option value="${a}" ${c.a===a?'selected':''}>${ACT[a][0]}</option>`).join('')}</select>`}
+ ${isJ?'':`<span>إظهار الزر</span><input type=checkbox id="cV" ${c.h?'':'checked'} style="justify-self:start;width:20px;height:20px"><span></span>`}
  <span>الحجم</span><input type=range id="cS" min=".6" max="1.8" step=".05" value="${c.s}"><span id="vS">${c.s}</span>
  <span>الشفافية</span><input type=range id="cO" min=".25" max="1" step=".05" value="${c.o}"><span id="vO">${c.o}</span>
  ${isJ?`<span>الحساسية</span><input type=range id="cH" min=".6" max="1.6" step=".05" value="${c.sens}"><span id="vH">${c.sens}</span>`:''}
  </div><div style="display:flex;gap:8px;justify-content:center;margin-top:6px"><span style="font-size:11px;color:#bcd">اسحب الزر أو العصا لتغيير مكانها</span><button id="cR" style="font-family:inherit;padding:3px 10px;border-radius:8px;border:1px solid #fff5;background:#0008;color:#fff">إعادة ضبط</button><button id="cD" style="font-family:inherit;padding:3px 12px;border-radius:8px;border:0;background:#3fd37a;color:#000;font-weight:800">تم</button></div>`;
  const bind=(id,fn,vid)=>{const el=panel.querySelector(id);if(!el)return;el.oninput=()=>{fn(+el.value);if(vid)panel.querySelector(vid).textContent=el.value;apply();save()}};
  bind('#cS',v=>c.s=v,'#vS');bind('#cO',v=>c.o=v,'#vO');bind('#cH',v=>c.sens=v,'#vH');
+ const V=panel.querySelector('#cV');if(V)V.onchange=()=>{c.h=V.checked?0:1;apply();save()};
  const A=panel.querySelector('#cA');if(A)A.onchange=()=>{c.a=A.value;apply();save()};
  panel.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{sel=b.dataset.s;refreshPanel()});
  panel.querySelector('#cR').onclick=()=>{if(isJ)C.joy=Object.assign({},DEF.joy);else C.b[sel]=Object.assign({},DEF.b[sel]);apply();save();refreshPanel()};
