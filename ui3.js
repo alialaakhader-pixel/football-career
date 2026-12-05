@@ -30,7 +30,7 @@ const LG={
   ['ضمك','الخليج','الرائد','التعاون','الأخدود','العروبة','أبها','الوحدة'],
   ['الباطن','الجبلين','الحزم','العدالة','الطائي','الجندل','الصفا','الرياض']]}
 };
-const hv=n=>{let h=7;for(const ch of n)h=(h*31+ch.charCodeAt(0))%9973;return h};
+const hv=n=>{let h=7;const name=String(n==null?'':n);for(const ch of name)h=(h*31+ch.charCodeAt(0))%9973;return h};
 const col=n=>`hsl(${hv(n)%360},62%,${44+hv(n+'x')%14}%)`;
 const ovrOfName=n=>46+hv(n)%15;
 function applyLeague(k){
