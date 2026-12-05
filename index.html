@@ -11,7 +11,7 @@ window.addEventListener('error',function(e){if(e.target&&e.target!==window)retur
 window.addEventListener('unhandledrejection',function(e){var m=(e.reason&&e.reason.message)||e.reason||'';if(/ResizeObserver/.test(m))return;try{if(window.G3D&&!window.G3D.ready)window.G3D.failed=true}catch(x){}show(m,(e.reason&&e.reason.stack)||'Promise rejection')});
 if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})}).catch(function(){});})();
 </script>
-<script>window.__V='20261205-16';
+<script>window.__V='20261205-17';
 (function(){
 function chk(){
  fetch('version.json?'+Date.now(),{cache:'no-store'})
@@ -423,29 +423,35 @@ function train(k){
  save();render()}
 function startCareerTraining(kind){
  if(!S||S.trained)return;
- const c=myClub(),names={pace:'السرعة والانطلاق',shoot:'التسديد وإنهاء الهجمات',pass:'التمرير وبناء اللعب',drib:'المراوغة والتحكم بالكرة',def:'الدفاع وقطع الكرة',phys:'القوة والتحمل'};
- const target=names[kind]||'تدريب شامل';
- const oldEnergy=S.energy;
- toast('🏟️ جاري تجهيز ملعب التدريب ثلاثي الأبعاد');
- startLive({homeName:c.name+' • فريقك',homeKit:c.kit||'#26c06a',homeStr:c.str,awayName:'فريق التدريب',awayKit:'#e34b4b',awayStr:Math.max(35,c.str*.72),dur:120,diff:.82,career:true,training:true,userSlot:SLOT[S.pos]??4,attrs:S.a,pwsExtra:S.pws||[]},r=>{
-  const st=r.stats||{};
-  const score=(kind==='shoot'?st.sh+st.g*2:
-   kind==='pass'?st.pa+st.pc*1.5+st.a*2:
-   kind==='drib'?((st.sk||0)+st.touch*.18):
-   kind==='def'?st.tk+st.lost*.15:
-   kind==='pace'?st.touch*.12+st.sh*.1:
-   st.touch*.12+st.tk*.2);
-  const gain=cl(Math.round((.35+score*.13+(r.tg>0?.2:0))*10)/10,.4,2.2);
-  const before=S.a[kind];
-  S.a[kind]=cl(Math.round((S.a[kind]+gain)*10)/10,20,Math.min(99,S.pot+6));
-  S.energy=cl(oldEnergy-14,0,100);S.trained=true;
-  S.lastTraining={type:target,gain,score,date:Date.now()};
+ const c=myClub(),names={pace:'السرعة والانطلاق',shoot:'التسديد وإنهاء الهجمات',pass:'التمرير وبناء اللعب',drib:'المراوغة والتحكم بالكرة',def:'الدفاع والتمركز',phys:'القوة والتحمل'};
+ const drillMap={pace:'phys',shoot:'shoot',pass:'pass',drib:'drib',def:'team',phys:'phys'};
+ const drill=drillMap[kind]||'team',target=names[kind]||'تدريب شامل';
+ if(!window.G3DTraining||typeof window.G3DTraining.run!=='function'){
+  toast('ملعب 3D لم يجهز بعد، انتظر لحظة وحاول مجدداً');return;
+ }
+ const oldEnergy=S.energy,before=Number(S.a[kind]||0);
+ const fatigue=cl(100-oldEnergy,0,100);window.__PTFATIGUE=fatigue;
+ toast('🏟️ دخول ملعب التدريب ثلاثي الأبعاد...');
+ window.G3DTraining.run(drill,(quality,stats)=>{
+  if(!S)return;
+  const q=cl(Number(quality)||0,0,1),st=stats||{};
+  const coach=1+(S.coach||0)*.08,age=S.age<=21?1.25:S.age<=25?1:S.age<=29?.8:.55;
+  const gain=cl(Math.round((.25+q*1.55)*coach*age*10)/10,.2,2.5);
+  S.a[kind]=cl(Math.round((before+gain)*10)/10,20,Math.min(99,(S.pot||99)+6));
+  S.energy=cl(oldEnergy-(kind==='phys'?17:14)+Math.round(q*3),0,100);
+  S.form=cl((S.form||50)+(q>.75?2:q>.45?1:-1),0,100);
+  S.morale=cl((S.morale||50)+(q>.7?2:-1),0,100);
+  S.trained=true;
+  S.lastTraining={type:target,gain:+(S.a[kind]-before).toFixed(1),score:st.score||0,quality:q,date:Date.now()};
+  if(S.energy<22&&Math.random()<.08){S.injury=Math.max(S.injury||0,1);toast('⚠️ إجهاد مرتفع؛ راجع شدة تدريبك')}
   save();
   $('#nav').style.display='block';
-  app.innerHTML='<div class="card hero" style="text-align:center"><div style="font-size:42px">🏟️</div><div class="mut">تقرير التدريب الميداني</div><h2>'+target+'</h2><div class="big" style="margin:14px 0;color:var(--gold)">'+before.toFixed(1)+' ← '+S.a[kind].toFixed(1)+'</div><div class="pos">+'+(S.a[kind]-before).toFixed(1)+' في '+ATTRS.find(x=>x[0]===kind)[1]+'</div><div class="mut" style="margin-top:12px">نتيجة الجلسة: '+r.tg+' - '+r.og+' • تسديداتك '+st.sh+' • تمريراتك '+st.pa+' • لمسات الكرة '+st.touch+'</div></div><button class="btn" id="trainingBack">العودة إلى مسيرتي</button>';
+  const grade=q>=.82?'ممتاز ⭐':q>=.62?'جيد جداً':q>=.4?'جيد':'يحتاج تطوير';
+  app.innerHTML='<div class="card hero" style="text-align:center"><div style="font-size:46px">🏟️</div><div class="mut">نتيجة التدريب الميداني 3D</div><h2>'+target+'</h2><div class="big" style="margin:14px 0;color:var(--gold)">'+grade+'</div><div class="pos">+'+(S.a[kind]-before).toFixed(1)+' في '+(ATTRS.find(x=>x[0]===kind)?.[1]||kind)+'</div><div class="mut" style="margin-top:12px">نقاط التمرين '+(st.score||0)+' • المحاولات '+(st.actions||0)+' • النجاحات '+(st.success||0)+' • الجودة '+Math.round(q*100)+'%</div><div class="mut">الطاقة المتبقية '+Math.round(S.energy)+'%</div></div><button class="btn" id="trainingBack">العودة إلى مسيرتي</button>';
   $('#trainingBack').onclick=()=>{S.tab='hub';render()};
  });
 }
+
 function simOthers(skipId){
  // simulate other fixtures in my tier for this round
  const t=tierMates().filter(c=>c.id!==S.club&&c.id!==skipId);
