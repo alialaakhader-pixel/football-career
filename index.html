@@ -11,7 +11,7 @@ window.addEventListener('error',function(e){if(e.target&&e.target!==window)retur
 window.addEventListener('unhandledrejection',function(e){var m=(e.reason&&e.reason.message)||e.reason||'';if(/ResizeObserver/.test(m))return;try{if(window.G3D&&!window.G3D.ready)window.G3D.failed=true}catch(x){}show(m)});
 if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})}).catch(function(){});})();
 </script>
-<script>window.__V='20261205-4';
+<script>window.__V='20261205-5';
 (function(){
 function chk(){
  fetch('version.json?'+Date.now(),{cache:'no-store'})
@@ -88,7 +88,7 @@ tr.me{background:#1d5a33;font-weight:800}
 #knob{width:56px;height:56px;border-radius:50%;background:#ffffff77}
 .gb{position:absolute;border-radius:50%;border:0;color:#06210f;font-weight:900;font-family:inherit;touch-action:none;box-shadow:0 4px 0 #0007}
 .gb.dn{transform:translateY(3px)}
-#bShoot{right:14px;bottom:62px;width:76px;height:76px;background:#ff7b3a;font-size:15px}
+#bShoot{right:14px;bottom:62px;width:76px;height:76px;background:#ff7b3a;font-size:15px}#bSlow{border:1px solid #baf3ff;color:#062038;box-shadow:0 4px 0 #1c526c}#bSlow.dn{filter:brightness(1.3);box-shadow:0 1px 0 #1c526c}#slowmoFx{animation:slowPulse .7s ease-in-out infinite alternate}@keyframes slowPulse{from{opacity:.55}to{opacity:1}}
 #bPass{right:100px;bottom:20px;width:68px;height:68px;background:#4be07f;font-size:15px}
 #bSk1{right:14px;bottom:152px;width:60px;height:60px;background:#b06cff;font-size:12px}#bSk2{right:86px;bottom:170px;width:56px;height:56px;background:#4bc8ff;font-size:12px}#bRun{right:100px;bottom:96px;width:56px;height:56px;background:#e6f060;font-size:12px}
 #m3{width:min(100vw,440px,calc((100dvh - 190px)*0.6));aspect-ratio:360/600;border-radius:10px;border:2px solid var(--line)}
@@ -222,7 +222,7 @@ input[type=range]{accent-color:var(--g);height:28px}
 <div id="nav2"><div><button data-t="home"><span>🏠</span>الرئيسية</button><button data-t="squad"><span>👕</span>التشكيلة</button><button data-t="packs"><span>🎴</span>الباكات</button><button data-t="tasks"><span>✅</span>المهام</button><button data-t="career"><span>⭐</span>المسيرة</button></div></div>
 <div id="ov"><div id="hud"><span id="hl"></span><span id="hr"></span></div><canvas id="cv" width="360" height="600"></canvas><div id="msg"></div></div>
 
-<div id="mo"><div id="mtop"><span id="mh1"></span><span id="mh0"></span><span id="mh2"></span></div><canvas id="mc" width="360" height="600"></canvas><canvas id="m3" style="display:none"></canvas><div id="msg3" style="position:absolute;top:70px;left:0;right:0;text-align:center;font-size:26px;font-weight:900;color:#ffcf3a;text-shadow:0 2px 8px #000;pointer-events:none;z-index:3"></div><div id="ctl"><div id="joy"><div id="knob"></div></div><button class="gb" id="bShoot">تسديد<br>/تدخل</button><button class="gb" id="bPass">تمرير</button><button class="gb" id="bRun">ركض</button><button class="gb" id="bSk1">مراوغة</button><button class="gb" id="bSk2">لوب</button><button id="mq" style="position:absolute;left:8px;top:2px">إنهاء</button><button id="mqc" style="position:absolute;left:8px;top:64px;font-size:12px;padding:3px 8px;border-radius:8px;background:#0b2a17;color:#cfe;border:1px solid #1b4a2c">📷 الكاميرا</button><button id="mqq" style="position:absolute;left:8px;top:34px;font-size:12px;padding:3px 8px;border-radius:8px;background:#0b2a17;color:#fff;border:1px solid #2a6;z-index:5">الجودة</button></div></div>
+<div id="mo"><div id="mtop"><span id="mh1"></span><span id="mh0"></span><span id="mh2"></span></div><canvas id="mc" width="360" height="600"></canvas><canvas id="m3" style="display:none"></canvas><div id="slowmoFx" style="display:none;position:absolute;inset:0;pointer-events:none;z-index:8;align-items:center;justify-content:center;background:radial-gradient(circle,transparent 35%,#48cfff20 100%);border:3px solid #7de5ff;box-shadow:inset 0 0 40px #3bc8ff55"><b style="background:#061b2dcc;color:#baf3ff;padding:8px 16px;border-radius:20px;letter-spacing:2px">R2 • SLOW MOTION</b></div><div id="msg3" style="position:absolute;top:70px;left:0;right:0;text-align:center;font-size:26px;font-weight:900;color:#ffcf3a;text-shadow:0 2px 8px #000;pointer-events:none;z-index:3"></div><div id="ctl"><div id="joy"><div id="knob"></div></div><button class="gb" id="bShoot">🎯 تدريب تسديد<br>/تدخل</button><button class="gb" id="bPass">🎯 تدريب تمرير</button><button class="gb" id="bRun">ركض</button><button class="gb" id="bSlow" style="right:174px;bottom:22px;width:58px;height:58px;background:linear-gradient(145deg,#c9f5ff,#58a9d6);font-size:11px">R2<br>تبطيء</button><button class="gb" id="bSk1">مراوغة</button><button class="gb" id="bSk2">لوب</button><button id="mq" style="position:absolute;left:8px;top:2px">إنهاء</button><button id="mqc" style="position:absolute;left:8px;top:64px;font-size:12px;padding:3px 8px;border-radius:8px;background:#0b2a17;color:#cfe;border:1px solid #1b4a2c">📷 الكاميرا</button><button id="mqq" style="position:absolute;left:8px;top:34px;font-size:12px;padding:3px 8px;border-radius:8px;background:#0b2a17;color:#fff;border:1px solid #2a6;z-index:5">الجودة</button></div></div>
 <script>
 "use strict";
 /* ============ helpers ============ */
@@ -335,13 +335,13 @@ function rHub(){
  <div class="grid3" style="margin-top:10px;text-align:center"><div><div class="mut">الطاقة</div><div class="bar"><i style="width:${S.energy}%"></i></div></div><div><div class="mut">المعنويات</div><div class="bar"><i style="width:${S.morale}%"></i></div></div><div><div class="mut">الفورمة</div><div class="bar"><i style="width:${S.form}%"></i></div></div></div></div>
  ${fx?`<div class="card"><div class="mut">الجولة ${S.week+1} من ${total}</div><h3 style="margin:6px 0">${fx.home?c.name+' 🆚 '+opp.name:opp.name+' 🆚 '+c.name}</h3><div class="mut">${fx.home?'على أرضك 🏟️':'خارج الأرض ✈️'} • قوة الخصم ${opp.str} • قوة فريقك ${c.str}</div>
  ${inj?`<div class="neg" style="margin:8px 0">🤕 مصاب — ${S.injury} أسابيع غياب</div><button class="btn dark" id="skip">تخطي الأسبوع (علاج)</button>`:
- `<h3 style="margin:12px 0 4px">تدريب هذا الأسبوع</h3><div class="mut">${S.trained?'✅ تدربت هذا الأسبوع':'اختر تمريناً واحداً'}</div><div class="grid3" style="margin-top:8px">${ATTRS.map(([k,n])=>`<button class="btn dark" style="font-size:14px;padding:11px 4px" data-tr="${k}" ${S.trained?'disabled':''}>${n}</button>`).join('')}<button class="btn dark" style="font-size:14px;padding:11px 4px;grid-column:span 3" data-tr="rest" ${S.trained?'disabled':''}>😴 راحة واستشفاء</button></div>
+ `<h3 style="margin:12px 0 4px">تدريب ميداني هذا الأسبوع</h3><div class="mut">${S.trained?'✅ أكملت التدريب الميداني هذا الأسبوع':'اختر نوع التدريب وادخل الملعب ثلاثي الأبعاد بنفسك'}</div><div class="grid3" style="margin-top:8px">${ATTRS.map(([k,n])=>`<button class="btn dark" style="font-size:14px;padding:11px 4px" data-tr="${k}" ${S.trained?'disabled':''}>${n}</button>`).join('')}<button class="btn dark" style="font-size:14px;padding:11px 4px;grid-column:span 3" data-tr="rest" ${S.trained?'disabled':''}>😴 راحة واستشفاء</button></div>
  <button class="btn" id="live" ${S.trained?'':'disabled'}>🎮 العب المباراة مباشرة</button><button class="btn dark" id="play" ${S.trained?'':'disabled'}>⚡ لحظات المباراة (سريع)</button>`}</div>`:
  `<div class="card"><h3>انتهى الموسم</h3><button class="btn" id="endS">ملخص الموسم ▶</button></div>`}
  <button class="btn alt" id="qm2">🏠 القائمة الرئيسية</button><div class="card"><h3>إحصائيات الموسم</h3><div class="grid3" style="text-align:center;margin-top:8px"><div><div class="big">${S.st.goals}</div><div class="mut">أهداف</div></div><div><div class="big">${S.st.ast}</div><div class="mut">صناعة</div></div><div><div class="big">${S.st.apps?(S.st.rat/S.st.apps).toFixed(1):'-'}</div><div class="mut">التقييم</div></div></div></div>
  ${extraHub()}
  ${S.lastMatch?`<div class="card"><h3>آخر مباراة</h3><div style="margin-top:6px">${S.lastMatch}</div></div>`:''}`;
- app.querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>train(b.dataset.tr));bindExtra();
+ app.querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>b.dataset.tr==='rest'?train('rest'):startCareerTraining(b.dataset.tr));bindExtra();
  if($('#play'))$('#play').onclick=playMatch;if($('#live'))$('#live').onclick=playLiveCareer;if($('#qm2'))$('#qm2').onclick=goHome;
  if($('#skip'))$('#skip').onclick=()=>{weekPass(true);render()};
  if($('#endS'))$('#endS').onclick=endSeason}
@@ -391,6 +391,31 @@ function train(k){
  }
  Object.keys(S.a).forEach(k=>S.a[k]=Math.round(S.a[k]*10)/10);
  save();render()}
+function startCareerTraining(kind){
+ if(!S||S.trained)return;
+ const c=myClub(),names={pace:'السرعة والانطلاق',shoot:'التسديد وإنهاء الهجمات',pass:'التمرير وبناء اللعب',drib:'المراوغة والتحكم بالكرة',def:'الدفاع وقطع الكرة',phys:'القوة والتحمل'};
+ const target=names[kind]||'تدريب شامل';
+ const oldEnergy=S.energy;
+ toast('🏟️ جاري تجهيز ملعب التدريب ثلاثي الأبعاد');
+ startLive({homeName:c.name+' • فريقك',homeKit:c.kit||'#26c06a',homeStr:c.str,awayName:'فريق التدريب',awayKit:'#e34b4b',awayStr:Math.max(35,c.str*.72),dur:120,diff:.82,career:true,training:true,userSlot:SLOT[S.pos]??4,attrs:S.a,pwsExtra:S.pws||[]},r=>{
+  const st=r.stats||{};
+  const score=(kind==='shoot'?st.sh+st.g*2:
+   kind==='pass'?st.pa+st.pc*1.5+st.a*2:
+   kind==='drib'?((st.sk||0)+st.touch*.18):
+   kind==='def'?st.tk+st.lost*.15:
+   kind==='pace'?st.touch*.12+st.sh*.1:
+   st.touch*.12+st.tk*.2);
+  const gain=cl(Math.round((.35+score*.13+(r.tg>0?.2:0))*10)/10,.4,2.2);
+  const before=S.a[kind];
+  S.a[kind]=cl(Math.round((S.a[kind]+gain)*10)/10,20,Math.min(99,S.pot+6));
+  S.energy=cl(oldEnergy-14,0,100);S.trained=true;
+  S.lastTraining={type:target,gain,score,date:Date.now()};
+  save();
+  $('#nav').style.display='block';
+  app.innerHTML='<div class="card hero" style="text-align:center"><div style="font-size:42px">🏟️</div><div class="mut">تقرير التدريب الميداني</div><h2>'+target+'</h2><div class="big" style="margin:14px 0;color:var(--gold)">'+before.toFixed(1)+' ← '+S.a[kind].toFixed(1)+'</div><div class="pos">+'+(S.a[kind]-before).toFixed(1)+' في '+ATTRS.find(x=>x[0]===kind)[1]+'</div><div class="mut" style="margin-top:12px">نتيجة الجلسة: '+r.tg+' - '+r.og+' • تسديداتك '+st.sh+' • تمريراتك '+st.pa+' • لمسات الكرة '+st.touch+'</div></div><button class="btn" id="trainingBack">العودة إلى مسيرتي</button>';
+  $('#trainingBack').onclick=()=>{S.tab='hub';render()};
+ });
+}
 function simOthers(skipId){
  // simulate other fixtures in my tier for this round
  const t=tierMates().filter(c=>c.id!==S.club&&c.id!==skipId);
@@ -887,7 +912,7 @@ function openLive0(cfg,cb){
  resetKick(0);
  $('#mo').classList.add('show');$('#mh1').textContent=cfg.homeName;$('#mh2').textContent=cfg.awayName;
  let last=performance.now();
- const step=n=>{if(!LM)return;if(ST.fps===30&&n-(window.__lt||0)<30){LRAF=requestAnimationFrame(step);return}window.__lt=n;const dt=Math.min(.04,(n-last)/1000);last=n;try{if(!window.__pause)liveStep(dt);liveDraw()}catch(e){console.error(e);window.__liveErr=(window.__liveErr||'')+e.message}LRAF=requestAnimationFrame(step)};
+ const step=n=>{if(!LM)return;if(ST.fps===30&&n-(window.__lt||0)<30){LRAF=requestAnimationFrame(step);return}window.__lt=n;const dt=Math.min(.04,(n-last)/1000);last=n;try{let padSlow=false;if(navigator.getGamepads){const pads=navigator.getGamepads();for(let gi=0;gi<pads.length;gi++){const gp=pads[gi];if(gp&&gp.connected&&gp.buttons&&gp.buttons[7]&&(gp.buttons[7].pressed||gp.buttons[7].value>.22)){padSlow=true;break}}}const slow=!!(IN.slowBtn||padSlow);const fx=document.getElementById('slowmoFx');if(fx)fx.style.display=slow?'flex':'none';if(!window.__pause)liveStep(dt*(slow?.24:1));liveDraw()}catch(e){console.error(e);window.__liveErr=(window.__liveErr||'')+e.message}LRAF=requestAnimationFrame(step)};
  cancelAnimationFrame(LRAF);LRAF=requestAnimationFrame(step)}
 function resetKick(team){
  const M=LM;M.P.forEach(p=>{p.x=p.t?PW*(1-p.bx):PW*p.bx;p.y=p.t?PH*(1-p.by):PH*p.by;p.vx=p.vy=0;
@@ -1135,7 +1160,7 @@ function drawP(c,p,M){
  const up=e=>{if(e.pointerId===jid){jid=null;IN.x=IN.y=0;IN.touchJ=false;spr=false;knob.style.transform='';IN.sprint=!!IN.sprintBtn}};
  jz.addEventListener('pointerup',up);jz.addEventListener('pointercancel',up);jz.addEventListener('lostpointercapture',up);
  const bt=(id,fn,fn2)=>{const b=$(id);b.addEventListener('pointerdown',e=>{fn();b.classList.add('dn');e.preventDefault()});const u=()=>{b.classList.remove('dn');fn2&&fn2()};b.addEventListener('pointerup',u);b.addEventListener('pointerleave',u);b.addEventListener('pointercancel',u)};
- bt('#bShoot',()=>IN.shoot=true);bt('#bSk1',()=>IN.sk1=true);bt('#bSk2',()=>IN.sk2=true);bt('#bPass',()=>IN.pass=true);bt('#bRun',()=>{IN.sprintBtn=true;IN.sprint=true},()=>{IN.sprintBtn=false;if(!IN.touchJ)IN.sprint=false});
+ bt('#bShoot',()=>IN.shoot=true);bt('#bSlow',()=>IN.slowBtn=true,()=>IN.slowBtn=false);bt('#bSk1',()=>IN.sk1=true);bt('#bSk2',()=>IN.sk2=true);bt('#bPass',()=>IN.pass=true);bt('#bRun',()=>{IN.sprintBtn=true;IN.sprint=true},()=>{IN.sprintBtn=false;if(!IN.touchJ)IN.sprint=false});
  $('#mqc').onclick=()=>{if(!window.G3D||!G3D.setCam)return;const n=((+localStorage.getItem('legend_cm')||0)+1)%4;G3D.setCam(n);toast(['كاميرا التلفزيون','كاميرا خلف اللاعب (قريبة)','كاميرا واسعة عالية','كاميرا جانبية'][n])};
 $('#mqq').onclick=()=>{if(!window.G3D||!G3D.ready)return;G3D.noAuto=true;let n=G3D.off?-1:G3D.quality();n=n>=2?-1:n+1;if(n<0){G3D.off=true;localStorage.setItem('legend_3d','off');$('#mqq').textContent='الجودة: 2D';return}G3D.off=false;localStorage.setItem('legend_3d','on');G3D.setQuality(n);const t=['منخفضة','متوسطة','عالية'][n];$('#mqq').textContent='الجودة: '+t};
  $('#mq').onclick=()=>{if(LM&&confirm('إنهاء المباراة الآن؟')){LM.t=LM.dur}};
