@@ -364,13 +364,13 @@ function rHub(){
  ${fx?`<div class="card"><div class="mut">الجولة ${S.week+1} من ${total}</div><h3 style="margin:6px 0">${fx.home?c.name+' 🆚 '+opp.name:opp.name+' 🆚 '+c.name}</h3><div class="mut">${fx.home?'على أرضك 🏟️':'خارج الأرض ✈️'} • قوة الخصم ${opp.str} • قوة فريقك ${c.str}</div>
  ${inj?`<div class="neg" style="margin:8px 0">🤕 مصاب — ${S.injury} أسابيع غياب</div><button class="btn dark" id="skip">تخطي الأسبوع (علاج)</button>`:
  `<h3 style="margin:12px 0 4px">تدريب ميداني هذا الأسبوع</h3><div class="mut">${S.trained?'✅ أكملت التدريب الميداني هذا الأسبوع':'اختر نوع التدريب وادخل الملعب ثلاثي الأبعاد بنفسك'}</div><div class="grid3" style="margin-top:8px">${ATTRS.map(([k,n])=>`<button class="btn dark" style="font-size:14px;padding:11px 4px" data-tr="${k}" ${S.trained?'disabled':''}>${n}</button>`).join('')}<button class="btn dark" style="font-size:14px;padding:11px 4px;grid-column:span 3" data-tr="rest" ${S.trained?'disabled':''}>😴 راحة واستشفاء</button></div>
- <button class="btn" id="live" ${S.trained?'':'disabled'}>🎮 العب المباراة مباشرة</button><button class="btn dark" id="play" ${S.trained?'':'disabled'}>⚡ لحظات المباراة (سريع)</button>`}</div>`:
+ <button class="btn" id="live" ${S.trained?'':'disabled'}>🎮 العب المباراة مباشرة</button><button class="btn dark" id="play" ${S.trained?'':'disabled'}>⚡ لحظات المباراة (سريع)</button><button class="btn dark" id="aiMatch">🤖 محاكاة المباراة بالذكاء الاصطناعي</button><button class="btn alt" id="aiSeason">⏩ محاكاة باقي الموسم بالكامل</button>`}</div>`:
  `<div class="card"><h3>انتهى الموسم</h3><button class="btn" id="endS">ملخص الموسم ▶</button></div>`}
  <button class="btn alt" id="qm2">🏠 القائمة الرئيسية</button><div class="card"><h3>إحصائيات الموسم</h3><div class="grid3" style="text-align:center;margin-top:8px"><div><div class="big">${S.st.goals}</div><div class="mut">أهداف</div></div><div><div class="big">${S.st.ast}</div><div class="mut">صناعة</div></div><div><div class="big">${S.st.apps?(S.st.rat/S.st.apps).toFixed(1):'-'}</div><div class="mut">التقييم</div></div></div></div>
  ${extraHub()}
  ${S.lastMatch?`<div class="card"><h3>آخر مباراة</h3><div style="margin-top:6px">${S.lastMatch}</div></div>`:''}`;
  app.querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>b.dataset.tr==='rest'?train('rest'):startCareerTraining(b.dataset.tr));bindExtra();
- if($('#play'))$('#play').onclick=playMatch;if($('#live'))$('#live').onclick=playLiveCareer;if($('#qm2'))$('#qm2').onclick=goHome;
+ if($('#play'))$('#play').onclick=playMatch;if($('#live'))$('#live').onclick=playLiveCareer;if($('#qm2'))$('#qm2').onclick=goHome;if($('#aiMatch'))$('#aiMatch').onclick=()=>aiCareerMatch();if($('#aiSeason'))$('#aiSeason').onclick=()=>{if(confirm('محاكاة كل المباريات المتبقية في الموسم واحتساب أهدافك ونتائج فريقك؟'))aiSkipSeason()};
  if($('#skip'))$('#skip').onclick=()=>{weekPass(true);render()};
  if($('#endS'))$('#endS').onclick=endSeason}
 function rProfile(){
@@ -460,6 +460,56 @@ function weekPass(skipped){
  if(S.injury>0)S.injury--;
  save()}
 
+/* ============ AI career simulation ============ */
+function aiCareerMatch(){
+ const fx=S.fixtures[S.week];if(!fx)return false;
+ const c=myClub(),opp=S.clubs[fx.opp],rating=me();
+ const starter=rating+(S.form-50)/10+(S.energy-60)/12>=c.str-7||S.bench>=3;
+ const attack=cl((S.a.shoot*.42+S.a.drib*.20+S.a.pace*.12+S.a.pass*.12+S.a.phys*.14)/60,.55,1.65);
+ const position=['ST','W','CAM'].includes(S.pos)?1.45:S.pos==='CM'?.78:.35;
+ const homeBoost=fx.home?1.08:.94;
+ const xg=cl((.20+attack*position*.58)*(c.str/opp.str)**1.15*homeBoost*(starter?1:.38)*(S.energy<35?.72:1),.03,2.7);
+ const teamXg=cl(1.25*(c.str/opp.str)**1.45*homeBoost,.15,3.8);
+ const oppXg=cl(1.18*(opp.str/c.str)**1.35*(fx.home?.91:1.12),.12,3.8);
+ const teamGoals=Math.max(poisson(teamXg),poisson(xg));
+ const oppGoals=poisson(oppXg);
+ const g=Math.min(teamGoals,poisson(xg));
+ const a=Math.min(Math.max(0,teamGoals-g),poisson(xg*.42));
+ const perf=cl(6.05+(rating-c.str)*.045+(S.form-50)*.012+(S.energy-60)*.009+g*1.15+a*.75+(teamGoals>oppGoals?.35:teamGoals<oppGoals?-.35:0)+(starter?.2:-.45)+R(-.65,.65),4.2,9.8);
+ const result=teamGoals>oppGoals?'W':teamGoals<oppGoals?'L':'D';
+ applyResult(fx,opp,teamGoals,oppGoals,{g,a,rt:+perf.toFixed(1),starter},result);
+ return true;
+}
+function aiSkipSeason(){
+ if(!S||S.week>=S.fixtures.length)return;
+ const from=S.week,total=S.fixtures.length-from;
+ let goals=0,apps=0,wins=0;
+ while(S.week<S.fixtures.length){
+  const fx=S.fixtures[S.week],c=myClub(),opp=S.clubs[fx.opp];
+  const rating=me(),starter=rating+(S.form-50)/10+(S.energy-60)/12>=c.str-7||S.bench>=3;
+  const attack=cl((S.a.shoot*.42+S.a.drib*.2+S.a.pace*.12+S.a.pass*.12+S.a.phys*.14)/60,.55,1.65);
+  const pos=['ST','W','CAM'].includes(S.pos)?1.45:S.pos==='CM'?.78:.35;
+  const boost=fx.home?1.08:.94;
+  const xg=cl((.20+attack*pos*.58)*(c.str/opp.str)**1.15*boost*(starter?1:.38)*(S.energy<35?.72:1),.03,2.7);
+  const gf=Math.max(poisson(cl(1.25*(c.str/opp.str)**1.45*boost,.15,3.8)),poisson(xg));
+  const ga=poisson(cl(1.18*(opp.str/c.str)**1.35*(fx.home?.91:1.12),.12,3.8));
+  const own=Math.min(gf,poisson(xg)),ast=Math.min(Math.max(0,gf-own),poisson(xg*.42));
+  const perf=cl(6.05+(rating-c.str)*.045+(S.form-50)*.012+(S.energy-60)*.009+own*1.15+ast*.75+(gf>ga?.35:gf<ga?-.35:0)+(starter?.2:-.45)+R(-.65,.65),4.2,9.8);
+  const hs=fx.home?gf:ga,as=fx.home?ga:gf;
+  fx.score=[hs,as];if(fx.home)recordRes(c,opp,[hs,as]);else recordRes(opp,c,[hs,as]);
+  simOthers(opp.id);
+  S.st.apps++;apps++;S.st.goals+=own;S.st.ast+=ast;S.st.rat+=perf;goals+=own;
+  S.energy=cl(S.energy-(starter?18:7)+32,0,100);
+  S.form=cl(S.form+(perf-6.5)*6,10,100);
+  S.morale=cl(S.morale+(gf>ga?7:gf<ga?-6:0)+(perf>=8?4:0),5,100);
+  S.bench=starter?0:S.bench+1;S.fame+=Math.round(own*2+ast+(perf>=8.5?3:0)+(c.tier===0?1:0));
+  S.money+=own*150*(3-c.tier)+300+S.wage+(S.sp?S.sp.pay:0);
+  if(S.injury>0)S.injury--;S.trained=false;S.week++;
+ }
+ save();
+ app.innerHTML='<div class="card hero" style="text-align:center"><div style="font-size:42px">🤖⚽</div><h2>اكتملت محاكاة الموسم بالذكاء الاصطناعي</h2><div class="mut">تم احتساب نتائج '+total+' مباراة من الجولة '+(from+1)+' حتى نهاية الموسم</div><div class="grid3" style="margin:16px 0;text-align:center"><div><div class="big">'+apps+'</div><div class="mut">مشاركاتك</div></div><div><div class="big">'+goals+'</div><div class="mut">أهدافك</div></div><div><div class="big">'+wins+'</div><div class="mut">انتصارات فريقك</div></div></div><div class="mut">تم تحديث جدول الدوري، الترتيب، اللياقة، المعنويات، الرواتب وأهداف الموسم. النتائج تقديرية وليست أحداثًا لعبتها يدويًا.</div></div><button class="btn" id="aiSeasonEnd">عرض ملخص الموسم والتطور ▶</button>';
+ $('#aiSeasonEnd').onclick=endSeason;
+}
 /* ============ match ============ */
 function playMatch(){
  const fx=S.fixtures[S.week],opp=S.clubs[fx.opp],c=myClub();
