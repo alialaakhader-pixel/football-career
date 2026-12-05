@@ -293,7 +293,7 @@ function renderCore(M){
  const fx=B.own?B.own.x:B.x,fy=B.own?B.own.y:B.y;
  const tx=fx*SC*.85+PW*SC*.15,tz=fy*SC;
  camLook.x+=(tx-camLook.x)*Math.min(1,dt*4);camLook.z+=(tz-8-camLook.z)*Math.min(1,dt*4);
- {const CM=CAMS[G.cm|0];cam.position.set(camLook.x*.9+PW*SC*.05+CM[2],CM[0],camLook.z+CM[1]);cam.lookAt(camLook.x,0,camLook.z-CM[3])}
+ {const CM=CAMS[G.cm|0];const nearGoal=Math.min(fy,PH-fy)<PH*.2;const wanted=nearGoal?-2.8:0;G._dynamicZoom=(G._dynamicZoom||0)+(wanted-(G._dynamicZoom||0))*Math.min(1,dt*2.8);const playerFocus=M.cfg.career&&M.P[M.cfg.userSlot]?M.P[M.cfg.userSlot]:c;const fxCam=playerFocus?playerFocus.x*SC:camLook.x;const focusX=camLook.x*.78+fxCam*.22;cam.position.set(focusX*.9+PW*SC*.05+CM[2],CM[0]+G._dynamicZoom,camLook.z+CM[1]);cam.lookAt(focusX,0,camLook.z-CM[3])}
  if(G.camOv)G.camOv(dt);
  {const cp=!G.camOv&&M.P.find(p=>p.cel>.5&&p.cel<1.95);if(cp){const px=cp.x*SC,pz=cp.y*SC,cz=PH*SC/2,dz=pz<cz?1:-1;const tp=new THREE.Vector3(px+2.2,2.6,pz+dz*7.5);if(!G._cu||!G._cp)G._cp=tp.clone();else G._cp.lerp(tp,Math.min(1,dt*6));cam.position.copy(G._cp);cam.fov+=(32-cam.fov)*Math.min(1,dt*3);cam.lookAt(px,2.9,pz);cam.updateProjectionMatrix();G._cu=1}else if(G._cu){cam.fov+=(46-cam.fov)*Math.min(1,dt*6);cam.updateProjectionMatrix();if(Math.abs(cam.fov-46)<.5){cam.fov=46;cam.updateProjectionMatrix();G._cu=0}}}
  sun.position.set(camLook.x+25,70,camLook.z+30);sun.target.position.set(camLook.x,0,camLook.z);
