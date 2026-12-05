@@ -23,7 +23,7 @@ function fire(a,down){
 }
 
 /* 4-arrow flick menu on pass and shoot buttons */
-const FLICK={pass:{up:['lob','لوب'],down:['drv','أرضية'],left:['hlob','لوب قوي'],right:['short','قصيرة']},shoot:{up:['chip','مرفوعة'],right:['drv','أرضية'],left:['feint','تمويه'],down:['crv','منحنية']}};
+const FLICK={pass:{up:['lob','لوب'],down:['drv','أرضية'],left:['hlob','لوب قوي'],right:['short','قصيرة']},skill:{up:['push','انطلاقة'],down:['back','سحب'],left:['sl','يسار'],right:['sr','يمين']},shoot:{up:['chip','مرفوعة'],right:['drv','أرضية'],left:['feint','تمويه'],down:['crv','منحنية']}};
 let flk=null;
 function flDir(f,e){const dx=e.clientX-f.x0,dy=e.clientY-f.y0;if(Math.hypot(dx,dy)<18)return null;return Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up')}
 function showFl(f){if(f.el)return;const r=f.b.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,m=FLICK[f.act],R=r.width/2+22,S=40;const el=document.createElement('div');el.style.cssText='position:fixed;left:0;top:0;z-index:90;pointer-events:none;font-family:inherit';
@@ -39,7 +39,7 @@ function endFlick(b,e,ok){const f=b.__fl;b.__fl=null;flk=null;if(!f)return;clear
  if(!k){fire(f.act,true);return}
  const m=FLICK[f.act][k][0];
  if(!own){fire(f.act,true);return}
- if(f.act==='pass')IN.pass2=m;else IN.shot2=m}
+ if(f.act==='pass')IN.pass2=m;else if(f.act==='skill')IN.skill2=m;else IN.shot2=m}
 function wire(){
  for(const id in C.b){const b=document.getElementById(id);if(!b||b.__w)continue;b.__w=1;
   const dn=e=>{e.stopImmediatePropagation();e.preventDefault();if(edit)return;b.classList.add('dn');b.__a=C.b[id].a;if(FLICK[b.__a]){startFlick(b,e)}else fire(b.__a,true)};

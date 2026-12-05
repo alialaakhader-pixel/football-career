@@ -11,7 +11,7 @@ window.addEventListener('error',function(e){if(e.target&&e.target!==window)retur
 window.addEventListener('unhandledrejection',function(e){var m=(e.reason&&e.reason.message)||e.reason||'';if(/ResizeObserver/.test(m))return;try{if(window.G3D&&!window.G3D.ready)window.G3D.failed=true}catch(x){}show(m,(e.reason&&e.reason.stack)||'Promise rejection')});
 if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})}).catch(function(){});})();
 </script>
-<script>window.__V='1796505262';
+<script>window.__V='1796508123';
 (function(){
 function chk(){
  fetch('version.json?'+Date.now(),{cache:'no-store'})
@@ -1057,6 +1057,7 @@ function liveStep0(dt){
  if(IN.pow){IN.pow=false;if(B.own===c)doShoot(c,'pow')}
  if(IN.crv){IN.crv=false;if(B.own===c)doShoot(c,'crv')}
  if(IN.shoot){IN.shoot=false;if(B.own===c)doShoot(c);else if(c&&!c.gk&&c.lunge<=0&&c.tcd<=0){c.lunge=.3;c.tcd=.9}}
+ if(IN.skill2){const m=IN.skill2;IN.skill2=null;if(B.own===c&&c.skCd<=0)skillMove(c,m)}
  if(IN.sk1){IN.sk1=false;if(B.own===c&&c.skCd<=0)skillMove(c)}
  if(IN.sk2){IN.sk2=false;if(B.own===c)doPass(c,IN.x,IN.y,false,true)}
  if(B.lob>0)B.lob-=dt;
@@ -1113,10 +1114,12 @@ function take(p){const M=LM,B=M.ball;const prev=B.own;if(offsideCheck(p))return;
  if(prev&&prev.t!==p.t&&prev.user)M.stats.lost++}
 function release(p){const B=LM.ball;B.own=null;B.prev=p;B.pt=LM.t;B.last=p;B.lastT=LM.t}
 function skill(p){return p.at?{sh:p.at.shoot/100,pa:p.at.pass/100}:{sh:p.str/100,pa:p.str/100}}
-function skillMove(c){const M=LM;c.skT=.55;c.skCd=1.3;c.sd=-(c.sd||1);
- c.skn=(c.skn||0)+1;const ty=c.skty=c.skn%3,SKN=['عبور الكرة','روليت سريع','خدعة الجسم'];
- const px=-c.fy*c.sd,py=c.fx*c.sd;
- if(ty===1){c.vx=c.fx*430;c.vy=c.fy*430}else if(ty===2){c.vx=c.vx*.3+px*380+c.fx*60;c.vy=c.vy*.3+py*380+c.fy*60}else{c.vx=c.vx*.4+px*300+c.fx*120;c.vy=c.vy*.4+py*300+c.fy*120}
+function skillMove(c,mode){const M=LM;c.skT=.55;c.skCd=1.3;c.sd=-(c.sd||1);
+ c.skn=(c.skn||0)+1;let ty=c.skty=c.skn%3;const SKN=['عبور الكرة','روليت سريع','خدعة الجسم','انطلاقة','سحب الكرة','تخطي يسار','تخطي يمين'];
+ let px=-c.fy*c.sd,py=c.fx*c.sd;
+ if(mode){ty=c.skty={push:3,back:4,sl:5,sr:6}[mode];if(ty>=5){const sg=ty===5?-1:1;px=sg;py=0}}
+ if(ty===3){c.vx=c.fx*640;c.vy=c.fy*640;c.skT=.4;c.skCd=1.0}else if(ty===4){c.vx=-c.fx*260;c.vy=-c.fy*260;c.skT=.6}else if(ty>=5){c.vx=c.vx*.2+px*430+c.fx*70;c.vy=c.vy*.2+py*430+c.fy*70}
+ else if(ty===1){c.vx=c.fx*430;c.vy=c.fy*430}else if(ty===2){c.vx=c.vx*.3+px*380+c.fx*60;c.vy=c.vy*.3+py*380+c.fy*60}else{c.vx=c.vx*.4+px*300+c.fx*120;c.vy=c.vy*.4+py*300+c.fy*120}
  let beat=0;M.P.forEach(q=>{if(q.t!==c.t&&!q.gk&&dist(q,c)<52){q.tcd=Math.max(q.tcd,1);q.vx*=.2;q.vy*=.2;beat++}});
  flash(beat?'✨ '+SKN[ty]+'! تخطّيت '+beat:'✨ '+SKN[ty]+'!');beep(700,.08);if(c.user||c.t===0)M.stats.sk=(M.stats.sk||0)+beat}
 function doShoot(p,mode){const M=LM,B=M.ball,s=skill(p);const dir=p.t===0?-1:1;B.cv=null;B.chip=false;B.fin=false;
@@ -1670,7 +1673,7 @@ applySet();
 </script>
 <script src="ui2.js?v=5"></script>
 <script src="ui3.js?v=8"></script>
-<script src="ui4.js?v=13"></script>
+<script src="ui4.js?v=14"></script>
 <script src="career-pro.js?v=3"></script>
 <script src="training-pro.js?v=4"></script>
 <script type="module" src="training-3d.js?v=4"></script>
