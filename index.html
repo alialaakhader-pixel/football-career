@@ -380,16 +380,18 @@ function rProfile(){
  <div class="card"><h3>⚡ القوى الخارقة</h3><div class="mut">تظهر كأزرار داخل المباراة (30 ثانية انتظار)</div>${[['ss',2],['tb',2],['mg',3]].map(([k,c])=>{const has=(S.pws||[]).includes(k);return `<div class="row" style="margin-top:8px"><div><b>${PWN[k][0]} ${PWN[k][1]}</b></div>${has?'<span class="pos">مفعّلة ✅</span>':`<button class="btn" data-pw="${k}" style="width:auto;padding:8px 14px" ${sp>=c?'':'disabled style="opacity:.5;width:auto;padding:8px 14px"'}>فتح ⭐ ${c}</button>`}</div>`}).join('')}</div>
  <div class="card"><h3>المسيرة الكاملة</h3><div class="grid3" style="text-align:center;margin-top:8px"><div><div class="big">${S.career.apps+S.st.apps}</div><div class="mut">مباريات</div></div><div><div class="big">${S.career.goals+S.st.goals}</div><div class="mut">أهداف</div></div><div><div class="big">${S.career.ast+S.st.ast}</div><div class="mut">صناعة</div></div></div></div>
  <div class="card"><h3>📊 إحصائيات متقدمة</h3>${S.hist.length?`<div class="mut">أفضل موسم: ${Math.max(...S.hist.map(h=>h.g))} هدف • أعلى تقييم: ${Math.max(...S.hist.map(h=>h.r))}</div>`:''}<div class="mut">معدل الأهداف: ${((S.career.goals+S.st.goals)/Math.max(1,S.career.apps+S.st.apps)).toFixed(2)} للمباراة</div>${S.hist.slice(-5).map(h=>`<div class="ev">عمر ${h.age} • ${h.club} • ${h.apps} مباراة • ${h.g} هدف • ${h.a} صناعة • تقييم ${h.r}</div>`).join('')}</div>
- <div class="card"><h3>العقد</h3><div class="mut">${myClub().name} • ${S.contract} موسم متبقي</div><div>الراتب الأسبوعي: <b>${fmtMoney(S.wage)}</b></div><div>الرصيد: <b>${fmtMoney(S.money)}</b></div><div>الشهرة: <b>${S.fame}</b></div></div>
+ <div class="card"><h3>📄 العقد الاحترافي</h3><div class="mut">${myClub().name} • ${S.contract} موسم متبقي</div><div>الراتب الأسبوعي: <b>${fmtMoney(S.wage)}</b></div><div>شرط الفسخ: <b>${S.contractTerms&&S.contractTerms.releaseClause?fmtMoney(S.contractTerms.releaseClause):'غير موجود'}</b></div><div>بند البيع الإلزامي: <b>${S.contractTerms&&S.contractTerms.mandatorySale?'موجود • '+fmtMoney(S.contractTerms.saleThreshold):'غير موجود'}</b></div><div class="mut">تاريخ التوقيع: موسم ${S.contractTerms&&S.contractTerms.signedYear||S.year}</div><div>الرصيد: <b>${fmtMoney(S.money)}</b></div><div>الشهرة: <b>${S.fame}</b></div><button class="btn alt" id="renewContract">🤝 التفاوض على تجديد العقد</button></div>
  <div class="card"><h3>🏅 الألقاب والجوائز</h3>${[...S.trophies,...S.awards].length?[...S.trophies,...S.awards].map(t=>`<div class="ev">${t}</div>`).join(''):'<div class="mut">لا شيء بعد... كمّل!</div>'}</div>
  <button class="btn alt" id="av1">🧍 مجسم لاعبي</button><button class="btn red" id="rs">حذف المسيرة والبدء من جديد</button>`;
  $('#av1').onclick=()=>{$('#nav').style.display='none';avatarScreen()};
+ $('#renewContract').onclick=()=>contractScreen();
  app.querySelectorAll('[data-pw]').forEach(b=>b.onclick=()=>{const k=b.dataset.pw,c={ss:2,tb:2,mg:3}[k];if((S.skp||0)<c||(S.pws||[]).includes(k))return;S.skp-=c;S.pws=[...(S.pws||[]),k];save();vib(40);toast('تم فتح '+PWN[k][1]);rProfile()});
  app.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{if((S.skp||0)<=0)return;const k=b.dataset.up;S.skp--;S.a[k]=Math.min(99,Math.round((S.a[k]+1)*10)/10);save();vib(30);toast('+1 '+ATTRS.find(a=>a[0]===k)[1]);rProfile()});
  $('#rs').onclick=()=>{if(confirm('متأكد؟ سيتم حذف كل شيء')){localStorage.removeItem(KEY);S=null;render()}}}
 function rTable(){
- const t=sorted();
- app.innerHTML=`<div class="card"><h3>${TIERS[myClub().tier]} — الموسم ${S.season}</h3><table><tr><th>#</th><th>النادي</th><th>لعب</th><th>+/-</th><th>نقاط</th></tr>${t.map((c,i)=>`<tr class="${c.id===S.club?'me':''}"><td>${i+1}</td><td><span style="color:${c.kit}">●</span> ${c.name}</td><td>${c.pl}</td><td>${c.gf-c.ga}</td><td><b>${c.pts}</b></td></tr>`).join('')}</table><div class="mut" style="margin-top:8px">الأول يصعد/يتوّج • الأخير يهبط (باستثناء الدرجة الأدنى)</div></div>`}
+ const t=sorted(),fixtures=S.fixtures||[];
+ app.innerHTML=`<div class="card"><h3>${TIERS[myClub().tier]} — الموسم ${S.season}</h3><div class="mut">20 نادياً • 38 جولة • ذهاب وإياب</div><table><tr><th>#</th><th>النادي</th><th>لعب</th><th>+/-</th><th>نقاط</th></tr>${t.map((c,i)=>`<tr class="${c.id===S.club?'me':''}"><td>${i+1}</td><td><span style="color:${c.kit}">●</span> ${c.name}</td><td>${c.pl}</td><td>${c.gf-c.ga}</td><td><b>${c.pts}</b></td></tr>`).join('')}</table><div class="mut" style="margin-top:8px">أول مركزين للصعود • آخر مركزين للهبوط</div></div>
+ <div class="card"><h3>📅 جدول مباريات الموسم</h3>${fixtures.map((f,i)=>{const o=S.clubs[f.opp],done=i<S.week,sc=f.score;return `<div class="ev" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span>ج${i+1} • ${f.home?myClub().name+' × '+o.name:o.name+' × '+myClub().name}</span><b style="white-space:nowrap;color:${done?'var(--g)':'var(--mut)'}">${sc?sc[0]+' - '+sc[1]:done?'لُعبت':'لم تُلعب'}</b></div>`}).join('')}</div>`}
 function rShop(){
  app.innerHTML=`<div class="card"><h3>💼 مكتبك</h3><div>الرصيد: <b>${fmtMoney(S.money)}</b></div></div>
  <div class="card"><h3>👨‍🏫 مدرب خاص</h3><div class="mut">يضاعف تطور التدريب هذا الموسم ويكمل للموسم القادم</div><div>المستوى الحالي: ${S.coach}/3</div><button class="btn alt" id="b1" ${S.coach>=3||S.money<3000*(S.coach+1)?'disabled':''}>ترقية — ${fmtMoney(3000*(S.coach+1))}</button></div>
@@ -635,10 +637,10 @@ function genOffers(){
  return [...top,...rest].slice(0,4).map(c=>({club:c,wage:Math.round(wageOf(o,c.tier)*ags*R(.95,1.2)/10)*10,years:RI(2,4),role:o>=c.str?'نجم الفريق':o>=c.str-6?'أساسي':'بديل'}))}
 function clubBadge(c,sz){const ini=(c.name||'?').replace(/^(نادي|فريق)\s*/,'').trim().split(/\s+/).map(w=>w[0]).join('').slice(0,2);return `<div style="width:${sz||46}px;height:${sz||46}px;border-radius:50%;background:radial-gradient(circle at 30% 25%,#fff6,transparent 45%),${c.kit};border:3px solid #fff3;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:${Math.round((sz||46)*.38)}px;color:#fff;text-shadow:0 1px 3px #000;flex:none">${ini}</div>`}
 function negoScreen(f,done,back){
- const cur=myClub();let rounds=3;const O={up:15,yrs:f.years,sbw:0,gb:false,st:false,rc:0};
+ const cur=myClub();let rounds=3;const O={up:15,yrs:f.years,sbw:0,gb:false,st:false,rc:0,ms:false};
  const lev=()=>cl((me()-f.club.str)/18+S.fame/60,-.4,.6);
  const wageNow=()=>Math.round(f.wage*(1+O.up/100)/10)*10;
- const prob=()=>cl(.86-O.up/100*1.35-O.sbw*.025-(O.gb?.08:0)-(O.st?.14:0)-O.rc*.04-Math.abs(O.yrs-f.years)*.02+lev()*.4,.04,.95);
+ const prob=()=>cl(.86-O.up/100*1.35-O.sbw*.025-(O.gb?.08:0)-(O.st?.14:0)-(O.ms?.05:0)-O.rc*.04-Math.abs(O.yrs-f.years)*.02+lev()*.4,.04,.95);
  const total=()=>wageNow()*52*O.yrs+wageNow()*O.sbw;
  const sl=(id,lbl,min,max,val,fmt)=>`<div style="margin:10px 0"><div class="row"><span class="mut">${lbl}</span><b id="v_${id}">${fmt(val)}</b></div><input type="range" id="${id}" min="${min}" max="${max}" value="${val}" style="width:100%"></div>`;
  const mood=p=>p>.7?['😄','النادي متحمس لضمك'] :p>.45?['🙂','النادي مهتم لكنه يفكر'] :p>.2?['😐','العرض مرتفع قليلاً'] :['😠','هذا طلب كبير جداً'];
@@ -650,7 +652,7 @@ function negoScreen(f,done,back){
  <div class="mut">الراتب الأسبوعي: <b class="pos" id="nw">${fmtMoney(wageNow())}</b></div>
  ${sl('ny','مدة العقد',1,5,O.yrs,v=>v+' مواسم')}
  ${sl('ns','مكافأة التوقيع',0,8,O.sbw,v=>v?v+' أسابيع راتب':'بدون')}
- <label>بنود إضافية</label><div class="chips" id="nc"><div class="chip ${O.gb?'on':''}" data-k="gb">⚽ مكافأة لكل هدف</div><div class="chip ${O.st?'on':''}" data-k="st">⭐ ضمان الأساسية (+معنويات)</div></div>
+ <label>بنود إضافية</label><div class="chips" id="nc"><div class="chip ${O.gb?'on':''}" data-k="gb">⚽ مكافأة لكل هدف</div><div class="chip ${O.st?'on':''}" data-k="st">⭐ ضمان الأساسية (+معنويات)</div><div class="chip ${O.ms?'on':''}" data-k="ms">📌 بند بيع إلزامي</div></div>
  <label>شرط فسخ العقد</label><div class="chips" id="nr">${['بدون','منخفض','مرتفع'].map((t,i)=>`<div class="chip ${O.rc===i?'on':''}" data-k="${i}">${t}</div>`).join('')}</div></div>
  <div class="card" style="text-align:center"><div class="mut">القيمة الإجمالية للعقد</div><div class="big" style="color:var(--gold)" id="tt">${fmtMoney(total())}</div><div class="mut">${O.yrs} مواسم × 52 أسبوع${O.sbw?' + مكافأة توقيع':''}</div></div>
  <button class="btn" id="nof">🤝 قدّم العرض</button><button class="btn dark" id="nbk">قبول العرض الأصلي (${fmtMoney(f.wage)} • ${f.years} مواسم)</button>`;
@@ -702,7 +704,7 @@ function chatNego(f,done){
    else if(a==='gb'){N.gb=true;ask('أريد مكافأة عن كل هدف.',N)}
    else if(a==='st'){N.st=true;ask('أريد ضمان مكاني أساسياً.',N)}};
   $('#cgo').onclick=()=>{const v=+$('#cam').value;if(!v||v<=0)return;const up=cl(Math.round((v/f.wage-1)*100),0,100);if(up<=O.up){say('p',`أريد ${fmtMoney(v)} أسبوعياً.`);say('m','هذا أقل من أو يساوي ما عرضناه بالفعل، لدينا الاتفاق.');draw();return}const N={...O,up};ask(`أريد ${fmtMoney(v)} في الأسبوع.`,N,()=>{const n2={...O,up:Math.round(O.up+(up-O.up)/2)};return pr(n2)>.3?{o:n2,t:`أقصى ما أستطيعه ${fmtMoney(W(n2))}.`}:null})};
-  $('#csg').onclick=()=>signPad(f,mg,{wage:W(O),yrs:O.yrs,sbw:O.sbw,gb:O.gb,st:O.st},()=>done(W(O),{gb:O.gb,sb:O.sbw>0,sbw:O.sbw,st:O.st,years:O.yrs}),draw);
+  $('#csg').onclick=()=>signPad(f,mg,{wage:W(O),yrs:O.yrs,sbw:O.sbw,gb:O.gb,st:O.st,releaseClause:O.rc?Math.round(W(O)*52*O.yrs*(O.rc===1?1.2:2.5)):0,ms:O.ms},()=>done(W(O),{gb:O.gb,sb:O.sbw>0,sbw:O.sbw,st:O.st,years:O.yrs,releaseClause:O.rc?Math.round(W(O)*52*O.yrs*(O.rc===1?1.2:2.5)):0,mandatorySale:O.ms,saleThreshold:O.ms?Math.round(W(O)*52*O.yrs*1.5):0}),draw);
   $('#cex').onclick=()=>done(f.wage,{});
   $('#cadv').onclick=()=>negoScreen(f,done)}
  draw()}
@@ -710,7 +712,7 @@ function signPad(f,mg,T,ok,back){
  app.innerHTML=`<div class="card" style="background:#f4ecd8;color:#2a2418;border:2px solid #c9b27a;padding:16px;position:relative">
  <div style="text-align:center;font-weight:800;font-size:18px;letter-spacing:1px">📜 عقد احتراف</div>
  <div style="height:2px;background:#c9b27a;margin:8px 0"></div>
- <div style="font-size:14px;line-height:1.9">بين نادي <b>${f.club.name}</b> واللاعب <b>${S.name}</b>:<br>💵 الأجر الأسبوعي: <b>${fmtMoney(T.wage)}</b><br>📅 مدة العقد: <b>${T.yrs} مواسم</b><br>🎁 مكافأة التوقيع: <b>${T.sbw?T.sbw+' أسابيع':'لا يوجد'}</b><br>⚽ مكافأة الأهداف: <b>${T.gb?'نعم':'لا'}</b><br>⭐ ضمان الأساسية: <b>${T.st?'نعم':'لا'}</b></div>
+ <div style="font-size:14px;line-height:1.9">بين نادي <b>${f.club.name}</b> واللاعب <b>${S.name}</b>:<br>💵 الأجر الأسبوعي: <b>${fmtMoney(T.wage)}</b><br>📅 مدة العقد: <b>${T.yrs} مواسم</b><br>🎁 مكافأة التوقيع: <b>${T.sbw?T.sbw+' أسابيع':'لا يوجد'}</b><br>⚽ مكافأة الأهداف: <b>${T.gb?'نعم':'لا'}</b><br>⭐ ضمان الأساسية: <b>${T.st?'نعم':'لا'}</b><br>🔓 شرط الفسخ: <b>${T.releaseClause?fmtMoney(T.releaseClause):'غير موجود'}</b><br>📌 البيع الإلزامي: <b>${T.ms?'نعم':'لا'}</b></div>
  <div style="display:flex;justify-content:space-between;margin-top:10px;font-size:12px"><span>المدير: ${mg[0]}</span><span>اللاعب: ${S.name}</span></div>
  <div style="position:relative;margin-top:6px"><canvas id="sgc" width="640" height="220" style="width:100%;height:110px;background:#fffdf5;border:1.5px dashed #9a8650;border-radius:8px;touch-action:none"></canvas><div id="sgh" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#b0a27a;pointer-events:none;font-size:15px">✍️ وقّع هنا بإصبعك</div><div id="sgs" style="position:absolute;left:10px;bottom:6px;font-size:34px;font-weight:900;color:#c0392b;border:4px solid #c0392b;border-radius:10px;padding:0 10px;transform:rotate(-12deg) scale(0);opacity:.85;transition:transform .35s cubic-bezier(.3,1.8,.5,1);pointer-events:none">تم ✓</div></div></div>
  <button class="btn" id="sgok" style="opacity:.4">✅ اعتمد التوقيع</button><button class="btn dark" id="sgcl">🧽 مسح</button><button class="btn alt" id="sgbk">↩️ رجوع للتفاوض</button>`;
@@ -735,13 +737,14 @@ function offersScreen(mand){
  <div class="mut" style="font-size:12px">القوة مقابل تقييمك</div><div class="bar"><i style="width:${cl(f.club.str,0,100)}%;background:${f.club.kit}"></i></div>
  <button class="btn" data-o="${i}">✍️ وقّع مع ${f.club.name}</button><button class="btn alt" data-n="${i}">🤝 تفاوض على العقد</button></div>`}).join('')}
  <div class="card"><div class="row" style="gap:12px">${clubBadge(cur)}<div style="flex:1"><h3 style="margin:0">البقاء في ${cur.name}</h3><div class="mut">${mand?'تجديد العقد':'متابعة الالتزام'}</div></div><b>${fmtMoney(stayW)}</b></div><button class="btn dark" id="stay">${mand?'تجديد العقد':'البقاء'}</button></div>`;
- app.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const f=offs[+b.dataset.o];S.club=f.club.id;S.wage=f.wage;S.contract=f.years;S.bench=0;S.morale=cl(S.morale+10,0,100);S.fame+=f.club.tier===0?5:2;addLog('انتقل إلى '+f.club.name);toast('انتقال رسمي إلى '+f.club.name+' ✍️');nextSeason()});
- app.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{const f=offs[+b.dataset.n];chatNego(f,(wage,c)=>{S.club=f.club.id;S.wage=wage;S.contract=c.years||f.years;S.bench=0;if(c.gb){S.gb=Math.round(wage/8/10)*10}if(c.sb){S.money+=wage*(c.sbw||6)}S.morale=cl(S.morale+10+(c.st?5:0),0,100);S.fame+=f.club.tier===0?5:2;addLog('وقّع مع '+f.club.name+(c.gb||c.sb||c.st?' بشروط خاصة':''));toast('تم توقيع العقد ✍️');nextSeason()})});
- $('#stay').onclick=()=>{if(mand){S.contract=RI(2,4);S.wage=stayW;addLog('جدد عقده مع '+cur.name)}nextSeason()}}
-function renewOnly(){const cur=myClub();S.contract=RI(2,3);S.wage=Math.max(S.wage,Math.round(wageOf(me(),cur.tier)/10)*10);addLog('جدد عقده');nextSeason()}
+ app.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const f=offs[+b.dataset.o];S.club=f.club.id;S.wage=f.wage;S.contract=f.years;S.contractTerms={years:f.years,releaseClause:0,mandatorySale:false,saleThreshold:0,signedYear:S.year};S.bench=0;S.morale=cl(S.morale+10,0,100);S.fame+=f.club.tier===0?5:2;addLog('انتقل إلى '+f.club.name);toast('انتقال رسمي إلى '+f.club.name+' ✍️');nextSeason()});
+ app.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{const f=offs[+b.dataset.n];chatNego(f,(wage,c)=>{S.club=f.club.id;S.wage=wage;S.contract=c.years||f.years;S.contractTerms={years:S.contract,releaseClause:c.releaseClause||0,mandatorySale:!!c.mandatorySale,saleThreshold:c.saleThreshold||0,signedYear:S.year};S.bench=0;if(c.gb){S.gb=Math.round(wage/8/10)*10}if(c.sb){S.money+=wage*(c.sbw||6)}S.morale=cl(S.morale+10+(c.st?5:0),0,100);S.fame+=f.club.tier===0?5:2;addLog('وقّع مع '+f.club.name+(c.gb||c.sb||c.st?' بشروط خاصة':''));toast('تم توقيع العقد ✍️');nextSeason()})});
+ $('#stay').onclick=()=>{if(mand){S.contract=RI(2,4);S.wage=stayW;S.contractTerms={years:S.contract,releaseClause:S.contractTerms&&S.contractTerms.releaseClause||0,mandatorySale:S.contractTerms&&S.contractTerms.mandatorySale||false,saleThreshold:S.contractTerms&&S.contractTerms.saleThreshold||0,signedYear:S.year};addLog('جدد عقده مع '+cur.name)}nextSeason()}}
+function renewOnly(){const cur=myClub();S.contract=RI(2,3);S.wage=Math.max(S.wage,Math.round(wageOf(me(),cur.tier)/10)*10);S.contractTerms={years:S.contract,releaseClause:S.contractTerms&&S.contractTerms.releaseClause||0,mandatorySale:S.contractTerms&&S.contractTerms.mandatorySale||false,saleThreshold:S.contractTerms&&S.contractTerms.saleThreshold||0,signedYear:S.year};addLog('جدد عقده');nextSeason()}
 function contractScreen(){offersScreen(true)}
 function nextSeason(){
  S.wage=Math.max(S.wage,Math.round(wageOf(me(),myClub().tier)*.9/10)*10);
+ if(S.contractTerms)S.contractTerms.years=S.contract;
  startSeason();S.tab='hub';save();render();
  const c=myClub();toast(`موسم ${S.season} • ${c.name} • ${TIERS[c.tier]}`)}
 function showRetire(){
