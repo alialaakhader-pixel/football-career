@@ -11,7 +11,7 @@ window.addEventListener('error',function(e){if(e.target&&e.target!==window)retur
 window.addEventListener('unhandledrejection',function(e){var m=(e.reason&&e.reason.message)||e.reason||'';if(/ResizeObserver/.test(m))return;try{if(window.G3D&&!window.G3D.ready)window.G3D.failed=true}catch(x){}show(m)});
 if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})}).catch(function(){});})();
 </script>
-<script>window.__V='1796494097';
+<script>window.__V='20261205-2';
 (function(){function chk(){fetch('version.json?'+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&window.__V!=='dev'&&j.v!==window.__V&&!document.getElementById('updb')){var b=document.createElement('button');b.id='updb';b.textContent='🔄 تحديث متوفر، اضغط للتحديث';b.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:100000;background:#ffd84a;color:#2a1a00;border:0;border-radius:999px;padding:10px 20px;font:800 15px sans-serif;box-shadow:0 4px 16px #000a';b.onclick=function(){try{caches&&caches.keys().then(function(k){k.forEach(function(x){caches.delete(x)})})}catch(e){}location.reload()};document.body.appendChild(b)}}).catch(function(){})}
 setInterval(chk,45000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});setTimeout(chk,5000)})();
 </script>
@@ -838,7 +838,7 @@ function mDefend(title,col,done){
 
 /* ============ REAL-TIME MATCH ENGINE ============ */
 const PS=+(localStorage.getItem('legend_ps')||1)||1;const PW=Math.round(648*PS),PH=Math.round(1000*PS),GW=100,GX0=(PW-GW)/2,GX1=(PW+GW)/2,ZOOM=.85;
-const FORM=[[.5,.95,'GK'],[.28,.74,'DF'],[.72,.74,'DF'],[.5,.55,'MF'],[.3,.34,'FW'],[.7,.34,'FW']];
+const FORM=[[.5,.95,'GK'],[.16,.76,'DF'],[.39,.81,'DF'],[.61,.81,'DF'],[.84,.76,'DF'],[.25,.59,'MF'],[.5,.62,'MF'],[.75,.59,'MF'],[.18,.34,'FW'],[.5,.29,'FW'],[.82,.34,'FW']];
 const SLOT={ST:4,W:5,CAM:3,CM:3,CB:1};
 const mc=$('#mc'),mx=mc.getContext('2d');
 const IN={x:0,y:0,sprint:false,shoot:false,pass:false,keys:{}};
@@ -1492,6 +1492,7 @@ applySet();
 <script src="ui2.js?v=3"></script>
 <script src="ui3.js?v=6"></script>
 <script src="ui4.js?v=2"></script>
+<script src="career-pro.js?v=1"></script>
 <script type="module" src="g3d.js?v=d4"></script>
 </body>
 </html>
