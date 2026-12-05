@@ -58,7 +58,36 @@ function qAnim(c,p,sp,dt){const A=c.A;let w={Idle:0,Walk:0,Run:0,Victory:0,Roll:
  for(const k in w){const a=A[k];if(!a)continue;const cur=a.getEffectiveWeight();a.setEffectiveWeight(cur+(w[k]-cur)*Math.min(1,dt*10))}
  A.Run&&(A.Run.timeScale=cl2(sp/150,.6,1.5));A.Walk&&(A.Walk.timeScale=cl2(sp/70,.6,1.3));
  c.mixer.update(dt)}
+
+const RMAP={Idle:'8da20730',Walk:'8da20730',Run:'8da20730',Victory:'b6d52770',Defeat:'bac8da69',Roll:'7684ab1e',RecieveHit:'c40123a0'};
+function rClip(c,bones,rest){const tr=c.tr.map(t=>{const k=t.n.split('.');const b=bones[k[0].replace('mixamorig','')];if(!b)return null;
+  if(k[1]==='position'){const v=new Float32Array(t.v.length);for(let i=0;i<v.length;i+=3){v[i]=rest[0];v[i+1]=t.v[i+1]*.01;v[i+2]=rest[2]}return new THREE.VectorKeyframeTrack(b+'.position',t.t,v)}
+  return new THREE.QuaternionKeyframeTrack(b+'.quaternion',t.t,Float32Array.from(t.v))}).filter(Boolean);return new THREE.AnimationClip(c.id,c.dur,tr)}
+async function loadReal(){
+ const [gl,cj]=await Promise.all([new Promise((res,rej)=>new GLTFLoader().load('assets/p/player.gltf',res,undefined,rej)),fetch('assets/p/clips.json').then(r=>r.json())]);
+ const bones={};let hips=null;gl.scene.traverse(n=>{if(n.isBone){const k=n.name.replace(/^mixamorig5/,'').replace(/_\d+$/,'');bones[k]=n.name;if(k==='Hips')hips=n}});
+ const rest=hips.position.toArray();const clips={};
+ for(const k in RMAP){const c=cj.find(x=>x.id===RMAP[k]);if(!c)continue;const cl=rClip(c,bones,rest);cl.name=k;
+  if(k==='Idle'){cl.tracks.forEach(t=>{const n=t.getValueSize();const v=t.values.slice(0,n);const nv=new Float32Array(n*2);nv.set(v,0);nv.set(v,n);t.times=new Float32Array([0,1]);t.values=nv});cl.duration=1;cl.resetDuration&&cl.resetDuration()}
+  clips[k]=cl}
+ G.rp={scene:gl.scene,clips}}
+function makeR(hex,av){
+ const o=SU.clone(G.rp.scene);const kit=new THREE.Color(hex);const L=kit.r*.3+kit.g*.59+kit.b*.11;
+ const kN=(G._n=(G._n||0)+1);const boot=['#111','#e8e8e8','#ff5a1f','#19c3ff','#c6ff3d'][kN%5];
+ const flat=(c,r)=>new THREE.MeshStandardMaterial({color:c,roughness:r||.8,metalness:0});
+ const tone=av?new THREE.Color(av.skin):null;
+ o.traverse(n=>{if(!n.isMesh)return;n.frustumCulled=false;n.castShadow=QL>=1;const RN={Object_8:'Body',Object_10:'Lash',Object_12:'Hair',Object_14:'Shirt',Object_16:'Shoes',Object_18:'Shorts',Object_20:'Socks'};const own=RN[n.name]||n.name;
+  if(/Shirt/.test(own))n.material=flat(kit);else if(/Shorts/.test(own))n.material=flat(L>.4?'#16203a':'#f4f4f4');else if(/Socks/.test(own))n.material=flat(kit);else if(/Shoes/.test(own))n.material=flat(boot,.45);
+  else{n.material=n.material.clone();if(/Body/.test(own)&&tone)n.material.color.copy(tone).lerp(new THREE.Color(1,1,1),.55);if(/Hair/.test(own)&&av){n.material.color.set(av.hair)}}});
+ const s=2.5/2.25;const vb=av?av.b:.95+((kN*13)%7)/70,vh=av?av.h:1+((kN*11)%8)/90;o.scale.set(s*vb,s*vh,s*vb);o.position.y=1.04*s*vh;
+ const g=new THREE.Group();g.add(o);
+ const mixer=new THREE.AnimationMixer(o);const A={};
+ for(const k in G.rp.clips){const a=mixer.clipAction(G.rp.clips[k]);a.play();a.setEffectiveWeight(k==='Idle'?1:0);A[k]=a}
+ let rleg=null;o.traverse(n=>{if(n.isBone&&/RightUpLeg/.test(n.name))rleg=n});
+ const sh=new THREE.Mesh(new THREE.CircleGeometry(1.3,16),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.35,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.03;g.add(sh);
+ return{g,mixer,A,q:true,rleg,hex,ang:0,run:A.Run,walk:A.Walk,la:null,ra:null}}
 function makeChar(hex,av){
+ if(G.rp)return makeR(hex,av);
  if(G.qg)return makeQ(hex,av);
  const o=SU.clone(gltf.scene);
  o.traverse(n=>{if(n.isMesh){n.material=n.material.clone();const kt=kitTex(hex,av);n.material.map=kt;n.material.emissiveMap=kt;n.material.emissiveIntensity=.55;n.material.needsUpdate=true;n.frustumCulled=false}});
@@ -109,6 +138,18 @@ G.dbg=()=>pl;function crowdTexture(seed){
  const cols=['#e8e8f0','#d33','#2a64d6','#f2c23a','#2bb36a','#c9c9d6','#f08a2a','#9a5cf0'];
  let r=seed*9301+49297;const rnd=()=>{r=(r*9301+49297)%233280;return r/233280};
  for(let y=4;y<128;y+=7)for(let xx=(y%14?3:0);xx<256;xx+=7){x.fillStyle='#2b2330';x.fillRect(xx,y+3,5,4);x.fillStyle=cols[Math.floor(rnd()*cols.length)];x.fillRect(xx,y+2,5,3);x.fillStyle='#e0b894';x.fillRect(xx+1,y,3,3)}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;return t}
+function stadiumCrowdTex(){
+ const c=document.createElement('canvas');c.width=512;c.height=256;const x=c.getContext('2d');
+ x.fillStyle='#10131f';x.fillRect(0,0,512,256);
+ const SH=['#e8e8f0','#d33','#2a64d6','#f2c23a','#2bb36a','#c9c9d6','#f08a2a','#9a5cf0','#e05a8a','#3fd0c9','#7a4de0','#4a7a2a'];
+ const SK=['#f1c8a5','#d9a07a','#b9794f','#8a5a3a','#5e3b25'];
+ let r=1234567;const rnd=()=>{r=(r*1103515245+12345)%2147483648;return r/2147483648};
+ for(let row=0;row<24;row++){const y=row*10.5+2;const off=row%2?4:0;
+  for(let px=off;px<512;px+=8){if(rnd()<.06)continue;
+   x.fillStyle='#000';x.globalAlpha=.25;x.fillRect(px-1,y+7,7,3);x.globalAlpha=1;
+   x.fillStyle=SH[(rnd()*SH.length)|0];x.fillRect(px,y+3,6,5);
+   x.fillStyle=SK[(rnd()*SK.length)|0];x.fillRect(px+1,y,4,3)}}
  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;return t}
 function adTexture(txt){const c=document.createElement('canvas');c.width=512;c.height=64;const x=c.getContext('2d');
  const g=x.createLinearGradient(0,0,512,0);g.addColorStop(0,'#0b6b34');g.addColorStop(1,'#0a3c66');x.fillStyle=g;x.fillRect(0,0,512,64);x.fillStyle='#fff';x.font='bold 34px sans-serif';x.textAlign='center';x.fillText(txt,256,44);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
@@ -165,7 +206,9 @@ async function buildReal(){
   const L=PW*SC,Wd=PH*SC;const root=new THREE.Group();root.add(gl.scene);root.rotation.y=Math.PI/2;root.position.set(L/2,0,Wd/2);
   const mx=renderer.capabilities.getMaxAnisotropy();let pm=null;
   gl.scene.traverse(n=>{if(!n.isMesh)return;n.frustumCulled=true;n.matrixAutoUpdate=false;n.updateMatrix();
-   const ms=Array.isArray(n.material)?n.material:[n.material];ms.forEach(m=>{if(m.map){m.map.anisotropy=Math.min(8,mx);m.map.needsUpdate=true}if(m.name==='Grass pitch with markings'){pm=n;n.receiveShadow=true}if(m.name==='Blue stadium seat rows'){m.color.set(0xb9c4e0)}});
+   const ms=Array.isArray(n.material)?n.material:[n.material];ms.forEach(m=>{if(m.map){m.map.anisotropy=Math.min(8,mx);m.map.needsUpdate=true}if(m.name==='Grass pitch with markings'){pm=n;n.receiveShadow=true}});
+   if(ms.some(m=>m.name==='Blue stadium seat rows')){const ct=stadiumCrowdTex();crowdTex.push(ct);n.material=new THREE.MeshBasicMaterial({map:ct})}
+   if(n.name==='Perimeter boards'||n.name==='Perimeter_boards'){const at=adTexture('LEGEND CUP  \u2022  \u0643\u0623\u0633 \u0627\u0644\u0623\u0633\u0627\u0637\u064a\u0631  \u2022  LEGEND CUP');at.wrapS=at.wrapT=THREE.RepeatWrapping;at.repeat.set(6,1);n.material=new THREE.MeshBasicMaterial({map:at})}
    if(n.name==='Pitch'){n.receiveShadow=true}});
   if(pitchMesh){scene.remove(pitchMesh)}
   scene.add(root);
@@ -207,7 +250,7 @@ G.init=async function(cb){
   ballShadow=new THREE.Mesh(new THREE.CircleGeometry(.8,12),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.4,depthWrite:false}));ballShadow.rotation.x=-Math.PI/2;ballShadow.position.y=.04;scene.add(ballShadow);
   markerM=new THREE.Mesh(new THREE.ConeGeometry(.55,1.2,4),new THREE.MeshBasicMaterial({color:0xffe84a}));markerM.rotation.x=Math.PI;scene.add(markerM);
   P(.5,'تحميل اللاعبين');gltf=await new Promise((res,rej)=>new GLTFLoader().load('assets/player.glb',res,undefined,rej));
-  P(.7,'تحميل الحركات');try{G.qg=await new Promise((res,rej)=>new GLTFLoader().load('assets/Casual_Male.glb',res,undefined,rej));G.qg.animations.forEach(c=>{c.tracks=c.tracks.filter(t=>!/Head\.scale$/.test(t.name))})}catch(e){G.qg=null}
+  P(.7,'تحميل الحركات');try{await loadReal()}catch(e){console.warn('realistic player failed',e);G.rp=null}try{G.qg=await new Promise((res,rej)=>new GLTFLoader().load('assets/Casual_Male.glb',res,undefined,rej));G.qg.animations.forEach(c=>{c.tracks=c.tracks.filter(t=>!/Head\.scale$/.test(t.name))})}catch(e){G.qg=null}
   baseMap=null;gltf.scene.traverse(n=>{if(n.isMesh&&n.material.map)baseMap=n.material.map});
   if(!baseMap)throw new Error('no map');
   G.setStadium(localStorage.getItem('legend_st')||0);P(.95,'تشغيل');calcIdle();G.setQuality(+(localStorage.getItem('legend_q')??(/Mobi|Android|iPhone/i.test(navigator.userAgent)||(navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)?0:2)));G.ready=true;
