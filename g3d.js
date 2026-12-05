@@ -221,7 +221,7 @@ function buildStadium(){
 async function buildReal(){
  try{
   const gl=await new Promise((res,rej)=>new GLTFLoader().load('assets/stadium.glb',res,undefined,rej));
-  const L=PW*SC,Wd=PH*SC;const root=new THREE.Group();root.add(gl.scene);root.rotation.y=Math.PI/2;root.position.set(L/2,0,Wd/2);
+  const L=PW*SC,Wd=PH*SC;const root=new THREE.Group();root.add(gl.scene);root.rotation.y=Math.PI/2;root.position.set(L/2,0,Wd/2);root.scale.setScalar(Wd/105);
   const mx=renderer.capabilities.getMaxAnisotropy();let pm=null;
   gl.scene.traverse(n=>{if(!n.isMesh)return;n.frustumCulled=true;n.matrixAutoUpdate=false;n.updateMatrix();
    const ms=Array.isArray(n.material)?n.material:[n.material];ms.forEach(m=>{if(m.map){m.map.anisotropy=Math.min(8,mx);m.map.needsUpdate=true}if(m.name==='Grass pitch with markings'){pm=n;n.receiveShadow=true}});
