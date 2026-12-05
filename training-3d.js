@@ -53,7 +53,7 @@ function run(kind,onFinish){
  const coneMat=new THREE.MeshStandardMaterial({color:0xffa62b,roughness:.8}),cones=[];
  for(let i=0;i<7;i++){const z=5-i*5.2,x=(i%2?1:-1)*(i<4?3.2:5.5);const c=new THREE.Mesh(new THREE.ConeGeometry(.55,1.25,16),coneMat);c.position.set(x,.62,z);c.castShadow=true;scene.add(c);cones.push({mesh:c,hit:false})}
  const rings=[];for(let i=0;i<4;i++){const r=new THREE.Mesh(new THREE.TorusGeometry(1.3,.12,8,32),new THREE.MeshStandardMaterial({color:0x67f1bd,emissive:0x145f45}));r.position.set((i%2?1:-1)*8,.08,-i*12+5);r.rotation.x=Math.PI/2;scene.add(r);rings.push(r)}
- let actors=[],active=true,score=0,actions=0,success=0,time=cfg.seconds,last=performance.now(),keys={},joy={x:0,y:0},ballVel=new THREE.Vector3(),targetIdx=0,finished=false,raf=0;
+ let actors=[],active=true,score=0,actions=0,success=0,time=cfg.seconds,last=performance.now(),keys={},joy={x:0,y:0},ballVel=new THREE.Vector3(),targetIdx=0,finished=false,modelFailed=false,raf=0;
  const hud=(id,v)=>{const e=$('#'+id);if(e)e.textContent=v};
  function scoreAdd(n,msg){score+=n;success++;hud('pt3score',score);hud('pt3hint',msg)}
  function end(){if(finished)return;finished=true;active=false;cancelAnimationFrame(raf);window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);renderer.dispose();overlay.remove();const accuracy=cfg.kind==='drib'||cfg.kind==='phys'||cfg.kind==='pos'?clamp(success/Math.max(1,actions),0,1):clamp(success/Math.max(1,actions),0,1);onFinish(clamp(.25+accuracy*.75,0,1),{score,actions,success,seconds:cfg.seconds-time})}
@@ -77,13 +77,13 @@ function run(kind,onFinish){
  }
  function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
  let ro=new ResizeObserver(resize);ro.observe(canvas);resize();
- loadModel().then(gltf=>{if(!active)return;const colors=['#f4f4f4','#e8e8e8','#e8e8e8','#e8e8e8','#e8e8e8'];const positions=[[0,0,12],[-8,0,-10],[8,0,-19],[-7,0,4],[7,0,5]];positions.forEach((v,i)=>{const a=playerFrom(gltf,colors[i],v[0],v[2],i?0.94:1);scene.add(a.pivot);actors.push(a)});if(actors.length>1){actors[1].pivot.rotation.y=Math.PI;actors[2].pivot.rotation.y=Math.PI} }).catch(e=>{console.error('3D training model load failed',e);hud('pt3hint','تعذر تحميل مجسمات اللاعبين. تحقق من ملفات assets/fb.')});
+ loadModel().then(gltf=>{if(!active)return;const colors=['#f4f4f4','#e8e8e8','#e8e8e8','#e8e8e8','#e8e8e8'];const positions=[[0,0,12],[-8,0,-10],[8,0,-19],[-7,0,4],[7,0,5]];positions.forEach((v,i)=>{const a=playerFrom(gltf,colors[i],v[0],v[2],i?0.94:1);scene.add(a.pivot);actors.push(a)});if(actors.length>1){actors[1].pivot.rotation.y=Math.PI;actors[2].pivot.rotation.y=Math.PI} }).catch(e=>{console.error('3D training model load failed',e);modelFailed=true;hud('pt3hint','تعذر تحميل مجسمات اللاعبين من assets/fb.');end()});
  function loop(now){if(!active)return;raf=requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;time-=dt;hud('pt3time',Math.max(0,Math.ceil(time)));moveActor(dt);updateDrill(dt);
   const p=actors[0]?.pivot;if(p){camera.position.lerp(new THREE.Vector3(p.position.x*.35,12,p.position.z+18),.08);camera.lookAt(p.position.x*.25,0,p.position.z-7)}
   actors.slice(1).forEach((a,i)=>{if(a.mixer)a.mixer.update(dt*.6);a.pivot.position.x+=(Math.sin(now*.0005+i)*.015);});
   renderer.render(scene,camera);if(time<=0)end()}
  loadModel().catch(()=>{});
  // Keep the same session playable if the GLTF is still loading; start loop only after first model arrives.
- const start=()=>{if(!actors.length&&active){setTimeout(start,100);return}if(active)loop(performance.now())};start();
+ const start=()=>{if(modelFailed||!active)return;if(!actors.length){setTimeout(start,100);return}if(active)loop(performance.now())};start();
 }
 window.G3DTraining={run,drills:DRILLS};
