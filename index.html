@@ -11,7 +11,7 @@ window.addEventListener('error',function(e){if(e.target&&e.target!==window)retur
 window.addEventListener('unhandledrejection',function(e){var m=(e.reason&&e.reason.message)||e.reason||'';if(/ResizeObserver/.test(m))return;try{if(window.G3D&&!window.G3D.ready)window.G3D.failed=true}catch(x){}show(m,(e.reason&&e.reason.stack)||'Promise rejection')});
 if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})}).catch(function(){});})();
 </script>
-<script>window.__V='1796500459';
+<script>window.__V='1796500991';
 (function(){
 function chk(){
  fetch('version.json?'+Date.now(),{cache:'no-store'})
@@ -260,6 +260,8 @@ const KEY='legend_career_v1';
 let S=null;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
+ if(S&&(typeof S!=='object'||!Array.isArray(S.clubs)||!S.clubs.length)){try{localStorage.setItem(KEY+'_bak',localStorage.getItem(KEY))}catch(_){}S=null}
+ if(S){try{const g=mkClubs();S.clubs=S.clubs.map((c,i)=>(c&&typeof c==='object'&&c.kit&&typeof c.tier!=='undefined')?c:(g[i]||g[0]));if(typeof S.club!=='number'||!S.clubs[S.club])S.club=0}catch(e){console.warn('club fix',e)}}
  if(S&&Array.isArray(S.clubs)){
   try{['log','hist','trophies','awards','obj'].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});S.log=S.log.map(x=>x==null?'':x);
    ['st','career'].forEach(k=>{if(!S[k]||typeof S[k]!=='object')S[k]={};['apps','goals','ast','rat','mins'].forEach(f=>{if(typeof S[k][f]!=='number')S[k][f]=0})});
@@ -1314,6 +1316,14 @@ function genCard(o,pos){
  return{id:'c'+(CID++),name:pick(FN)+' '+pick(LN),pos,ovr:o,nat:pick(NATF),a,pw}}
 const PWN={ss:['⚡','تسديدة خارقة'],tb:['🚀','تيربو'],mg:['🧲','مغناطيس الكرة']};
 function loadU(){try{U=JSON.parse(localStorage.getItem(UK))}catch(e){U=null}
+ if(U&&(typeof U!=='object'||Array.isArray(U)))U=null;
+ if(U){try{['cards','squad'].forEach(k=>{if(!Array.isArray(U[k]))U[k]=[]});U.cards=U.cards.filter(c=>c&&typeof c==='object'&&c.a&&typeof c.ovr==='number'&&c.pos);
+  [['coins',3000],['xp',0],['lvl',1],['streak',0],['div',10],['divPts',0],['packs',0],['freePacks',0],['seen',0]].forEach(([f,d])=>{if(typeof U[f]!=='number'||isNaN(U[f]))U[f]=d});
+  if(typeof U.daily!=='string')U.daily='';if(typeof U.form!=='string'||!FORMS[U.form])U.form='221';
+  if(!U.st||typeof U.st!=='object')U.st={};['w','d','l','g'].forEach(f=>{if(typeof U.st[f]!=='number')U.st[f]=0});
+  if(!U.obj||typeof U.obj!=='object')U.obj={};
+  if(U.cards.length<6){const need=['GK','CB','FB','CM','CM','ST','W','CAM'];need.forEach(p=>U.cards.push(genCard(RI(52,64),p)))}
+  U.squad=U.squad.map(id=>U.cards.some(c=>c.id===id)?id:null);if(U.squad.length!==FORMS[U.form].s.length||U.squad.every(x=>!x))autoSquad()}catch(e){console.warn('U normalize',e);U=null}}
  if(!U){U={coins:3000,cards:[],squad:[],form:'221',xp:0,lvl:1,daily:'',streak:0,div:10,divPts:0,st:{w:0,d:0,l:0,g:0},packs:0,obj:{},freePacks:1,seen:0};
   const need=['GK','CB','FB','CM','CM','ST','W','CAM'];need.forEach(p=>U.cards.push(genCard(RI(52,64),p)));
   autoSquad();saveU()}
@@ -1568,7 +1578,10 @@ function avatarScreen(){
  redraw()}
 
 /* ============ boot ============ */
-load();loadU();homeScreen();
+try{load()}catch(e){console.warn('load failed',e);try{localStorage.setItem(KEY+'_bak',localStorage.getItem(KEY))}catch(_){}S=null}
+try{loadU()}catch(e){console.warn('loadU failed',e);U=null}
+if(!U){try{localStorage.setItem(UK+'_bak',localStorage.getItem(UK))}catch(_){}localStorage.removeItem(UK);loadU()}
+homeScreen();
 if('serviceWorker' in navigator){}
 /* ===== settings, themes, fx ===== */
 const ST=Object.assign({theme:0,fps:60,res:1,sh:1,master:.8,crowd:.6,sfx:1,cam:0,joy:1,assist:1,ai:1,offside:0,half:0,fx:1},JSON.parse(localStorage.getItem('legend_set')||'{}'));
@@ -1641,7 +1654,7 @@ const _sl=setInterval(()=>{if(window.G3D&&G3D.ready){clearInterval(_sl);applySet
 applySet();
 </script>
 <script src="ui2.js?v=5"></script>
-<script src="ui3.js?v=7"></script>
+<script src="ui3.js?v=8"></script>
 <script src="ui4.js?v=2"></script>
 <script src="career-pro.js?v=3"></script>
 <script src="training-pro.js?v=4"></script>
