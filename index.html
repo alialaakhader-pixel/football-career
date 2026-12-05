@@ -11,7 +11,7 @@ window.addEventListener('error',function(e){if(e.target&&e.target!==window)retur
 window.addEventListener('unhandledrejection',function(e){var m=(e.reason&&e.reason.message)||e.reason||'';if(/ResizeObserver/.test(m))return;try{if(window.G3D&&!window.G3D.ready)window.G3D.failed=true}catch(x){}show(m)});
 if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})}).catch(function(){});})();
 </script>
-<script>window.__V='1796491034';
+<script>window.__V='1796491603';
 (function(){function chk(){fetch('version.json?'+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&window.__V!=='dev'&&j.v!==window.__V&&!document.getElementById('updb')){var b=document.createElement('button');b.id='updb';b.textContent='🔄 تحديث متوفر، اضغط للتحديث';b.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:100000;background:#ffd84a;color:#2a1a00;border:0;border-radius:999px;padding:10px 20px;font:800 15px sans-serif;box-shadow:0 4px 16px #000a';b.onclick=function(){try{caches&&caches.keys().then(function(k){k.forEach(function(x){caches.delete(x)})})}catch(e){}location.reload()};document.body.appendChild(b)}}).catch(function(){})}
 setInterval(chk,45000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});setTimeout(chk,5000)})();
 </script>
@@ -1297,7 +1297,8 @@ function homeScreen(){
  <div class="tile" id="t6" style="grid-column:span 2"><span>🏆</span><b>كأس الأساطير</b><small>بطولة إقصائية • جوائز كبيرة</small></div>
  <div class="tile" id="t5" style="grid-column:span 2"><span>🧍</span><b>مجسم لاعبي</b><small>اجعل اللاعب يشبهك</small></div></div>
  ${lookCard()}${gradeCard()}${bkCard()}
- <div class="card mut" style="font-size:12px">لعبة أصلية ومجانية بالكامل. العملات داخل اللعبة فقط ولا يوجد أي دفع حقيقي. أسماء الأندية للتعريف فقط وبدون شعارات، واللاعبون خياليون.</div>`;
+ <div class="card mut" style="font-size:12px">لعبة أصلية ومجانية بالكامل. العملات داخل اللعبة فقط ولا يوجد أي دفع حقيقي. أسماء الأندية للتعريف فقط وبدون شعارات، واللاعبون خياليون.</div>
+ <div class="card mut" style="font-size:11px;direction:ltr;text-align:left;line-height:1.5"><b>Credits</b><br>Player model: "Animated Football Player Trips Loop" by LasquetiSpice (sketchfab.com/LasquetiSpice), CC-BY 4.0. Modified: textures resized, kit colours changed, animations replaced.<br>Player model (alt. skin): "Football Player - Brazil" by neshallads (sketchfab.com/neshallads), CC-BY 4.0. Modified.<br>Animations: Adobe Mixamo. Stadium: Innerscene, CC0. Characters: Quaternius, CC0. Grass: Poly Haven, CC0. Engine: three.js (MIT).</div>`;
  $('#dl').onclick=()=>{U.daily=today;U.streak++;const r=1000+Math.min(U.streak,7)*200;U.coins+=r;U.freePacks+=(U.streak%3===0?1:0);saveU();toast(`🎁 +${r} عملة`+(U.streak%3===0?' + باك مجاني':''));homeScreen()};
  $('#hplay').onclick=rivalsScreen;$('#hsq').onclick=()=>document.querySelector('#nav2 [data-t="squad"]').click();$('#hst').onclick=()=>document.querySelector('#nav2 [data-t="packs"]').click();$('#t1').onclick=rivalsScreen;$('#t2').onclick=openCareer;$('#t3').onclick=()=>{$('#nav2').style.display='none';quickSetup()};$('#t4').onclick=drillsScreen;$('#t5').onclick=avatarScreen;$('#t6').onclick=cupScreen;$('#t7').onclick=()=>{const str=cl(Math.round(48+(10-U.div)*3.6),44,90);penaltyGame({my:teamOvr(),opp:str},r=>{if(r.win){U.coins+=300;addXP(20);saveU();toast('🪙 +300')}else{addXP(5);saveU()}homeScreen()})};$('#t8').onclick=clubHub;bindLook();bindBk()}
 function rivalsScreen(){
@@ -1483,6 +1484,6 @@ applySet();
 </script>
 <script src="ui2.js?v=3"></script>
 <script src="ui3.js?v=3"></script>
-<script type="module" src="g3d.js?v=b9"></script>
+<script type="module" src="g3d.js?v=c8"></script>
 </body>
 </html>

@@ -52,19 +52,20 @@ function makeQ(hex,av){
  ['Idle','Walk','Run','Victory','Defeat','Roll','RecieveHit'].forEach(n=>{const cl=G.qg.animations.find(a=>a.name===n);if(cl){A[n]=mixer.clipAction(cl);A[n].play();A[n].setEffectiveWeight(n==='Idle'?1:0)}});
  let rleg=null;o.traverse(n=>{if(n.isBone&&n.name==='UpperLeg.R')rleg=n});
  const sh=new THREE.Mesh(new THREE.CircleGeometry(1.5,16),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.35,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.03;g.add(sh);
- return{g,mixer,A,q:true,rleg,hex,ang:0,run:A.Run,walk:A.Walk,la:null,ra:null}}
+  return{g,mixer,A,q:true,rleg,hex,ang:0,run:A.Run,walk:A.Walk,la:null,ra:null}}
+const QV=new THREE.Vector3();
 function qAnim(c,p,sp,dt){const A=c.A;let w={Idle:0,Walk:0,Run:0,Victory:0,Roll:0,Defeat:0,RecieveHit:0};
  if(p.cel>0)w.Victory=1;else if(p.sad>0&&A.Defeat)w.Defeat=1;else if(p.hit>0&&A.RecieveHit)w.RecieveHit=1;else if(p.lunge>0)w.Roll=1;else if(sp<=12)w.Idle=1;else{const rw=cl2((sp-60)/90,0,1);w.Run=rw;w.Walk=1-rw}
  for(const k in w){const a=A[k];if(!a)continue;const cur=a.getEffectiveWeight();a.setEffectiveWeight(cur+(w[k]-cur)*Math.min(1,dt*10))}
  A.Run&&(A.Run.timeScale=cl2(sp/150,.6,1.5));A.Walk&&(A.Walk.timeScale=cl2(sp/70,.6,1.3));
- c.mixer.update(dt)}
+ c.mixer.update(dt);if(c.fbones&&c.fbones.length){c.g.updateMatrixWorld(true);let by=1e9;const v=QV;c.fbones.forEach(b=>{b.getWorldPosition(v);c.g.worldToLocal(v);if(v.y<by)by=v.y});const sole=by+G.rpK*c.sc;c.o.position.y+=(c.o.position.y-sole-c.o.position.y)*Math.min(1,dt*14)}}
 
 const RMAP={Idle:'8da20730',Walk:'8da20730',Run:'8da20730',Victory:'b6d52770',Defeat:'bac8da69',Roll:'7684ab1e',RecieveHit:'c40123a0'};
 function rClip(c,bones,rest){const tr=c.tr.map(t=>{const k=t.n.split('.');const b=bones[k[0].replace('mixamorig','')];if(!b)return null;
   if(k[1]==='position'){const v=new Float32Array(t.v.length);for(let i=0;i<v.length;i+=3){v[i]=rest[0];v[i+1]=t.v[i+1]*.01;v[i+2]=rest[2]}return new THREE.VectorKeyframeTrack(b+'.position',t.t,v)}
   return new THREE.QuaternionKeyframeTrack(b+'.quaternion',t.t,Float32Array.from(t.v))}).filter(Boolean);return new THREE.AnimationClip(c.id,c.dur,tr)}
 async function loadReal(){
- const [gl,cj]=await Promise.all([new Promise((res,rej)=>new GLTFLoader().load('assets/p/player.gltf',res,undefined,rej)),fetch('assets/p/clips.json').then(r=>r.json())]);
+ const [gl,cj]=await Promise.all([new Promise((res,rej)=>new GLTFLoader().load('assets/p/player_lo.gltf',res,undefined,rej)),fetch('assets/p/clips.json').then(r=>r.json())]);
  const bones={};let hips=null;gl.scene.traverse(n=>{if(n.isBone){const k=n.name.replace(/^mixamorig5/,'').replace(/_\d+$/,'');bones[k]=n.name;if(k==='Hips')hips=n}});
  const rest=hips.position.toArray();const clips={};
  for(const k in RMAP){const c=cj.find(x=>x.id===RMAP[k]);if(!c)continue;const cl=rClip(c,bones,rest);cl.name=k;
@@ -79,13 +80,18 @@ function makeR(hex,av){
  o.traverse(n=>{if(!n.isMesh)return;n.frustumCulled=false;n.castShadow=QL>=1;const RN={Object_8:'Body',Object_10:'Lash',Object_12:'Hair',Object_14:'Shirt',Object_16:'Shoes',Object_18:'Shorts',Object_20:'Socks'};const own=RN[n.name]||n.name;
   if(/Shirt/.test(own))n.material=flat(kit);else if(/Shorts/.test(own))n.material=flat(L>.4?'#16203a':'#f4f4f4');else if(/Socks/.test(own))n.material=flat(kit);else if(/Shoes/.test(own))n.material=flat(boot,.45);
   else{n.material=n.material.clone();if(/Body/.test(own)&&tone)n.material.color.copy(tone).lerp(new THREE.Color(1,1,1),.55);if(/Hair/.test(own)&&av){n.material.color.set(av.hair)}}});
- const s=2.5/2.25;const vb=av?av.b:.95+((kN*13)%7)/70,vh=av?av.h:1+((kN*11)%8)/90;o.scale.set(s*vb,s*vh,s*vb);o.position.y=1.04*s*vh;
+ if(G.rpFoot===undefined){const tm=new THREE.AnimationMixer(o);const R=tm.clipAction(G.rp.clips.Run);R.play();o.position.set(0,0,0);o.scale.set(1,1,1);o.updateMatrixWorld(true);const v=new THREE.Vector3();let sum=0,cnt=0,lo=1e9,ksum=0;const sk=[];const fb=[];o.traverse(n=>{if(n.isBone&&/(Left|Right)(Foot|ToeBase)_/.test(n.name))fb.push(n)});o.traverse(n=>{if(n.isSkinnedMesh&&n.name==='Object_16')sk.push(n)});
+  const d=G.rp.clips.Run.duration;for(let i=0;i<8;i++){tm.setTime(d*i/8);o.updateMatrixWorld(true);let mn=1e9;sk.forEach(n=>{n.skeleton.update();const pa=n.geometry.attributes.position;for(let k=0;k<pa.count;k+=2){n.getVertexPosition(k,v);v.applyMatrix4(n.matrixWorld);if(v.y<mn)mn=v.y}});let by=1e9;fb.forEach(b=>{b.getWorldPosition(v);by=Math.min(by,v.y)});if(mn<1e8){ksum+=mn-by;sum+=mn;cnt++;lo=Math.min(lo,mn);G._fr=(G._fr||[]);G._fr.push(+mn.toFixed(3))}}
+  G.rpFoot=cnt?lo:-1.04;G.rpK=cnt?ksum/cnt:-.05;tm.stopAllAction();tm.uncacheRoot(o);}
+ const s=2.5/2.25;const vb=av?av.b:.95+((kN*13)%7)/70,vh=av?av.h:1+((kN*11)%8)/90;o.scale.set(s*vb,s*vh,s*vb);o.position.y=-G.rpFoot*s*vh+.01;
  const g=new THREE.Group();g.add(o);
  const mixer=new THREE.AnimationMixer(o);const A={};
  for(const k in G.rp.clips){const a=mixer.clipAction(G.rp.clips[k]);a.play();a.setEffectiveWeight(k==='Idle'?1:0);A[k]=a}
  let rleg=null;o.traverse(n=>{if(n.isBone&&/RightUpLeg/.test(n.name))rleg=n});
- const sh=new THREE.Mesh(new THREE.CircleGeometry(1.3,16),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.35,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.03;g.add(sh);
- return{g,mixer,A,q:true,rleg,hex,ang:0,run:A.Run,walk:A.Walk,la:null,ra:null}}
+ const sh=new THREE.Mesh(new THREE.CircleGeometry(1.0,16),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.5,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.03;g.add(sh);
+
+ const fbones=[];o.traverse(n=>{if(n.isBone&&/(Left|Right)(Foot|ToeBase)_/.test(n.name))fbones.push(n)});
+ return{g,o,fbones,sc:s*vh,mixer,A,q:true,rleg,hex,ang:0,run:A.Run,walk:A.Walk,la:null,ra:null}}
 function makeChar(hex,av){
  if(G.rp)return makeR(hex,av);
  if(G.qg)return makeQ(hex,av);
@@ -133,7 +139,7 @@ function goalMesh(z,dir){
  const bar=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,w),m);bar.rotation.z=Math.PI/2;bar.position.y=h;g.add(bar);
  const net=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({color:0xffffff,wireframe:true,transparent:true,opacity:.25}));net.position.set(0,h/2,dir*d/2);g.add(net);
  g.position.set(PW/2*SC,0,z);return g}
-G.dbg=()=>pl;function crowdTexture(seed){
+G.dbg=()=>pl;G.T=THREE;function crowdTexture(seed){
  const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d');x.fillStyle='#10152a';x.fillRect(0,0,256,128);
  const cols=['#e8e8f0','#d33','#2a64d6','#f2c23a','#2bb36a','#c9c9d6','#f08a2a','#9a5cf0'];
  let r=seed*9301+49297;const rnd=()=>{r=(r*9301+49297)%233280;return r/233280};
@@ -316,7 +322,7 @@ G.render=function(M){
   M.P.forEach((p,i)=>{const d=sv[i];p.x=d[0];p.y=d[1];p.fx=d[2];p.fy=d[3];p.vx=d[4];p.vy=d[5];p.skT=d[6];p.kk=d[7];p.cel=d[8];p.lunge=d[9]});
   M.ball.x=sb[0];M.ball.y=sb[1];M.ball.lob=sb[2];M.ball.lobTot=sb[3];M.ball.own=sb[4];G._lt=now;return}
  badge(false);G.camOv=null;G._lt=now;return renderCore(M)};
-G.quality=()=>QL;const CAMS=[[19,27,0,5],[11,20,0,10],[38,46,0,2],[16,8,34,0]];G.cm=+(localStorage.getItem('legend_cm')||0);G.setCam=n=>{G.cm=n;localStorage.setItem('legend_cm',n)};
+G.dbg=()=>pl;G.T=THREE;G.info=()=>renderer?{calls:renderer.info.render.calls,tris:renderer.info.render.triangles,tex:renderer.info.memory.textures}:null;G.quality=()=>QL;const CAMS=[[19,27,0,5],[11,20,0,10],[38,46,0,2],[16,8,34,0]];G.cm=+(localStorage.getItem('legend_cm')||0);G.setCam=n=>{G.cm=n;localStorage.setItem('legend_cm',n)};
 const STD=[{bg:0x070d1c,fog:0x0a1226,fd:[90,260],hc:0xcfe0ff,hg:0x244a2a,hi:1.1,sc:0xfff4e0,si:2.2,ex:1,rain:0},
  {bg:0x6f7882,fog:0x77808a,fd:[45,170],hc:0xb8c2cc,hg:0x2c4a30,hi:1.25,sc:0xdfe6ee,si:1.1,ex:.95,rain:1},
  {bg:0x8fcdf2,fog:0xe8d3a8,fd:[120,330],hc:0xffffff,hg:0xc9a46a,hi:1.5,sc:0xfff0c8,si:3.2,ex:1.12,rain:0}];
