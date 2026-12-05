@@ -11,7 +11,7 @@ window.addEventListener('error',function(e){if(e.target&&e.target!==window)retur
 window.addEventListener('unhandledrejection',function(e){var m=(e.reason&&e.reason.message)||e.reason||'';if(/ResizeObserver/.test(m))return;try{if(window.G3D&&!window.G3D.ready)window.G3D.failed=true}catch(x){}show(m,(e.reason&&e.reason.stack)||'Promise rejection')});
 if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})}).catch(function(){});})();
 </script>
-<script>window.__V='20261205-11';
+<script>window.__V='20261205-12';
 (function(){
 function chk(){
  fetch('version.json?'+Date.now(),{cache:'no-store'})
@@ -496,6 +496,7 @@ function aiSkipSeason(){
   const own=Math.min(gf,poisson(xg)),ast=Math.min(Math.max(0,gf-own),poisson(xg*.42));
   const perf=cl(6.05+(rating-c.str)*.045+(S.form-50)*.012+(S.energy-60)*.009+own*1.15+ast*.75+(gf>ga?.35:gf<ga?-.35:0)+(starter?.2:-.45)+R(-.65,.65),4.2,9.8);
   const hs=fx.home?gf:ga,as=fx.home?ga:gf;
+  if(gf>ga)wins++;
   fx.score=[hs,as];if(fx.home)recordRes(c,opp,[hs,as]);else recordRes(opp,c,[hs,as]);
   simOthers(opp.id);
   S.st.apps++;apps++;S.st.goals+=own;S.st.ast+=ast;S.st.rat+=perf;goals+=own;
