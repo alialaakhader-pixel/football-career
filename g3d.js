@@ -140,7 +140,7 @@ let netTex=null;
 function getNetTex(){if(netTex)return netTex;const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle='rgba(8,16,24,.38)';x.fillRect(0,0,64,64);x.strokeStyle='#fff';x.lineWidth=7;x.beginPath();x.moveTo(0,3.5);x.lineTo(64,3.5);x.moveTo(3.5,0);x.lineTo(3.5,64);x.stroke();netTex=new THREE.CanvasTexture(c);netTex.wrapS=netTex.wrapT=THREE.RepeatWrapping;netTex.anisotropy=4;return netTex}
 function goalMesh(z,dir){
  const g=new THREE.Group();const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.4});
- const w=GWV*SC,h=5.4,d=3.6,pr=.22;
+ const w=GWV*SC,h=7,d=3.8,pr=.24;
  [-w/2,w/2].forEach(x=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(pr,pr,h,10),m);p.position.set(x,h/2,0);g.add(p);const bk=new THREE.Mesh(new THREE.CylinderGeometry(pr*.6,pr*.6,h,8),m);bk.position.set(x,h/2,dir*d);g.add(bk)});
  const bar=new THREE.Mesh(new THREE.CylinderGeometry(pr,pr,w,10),m);bar.rotation.z=Math.PI/2;bar.position.y=h;g.add(bar);
  const bb=new THREE.Mesh(new THREE.CylinderGeometry(pr*.6,pr*.6,w,8),m);bb.rotation.z=Math.PI/2;bb.position.set(0,h,dir*d);g.add(bb);

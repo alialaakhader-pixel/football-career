@@ -2,15 +2,16 @@
 (function(){
 const KEY='legend_ctl2';
 const ACT={shoot:['تسديد','⚽','#ff6a3d'],pass:['تمرير','➜','#3fd37a'],lob:['لوب','⤴','#45b8ff'],skill:['مراوغة','✦','#b06cff'],sprint:['ركض','⚡','#e6f060'],power:['باور شوت','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 5 14h6l-1 8 9-13h-6z" fill="#fff"/></svg>','#ff3d3d'],curve:['كورة منحنية','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20C4 8 14 4 20 5"/><path d="M15 2l5 3-4 4"/></svg>','#3dd9ff'],through:['تمريرة بينية','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 20 4"/><path d="M11 4h9v9"/><circle cx="5" cy="19" r="1.2" fill="#fff"/></svg>','#7be0a0'],driven:['تمريرة قوية','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l7 6-7 6M12 6l7 6-7 6"/></svg>','#ffa13d'],short:['تمريرة قصيرة','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>','#8fd0ff']};
-const DEF={joy:{s:1,x:0,y:0,o:1,sens:1},b:{bShoot:{a:'shoot',s:1,x:0,y:0,o:1},bPass:{a:'pass',s:1,x:0,y:0,o:1},bSk1:{a:'skill',s:1,x:0,y:0,o:1},bSk2:{a:'lob',s:1,x:0,y:0,o:1,h:1},bRun:{a:'sprint',s:1,x:0,y:0,o:1},bPow:{a:'power',s:.9,x:0,y:0,o:1,h:1},bCur:{a:'curve',s:.9,x:0,y:0,o:1,h:1},bThr:{a:'through',s:.9,x:0,y:0,o:1,h:1}}};
+const DEF={joy:{s:1,x:0,y:-46,o:1,sens:1},b:{bShoot:{a:'shoot',s:1,x:0,y:0,o:1},bPass:{a:'pass',s:1,x:0,y:0,o:1},bSk1:{a:'skill',s:1,x:0,y:0,o:1},bSk2:{a:'lob',s:1,x:0,y:0,o:1,h:1},bRun:{a:'sprint',s:1,x:0,y:0,o:1},bPow:{a:'power',s:.9,x:0,y:0,o:1,h:1},bCur:{a:'curve',s:.9,x:0,y:0,o:1,h:1},bThr:{a:'through',s:.9,x:0,y:0,o:1,h:1}}};
 let C;try{C=JSON.parse(localStorage.getItem(KEY));}catch(e){}
 if(!C||!C.b)C=JSON.parse(JSON.stringify(DEF));for(const k in DEF.b)C.b[k]=Object.assign({},DEF.b[k],C.b[k]);C.joy=Object.assign({},DEF.joy,C.joy);
+if(!C.jv){C.jv=1;if(!C.joy.y)C.joy.y=-46}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(C))}catch(e){}};
 const $=s=>document.querySelector(s);let edit=false;
 function apply(){
- const j=$('#joy');if(j){j.style.transform=`translate(${C.joy.x}px,${C.joy.y}px) scale(${C.joy.s})`;j.style.transformOrigin='center';j.style.opacity=C.joy.o;if(window.ST)ST.joy=C.joy.sens}
+ const j=$('#joy');if(j){j.style.transform=`translate(${C.joy.x}px,${C.joy.y}px) scale(${C.joy.s})`;j.style.transformOrigin='center';j.style.opacity=C.joy.o;j.style.outline=edit?'3px dashed #ffd24a':'';j.style.outlineOffset='4px';if(window.ST)ST.joy=C.joy.sens}
  for(const id in C.b){const b=document.getElementById(id),c=C.b[id];if(!b)continue;const A=ACT[c.a];
-  b.style.display=(c.h&&!edit)?'none':'';b.style.transform=`translate(${c.x}px,${c.y}px) scale(${c.s})`;b.style.transformOrigin='center';b.style.opacity=c.o;
+  b.style.display=(c.h&&!edit)?'none':'';b.style.outline=edit?'2px dashed #ffffff99':'';b.style.transform=`translate(${c.x}px,${c.y}px) scale(${c.s})`;b.style.transformOrigin='center';b.style.opacity=c.o;
   b.style.background=`radial-gradient(circle at 35% 30%,#ffffff55,${A[2]}cc 55%,${A[2]}99)`;b.style.border='2px solid #ffffffaa';b.style.color='#fff';b.style.textShadow='0 1px 3px #000a';b.style.backdropFilter='blur(2px)';
   const hh=`<div style="font-size:20px;line-height:1">${A[1]}</div><div style="font-size:11px;line-height:1.1">${A[0]}</div>`;if(b.__h!==hh){b.__h=hh;b.innerHTML=hh}}
 }
@@ -49,8 +50,7 @@ function wire(){
    const mv=ev=>{C.b[id].x=Math.round(ox+ev.clientX-sx);C.b[id].y=Math.round(oy+ev.clientY-sy);apply()};const end=()=>{b.removeEventListener('pointermove',mv);b.removeEventListener('pointerup',end);save()};b.addEventListener('pointermove',mv);b.addEventListener('pointerup',end)},true);
   b.addEventListener('pointerdown',dn,true);['pointerup','pointerleave','pointercancel'].forEach(t=>b.addEventListener(t,up,true));}
  const j=$('#joy');if(j&&!j.__w){j.__w=1;j.addEventListener('pointerdown',e=>{if(!edit)return;e.stopImmediatePropagation();sel='joy';refreshPanel();let sx=e.clientX,sy=e.clientY,ox=C.joy.x,oy=C.joy.y;j.setPointerCapture(e.pointerId);
-  const mv=ev=>{C.joy.x=Math.round(ox+ev.clientX-sx);C.joy.y=Math.round(oy+ev.clientY-sy);apply()};const end=()=>{j.removeEventListener('pointermove',mv);j.removeEventListener('pointerup',end);save()};j.addEventListener('pointermove',mv);j.addEventListener('pointerup',end)},true);
-  j.addEventListener('pointermove',e=>{if(edit)e.stopImmediatePropagation()},true)}
+  try{j.setPointerCapture(e.pointerId)}catch(_){}const mv=ev=>{ev.stopImmediatePropagation();C.joy.x=Math.round(ox+ev.clientX-sx);C.joy.y=Math.round(oy+ev.clientY-sy);apply()};const end=()=>{j.removeEventListener('pointermove',mv,true);j.removeEventListener('pointerup',end,true);j.removeEventListener('pointercancel',end,true);save()};j.addEventListener('pointermove',mv,true);j.addEventListener('pointerup',end,true);j.addEventListener('pointercancel',end,true)},true)}
 }
 let sel='bShoot',panel=null;
 const NAMES={joy:'العصا',bShoot:'زر 1',bPass:'زر 2',bSk1:'زر 3',bSk2:'زر 4',bRun:'زر 5',bPow:'زر 6',bCur:'زر 7',bThr:'زر 8'};
@@ -70,8 +70,8 @@ function refreshPanel(){if(!panel)return;const isJ=sel==='joy',c=isJ?C.joy:C.b[s
  panel.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{sel=b.dataset.s;refreshPanel()});
  panel.querySelector('#cR').onclick=()=>{if(isJ)C.joy=Object.assign({},DEF.joy);else C.b[sel]=Object.assign({},DEF.b[sel]);apply();save();refreshPanel()};
  panel.querySelector('#cD').onclick=closeEdit}
-function openEdit(){if(edit)return;edit=true;window.__pause=true;panel=document.createElement('div');panel.style.cssText='position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:80;background:#0a1530ee;border:1px solid #ffffff44;border-radius:12px;padding:8px 12px;max-width:min(94vw,460px);color:#fff;font-family:inherit';document.body.appendChild(panel);refreshPanel();wire()}
-function closeEdit(){edit=false;window.__pause=false;if(panel){panel.remove();panel=null}save()}
+function openEdit(){if(edit)return;edit=true;window.__pause=true;panel=document.createElement('div');panel.style.cssText='position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:80;background:#0a1530ee;border:1px solid #ffffff44;border-radius:12px;padding:8px 12px;max-width:min(94vw,460px);color:#fff;font-family:inherit';document.body.appendChild(panel);refreshPanel();wire();apply()}
+function closeEdit(){edit=false;window.__pause=false;apply();if(panel){panel.remove();panel=null}save()}
 window.openCtlEdit=openEdit;
 function mkBtn(){const mo=document.getElementById('mo');if(!mo)return;[['bPow','right:22px;bottom:128px'],['bCur','right:236px;bottom:76px'],['bThr','right:22px;bottom:200px']].forEach(([id,pos])=>{if(document.getElementById(id))return;const b=document.createElement('button');b.id=id;b.className='gb';b.style.cssText='position:absolute;width:60px;height:60px;border-radius:50%;'+pos;mo.appendChild(b)})}
 function init(){mkBtn();const mo=document.getElementById('mo');if(!mo||document.getElementById('bCfg'))return;
