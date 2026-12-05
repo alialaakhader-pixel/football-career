@@ -246,7 +246,7 @@ window.render=function(){
  if(!S){tn.style.display='none';app.classList.remove('c2');return oldRender()}
  $('#nav2').style.display='none';
  $('#nav').style.display='block';tn.style.display='flex';app.classList.add('c2');
- ({hub:rHub,profile:rProfile,table:rTable,phone:rPhone,history:rHistory,shop:rPhone})[S.tab]();
+ const __tabs={hub:rHub,profile:rProfile,table:rTable,phone:rPhone,history:rHistory,shop:rPhone};const __f=__tabs[S.tab];if(typeof __f==='function')__f();else{S.tab='hub';rHub()}
  window.scrollTo(0,0)};
 if(S)render();
 })();
