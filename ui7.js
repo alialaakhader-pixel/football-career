@@ -105,7 +105,7 @@ function start(){
   const ro=room.scene;const bb=new THREE.Box3().setFromObject(ro);
   ro.position.y-=bb.min.y;scene.add(ro);
   const size=bb.getSize(new THREE.Vector3());
-  const mixers=[];
+  const mixers=[];const sitters=[];
   try{
    const [pg,cj]=await Promise.all([
      new Promise((res,rej)=>new G.GLTFLoader().load('assets/p/player_lo.gltf',res,undefined,rej)),
@@ -125,17 +125,56 @@ function start(){
    const suitOf=(n)=>{const RN={Object_8:'Body',Object_10:'Lash',Object_12:'Hair',Object_14:'Shirt',Object_16:'Shoes',Object_18:'Shorts',Object_20:'Socks'};return RN[n.name]||n.name};
    const sg=await new Promise((res,rej)=>L.load('assets/chars/suit_lite.glb',res,undefined,rej));
    const sbox=new THREE.Box3().setFromObject(sg.scene);const sh0=sbox.max.y-sbox.min.y||1.8;const sBase=1.80/sh0;
-   const seatBones=(B,lean)=>{
-    const R=(nm,x,y,z)=>{const b=B[nm];if(b){b.rotation.x=x||0;b.rotation.y=y||0;b.rotation.z=z||0}};
-    R('Hips',-.06,0,0);
-    R('LeftUpLeg',-1.45,0,.10);R('RightUpLeg',-1.45,0,-.10);
-    R('LeftLeg',1.42,0,0);R('RightLeg',1.42,0,0);
-    R('LeftFoot',.15,0,0);R('RightFoot',.15,0,0);
-    R('Spine',lean||-.08,0,0);R('Spine01',lean||-.06,0,0);R('Spine02',lean||-.04,0,0);
-    R('Spine1',lean||-.06,0,0);R('Spine2',lean||-.04,0,0);
-    R('LeftArm',.18,0,.06);R('RightArm',.18,0,-.06);
-    R('LeftForeArm',-.55,0,0);R('RightForeArm',-.55,0,0);
+   const SEAT=.455;
+   const V3=(x,y,z)=>new THREE.Vector3(x,y,z).normalize();
+   const makeRig=(root)=>{
+    const B={},AX={},QR={};
+    root.updateMatrixWorld(true);
+    root.traverse(n=>{if(n.isBone){B[n.name]=n;QR[n.name]=n.quaternion.clone()}});
+    for(const k in B){const b=B[k];const ch=b.children.filter(c=>c.isBone)[0];if(!ch)continue;
+     const wp=new THREE.Vector3(),cp=new THREE.Vector3();b.getWorldPosition(wp);ch.getWorldPosition(cp);
+     const dir=cp.sub(wp);if(dir.lengthSq()<1e-9)continue;
+     const Qp=new THREE.Quaternion();b.parent.getWorldQuaternion(Qp);
+     AX[k]=dir.normalize().applyQuaternion(Qp.clone().multiply(QR[k])).normalize();}
+    const aim=(name,dir)=>{
+     const b=B[name],ax=AX[name];if(!b||!ax)return;
+     b.parent.updateWorldMatrix(true,false);
+     const Qp=new THREE.Quaternion();b.parent.getWorldQuaternion(Qp);
+     const v=ax.clone().applyQuaternion(Qp.clone().multiply(QR[name])).normalize();
+     const R=new THREE.Quaternion().setFromUnitVectors(v,dir.clone().normalize());
+     b.quaternion.copy(Qp.clone().invert().multiply(R).multiply(Qp).multiply(QR[name]));
+     b.updateMatrixWorld(true)};
+    return {B,aim};
    };
+   const poseSeat=(root,style)=>{
+    const {B,aim}=makeRig(root);
+    aim('Spine02',V3(0,1,.06));aim('Spine01',V3(0,1,.08));aim('Spine',V3(0,1,.06));
+    aim('neck',V3(0,1,.02));
+    aim('LeftUpLeg',V3(.12,-.10,1));aim('RightUpLeg',V3(-.12,-.10,1));
+    aim('LeftLeg',V3(.03,-1,.06));aim('RightLeg',V3(-.03,-1,.06));
+    aim('LeftFoot',V3(0,-.25,1));aim('RightFoot',V3(0,-.25,1));
+    if(style==='table'){
+     aim('LeftArm',V3(.34,-.62,.72));aim('RightArm',V3(-.34,-.62,.72));
+     aim('LeftForeArm',V3(.06,.02,1));aim('RightForeArm',V3(-.06,.02,1));
+     aim('LeftHand',V3(0,-.15,1));aim('RightHand',V3(0,-.15,1));
+    }else{
+     aim('LeftArm',V3(.26,-1,.16));aim('RightArm',V3(-.26,-1,.16));
+     aim('LeftForeArm',V3(.14,-.10,1));aim('RightForeArm',V3(-.14,-.10,1));
+     aim('LeftHand',V3(.10,-.20,.9));aim('RightHand',V3(-.10,-.20,.9));
+    }
+    root.updateMatrixWorld(true);
+    const v=new THREE.Vector3();let hipY=null;
+    if(B.Hips){B.Hips.getWorldPosition(v);hipY=v.y}
+    const sway=[];
+    ['Spine','Spine01','Head','neck'].forEach(k=>{if(B[k])sway.push({b:B[k],q:B[k].quaternion.clone()})});
+    return {hipY,sway};
+   };
+   const sit=(o,opt)=>{
+    o.position.y=0;o.updateMatrixWorld(true);
+    const r=poseSeat(o,opt.style||'table');
+    o.position.y=SEAT-(r.hipY==null?SEAT:r.hipY);
+    sitters.push({sway:r.sway,ph:opt.ph||0,lean:opt.lean==null?1:opt.lean});
+    return o};
    const mkSuit=(x,z,rot,opt)=>{
     const o=SU.clone(sg.scene);
     o.traverse(n=>{if(!n.isMesh)return;n.frustumCulled=false;n.castShadow=true;
@@ -145,7 +184,7 @@ function start(){
     const sc=sBase*opt.h;o.scale.setScalar(sc);
     o.position.set(x,-sbox.min.y*sc+opt.seatY,z);o.rotation.y=rot;
     scene.add(o);
-    if(idleClip){const mx=new THREE.AnimationMixer(o);const a=mx.clipAction(idleClip);a.play();a.time=opt.t0||0;mixers.push(mx)}
+    sit(o,opt);
     return o};
    const mk=(x,z,rot,opt)=>{
     const o=SU.clone(pg.scene);
@@ -159,12 +198,13 @@ function start(){
     const sc=base*opt.h;
     o.scale.set(sc*opt.w,sc,sc*opt.w);
     o.position.set(x,-pb.min.y*sc+opt.seatY,z);o.rotation.y=rot;scene.add(o);
-    if(idleClip){const mx=new THREE.AnimationMixer(o);const a=mx.clipAction(idleClip);a.play();a.time=opt.t0||0;mixers.push(mx)}
+    sit(o,opt);
     return o};
    const tz=size.z/2;const seatY=0;
-   mk(0.10,-tz*0.55,0.06,{suit:'#20242e',trousers:'#14161c',hair:'#1b1310',h:1.0,w:1.0,seatY,t0:0});
-   mkSuit(-1.25,-tz*0.12,Math.PI*0.42,{suit:'#2b3446',h:0.965,seatY,t0:.7});
-   mkSuit(0.02,tz*0.50,Math.PI,{suit:'#3a3f4a',h:1.035,seatY,t0:1.3});
+   window.__ngRoom={x:size.x,y:size.y,z:size.z,tz};
+   mk(0.10,-tz*0.55,0.06,{suit:'#20242e',trousers:'#14161c',hair:'#1b1310',h:1.0,w:1.0,seatY,ph:0,style:'lap'});
+   mkSuit(-1.25,-tz*0.12,Math.PI*0.42,{suit:'#2b3446',h:0.965,seatY,ph:.7,style:'table'});
+   mkSuit(0.02,tz*0.50,Math.PI,{suit:'#3a3f4a',h:1.035,seatY,ph:1.3,style:'table'});
    const t=new THREE.Mesh(new THREE.BoxGeometry(.34,.012,.24),new THREE.MeshStandardMaterial({color:0xf2efe6,roughness:.9}));
    t.position.set(-.05,.755,-.10);t.rotation.y=.18;t.castShadow=true;scene.add(t);
    const pen=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.16,10),new THREE.MeshStandardMaterial({color:0x14161a,roughness:.35,metalness:.4}));
@@ -182,6 +222,10 @@ function start(){
   let shotT=0;
   function loop(){raf=requestAnimationFrame(loop);const now=performance.now();const dt=Math.min(.05,(now-last)/1000);last=now;
    mixers.forEach(m=>m.update(dt));shotT+=dt;
+   for(const st of sitters){const t=performance.now()/1000+st.ph;
+    for(const sv of st.sway){const e=new THREE.Euler(.018*Math.sin(t*.9)*st.lean,0,.012*Math.sin(t*.55),'XYZ');
+     sv.b.quaternion.copy(sv.q).multiply(new THREE.Quaternion().setFromEuler(e))}
+   }
    const s=shots[shot%shots.length];
    const k=Math.min(1,shotT*.16);
    const px=s.p[0]+(s.l[0]-s.p[0])*.10*k, py=s.p[1]+(s.l[1]-s.p[1])*.06*k, pz=s.p[2]+(s.l[2]-s.p[2])*.10*k;
