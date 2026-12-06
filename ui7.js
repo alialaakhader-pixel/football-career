@@ -67,12 +67,12 @@ function start(){
   import('three/addons/utils/SkeletonUtils.js')
  ]).then(async ([THREE,G,MK,KX,SU])=>{
   renderer=new THREE.WebGLRenderer({antialias:true});
-  renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));renderer.setSize(innerWidth,innerHeight);
+  const VS=(window.__viewSize?window.__viewSize():{w:innerWidth,h:innerHeight});renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));renderer.setSize(VS.w,VS.h);
   renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
   renderer.shadowMap.enabled=true;
   root.querySelector('.cv7').appendChild(renderer.domElement);
   scene=new THREE.Scene();scene.background=new THREE.Color(0x0a0f1a);
-  cam=new THREE.PerspectiveCamera(46,innerWidth/innerHeight,.05,120);
+  cam=new THREE.PerspectiveCamera(46,VS.w/VS.h,.05,120);
   scene.add(new THREE.HemisphereLight(0xffe8cc,0x3a342c,1.35));
   {const cv=document.createElement('canvas');cv.width=512;cv.height=256;const x=cv.getContext('2d');
    const g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'#0b1730');g.addColorStop(.55,'#243a55');g.addColorStop(.8,'#7a6a52');g.addColorStop(1,'#2a2620');
@@ -240,7 +240,7 @@ function start(){
    cam.position.set(px,py,pz);cam.lookAt(s.l[0],s.l[1],s.l[2]);
    renderer.render(scene,cam)}
   loop();
-  addEventListener('resize',()=>{if(!renderer)return;cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+  addEventListener('resize',()=>{if(!renderer)return;const V2=(window.__viewSize?window.__viewSize():{w:innerWidth,h:innerHeight});cam.aspect=V2.w/V2.h;cam.updateProjectionMatrix();renderer.setSize(V2.w,V2.h)});
   const ld=root.querySelector('.ld7');if(ld)ld.remove();
   ui();
  }).catch(e=>{const d=root.querySelector('.ld7');if(d)d.textContent='تعذّر تحميل الغرفة';setTimeout(()=>{try{root.remove()}catch(x){}},1800)});
