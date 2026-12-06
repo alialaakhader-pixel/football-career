@@ -3,7 +3,11 @@
 const css=document.createElement('style');css.textContent=`
 #ng7{position:fixed;inset:0;z-index:100100;background:#05080f;color:#fff;direction:rtl;font-family:inherit}
 #ng7 canvas{display:block;width:100%;height:100%}
-#ng7 .cv7{position:absolute;inset:0}
+#ng7 .cv7{position:absolute;inset:0;animation:fade7 .6s ease both}
+#ng7 .vig7{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,#0000 45%,#0009 100%)}
+@keyframes fade7{from{opacity:0}to{opacity:1}}
+#ng7 .fl7{position:absolute;inset:0;background:#fff;pointer-events:none;animation:fl7 .55s ease-out both}
+@keyframes fl7{0%{opacity:.9}100%{opacity:0}}
 #ng7 .ov7{position:absolute;inset:0;pointer-events:none}
 #ng7 .ov7>*{pointer-events:auto}
 #ng7 .bar7{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:linear-gradient(#000a,#0000);font-size:13px}
@@ -50,7 +54,7 @@ function start(){
  const R=rounds(club);
  document.querySelectorAll('.scn,.ptScene,#pm5').forEach(e=>e.remove());
  const root=document.createElement('div');root.id='ng7';
- root.innerHTML='<div class="cv7"></div><div class="ov7"></div><div class="ld7">جاري تجهيز غرفة التفاوض...</div>';
+ root.innerHTML='<div class="cv7"></div><div class="vig7"></div><div class="ov7"></div><div class="ld7">جاري تجهيز غرفة التفاوض...</div>';
  document.body.appendChild(root);
  let renderer,scene,cam,raf,shot=0,idx=0;
  const total={wage:1,rel:0,xp:0,rep:0};
@@ -68,9 +72,10 @@ function start(){
   root.querySelector('.cv7').appendChild(renderer.domElement);
   scene=new THREE.Scene();scene.background=new THREE.Color(0x0a0f1a);
   cam=new THREE.PerspectiveCamera(46,innerWidth/innerHeight,.05,120);
-  scene.add(new THREE.HemisphereLight(0xdff0ff,0x30323a,1.15));
-  const key=new THREE.DirectionalLight(0xfff2d8,1.9);key.position.set(2.6,4.2,2.2);key.castShadow=true;key.shadow.mapSize.set(1024,1024);scene.add(key);
-  const fill=new THREE.DirectionalLight(0xa8c8ff,.7);fill.position.set(-3,2.6,-2);scene.add(fill);
+  scene.add(new THREE.HemisphereLight(0xffe6c4,0x2a2620,.85));
+  const key=new THREE.DirectionalLight(0xffd9a8,2.1);key.position.set(2.4,3.4,1.8);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.bias=-.0012;scene.add(key);
+  const rim=new THREE.DirectionalLight(0x9fc4ff,.55);rim.position.set(-3,2.4,-2.4);scene.add(rim);
+  const lamp=new THREE.PointLight(0xffcf9a,18,9,2);lamp.position.set(0,2.55,0);scene.add(lamp);
   const L=new G.GLTFLoader();L.setMeshoptDecoder(MK.MeshoptDecoder);
   L.setKTX2Loader(new KX.KTX2Loader().setTranscoderPath('lib/addons/libs/basis/').detectSupport(renderer));
   const room=await new Promise((res,rej)=>L.load('assets/rooms/meeting.glb',res,undefined,rej));
@@ -79,32 +84,62 @@ function start(){
   const size=bb.getSize(new THREE.Vector3());
   const mixers=[];
   try{
-   const cg=await new Promise((res,rej)=>new G.GLTFLoader().load('assets/chars/suit.glb',res,undefined,rej));
-   const base=cg.scene;const pb=new THREE.Box3().setFromObject(base);const ph=pb.max.y-pb.min.y||1.8;const sc=1.78/ph;
-   const clip=(nm)=>{return (cg.animations||[]).find(a=>a.name.indexOf(nm)>=0)||null};
-   const mk=(x,z,rot,col,anim)=>{
-    const o=SU.clone(base);o.scale.setScalar(sc);
-    o.traverse(n=>{if(n.isMesh&&n.material){n.material=n.material.clone();
-      if(col&&n.material.color)n.material.color.lerp(new THREE.Color(col),.8);
-      n.castShadow=true;n.frustumCulled=false}});
+   const [pg,cj]=await Promise.all([
+     new Promise((res,rej)=>new G.GLTFLoader().load('assets/p/player_lo.gltf',res,undefined,rej)),
+     fetch('assets/p/clips.json').then(r=>r.json())
+   ]);
+   const bones={};let hips=null;
+   pg.scene.traverse(n=>{if(n.isBone){const k=n.name.replace(/^mixamorig5/,'').replace(/_\d+$/,'');bones[k]=n.name;if(k==='Hips')hips=n}});
+   const rest=hips?hips.position.toArray():[0,0,0];
+   const RC=(id)=>{const c=cj.find(x=>x.id===id);if(!c)return null;
+     const tr=c.tr.map(t=>{const k=t.n.split('.');const b=bones[k[0].replace('mixamorig','')];if(!b)return null;
+       if(k[1]==='position'){const v=new Float32Array(t.v.length);for(let i=0;i<v.length;i+=3){v[i]=rest[0];v[i+1]=t.v[i+1]*.01;v[i+2]=rest[2]}return new THREE.VectorKeyframeTrack(b+'.position',t.t,v)}
+       return new THREE.QuaternionKeyframeTrack(b+'.quaternion',t.t,Float32Array.from(t.v))}).filter(Boolean);
+     return new THREE.AnimationClip(c.id,c.dur,tr)};
+   const idleClip=RC('c63fff66');
+   const pb=new THREE.Box3().setFromObject(pg.scene);const ph=pb.max.y-pb.min.y||1.8;
+   const base=1.78/ph;
+   const suitOf=(n)=>{const RN={Object_8:'Body',Object_10:'Lash',Object_12:'Hair',Object_14:'Shirt',Object_16:'Shoes',Object_18:'Shorts',Object_20:'Socks'};return RN[n.name]||n.name};
+   const mk=(x,z,rot,opt)=>{
+    const o=SU.clone(pg.scene);
+    o.traverse(n=>{if(!n.isMesh)return;n.frustumCulled=false;n.castShadow=true;
+     const own=suitOf(n);const flat=(c,r)=>new THREE.MeshStandardMaterial({color:c,roughness:r==null?.85:r,metalness:.02});
+     if(/Shirt/.test(own))n.material=flat(opt.suit,.72);
+     else if(/Shorts/.test(own))n.material=flat(opt.trousers,.8);
+     else if(/Socks/.test(own))n.material=flat(opt.suit,.8);
+     else if(/Shoes/.test(own))n.material=flat(opt.shoes||'#121212',.5);
+     else{n.material=n.material.clone();if(/Hair/.test(own))n.material.color.set(opt.hair||'#1b1310');}});
+    const sc=base*opt.h;
+    o.scale.set(sc*opt.w,sc,sc*opt.w);
     o.position.set(x,-pb.min.y*sc,z);o.rotation.y=rot;scene.add(o);
-    const cl=clip(anim||'Idle');
-    if(cl){const mx=new THREE.AnimationMixer(o);mx.clipAction(cl).play();mixers.push(mx)}
+    if(idleClip){const mx=new THREE.AnimationMixer(o);const a=mx.clipAction(idleClip);a.play();a.time=opt.t0||0;mixers.push(mx)}
     return o};
    const tz=size.z/2;
-   mk(0,tz*.62,Math.PI,0x1b2436,'Idle');
-   mk(-1.25,tz*.62,Math.PI,0x2a3550,'Idle');
-   mk(0,-tz*.62,0,null,'Idle');
+   mk(0.10,-tz*0.52,0.06,{suit:'#20242e',trousers:'#14161c',hair:'#1b1310',h:1.0,w:1.0,t0:0});
+   mk(-1.35,-tz*0.10,Math.PI*0.42,{suit:'#2b3446',trousers:'#1a2030',hair:'#2a1c14',h:0.965,w:1.06,t0:.6});
+   mk(0.02,tz*0.46,Math.PI,{suit:'#3a3f4a',trousers:'#232833',hair:'#4a4a4a',h:1.035,w:1.03,t0:1.2});
+   const t=new THREE.Mesh(new THREE.BoxGeometry(.34,.012,.24),new THREE.MeshStandardMaterial({color:0xf2efe6,roughness:.9}));
+   t.position.set(-.05,.755,-.10);t.rotation.y=.18;t.castShadow=true;scene.add(t);
+   const pen=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.16,10),new THREE.MeshStandardMaterial({color:0x14161a,roughness:.35,metalness:.4}));
+   pen.position.set(.10,.765,-.02);pen.rotation.z=Math.PI/2;pen.rotation.y=.5;scene.add(pen);
   }catch(e){window.__ngCharErr=String(e&&e.message||e)}
   const shots=[
-   {p:[0,1.56,-1.78],l:[0,1.12,1.05]},
-   {p:[1.72,1.50,1.15],l:[-0.55,1.22,-0.25]},
-   {p:[-1.45,1.42,-0.95],l:[0.45,1.20,0.95]}
+   {p:[-2.35,1.72,-1.75],l:[0.25,1.02,0.35]},
+   {p:[0.86,1.55,-0.42],l:[0.10,1.46,-1.05]},
+   {p:[0.12,1.50,-0.62],l:[0.02,1.42,1.05]},
+   {p:[1.55,1.62,1.25],l:[-0.20,1.10,-0.30]}
   ];
   function place(){const s=shots[shot%shots.length];cam.position.set(s.p[0],s.p[1],s.p[2]);cam.lookAt(s.l[0],s.l[1],s.l[2])}
   place();
   let last=performance.now();
-  function loop(){raf=requestAnimationFrame(loop);const now=performance.now();const dt=Math.min(.05,(now-last)/1000);last=now;mixers.forEach(m=>m.update(dt));const s=shots[shot%shots.length];cam.lookAt(s.l[0],s.l[1],s.l[2]);renderer.render(scene,cam)}
+  let shotT=0;
+  function loop(){raf=requestAnimationFrame(loop);const now=performance.now();const dt=Math.min(.05,(now-last)/1000);last=now;
+   mixers.forEach(m=>m.update(dt));shotT+=dt;
+   const s=shots[shot%shots.length];
+   const k=Math.min(1,shotT*.16);
+   const px=s.p[0]+(s.l[0]-s.p[0])*.10*k, py=s.p[1]+(s.l[1]-s.p[1])*.06*k, pz=s.p[2]+(s.l[2]-s.p[2])*.10*k;
+   cam.position.set(px,py,pz);cam.lookAt(s.l[0],s.l[1],s.l[2]);
+   renderer.render(scene,cam)}
   loop();
   addEventListener('resize',()=>{if(!renderer)return;cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
   const ld=root.querySelector('.ld7');if(ld)ld.remove();
@@ -121,12 +156,12 @@ function start(){
    const o=r.opts[+b.dataset.i];
    total.wage*=o.wage;total.rel+=o.rel;total.xp+=o.xp;total.rep+=o.rep;
    try{if(window.PERS)PERS.drift(o.drift)}catch(e){}
-   idx++;shot++;
+   idx++;shot++;shotT=0;
    if(idx<R.length)ui();else sign();
   });
  }
  function sign(){
-  root.querySelector('.ov7').innerHTML='<div class="bar7"><div>التوقيع — '+esc(club)+'</div></div>'+
+  root.querySelector('.ov7').innerHTML='<div class="fl7"></div><div class="bar7"><div>التوقيع — '+esc(club)+'</div></div>'+
    '<div class="end7"><b>تم التوقيع</b><div>الراتب الجديد: '+Math.round((S.wage||500)*total.wage).toLocaleString('en-US')+' ج أسبوعياً</div>'+
    '<div style="font-size:13px;color:#9fe0b4">XP +'+total.xp+' • علاقة الإدارة '+(total.rel>=0?'+':'')+total.rel+' • سمعة +'+total.rep+'</div>'+
    '<button class="o7" id="ok7" style="margin-top:10px">تمام</button></div>';
