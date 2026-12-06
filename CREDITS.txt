@@ -16,3 +16,6 @@ Realistic player model: "Animated Football Player Trips Loop" (https://sketchfab
 Player animations: Adobe Mixamo clips supplied by the owner, retargeted onto the model (assets/p/clips.json).
 Crowd and ad boards on the stadium are generated in code.
 Ball texture: "Al Rihla - FIFA World Cup Qatar 2022" (https://sketchfab.com/3d-models/al-rihla-fifa-world-cup-qatar-2022-a3a3cd7b2e3f4d2b8f9c9d0f1a2b3c4d) by Jesus Osco, licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Modified: texture resized to 512px and applied to the game ball (assets/ball_alrihla.jpg).
+Negotiation room: "Meeting Room" by tevy (https://tevy.dev/models/meeting-room), CC0 1.0. Used as-is (LOD1), scaled for the scene. File: assets/rooms/meeting.glb.
+TV camera prop: "Camera light glow" by photon / that one larry (https://sketchfab.com/3d-models/camera-light-glow-5b9ee16a0e44493b9d6eb0078d8b250b), CC-BY-4.0. File: assets/props/camera/.
+Character figures (not yet used in a shipped scene): "Man in Suit" by Quaternius (https://poly.pizza/m/mQnGoME1ez), CC0 1.0. File: assets/chars/suit.glb.

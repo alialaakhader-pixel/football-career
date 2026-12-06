@@ -1,0 +1,10 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script></head><body>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+new GLTFLoader().load('assets/chars/suit.glb',g=>{
+ const bb=new THREE.Box3().setFromObject(g.scene);const s=bb.getSize(new THREE.Vector3());
+ let skinned=[];g.scene.traverse(n=>{if(n.isSkinnedMesh){n.geometry.computeBoundingBox();const b=n.geometry.boundingBox;skinned.push([n.name,[b.max.x-b.min.x,b.max.y-b.min.y,b.max.z-b.min.z]])}});
+ window.__info={box:[s.x,s.y,s.z],min:[bb.min.x,bb.min.y,bb.min.z],skinned,anims:(g.animations||[]).map(a=>a.name)};
+},undefined,e=>{window.__info={err:String(e)}});
+</script></body></html>
