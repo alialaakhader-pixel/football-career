@@ -48,7 +48,10 @@ function wire(){
   /* drag in edit mode */
   b.addEventListener('pointerdown',e=>{if(!edit)return;sel=id;refreshPanel();let sx=e.clientX,sy=e.clientY,ox=C.b[id].x,oy=C.b[id].y;b.setPointerCapture(e.pointerId);
    const mv=ev=>{C.b[id].x=Math.round(ox+ev.clientX-sx);C.b[id].y=Math.round(oy+ev.clientY-sy);apply()};const end=()=>{b.removeEventListener('pointermove',mv);b.removeEventListener('pointerup',end);save()};b.addEventListener('pointermove',mv);b.addEventListener('pointerup',end)},true);
-  b.addEventListener('pointerdown',dn,true);['pointerup','pointerleave','pointercancel'].forEach(t=>b.addEventListener(t,up,true));}
+  b.addEventListener('pointerdown',dn,true);['pointerup','pointercancel'].forEach(t=>b.addEventListener(t,up,true));
+  /* pointerleave must never cancel a touch: on touch screens the browser fires pointerleave on child
+     elements before pointerup, which used to kill the flick so shoot/pass/skill did nothing */
+  b.addEventListener('pointerleave',e=>{if(edit||b.__fl)return;up(e)},true);}
  const j=$('#joy');if(j&&!j.__w){j.__w=1;j.addEventListener('pointerdown',e=>{if(!edit)return;e.stopImmediatePropagation();sel='joy';refreshPanel();let sx=e.clientX,sy=e.clientY,ox=C.joy.x,oy=C.joy.y;j.setPointerCapture(e.pointerId);
   try{j.setPointerCapture(e.pointerId)}catch(_){}const mv=ev=>{ev.stopImmediatePropagation();C.joy.x=Math.round(ox+ev.clientX-sx);C.joy.y=Math.round(oy+ev.clientY-sy);apply()};const end=()=>{j.removeEventListener('pointermove',mv,true);j.removeEventListener('pointerup',end,true);j.removeEventListener('pointercancel',end,true);save()};j.addEventListener('pointermove',mv,true);j.addEventListener('pointerup',end,true);j.addEventListener('pointercancel',end,true)},true)}
 }
