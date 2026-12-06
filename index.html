@@ -54,7 +54,7 @@ if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(funct
  window.__rotState=function(){return{rot:ROT,w:ROTW}};
 })();
 </script>
-<script>window.__V='1796596479';
+<script>window.__V='1796596742';
 (function(){
 function chk(){
  fetch('version.json?'+Date.now(),{cache:'no-store'})
@@ -265,7 +265,7 @@ input[type=range]{accent-color:var(--g);height:28px}
 <div id="nav2"><div><button data-t="home"><span>🏠</span>الرئيسية</button><button data-t="squad"><span>👕</span>التشكيلة</button><button data-t="packs"><span>🎴</span>الباكات</button><button data-t="tasks"><span>✅</span>المهام</button><button data-t="career"><span>⭐</span>المسيرة</button></div></div>
 <div id="ov"><div id="hud"><span id="hl"></span><span id="hr"></span></div><canvas id="cv" width="360" height="600"></canvas><div id="msg"></div></div>
 
-<div id="mo"><div id="mtop"><span id="mh1"></span><span id="mh0"></span><span id="mh2"></span></div><canvas id="mc" width="360" height="600"></canvas><canvas id="m3" style="display:none"></canvas><div id="slowmoFx" style="display:none;position:absolute;inset:0;pointer-events:none;z-index:8;align-items:center;justify-content:center;background:radial-gradient(circle,transparent 35%,#48cfff20 100%);border:3px solid #7de5ff;box-shadow:inset 0 0 40px #3bc8ff55"><b style="background:#061b2dcc;color:#baf3ff;padding:8px 16px;border-radius:20px;letter-spacing:2px">R2 • SLOW MOTION</b></div><div id="msg3" style="position:absolute;top:70px;left:0;right:0;text-align:center;font-size:26px;font-weight:900;color:#ffcf3a;text-shadow:0 2px 8px #000;pointer-events:none;z-index:3"></div><div id="ctl"><div id="joy"><div id="knob"></div></div><button class="gb" id="bShoot">تسديد<br>/تدخل</button><button class="gb" id="bPass">تمرير</button><button class="gb" id="bRun">ركض</button><button class="gb" id="bSlow" style="right:174px;bottom:22px;width:58px;height:58px;background:linear-gradient(145deg,#c9f5ff,#58a9d6);font-size:11px">R2<br>تبطيء</button><button class="gb" id="bSk1">مراوغة</button><button class="gb" id="bSk2">لوب</button><button id="mq" style="position:absolute;left:8px;top:2px">إنهاء</button><button id="mqc" style="position:absolute;left:8px;top:64px;font-size:12px;padding:3px 8px;border-radius:8px;background:#0b2a17;color:#cfe;border:1px solid #1b4a2c">📷 الكاميرا</button><button id="mqq" style="position:absolute;left:8px;top:34px;font-size:12px;padding:3px 8px;border-radius:8px;background:#0b2a17;color:#fff;border:1px solid #2a6;z-index:5">الجودة</button></div></div>
+<div id="mo"><div id="mtop"><span id="mh1"></span><span id="mh0"></span><span id="mh2"></span></div><canvas id="mc" width="360" height="600"></canvas><canvas id="m3" style="display:none"></canvas><div id="slowmoFx" style="display:none;position:absolute;inset:0;pointer-events:none;z-index:8;align-items:center;justify-content:center;background:radial-gradient(circle,transparent 35%,#48cfff20 100%);border:3px solid #7de5ff;box-shadow:inset 0 0 40px #3bc8ff55"><b style="background:#061b2dcc;color:#baf3ff;padding:8px 16px;border-radius:20px;letter-spacing:2px">R2 • SLOW MOTION</b></div><div id="msg3" style="position:absolute;top:100px;left:0;right:0;text-align:center;font-size:26px;font-weight:900;color:#ffcf3a;text-shadow:0 2px 8px #000;pointer-events:none;z-index:3"></div><div id="ctl"><div id="joy"><div id="knob"></div></div><button class="gb" id="bShoot">تسديد<br>/تدخل</button><button class="gb" id="bPass">تمرير</button><button class="gb" id="bRun">ركض</button><button class="gb" id="bSlow" style="right:174px;bottom:22px;width:58px;height:58px;background:linear-gradient(145deg,#c9f5ff,#58a9d6);font-size:11px">R2<br>تبطيء</button><button class="gb" id="bSk1">مراوغة</button><button class="gb" id="bSk2">لوب</button><button id="mq" style="position:absolute;left:8px;top:2px">إنهاء</button><button id="mqc" style="position:absolute;left:8px;top:64px;font-size:12px;padding:3px 8px;border-radius:8px;background:#0b2a17;color:#cfe;border:1px solid #1b4a2c">📷 الكاميرا</button><button id="mqq" style="position:absolute;left:8px;top:34px;font-size:12px;padding:3px 8px;border-radius:8px;background:#0b2a17;color:#fff;border:1px solid #2a6;z-index:5">الجودة</button></div></div>
 <script>
 "use strict";
 /* ============ helpers ============ */
@@ -1066,7 +1066,7 @@ function liveStep(dt){if(LM&&LM.cfg.drill&&window.DRL&&DRL.pre(LM,dt))return;liv
 function liveStep0(dt){
  const M=LM,B=M.ball;
  if(M.over)return;
- M.flT-=dt;
+ M.flT-=dt;M.callCd=(M.callCd||0)-dt;
  // controlled switch
  if(!M.cfg.career){M.swT-=dt;const mine=M.P.filter(p=>p.t===0&&!p.gk);
   if(B.own&&B.own.t===0&&!B.own.gk)M.ctrl=B.own.i; else if(M.swT<=0){M.ctrl=mine.sort((a,b)=>dist(a,B)-dist(b,B))[0].i;M.swT=.35}}
@@ -1215,14 +1215,14 @@ function ai(p){
  if(p.gk){
   const gy=p.t===0?PH-34:34;let tx=cl(B.x,GX0+10,GX1-10)-p.x,ty=gy-p.y;
   // rush on dangerous incoming
-  if(!own&&Math.hypot(B.vx,B.vy)>250&&(p.t===0?B.vy>0:B.vy<0)){const tt=(gy-B.y)/B.vy;if(tt>0&&tt<1.2){if(!p.gkSeen){p.gkSeen=1;p.gkErr=(Math.random()-.5)*(95-(p.str||60)*.4)}const px=cl(B.x+B.vx*tt+p.gkErr,GX0-10,GX1+10);tx=px-p.x;p.aiv={x:cl(tx/40,-.62,.62),y:0,s:true};return}else p.gkSeen=0}else p.gkSeen=0
+  if(!own&&Math.hypot(B.vx,B.vy)>120&&(p.t===0?B.vy>0:B.vy<0)){const tt=(gy-B.y)/B.vy;if(tt>0&&tt<1.2){if(!p.gkSeen){p.gkSeen=1;p.gkErr=(Math.random()-.5)*(95-(p.str||60)*.4)*(p.t?Math.max(.55,1/Math.max(.6,M.cfg.diff||1)):1)}const px=cl(B.x+B.vx*tt+p.gkErr,GX0-10,GX1+10);tx=px-p.x;p.aiv={x:cl(tx/40,-.62,.62),y:0,s:true};return}else p.gkSeen=0}else p.gkSeen=0
   if(own===p){ if(p.dec<=0){doPass(p,0,0,true);p.dec=.5}  return}
   if(!own&&dist(p,B)<150&&Math.abs(B.x-PW/2)<GW){p.aiv={x:(B.x-p.x)/60,y:(B.y-p.y)/60,s:false};return}
   p.aiv={x:cl(tx/30,-1,1),y:cl(ty/30,-1,1),s:false};return}
  const mates=M.P.filter(q=>q.t===p.t&&!q.gk);
  if(own===p){
   const gd=Math.hypot(PW/2-p.x,goalY-p.y);
-  if(p.dec<=0){p.dec=.28+Math.random()*.25;
+  if(p.dec<=0){const df=p.t?Math.max(.6,Math.min(1.7,1/(M.cfg.diff||1))):1;p.dec=(.28+Math.random()*.25)*df;
    const s=skill(p);
    const pr=M.P.filter(o=>o.t!==p.t&&!o.gk).reduce((m,o)=>Math.min(m,dist(o,p)),999);
    if(gd<290&&(Math.random()<.32||gd<170)&&Math.abs(p.x-PW/2)<200){doShoot(p);return}
@@ -1238,13 +1238,16 @@ function ai(p){
  const rank=cands.indexOf(p);
  const loose=!own;
  if(p.i===M.ctrl&&p.t===0){return}
+ if(teamBall&&p.t===0&&own&&own.t===0&&(M.callCd||0)<=0&&rank<4){
+  const nopp=M.P.filter(o=>o.t!==p.t&&!o.gk).reduce((m,o)=>Math.min(m,dist(o,p)),999);
+  if(nopp>70&&(dir*(p.y-B.y))<-40&&dist(p,B)<330){M.callCd=9;{var nm=p.nm||(p.role==='FW'?'المهاجم':p.role==='MF'?'الوسط':'المدافع');var ce=document.getElementById('callcue');if(!ce){ce=document.createElement('div');ce.id='callcue';ce.style.cssText='position:absolute;left:50%;transform:translateX(-50%);bottom:168px;z-index:6;background:#0b2a17dd;color:#ffe84a;font:800 14px sans-serif;padding:6px 14px;border-radius:999px;border:1px solid #2a6;pointer-events:none;white-space:nowrap';var mo=document.getElementById('mo')||document.body;mo.appendChild(ce)}ce.textContent='👋 '+nm+' يطلب الكرة';ce.style.display='block';clearTimeout(ce._t);ce._t=setTimeout(function(){ce.style.display='none'},1500)};beep(760,.05)}}
  if(loose&&rank<(p.t===1?2:1+ (M.cfg.career?1:0))||(!teamBall&&own&&rank<2&&p.role!=='DF'||(!teamBall&&own&&rank<1))){
    const tx=(own?own.x:B.x)+(own?own.vx:B.vx)*.2,ty=(own?own.y:B.y)+(own?own.vy:B.vy)*.2;
    const dx=tx-p.x,dy=ty-p.y,l=Math.hypot(dx,dy)||1;if(rank===1&&!loose&&l<70){p.aiv={x:0,y:0,s:false};return}p.aiv={x:dx/l,y:dy/l,s:rank===0||l>160};return}
  // formation target
  let fx=p.t?PW*(1-p.bx):PW*p.bx,fy=p.t?PH*(1-p.by):PH*p.by;
  fy+=(B.y-PH/2)*(p.role==='DF'?.28:.45);fx+=(B.x-PW/2)*.18;
- if(teamBall){fy+=dir*(p.role==='FW'?150:p.role==='MF'?90:35);}
+ if(teamBall){fy+=dir*(p.role==='FW'?150:p.role==='MF'?90:35);if(p.role!=='DF'){fx+=(p.bx<.5?-1:1)*42;}}
  else{fy-=dir*(p.role==='FW'?10:0)}
  fy=cl(fy,60,PH-60);
  if(own&&own.t!==p.t&&p.role==='DF'){const myG=p.t===0?PH:0;const att=M.P.filter(o=>o.t!==p.t&&!o.gk).sort((a,b)=>Math.abs(a.y-myG)-Math.abs(b.y-myG)).slice(0,3).sort((a,b)=>dist(a,p)-dist(b,p))[0];if(att&&dist(att,p)<260){fx=att.x;fy=att.y+(p.t===0?32:-32)}}
