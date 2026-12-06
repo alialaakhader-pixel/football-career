@@ -11,7 +11,7 @@ window.addEventListener('error',function(e){if(e.target&&e.target!==window)retur
 window.addEventListener('unhandledrejection',function(e){var m=(e.reason&&e.reason.message)||e.reason||'';if(/ResizeObserver/.test(m))return;try{if(window.G3D&&!window.G3D.ready)window.G3D.failed=true}catch(x){}show(m,(e.reason&&e.reason.stack)||'Promise rejection')});
 if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})}).catch(function(){});})();
 </script>
-<script>window.__V='1796589542';
+<script>window.__V='1796590131';
 (function(){
 function chk(){
  fetch('version.json?'+Date.now(),{cache:'no-store'})
@@ -1295,8 +1295,6 @@ $('#mqq').onclick=()=>{if(!window.G3D||!G3D.ready)return;G3D.noAuto=true;let n=G
 function preMatch(cfg,next){
  const ini=s=>{let t=String(s||'?').replace(/^(نادي|فريق)\s*/,'').trim().replace(/^ال/,'');return (t||String(s||'?')).slice(0,2)};
  const round=(()=>{try{if(typeof S!=='undefined'&&S&&S.fixtures&&S.fixtures[S.week])return 'الجولة '+((S.week||0)+1)+' • موسم '+(S.season||1)}catch(e){}return 'مباراة ودية'})();
- const tips=['استخدم التمرير السريع قبل ما المدافع يوصلك','اسحب من زرار التسديد لفوق لكورة مرفوعة','الجري المستمر بيفتح مساحات','التسديد في الزاوية أصعب على الحارس'];
- const tip=tips[Math.floor(Math.random()*tips.length)];
  const d=document.createElement('div');d.id='pm5';
  d.style.cssText='position:fixed;inset:0;z-index:9998;background:radial-gradient(circle at 50% 30%,#0d3b22,#04120a 70%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:inherit;direction:rtl';
  d.innerHTML=`<div style="font-size:15px;color:#9fe0b4;letter-spacing:1px">جاري تجهيز المباراة</div>
@@ -1306,9 +1304,7 @@ function preMatch(cfg,next){
   <div style="text-align:center"><div style="width:78px;height:78px;border-radius:50%;background:${cfg.awayKit||'#2f6fb5'};border:3px solid #ffffff55;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:24px;color:#fff;margin:0 auto 8px">${ini(cfg.awayName)}</div><div style="font-size:15px;font-weight:800">${cfg.awayName||'الخصم'}</div></div>
  </div>
  <div style="font-size:13px;color:#8d9bc4">${round}</div>
- <div style="width:min(420px,80vw);height:8px;border-radius:5px;background:#ffffff22;overflow:hidden"><div id="pmb" style="height:100%;width:0%;background:linear-gradient(90deg,#26c06a,#ffd23f);transition:width .35s linear"></div></div>
- <div style="font-size:13px;color:#cfe8d8;max-width:min(460px,86vw);text-align:center">${tip}</div>
- <div style="font-size:12px;color:#6f8a7a;margin-top:6px">اضغط في أي مكان للبدء</div>`;
+ <div style="width:min(420px,80vw);height:8px;border-radius:5px;background:#ffffff22;overflow:hidden"><div id="pmb" style="height:100%;width:0%;background:linear-gradient(90deg,#26c06a,#ffd23f);transition:width .35s linear"></div></div>`;
  document.body.appendChild(d);
  let done=false,t=0;
  const bar=d.querySelector('#pmb');
@@ -1711,13 +1707,13 @@ applySet();
 <script src="ui4.js?v=15"></script>
 <script src="ui5.js?v=1"></script>
 <script src="ui6.js?v=1"></script>
-<script src="ui7.js?v=3"></script>
+<script src="ui7.js?v=4"></script>
 <script src="career-pro.js?v=3"></script>
 <script src="training-pro.js?v=4"></script>
 <script type="module" src="training-3d.js?v=4"></script>
 <script defer src="drills.js?v=4"></script>
 <script src="save-io.js?v=1"></script>
 <script defer src="events.js?v=2"></script>
-<script type="module" src="g3d.js?v=d17"></script>
+<script type="module" src="g3d.js?v=d18"></script>
 </body>
 </html>

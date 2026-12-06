@@ -26,32 +26,32 @@ const css=document.createElement('style');css.textContent=`
 document.head.appendChild(css);
 function esc(s){return String(s||'').replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))}
 function dom(){try{return PERS?PERS.top():'conf'}catch(e){return 'conf'}}
-function rounds(club){
- const R=[];
- R.push({who:'مدير النادي',say:'عقدك مع '+club+' خلص. عندنا استعداد نمدد، بس لازم نتفق على الأرقام. إيه اللي في دماغك؟',
+function rounds(club,wage){
+ const R=[];const money=n=>Math.round(wage*n).toLocaleString('en-US');
+ R.push({who:'مدير النادي',say:'عقدك مع '+club+' خلص، وده آخر رقم عندنا: '+money(1.06)+' ج في الأسبوع. قول عايز كام.',
   opts:[
-   {t:'أنا واثق في نفسي: عايز راتب أعلى من اللي بتقوله',k:'conf',wage:1.28,rel:-1,xp:12,rep:2,drift:'press_good'},
-   {t:'الحمد لله على أي حاجة، المهم ألعب',k:'hum',wage:1.06,rel:2,xp:8,rep:0,drift:'praise'},
-   {t:'عايز أعرف مستقبل الفريق قبل أي رقم',k:'lead',wage:1.14,rel:1,xp:10,rep:1,drift:'praise'}
+   {t:'أنا واثق في نفسي: عايز راتب أعلى من اللي بتقوله — '+money(1.28)+' ج',k:'conf',wage:1.28,rel:-1,xp:12,rep:2,drift:'press_good'},
+   {t:'الحمد لله على أي حاجة، المهم ألعب — '+money(1.06)+' ج',k:'hum',wage:1.06,rel:2,xp:8,rep:0,drift:'praise'},
+   {t:'عايز أعرف مستقبل الفريق قبل أي رقم — '+money(1.14)+' ج',k:'lead',wage:1.14,rel:1,xp:10,rep:1,drift:'praise'}
   ]});
  R.push({who:'الوكيل',say:'الرقم اللي طلبه النادي أقل من قيمتك في السوق. أضغط معاك ولا نمشي بهدوء؟',
   opts:[
-   {t:'اضغط. أنا مش محتاج حد يشفق عليّ',k:'conf',wage:1.22,rel:-2,xp:14,rep:2,drift:'press_bad'},
-   {t:'خليها هادية، مش عايز مشاكل',k:'calm',wage:1.1,rel:2,xp:9,rep:0,drift:'praise'},
-   {t:'قول اللي عندك بصراحة، الجمهور يستاهل يعرف',k:'media',wage:1.16,rel:-1,xp:11,rep:3,drift:'press_good'}
+   {t:'اضغط. أنا مش محتاج حد يشفق عليّ — '+money(1.22)+' ج',k:'conf',wage:1.22,rel:-2,xp:14,rep:2,drift:'press_bad'},
+   {t:'خليها هادية، مش عايز مشاكل — '+money(1.1)+' ج',k:'calm',wage:1.1,rel:2,xp:9,rep:0,drift:'praise'},
+   {t:'قول اللي عندك بصراحة، الجمهور يستاهل يعرف — '+money(1.16)+' ج',k:'media',wage:1.16,rel:-1,xp:11,rep:3,drift:'press_good'}
   ]});
  R.push({who:'مدير النادي',say:'آخر حاجة: مدة العقد. سنتين، تلاتة، ولا نضيف شرط جزائي يسمح لك تمشي؟',
   opts:[
-   {t:'سنتين وخلاص، أنا عايز أكون حر',k:'amb',wage:1.18,rel:0,xp:10,rep:1,drift:'press_good'},
-   {t:'تلاتة، أنا مبسوط هنا',k:'hum',wage:1.08,rel:2,xp:9,rep:0,drift:'praise'},
-   {t:'تلاتة بشرط جزائي، وخلوا الباب مفتوح',k:'lead',wage:1.15,rel:1,xp:12,rep:1,drift:'praise'}
+   {t:'سنتين وخلاص، أنا عايز أكون حر — '+money(1.18)+' ج',k:'amb',wage:1.18,rel:0,xp:10,rep:1,drift:'press_good'},
+   {t:'تلاتة، أنا مبسوط هنا — '+money(1.08)+' ج',k:'hum',wage:1.08,rel:2,xp:9,rep:0,drift:'praise'},
+   {t:'تلاتة بشرط جزائي، وخلوا الباب مفتوح — '+money(1.15)+' ج',k:'lead',wage:1.15,rel:1,xp:12,rep:1,drift:'praise'}
   ]});
  return R;
 }
 function start(){
  if(typeof S==='undefined'||!S)return;
  const club=(typeof myClub==='function'?myClub().name:'النادي');
- const R=rounds(club);
+ const R=rounds(club,(S.wage||500));
  document.querySelectorAll('.scn,.ptScene,#pm5').forEach(e=>e.remove());
  const root=document.createElement('div');root.id='ng7';
  root.innerHTML='<div class="cv7"></div><div class="vig7"></div><div class="ov7"></div><div class="ld7">جاري تجهيز غرفة التفاوض...</div>';
@@ -123,6 +123,30 @@ function start(){
    const pb=new THREE.Box3().setFromObject(pg.scene);const ph=pb.max.y-pb.min.y||1.8;
    const base=1.78/ph;
    const suitOf=(n)=>{const RN={Object_8:'Body',Object_10:'Lash',Object_12:'Hair',Object_14:'Shirt',Object_16:'Shoes',Object_18:'Shorts',Object_20:'Socks'};return RN[n.name]||n.name};
+   const sg=await new Promise((res,rej)=>new G.GLTFLoader().load('assets/chars/suit_real.glb',res,undefined,rej));
+   const sbox=new THREE.Box3().setFromObject(sg.scene);const sh0=sbox.max.y-sbox.min.y||1.8;const sBase=1.80/sh0;
+   const seatBones=(B,lean)=>{
+    const R=(nm,x,y,z)=>{const b=B[nm];if(b){b.rotation.x=x||0;b.rotation.y=y||0;b.rotation.z=z||0}};
+    R('Hips',-.06,0,0);
+    R('LeftUpLeg',-1.45,0,.10);R('RightUpLeg',-1.45,0,-.10);
+    R('LeftLeg',1.42,0,0);R('RightLeg',1.42,0,0);
+    R('LeftFoot',.15,0,0);R('RightFoot',.15,0,0);
+    R('Spine',lean||-.08,0,0);R('Spine01',lean||-.06,0,0);R('Spine02',lean||-.04,0,0);
+    R('Spine1',lean||-.06,0,0);R('Spine2',lean||-.04,0,0);
+    R('LeftArm',.18,0,.06);R('RightArm',.18,0,-.06);
+    R('LeftForeArm',-.55,0,0);R('RightForeArm',-.55,0,0);
+   };
+   const mkSuit=(x,z,rot,opt)=>{
+    const o=SU.clone(sg.scene);
+    o.traverse(n=>{if(!n.isMesh)return;n.frustumCulled=false;n.castShadow=true;
+     n.material=n.material.clone();
+     if(n.material.color)n.material.color.lerp(new THREE.Color(opt.suit),.5);
+     n.material.roughness=.78;n.material.metalness=.04});
+    const sc=sBase*opt.h;o.scale.setScalar(sc);
+    o.position.set(x,-sbox.min.y*sc+opt.seatY,z);o.rotation.y=rot;
+    scene.add(o);
+    if(idleClip){const mx=new THREE.AnimationMixer(o);const a=mx.clipAction(idleClip);a.play();a.time=opt.t0||0;mixers.push(mx)}
+    return o};
    const mk=(x,z,rot,opt)=>{
     const o=SU.clone(pg.scene);
     o.traverse(n=>{if(!n.isMesh)return;n.frustumCulled=false;n.castShadow=true;
@@ -134,13 +158,13 @@ function start(){
      else{n.material=n.material.clone();if(/Hair/.test(own))n.material.color.set(opt.hair||'#1b1310');}});
     const sc=base*opt.h;
     o.scale.set(sc*opt.w,sc,sc*opt.w);
-    o.position.set(x,-pb.min.y*sc,z);o.rotation.y=rot;scene.add(o);
+    o.position.set(x,-pb.min.y*sc+opt.seatY,z);o.rotation.y=rot;scene.add(o);
     if(idleClip){const mx=new THREE.AnimationMixer(o);const a=mx.clipAction(idleClip);a.play();a.time=opt.t0||0;mixers.push(mx)}
     return o};
-   const tz=size.z/2;
-   mk(0.10,-tz*0.52,0.06,{suit:'#20242e',trousers:'#14161c',hair:'#1b1310',h:1.0,w:1.0,t0:0});
-   mk(-1.35,-tz*0.10,Math.PI*0.42,{suit:'#2b3446',trousers:'#1a2030',hair:'#2a1c14',h:0.965,w:1.06,t0:.6});
-   mk(0.02,tz*0.46,Math.PI,{suit:'#3a3f4a',trousers:'#232833',hair:'#4a4a4a',h:1.035,w:1.03,t0:1.2});
+   const tz=size.z/2;const seatY=0;
+   mk(0.10,-tz*0.55,0.06,{suit:'#20242e',trousers:'#14161c',hair:'#1b1310',h:1.0,w:1.0,seatY,t0:0});
+   mkSuit(-1.25,-tz*0.12,Math.PI*0.42,{suit:'#2b3446',h:0.965,seatY,t0:.7});
+   mkSuit(0.02,tz*0.50,Math.PI,{suit:'#3a3f4a',h:1.035,seatY,t0:1.3});
    const t=new THREE.Mesh(new THREE.BoxGeometry(.34,.012,.24),new THREE.MeshStandardMaterial({color:0xf2efe6,roughness:.9}));
    t.position.set(-.05,.755,-.10);t.rotation.y=.18;t.castShadow=true;scene.add(t);
    const pen=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.16,10),new THREE.MeshStandardMaterial({color:0x14161a,roughness:.35,metalness:.4}));
