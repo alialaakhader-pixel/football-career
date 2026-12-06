@@ -154,28 +154,30 @@ function start(){
      b.updateMatrixWorld(true)};
     return {B,aim,twist};
    };
-   const poseSeat=(root,opt)=>{const style=opt.style||'table';
-    const {B,aim,twist}=makeRig(root);
-    aim('Spine02',V3(0,1,.06));aim('Spine01',V3(0,1,.08));aim('Spine',V3(0,1,.06));
-    aim('neck',V3(0,1,.02));
-    aim('LeftUpLeg',V3(.12,-.10,1));aim('RightUpLeg',V3(-.12,-.10,1));
-    aim('LeftLeg',V3(.03,-1,.06));aim('RightLeg',V3(-.03,-1,.06));
-    aim('LeftFoot',V3(0,-.25,1));aim('RightFoot',V3(0,-.25,1));
-    if(style==='table'){
-     aim('LeftArm',V3(.30,-.60,.60));aim('RightArm',V3(-.30,-.60,.60));
-     aim('LeftForeArm',V3(.22,-.04,1));aim('RightForeArm',V3(-.22,-.04,1));
-     aim('LeftHand',V3(.12,-.12,1));aim('RightHand',V3(-.12,-.12,1));
-    }else{
-     aim('LeftArm',V3(.26,-1,.16));aim('RightArm',V3(-.26,-1,.16));
-     aim('LeftForeArm',V3(.14,-.10,1));aim('RightForeArm',V3(-.14,-.10,1));
-     aim('LeftHand',V3(.10,-.20,.9));aim('RightHand',V3(-.10,-.20,.9));
-    }
-    if(opt.turn){twist('Head',opt.turn);twist('neck',opt.turn*.35)}
+   const poseSeat=(root,opt)=>{
+    const B={};root.updateMatrixWorld(true);
+    root.traverse(n=>{if(n.isBone)B[n.name]=n});
+    const X=new THREE.Vector3(1,0,0),Y=new THREE.Vector3(0,1,0);
+    const rot=(nm,axis,ang)=>{const b=B[nm];if(!b)return;b.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(axis,ang))};
+    const lean=opt.leanAmt==null?.10:opt.leanAmt;
+    // torso: small forward lean from bind pose (keeps the skin clean)
+    rot('Spine',X,-lean*.35);rot('Spine01',X,-lean*.35);rot('Spine02',X,-lean*.3);
+    // seated legs: thighs forward, knees bent, shins down, feet flat
+    rot('LeftUpLeg',X,-1.42);rot('RightUpLeg',X,-1.42);
+    rot('LeftLeg',X,1.40);rot('RightLeg',X,1.40);
+    rot('LeftFoot',X,-.02);rot('RightFoot',X,-.02);
+    const Z=new THREE.Vector3(0,0,1);
+    const aZ=opt.armZ==null?.35:opt.armZ, aX=opt.armX==null?.95:opt.armX, faA=opt.faA==null?-.90:opt.faA;
+    rot('LeftArm',Z,aZ);rot('RightArm',Z,-aZ);
+    rot('LeftArm',X,aX);rot('RightArm',X,aX);
+    rot('LeftForeArm',X,faA);rot('RightForeArm',X,faA);
+    rot('LeftForeArm',Y,.15);rot('RightForeArm',Y,-.15);
+    if(opt.turn){rot('Head',Y,opt.turn);rot('neck',Y,opt.turn*.3)}
     root.updateMatrixWorld(true);
     const v=new THREE.Vector3();let hipY=null;
     if(B.Hips){B.Hips.getWorldPosition(v);hipY=v.y}
     const sway=[];
-    ['Spine','Spine01','Head','neck'].forEach(k=>{if(B[k])sway.push({b:B[k],q:B[k].quaternion.clone()})});
+    ['Spine','Spine01','Head'].forEach(k=>{if(B[k])sway.push({b:B[k],q:B[k].quaternion.clone()})});
     return {hipY,sway};
    };
    const sit=(o,opt)=>{
@@ -208,9 +210,9 @@ function start(){
     return o};
    const tz=size.z/2;const seatY=0;
    window.__ngRoom={x:size.x,y:size.y,z:size.z,tz};
-   mk(0.10,-tz*0.55,0.06,{suit:'#59616f',h:1.0,seatY,ph:0,style:'lap',turn:0});
-   mkSuit(-1.25,-tz*0.12,Math.PI*0.52,{suit:'#2b3446',h:0.965,seatY,ph:.7,style:'table',turn:0.55});
-   mkSuit(0.02,tz*0.50,Math.PI,{suit:'#3a3f4a',h:1.035,seatY,ph:1.3,style:'table',turn:-0.25});
+   mk(0.10,-tz*0.55,0.06,{suit:'#59616f',h:1.0,seatY,ph:0,turn:0,armZ:.55,armX:1.05,faA:-1.15});
+   mkSuit(-1.25,-tz*0.12,Math.PI*0.52,{suit:'#2b3446',h:0.965,seatY,ph:.7,turn:0.55,armZ:.35,armX:.95,faA:-.90});
+   mkSuit(0.02,tz*0.50,Math.PI,{suit:'#3a3f4a',h:1.035,seatY,ph:1.3,turn:-0.25,armZ:.35,armX:.95,faA:-.90});
    const t=new THREE.Mesh(new THREE.BoxGeometry(.34,.012,.24),new THREE.MeshStandardMaterial({color:0xf2efe6,roughness:.9}));
    t.position.set(-.05,.755,-.10);t.rotation.y=.18;t.castShadow=true;scene.add(t);
    const pen=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.16,10),new THREE.MeshStandardMaterial({color:0x14161a,roughness:.35,metalness:.4}));
