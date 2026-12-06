@@ -57,7 +57,7 @@ function start(){
  const root=document.createElement('div');root.id='ng7';
  root.innerHTML='<div class="cv7"></div><div class="vig7"></div><div class="ov7"></div><div class="ld7">جاري تجهيز غرفة التفاوض...</div>';
  document.body.appendChild(root);
- let renderer,scene,cam,raf,shot=0,idx=0;
+ let renderer,scene,cam,raf,shot=0,idx=0;const heads=[];
  const total={wage:1,rel:0,xp:0,rep:0};
  Promise.all([
   import('three'),
@@ -185,6 +185,7 @@ function start(){
     const r=poseSeat(o,opt);
     o.position.y=SEAT-(r.hipY==null?SEAT:r.hipY);
     sitters.push({sway:r.sway,ph:opt.ph||0,lean:opt.lean==null?1:opt.lean});
+    try{o.updateMatrixWorld(true);const hb=o.getObjectByName('Head')||o.getObjectByName('head');if(hb){const hv=new THREE.Vector3();hb.getWorldPosition(hv);heads.push({obj:o,hv})}}catch(e){}
     return o};
    const mkSuit=(x,z,rot,opt)=>{
     const o=SU.clone(sg.scene);
@@ -218,12 +219,19 @@ function start(){
    const pen=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.16,10),new THREE.MeshStandardMaterial({color:0x14161a,roughness:.35,metalness:.4}));
    pen.position.set(.10,.765,-.02);pen.rotation.z=Math.PI/2;pen.rotation.y=.5;scene.add(pen);
   }catch(e){window.__ngCharErr=String(e&&e.message||e)}
-  const shots=[
+  const wide=[
    {p:[-2.35,1.72,-1.75],l:[0.25,1.02,0.35]},
    {p:[0.86,1.55,-0.42],l:[0.10,1.46,-1.05]},
    {p:[0.12,1.50,-0.62],l:[0.02,1.42,1.05]},
    {p:[1.55,1.62,1.25],l:[-0.20,1.10,-0.30]}
   ];
+  const faces=heads.map(h=>{const fw=new THREE.Vector3(0,0,1).applyQuaternion(h.obj.quaternion).normalize();
+   const c=h.hv.clone().addScaledVector(fw,.78);c.y=h.hv.y+.015;
+   return{p:[c.x,c.y,c.z],l:[h.hv.x,h.hv.y,h.hv.z]}});
+  const shots=[wide[0]];
+  for(let i=0;i<faces.length;i++){shots.push(faces[i]);if(wide[i+1])shots.push(wide[i+1])}
+  if(shots.length<2)shots.push(...wide.slice(1));
+  window.__ng7Shot=i=>{shot=i;shotT=0};
   function place(){const s=shots[shot%shots.length];cam.position.set(s.p[0],s.p[1],s.p[2]);cam.lookAt(s.l[0],s.l[1],s.l[2])}
   place();
   let last=performance.now();
@@ -246,6 +254,7 @@ function start(){
  }).catch(e=>{const d=root.querySelector('.ld7');if(d)d.textContent='تعذّر تحميل الغرفة';setTimeout(()=>{try{root.remove()}catch(x){}},1800)});
  function ui(){
   const r=R[idx];
+  try{shot=idx%shots.length;shotT=0}catch(e){}
   const head='<div class="bar7"><div>غرفة التفاوض — '+esc(club)+'</div><div><button class="skip7" id="sk7">تخطي</button></div></div>';
   const NM={conf:'واثق',hum:'متواضع',calm:'هادي',lead:'قيادي',media:'إعلامي',amb:'طموح'};
   const opts=r.opts.map((o,i)=>'<button class="o7" data-i="'+i+'">'+esc(o.t)+' <b>'+(NM[o.k]||'')+'</b></button>').join('');
