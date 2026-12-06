@@ -70,7 +70,24 @@ function shell(inner,onBack){
  return `<div class="phone5"><div class="scr5"><div class="st5"><span>${tm}</span><span>▮▮▮ 5G</span></div>${inner}</div>${onBack?'<button class="home5" id="h5"></button>':''}</div>`}
 function appBody(k){
  const l=(S.log||[]).slice(-12).reverse();
- if(k==='mail'||k==='chat'||k==='social'){const nm={mail:'الرسائل',chat:'الشات',social:'السوشيال'}[k];return `<h4>${nm}</h4>${(l.length?l:['أهلاً بك في '+myClub().name]).map(t=>`<div class="row5">${String(t).replace(/^\[\d+\]\s*/,'')}</div>`).join('')}`}
+ if(k==='mail'){
+  const wk=S.week||0,g=(S.st&&S.st.goals)||0,fame=S.fame||0;
+  const M=[
+   {f:'وكيلك',s:'تجديد العقد',b:'الرصيد الحالي '+fm(S.money)+' ج. لو مستواك كده، نقدر نطلب زيادة في الجلسة الجاية.'},
+   {f:'النادي',s:'خطة الجولة '+(wk+1),b:'المدرب طالب ضغط عالي من أول دقيقة. لو سجلت النهارده فيه زيادة في المكافأة.'},
+   {f:'المدرب',s:g>2?'شغل كويس':'محتاجين منك أكتر',b:g>2?('سجلت '+g+' أهداف، كمّل بنفس الروح.'):'التسديد قليل. جرب تسدد من بره المنطقة.'},
+   {f:'الراعي',s:'ظهور إعلاني',b:fame>20?'الجمهور عارفك. عندنا عرض تصوير الأسبوع الجاي.':'لسه محتاجين ظهور أكتر قبل ما ندخل في إعلانات.'},
+   {f:'إدارة الدوري',s:'جدول الجولة',b:'الجولة '+(wk+1)+' من 38. شوف مبارياتك في تبويب المباريات.'}
+  ];
+  return `<h4>الرسائل</h4>${M.map(m=>`<div class="row5"><b>${m.f}</b> — ${m.s}<div style="color:#9fb0d8;font-size:12px;margin-top:3px">${m.b}</div></div>`).join('')}`}
+ if(k==='chat'){
+  const g=(S.st&&S.st.goals)||0;
+  const B=[['زميلك في الفريق','يلا بينا النهارده'],['انت',g>2?'أنا جاهز، هسجل':'محتاج كورة في نص الملعب'],['زميلك في الفريق','ابعتلي الباص على الجناح وأنا هجيبها'],['انت','ماشي، بس اضغط معايا في الدفاع']];
+  return `<h4>الشات</h4>${B.map(([w,t])=>{const me=w==='انت';return `<div style="display:flex;justify-content:${me?'flex-start':'flex-end'};margin:7px 0"><div style="max-width:75%;background:${me?'#1f8a5a':'#182449'};color:#fff;padding:7px 10px;border-radius:12px;font-size:13px">${t}<div style="font-size:10px;color:#cfe0ff;opacity:.7;margin-top:3px">${w}</div></div></div>`}).join('')}`}
+ if(k==='social'){
+  const g=(S.st&&S.st.goals)||0,fame=S.fame||0,likes=Math.round(120+fame*37+g*140);
+  const P=[[myClub().name+' — الحساب الرسمي','تشكيلة الجولة جاهزة، وكلنا ورا اللاعيبة',likes],['جمهور',(g>0?'الولد ده موهبة حقيقية':'مستنين أول هدف ليه'),Math.round(likes*.6)],['صفحة الدوري','ترتيب الجولة اتغير. شوف الجدول',Math.round(likes*.35)]];
+  return `<h4>السوشيال</h4><div class="row5">المتابعين: <b>${fm(likes)}</b></div>${P.map(([w,t,n])=>`<div class="row5"><b>${w}</b><div style="font-size:12px;color:#9fb0d8;margin:3px 0">${t}</div><span style="font-size:11px;color:#7dffa8">${fm(n)} إعجاب</span></div>`).join('')}`}
  if(k==='log')return `<h4>السجل</h4>${(S.log||[]).slice(-25).reverse().map(x=>`<div class="row5">${x}</div>`).join('')||'-'}`;
  if(k==='news'){const H=headlines();return `<div class="np5"><div class="mh"><b>الكورة اليوم</b><small>الجولة ${(S.week||0)+1} • موسم ${S.season||1}</small></div><div class="hd">${H[0].h}</div>${H.slice(1,7).map(x=>`<div class="sm">${x.h}</div>`).join('')}</div>`}
  if(k==='inv'){const h=mh(),inv=S.inv&&S.inv.amt>0?S.inv:null,val=inv?inv.amt*(1+.004*Math.max(0,(S.week||0)-inv.wk)):0;
