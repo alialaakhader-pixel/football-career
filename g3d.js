@@ -324,7 +324,7 @@ function renderCore(M){
   if(c.rleg&&p.kk>0){p.kk-=dt;const k=Math.sin((1-p.kk/.3)*Math.PI);c.rleg.rotateX(-k*1.3)}
  });
  {const B0=M.ball,sp0=Math.hypot(B0.vx,B0.vy);G.th.unshift([B0.x*SC,.3,B0.y*SC]);if(G.th.length>20)G.th.pop();G.trail.forEach((m,i)=>{const h=G.th[(i+1)*2];m.visible=!!(h&&sp0>430&&G.fx!==false);if(m.visible)m.position.set(h[0],h[1],h[2])})}
- const B=M.ball;ballM.position.set(B.x*SC,.19+(B.lob>0?Math.sin(Math.PI*(1-B.lob/B.lobTot))*5:0),B.y*SC);ballM.rotation.x+=Math.hypot(B.vx,B.vy)*SC*dt*.8+.02;ballShadow.position.x=B.x*SC;ballShadow.position.z=B.y*SC;
+ const B=M.ball;ballM.position.set(B.x*SC,.19+(B.h||0)*SC,B.y*SC);ballM.rotation.x+=Math.hypot(B.vx,B.vy)*SC*dt*.8+.02;ballShadow.position.x=B.x*SC;ballShadow.position.z=B.y*SC;{const bh=B.h||0;ballShadow.scale.setScalar(1+bh/45);ballShadow.material.opacity=Math.max(.05,.4/(1+bh/28))}
  const c=M.P[M.ctrl];if(c){markerM.visible=true;markerM.position.set(c.x*SC,5.2+Math.sin(performance.now()/180)*.3,c.y*SC);markerM.rotation.y+=.08;if(G._ctrlRing){G._ctrlRing.visible=true;G._ctrlRing.position.set(c.x*SC,.24,c.y*SC);const rs=1+.06*Math.sin(performance.now()/220);G._ctrlRing.scale.set(rs,rs,1)}}else if(G._ctrlRing)G._ctrlRing.visible=false;if(false){}
  const fx=B.own?B.own.x:B.x,fy=B.own?B.own.y:B.y;
  const tx=fx*SC*.85+PW*SC*.15,tz=fy*SC;
