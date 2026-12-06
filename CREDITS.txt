@@ -19,3 +19,4 @@ Ball texture: "Al Rihla - FIFA World Cup Qatar 2022" (https://sketchfab.com/3d-m
 Negotiation room: "Meeting Room" by tevy (https://tevy.dev/models/meeting-room), CC0 1.0. Used as-is (LOD1), scaled for the scene. File: assets/rooms/meeting.glb.
 TV camera prop: "Camera light glow" by photon / that one larry (https://sketchfab.com/3d-models/camera-light-glow-5b9ee16a0e44493b9d6eb0078d8b250b), CC-BY-4.0. File: assets/props/camera/.
 Character figures (not yet used in a shipped scene): "Man in Suit" by Quaternius (https://poly.pizza/m/mQnGoME1ez), CC0 1.0. File: assets/chars/suit.glb.
+Goal model (goal.glb) - CC0 1.0 - Innerscene Corp (https://www.innerscene.com/tools/library/3d-parts/football-stadium-f7b93967). File: assets/props/goal.glb.
