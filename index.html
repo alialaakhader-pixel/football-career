@@ -397,16 +397,11 @@ function render(){
  window.scrollTo(0,0)}
 function renderStart(){
  $('#nav').style.display='none';$('#nav2').style.display='none';
- let pos='ST',nat=NATS[0];
  app.innerHTML=`<div class="card hero" style="text-align:center"><div style="font-size:60px">⚽</div><h1 style="font-size:30px">كن أسطورة</h1><div class="mut" style="font-size:11px;letter-spacing:2px;opacity:.7">BE A LEGEND</div><div class="mut">ابدأ من أكاديمية الناشئين وارتقِ لتصبح أسطورة الكرة</div></div>
- <div class="card"><label>اسم اللاعب</label><input id="nm" maxlength="18" placeholder="اكتب اسمك">
- <label>المركز</label><div class="chips" id="ps">${Object.keys(POS).map(k=>`<div class="chip ${k==='ST'?'on':''}" data-k="${k}">${POS[k].n}</div>`).join('')}</div>
- <label>الجنسية</label><div class="chips" id="ns">${NATS.map((n,i)=>`<div class="chip ${i?'':'on'}" data-k="${n}">${n}</div>`).join('')}</div>
- <button class="btn" id="go">ابدأ المسيرة ▶</button><button class="btn alt" id="qm">🎮 مباراة سريعة</button></div>
+ <div class="card"><button class="btn" id="go">🧑‍🎤 إنشاء لاعب جديد</button><button class="btn alt" id="qm">🎮 مباراة سريعة</button></div>
  <div class="card mut">تبدأ بعمر 16 في نادٍ صغير. تدرّب، العب لحظات المباراة بنفسك، سجّل الأهداف، انتقل لأندية أكبر، العب للمنتخب، واجمع الألقاب والكرات الذهبية.</div>`;
- const sel=(id,fn)=>$(id).onclick=e=>{const c=e.target.closest('.chip');if(!c)return;$(id).querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');fn(c.dataset.k)};
- sel('#ps',k=>pos=k);sel('#ns',k=>nat=k);
- $('#qm').onclick=quickSetup;$('#go').onclick=()=>{const n=$('#nm').value.trim();if(!n)return toast('اكتب اسم اللاعب أولاً');newCareer(n,pos,nat);render()}}
+ $('#qm').onclick=quickSetup;
+ $('#go').onclick=()=>{if(window.openCreate)return window.openCreate();const n=(prompt('اسم اللاعب')||'').trim();if(!n)return toast('اكتب اسم اللاعب أولاً');newCareer(n,'ST',NATS[0]);render()}}
 function attrBars(up){return ATTRS.map(([k,n])=>`<div class="attr"><span>${n}</span><div class="bar"><i style="width:${S.a[k]}%"></i></div><b>${S.a[k]}</b>${up&&(S.skp||0)>0&&S.a[k]<99?`<button class="upb" data-up="${k}">+</button>`:''}</div>`).join('')}
 function rHub(){
  const c=myClub(),total=S.fixtures.length,fx=S.fixtures[S.week],opp=fx&&S.clubs[fx.opp];
@@ -1767,6 +1762,7 @@ applySet();
 <script src="ui5.js?v=1"></script>
 <script src="ui6.js?v=1"></script>
 <script src="ui7.js?v=17"></script>
+<script src="ui8.js?v=1"></script>
 <script src="career-pro.js?v=3"></script>
 <script src="training-pro.js?v=4"></script>
 <script type="module" src="training-3d.js?v=4"></script>
