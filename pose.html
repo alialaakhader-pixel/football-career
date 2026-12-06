@@ -1,0 +1,32 @@
+<!doctype html><html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script>
+<style>body{margin:0;background:#0d1620}</style></head><body>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import * as SU from 'three/addons/utils/SkeletonUtils.js';const SkeletonUtils=SU;
+const r=new THREE.WebGLRenderer({antialias:true});r.setSize(1200,520);r.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(r.domElement);
+const sc=new THREE.Scene();sc.background=new THREE.Color(0x101a24);
+sc.add(new THREE.HemisphereLight(0xffffff,0x445566,2.2));
+const dl=new THREE.DirectionalLight(0xffffff,2.2);dl.position.set(2,4,4);sc.add(dl);
+const cam=new THREE.PerspectiveCamera(30,1200/520,.01,100);
+const g=await new Promise((res,rej)=>new GLTFLoader().load('assets/p/player_lo.gltf',res,undefined,rej));
+function find(root,re){let o=null;root.traverse(n=>{if(n.isBone&&re.test(n.name)&&!o)o=n});return o}
+const VARIANTS=[
+ {z:-1.15,x:0},{z:1.15,x:0},{z:-1.15,x:.25},{z:1.15,x:.25}
+];
+VARIANTS.forEach((v,i)=>{
+ const o=SkeletonUtils.clone(g.scene);o.position.x=(i-1.5)*1.15;sc.add(o);
+ o.updateMatrixWorld(true);
+ const LA=find(o,/LeftArm_/),RA=find(o,/RightArm_/),LF=find(o,/LeftForeArm_/),RF=find(o,/RightForeArm_/);
+ const rot=(b,ax,an)=>{if(b)b.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(ax,an))};
+ const Z=new THREE.Vector3(0,0,1),X=new THREE.Vector3(1,0,0);
+ rot(LA,Z,v.z);rot(RA,Z,-v.z);
+ rot(LA,X,v.x);rot(RA,X,v.x);
+ rot(LF,Z,v.z*.18);rot(RF,Z,-v.z*.18);
+ o.updateMatrixWorld(true);
+});
+cam.position.set(0,0.05,6.2);cam.lookAt(0,0,0);
+r.render(sc,cam);
+document.title='ok';
+</script></body></html>

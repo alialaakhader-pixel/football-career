@@ -1,0 +1,28 @@
+<!doctype html><html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script>
+<style>body{margin:0;background:#111}canvas{display:block}</style></head><body>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const r=new THREE.WebGLRenderer({antialias:true});r.setSize(700,700);document.body.appendChild(r.domElement);
+const sc=new THREE.Scene();sc.background=new THREE.Color(0x101820);
+sc.add(new THREE.HemisphereLight(0xffffff,0x333333,2));
+const d=new THREE.DirectionalLight(0xffffff,2);d.position.set(2,4,3);sc.add(d);
+const cam=new THREE.PerspectiveCamera(35,1,.01,5000);
+const g=await new Promise((res,rej)=>new GLTFLoader().load('assets/p/player_lo.gltf',res,undefined,rej));
+sc.add(g.scene);g.scene.updateMatrixWorld(true);
+const out={};
+const mb=new THREE.Box3().setFromObject(g.scene);out.meshBox={min:mb.min.toArray().map(v=>+v.toFixed(2)),max:mb.max.toArray().map(v=>+v.toFixed(2))};
+const bp=new THREE.Box3();let nb=0;const names=[];
+g.scene.traverse(n=>{if(n.isBone){nb++;const p=new THREE.Vector3();n.getWorldPosition(p);bp.expandByPoint(p);if(/Head|Hips|Foot|Toe/i.test(n.name))names.push(n.name+' '+p.toArray().map(v=>+v.toFixed(1)).join(','))}});
+out.bones=nb;out.boneBox={min:bp.min.toArray().map(v=>+v.toFixed(2)),max:bp.max.toArray().map(v=>+v.toFixed(2))};out.key=names;
+out.anims=g.animations.map(a=>({n:a.name,d:+a.duration.toFixed(2),tracks:a.tracks.length,pos:a.tracks.filter(t=>/position$/.test(t.name)).length}));
+const mbS=mb.getSize(new THREE.Vector3()),bpS=bp.getSize(new THREE.Vector3());
+out.meshSize=mbS.toArray().map(v=>+v.toFixed(2));out.boneSize=bpS.toArray().map(v=>+v.toFixed(2));
+const c=new THREE.Box3Helper(mb,0xff0000);sc.add(c);
+const c2=new THREE.Box3Helper(bp,0x00ff00);sc.add(c2);
+const center=mb.getCenter(new THREE.Vector3());const size=Math.max(mbS.x,mbS.y,mbS.z);
+cam.position.set(center.x,center.y,center.z+size*1.6);cam.lookAt(center);
+r.render(sc,cam);
+window.__diag=out;document.title='DIAG '+JSON.stringify(out).slice(0,900);
+</script></body></html>
