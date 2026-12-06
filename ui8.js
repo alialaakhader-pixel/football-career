@@ -109,7 +109,7 @@ function tint(){
   if(R.parts.body)R.parts.body.material.color.copy(new THREE.Color(a.skin||'#ffffff'));
   const hc=new THREE.Color(a.hair||'#ffffff');
   if(R.parts.hair)R.parts.hair.material.color.copy(hc);
-  if(R.parts.lash)R.parts.lash.material.color.copy(hc);
+  if(R.parts.lash)R.parts.lash.material.color.copy(new THREE.Color(a.brow||a.hair||'#2a1a10'));
   if(R.parts.hair)R.parts.hair.visible=(a.style!==2);
   frame();
  }catch(e){window.__cp8Err=String(e&&e.message||e)}
@@ -133,6 +133,8 @@ function extra(){
   '<h4 style="margin-top:10px">🏠 الخلفية</h4>'+BGS.map(([k,n])=>'<div class="c8t" data-b="'+k+'"><div><b>'+n+'</b></div></div>').join('');
   go.parentNode.insertBefore(d,go);
   d.addEventListener('click',e=>{
+   const br=e.target.closest('[data-brow]');
+   if(br){try{const A=window.AVATAR;A.brow=br.dataset.brow;localStorage.setItem(window.AVK||'legend_av',JSON.stringify(A))}catch(_){}tint();paint();return}
    const t=e.target.closest('[data-t]');
    if(t){const k=t.dataset.t,i=X.traits.indexOf(k);if(i>=0)X.traits.splice(i,1);else{if(X.traits.length>=MAXT){try{toast('اختار '+MAXT+' صفات بس')}catch(_){};return}X.traits.push(k)}paint();saveX();return}
    const s=e.target.closest('[data-s]');if(s){X.style=s.dataset.s;paint();saveX();return}
@@ -145,6 +147,7 @@ function paint(){
  d.querySelectorAll('[data-t]').forEach(e=>e.classList.toggle('on',X.traits.includes(e.dataset.t)));
  d.querySelectorAll('[data-s]').forEach(e=>e.classList.toggle('on',X.style===e.dataset.s));
  d.querySelectorAll('[data-b]').forEach(e=>e.classList.toggle('on',X.bg===e.dataset.b));
+ const bw=document.getElementById('cp8brow');if(bw){const cur=(av().brow||'#2a1a10');bw.querySelectorAll('[data-brow]').forEach(x=>x.classList.toggle('on',x.dataset.brow===cur))}
  const c=document.getElementById('cp8cnt');if(c)c.textContent='اختار من 1 لـ 3 صفات ('+X.traits.length+'/'+MAXT+') — بتفتح كلام مختلف في التفاوض والمؤتمر';
 }
 function saveX(){try{localStorage.setItem('legend_cpx',JSON.stringify(X))}catch(e){}}

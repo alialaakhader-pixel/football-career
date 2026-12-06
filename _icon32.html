@@ -1,0 +1,13 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;width:512px;height:512px;overflow:hidden;background:#06101f}
+#i{position:relative;width:512px;height:512px;background:radial-gradient(120% 80% at 50% 10%,#1b3a6b,#0b1c38 45%,#04080f 100%)}
+.crown{position:absolute;left:50%;top:56px;transform:translateX(-50%)}
+.ball{position:absolute;left:50%;top:250px;transform:translateX(-50%)}
+.band{position:absolute;left:60px;right:60px;bottom:56px;height:56px;border-radius:12px;
+ background:linear-gradient(#ffe07a,#f0b21f 60%,#b4760c);box-shadow:0 8px 24px rgba(0,0,0,.6)}
+</style></head><body><div id="i">
+<svg class="crown" width="250" height="170" viewBox="0 0 220 150"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".45" stop-color="#ffd24d"/><stop offset="1" stop-color="#b4760c"/></linearGradient></defs>
+<path d="M22 128 L10 44 L62 78 L110 18 L158 78 L210 44 L198 128 Z" fill="url(#g)" stroke="#8a5a08" stroke-width="6" stroke-linejoin="round"/><rect x="18" y="126" width="184" height="20" rx="7" fill="url(#g)" stroke="#8a5a08" stroke-width="6"/></svg>
+<svg class="ball" width="230" height="230" viewBox="0 0 210 210"><circle cx="105" cy="105" r="100" fill="#f2f6fb" stroke="#3d4d63" stroke-width="8"/><path d="M105 52 l30 22 -11 36 h-38 l-11 -36z" fill="#12203a"/><path d="M40 96 l26 -20 18 16 -10 26 -28 4z" fill="#12203a"/><path d="M170 96 l-26 -20 -18 16 10 26 28 4z" fill="#12203a"/><path d="M76 176 l-4 -30 22 -14 22 14 -4 30z" fill="#12203a"/></svg>
+<div class="band"></div>
+</div></body></html>

@@ -1,0 +1,36 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;width:512px;height:512px;overflow:hidden;background:#050a14}
+#i{position:relative;width:512px;height:512px;background:
+ radial-gradient(120% 80% at 50% 8%, #1b3a6b 0%, #0d2143 38%, #06101f 72%, #03070d 100%);
+ font-family:"Noto Kufi Arabic","Noto Naskh Arabic","Noto Sans Arabic",sans-serif}
+#i:after{content:"";position:absolute;inset:0;background:radial-gradient(60% 40% at 50% 30%, rgba(255,196,64,.22), transparent 70%)}
+.glow{position:absolute;left:50%;top:150px;width:360px;height:360px;transform:translateX(-50%);border-radius:50%;
+ background:radial-gradient(circle,rgba(255,205,80,.30),rgba(255,170,40,.06) 55%,transparent 70%)}
+.crown{position:absolute;left:50%;top:24px;transform:translateX(-50%);filter:drop-shadow(0 6px 14px rgba(255,180,40,.55))}
+.ball{position:absolute;left:50%;top:172px;transform:translateX(-50%);filter:drop-shadow(0 18px 26px rgba(0,0,0,.65))}
+.title{position:absolute;left:0;right:0;bottom:58px;text-align:center;font-size:72px;font-weight:900;line-height:1;white-space:nowrap;
+ color:#ffd34d;letter-spacing:-1px;text-shadow:0 6px 0 #a8730f,0 12px 28px rgba(0,0,0,.75),0 0 34px rgba(255,190,60,.45)}
+.sub{position:absolute;left:0;right:0;bottom:22px;text-align:center;font-size:20px;font-weight:800;letter-spacing:6px;color:#e9f0ff;opacity:.9}
+.rim{position:absolute;inset:0;border-radius:0;box-shadow:inset 0 0 90px rgba(0,0,0,.75)}
+</style></head><body><div id="i">
+<div class="glow"></div>
+<svg class="crown" width="184" height="126" viewBox="0 0 220 150">
+ <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".45" stop-color="#ffd24d"/><stop offset="1" stop-color="#b4760c"/></linearGradient></defs>
+ <path d="M22 128 L10 44 L62 78 L110 18 L158 78 L210 44 L198 128 Z" fill="url(#g)" stroke="#8a5a08" stroke-width="4" stroke-linejoin="round"/>
+ <rect x="18" y="126" width="184" height="20" rx="7" fill="url(#g)" stroke="#8a5a08" stroke-width="4"/>
+ <circle cx="110" cy="66" r="11" fill="#fff6c9" opacity=".85"/>
+</svg>
+<svg class="ball" width="176" height="176" viewBox="0 0 210 210">
+ <defs><radialGradient id="b" cx=".35" cy=".28" r=".85"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#e6ecf5"/><stop offset="1" stop-color="#9aa8bb"/></radialGradient></defs>
+ <circle cx="105" cy="105" r="100" fill="url(#b)" stroke="#4a5a70" stroke-width="3"/>
+ <g fill="#12203a">
+  <path d="M105 52 l30 22 -11 36 h-38 l-11 -36z"/>
+  <path d="M40 96 l26 -20 18 16 -10 26 -28 4z" opacity=".92"/>
+  <path d="M170 96 l-26 -20 -18 16 10 26 28 4z" opacity=".92"/>
+  <path d="M76 176 l-4 -30 22 -14 22 14 -4 30z" opacity=".92"/>
+ </g>
+ <path d="M62 190 q43 22 86 0" stroke="#4a5a70" stroke-width="3" fill="none" opacity=".5"/>
+</svg>
+<div class="title">كن أسطورة</div>
+<div class="sub">BE A LEGEND</div><div class="rim"></div>
+</div></body></html>
