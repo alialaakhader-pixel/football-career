@@ -11,13 +11,13 @@ window.addEventListener('error',function(e){if(e.target&&e.target!==window)retur
 window.addEventListener('unhandledrejection',function(e){var m=(e.reason&&e.reason.message)||e.reason||'';if(/ResizeObserver/.test(m))return;try{if(window.G3D&&!window.G3D.ready)window.G3D.failed=true}catch(x){}show(m,(e.reason&&e.reason.stack)||'Promise rejection')});
 if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})}).catch(function(){});})();
 </script>
-<script>window.__V='1796594493';
+<script>window.__V='1796594749';
 (function(){
 function chk(){
  fetch('version.json?'+Date.now(),{cache:'no-store'})
  .then(function(r){if(!r.ok)throw new Error('version check failed');return r.json()})
  .then(function(j){
-  if(j&&j.v&&window.__V!=='dev'&&j.v!==window.__V&&!document.getElementById('updb')){
+  var nv=parseInt(j&&j.v,10),cv=parseInt(window.__V,10);if(!isNaN(nv)&&!isNaN(cv)&&nv>cv&&!document.getElementById('updb')){
    var b=document.createElement('button');b.id='updb';b.textContent='🔄 تحديث متوفر، اضغط للتحديث';
    b.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:100000;background:#ffd84a;color:#2a1a00;border:0;border-radius:999px;padding:10px 20px;font:800 15px sans-serif;box-shadow:0 4px 16px #000a';
    b.onclick=function(){try{if(window.caches)caches.keys().then(function(k){k.forEach(function(x){caches.delete(x)})})}catch(e){}location.reload()};
