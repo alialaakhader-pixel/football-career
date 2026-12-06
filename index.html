@@ -54,7 +54,7 @@ if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(funct
  window.__rotState=function(){return{rot:ROT,w:ROTW}};
 })();
 </script>
-<script>window.__V='1796597021';
+<script>window.__V='1796597553';
 (function(){
 function chk(){
  fetch('version.json?'+Date.now(),{cache:'no-store'})
@@ -380,7 +380,7 @@ const me=()=>ovrOf(S);
 const myClub=()=>S.clubs[S.club];
 function tierMates(){return S.clubs.filter(x=>x.tier===myClub().tier)}
 function sorted(){return tierMates().slice().sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf)}
-function fmtMoney(n){return n.toLocaleString('en-US')+' ج'}
+function fmtMoney(n){return '$'+n.toLocaleString('en-US')}
 function wageOf(o,tier){return Math.round((o*o/6)*(tier===0?5:tier===1?2:1)/10)*10}
 
 /* ============ UI ============ */

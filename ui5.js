@@ -73,7 +73,7 @@ function appBody(k){
  if(k==='mail'){
   const wk=S.week||0,g=(S.st&&S.st.goals)||0,fame=S.fame||0;
   const M=[
-   {f:'وكيلك',s:'تجديد العقد',b:'الرصيد الحالي '+fm(S.money)+' ج. لو مستواك كده، نقدر نطلب زيادة في الجلسة الجاية.'},
+   {f:'وكيلك',s:'تجديد العقد',b:'الرصيد الحالي $'+fm(S.money)+'. لو مستواك كده، نقدر نطلب زيادة في الجلسة الجاية.'},
    {f:'النادي',s:'خطة الجولة '+(wk+1),b:'المدرب طالب ضغط عالي من أول دقيقة. لو سجلت النهارده فيه زيادة في المكافأة.'},
    {f:'المدرب',s:g>2?'شغل كويس':'محتاجين منك أكتر',b:g>2?('سجلت '+g+' أهداف، كمّل بنفس الروح.'):'التسديد قليل. جرب تسدد من بره المنطقة.'},
    {f:'الراعي',s:'ظهور إعلاني',b:fame>20?'الجمهور عارفك. عندنا عرض تصوير الأسبوع الجاي.':'لسه محتاجين ظهور أكتر قبل ما ندخل في إعلانات.'},
@@ -91,15 +91,15 @@ function appBody(k){
  if(k==='log')return `<h4>السجل</h4>${(S.log||[]).slice(-25).reverse().map(x=>`<div class="row5">${x}</div>`).join('')||'-'}`;
  if(k==='news'){const H=headlines();return `<div class="np5"><div class="mh"><b>الكورة اليوم</b><small>الجولة ${(S.week||0)+1} • موسم ${S.season||1}</small></div><div class="hd">${H[0].h}</div>${H.slice(1,7).map(x=>`<div class="sm">${x.h}</div>`).join('')}</div>`}
  if(k==='inv'){const h=mh(),inv=S.inv&&S.inv.amt>0?S.inv:null,val=inv?inv.amt*(1+.004*Math.max(0,(S.week||0)-inv.wk)):0;
-  return `<h4>الاستثمار</h4><div class="row5">رصيدك: <b>${fm(S.money)} ج</b></div><div style="margin:8px 0">${spark(h,290,80)}</div>
-  <div class="row5">صندوق نمو: <b>${fm(val)} ج</b> ${inv?`<small style="color:#7dffa8">(+0.4% كل أسبوع)</small>`:''}</div>
-  <button class="bt5" id="iv1" ${S.money<1000?'disabled':''}>استثمر 1,000 ج</button><button class="bt5" id="iv2" ${val<=0?'disabled':''}>اسحب الكل</button>`}
+  return `<h4>الاستثمار</h4><div class="row5">رصيدك: <b>$${fm(S.money)}</b></div><div style="margin:8px 0">${spark(h,290,80)}</div>
+  <div class="row5">صندوق نمو: <b>$${fm(val)}</b> ${inv?`<small style="color:#7dffa8">(+0.4% كل أسبوع)</small>`:''}</div>
+  <button class="bt5" id="iv1" ${S.money<1000?'disabled':''}>استثمر $1,000</button><button class="bt5" id="iv2" ${val<=0?'disabled':''}>اسحب الكل</button>`}
  if(k==='acc'){const wk=(S.wage||0)+(S.sp?S.sp.pay:0),left=Math.max(0,38-(S.week||0));
-  return `<h4>المحاسب</h4><div class="row5">الراتب الأسبوعي: <b>${fm(S.wage)} ج</b></div><div class="row5">الرعاية: <b>${S.sp?fm(S.sp.pay)+' ج':'لا يوجد'}</b></div><div class="row5">دخل أسبوعي: <b>${fm(wk)} ج</b></div><div class="row5">المتوقع حتى نهاية الموسم (${left} جولة): <b>${fm(wk*left)} ج</b></div><div class="row5">الرصيد الحالي: <b>${fm(S.money)} ج</b></div>`}
+  return `<h4>المحاسب</h4><div class="row5">الراتب الأسبوعي: <b>$${fm(S.wage)}</b></div><div class="row5">الرعاية: <b>${S.sp?'$'+fm(S.sp.pay):'لا يوجد'}</b></div><div class="row5">دخل أسبوعي: <b>$${fm(wk)}</b></div><div class="row5">المتوقع حتى نهاية الموسم (${left} جولة): <b>$${fm(wk*left)}</b></div><div class="row5">الرصيد الحالي: <b>$${fm(S.money)}</b></div>`}
  if(k==='fix'){const f=(S.fixtures||[]).slice(S.week||0,(S.week||0)+6);return `<h4>المباريات القادمة</h4>${f.map((x,i)=>{const o=S.clubs[x.opp];return o?`<div class="row5">الجولة ${(S.week||0)+i+1}: ${x.home?'على أرضك ضد':'خارج الأرض ضد'} <b>${o.name}</b> <small>(تقييم ${o.str})</small></div>`:''}).join('')||'<div class="row5">لا مباريات</div>'}`}
- if(k==='agent')return `<h4>وكيل الأعمال</h4><div class="row5">المستوى ${S.agent||0}/3: عروض وراتب أفضل</div><button class="bt5" id="b2" ${(S.agent||0)>=3||S.money<4000*((S.agent||0)+1)?'disabled':''}>ترقية: ${fm(4000*((S.agent||0)+1))} ج</button>`;
- if(k==='coach')return `<h4>المدرب الخاص</h4><div class="row5">المستوى ${S.coach||0}/3: يضاعف تطور التدريب</div><button class="bt5" id="b1" ${(S.coach||0)>=3||S.money<3000*((S.coach||0)+1)?'disabled':''}>ترقية: ${fm(3000*((S.coach||0)+1))} ج</button>`;
- if(k==='shop')return `<h4>أخصائي تغذية وتعافي</h4><div class="row5">يعيد 40 طاقة ويشفي الإصابة</div><button class="bt5" id="b3" ${S.money<1500?'disabled':''}>شراء: 1,500 ج</button>`;
+ if(k==='agent')return `<h4>وكيل الأعمال</h4><div class="row5">المستوى ${S.agent||0}/3: عروض وراتب أفضل</div><button class="bt5" id="b2" ${(S.agent||0)>=3||S.money<4000*((S.agent||0)+1)?'disabled':''}>ترقية: $${fm(4000*((S.agent||0)+1))}</button>`;
+ if(k==='coach')return `<h4>المدرب الخاص</h4><div class="row5">المستوى ${S.coach||0}/3: يضاعف تطور التدريب</div><button class="bt5" id="b1" ${(S.coach||0)>=3||S.money<3000*((S.coach||0)+1)?'disabled':''}>ترقية: $${fm(3000*((S.coach||0)+1))}</button>`;
+ if(k==='shop')return `<h4>أخصائي تغذية وتعافي</h4><div class="row5">يعيد 40 طاقة ويشفي الإصابة</div><button class="bt5" id="b3" ${S.money<1500?'disabled':''}>شراء: $1,500</button>`;
  return ''}
 function openApp(k){
  const body=appBody(k);
@@ -108,7 +108,7 @@ function openApp(k){
  const buy=(id,cost,fn)=>{const b=$(id);if(b)b.onclick=()=>{if(S.money<cost)return;S.money-=cost;fn();save();toast('تم ✔');openApp(k)}};
  buy('#b1',3000*((S.coach||0)+1),()=>S.coach=(S.coach||0)+1);buy('#b2',4000*((S.agent||0)+1),()=>S.agent=(S.agent||0)+1);buy('#b3',1500,()=>{S.energy=Math.min(100,(S.energy||0)+40);S.injury=0});
  buy('#iv1',1000,()=>{const inv=S.inv&&S.inv.amt>0?S.inv:null;if(inv){inv.amt=inv.amt*(1+.004*Math.max(0,(S.week||0)-inv.wk))+1000;inv.wk=S.week||0}else S.inv={amt:1000,wk:S.week||0}});
- const w=$('#iv2');if(w)w.onclick=()=>{const inv=S.inv;if(!inv||!(inv.amt>0))return;const v=Math.round(inv.amt*(1+.004*Math.max(0,(S.week||0)-inv.wk)));S.money+=v;S.inv=null;save();toast('تم سحب '+fm(v)+' ج');openApp(k)};
+ const w=$('#iv2');if(w)w.onclick=()=>{const inv=S.inv;if(!inv||!(inv.amt>0))return;const v=Math.round(inv.amt*(1+.004*Math.max(0,(S.week||0)-inv.wk)));S.money+=v;S.inv=null;save();toast('تم سحب $'+fm(v));openApp(k)};
  if(window.topbar)topbar()}
 window.rPhone=function(sub){
  if(!S)return;if(sub&&sub!==true)return openApp(sub);
