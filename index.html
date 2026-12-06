@@ -56,7 +56,7 @@ if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(funct
  window.__viewSize=function(){return ROT?{w:window.innerHeight,h:window.innerWidth}:{w:window.innerWidth,h:window.innerHeight}};
 })();
 </script>
-<script>window.__V='1796600035';
+<script>window.__V='1796600376';
 (function(){
 function chk(){
  fetch('version.json?'+Date.now(),{cache:'no-store'})
@@ -292,6 +292,23 @@ const POS={
  CB:{n:'قلب دفاع',w:{pace:.1,shoot:.0,pass:.1,drib:.05,def:.45,phys:.3},base:{pace:48,shoot:28,pass:45,drib:36,def:60,phys:60},m:['defend','defend','pass','defend','defend']}
 };
 const NATS=['🇪🇬 مصر','🇸🇦 السعودية','🇲🇦 المغرب','🇩🇿 الجزائر','🇹🇳 تونس','🇦🇪 الإمارات','🇮🇶 العراق','🇯🇴 الأردن','🌍 أخرى'];
+
+/* inline SVG flags so no device shows empty boxes for flag emoji */
+const FLAG={
+ 'مصر':'<svg viewBox="0 0 24 16" width="22" height="15" style="vertical-align:-2px;border-radius:2px"><rect width="24" height="5.34" y="0" fill="#ce1126"/><rect width="24" height="5.34" y="5.33" fill="#fff"/><rect width="24" height="5.34" y="10.66" fill="#111"/><path d="M12 5.2l1.1 2.1h-2.2z" fill="#c09300"/></svg>',
+ 'السعودية':'<svg viewBox="0 0 24 16" width="22" height="15" style="vertical-align:-2px;border-radius:2px"><rect width="24" height="16" fill="#006c35"/><rect x="5" y="6" width="14" height="1.4" fill="#fff"/><rect x="6" y="9.2" width="12" height="1.2" fill="#fff"/></svg>',
+ 'المغرب':'<svg viewBox="0 0 24 16" width="22" height="15" style="vertical-align:-2px;border-radius:2px"><rect width="24" height="16" fill="#c1272d"/><path d="M12 4.2l1.9 5.9h-6.2l5-3.6h-3.8l5 3.6z" fill="none" stroke="#006233" stroke-width="1.1"/></svg>',
+ 'الجزائر':'<svg viewBox="0 0 24 16" width="22" height="15" style="vertical-align:-2px;border-radius:2px"><rect width="12" height="16" fill="#006233"/><rect x="12" width="12" height="16" fill="#fff"/><circle cx="13.4" cy="8" r="3.2" fill="#d21034"/><circle cx="14.8" cy="8" r="2.6" fill="#fff"/></svg>',
+ 'تونس':'<svg viewBox="0 0 24 16" width="22" height="15" style="vertical-align:-2px;border-radius:2px"><rect width="24" height="16" fill="#e70013"/><circle cx="12" cy="8" r="5" fill="#fff"/><circle cx="12.6" cy="8" r="3.4" fill="#e70013"/><circle cx="13.8" cy="8" r="2.6" fill="#fff"/><path d="M14.6 6.6l.7 1.4 1.5.2-1.1 1 .3 1.5-1.4-.7-1.3.7.3-1.5-1.1-1 1.5-.2z" fill="#e70013"/></svg>',
+ 'الإمارات':'<svg viewBox="0 0 24 16" width="22" height="15" style="vertical-align:-2px;border-radius:2px"><rect width="24" height="5.34" fill="#00732f"/><rect y="5.33" width="24" height="5.34" fill="#fff"/><rect y="10.66" width="24" height="5.34" fill="#111"/><rect width="7" height="16" fill="#ff0000"/></svg>',
+ 'العراق':'<svg viewBox="0 0 24 16" width="22" height="15" style="vertical-align:-2px;border-radius:2px"><rect width="24" height="5.34" fill="#ce1126"/><rect y="5.33" width="24" height="5.34" fill="#fff"/><rect y="10.66" width="24" height="5.34" fill="#111"/><rect x="7" y="6.4" width="10" height="1.1" fill="#007a3d"/><rect x="7" y="9" width="10" height="1.1" fill="#007a3d"/></svg>',
+ 'الأردن':'<svg viewBox="0 0 24 16" width="22" height="15" style="vertical-align:-2px;border-radius:2px"><rect width="24" height="5.34" fill="#111"/><rect y="5.33" width="24" height="5.34" fill="#fff"/><rect y="10.66" width="24" height="5.34" fill="#007a3d"/><path d="M0 0l9 8-9 8z" fill="#ce1126"/><circle cx="3.2" cy="8" r="1.2" fill="#fff"/></svg>',
+ 'أخرى':'<svg viewBox="0 0 24 16" width="22" height="15" style="vertical-align:-2px;border-radius:2px"><rect width="24" height="16" fill="#22345a"/><circle cx="12" cy="8" r="4.6" fill="none" stroke="#9fb4cc" stroke-width="1.3"/><path d="M7.4 8h9.2M12 3.4c2.4 2.6 2.4 6.6 0 9.2M12 3.4c-2.4 2.6-2.4 6.6 0 9.2" stroke="#9fb4cc" stroke-width="1.1" fill="none"/></svg>'
+};
+function natName(n){const a=String(n==null?'':n).trim().split(/\s+/);return a.length>1?a.slice(1).join(' '):(a[0]||'')}
+function natHTML(n){const k=natName(n);return (FLAG[k]||FLAG['أخرى'])+' '+k}
+window.natName=natName;window.natHTML=natHTML;
+
 const CLUBNAMES=['ريال مدريد','برشلونة','مانشستر سيتي','ليفربول','بايرن ميونخ','باريس سان جيرمان','إنتر ميلان','أرسنال','الأهلي','الزمالك','الهلال','النصر','الاتحاد','ريال بيتيس','نابولي','بوروسيا دورتموند','غزل المحلة','طلائع الجيش','سموحة','بيراميدز','المقاولون العرب','إنبي','الإسماعيلي','المصري'];
 const KITS=['#eeeeee','#a50044','#6cabdd','#d00027','#dc052d','#004170','#0068a8','#ef0107','#d22222','#f4f4f4','#0b5ed7','#f6c800','#f2c200','#0bb04a','#12a0d7','#fde100','#e00033','#22aa55','#3366cc','#55bbff','#ee7700','#00aa66','#ffcc22','#119966'];
 const TIERS=['الدوري الممتاز','الدرجة الأولى','الدرجة الثانية'];
@@ -307,6 +324,12 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
  if(S&&(typeof S!=='object'||!Array.isArray(S.clubs)||!S.clubs.length)){try{localStorage.setItem(KEY+'_bak',localStorage.getItem(KEY))}catch(_){}S=null}
  if(S){try{const g=mkClubs();S.clubs=S.clubs.map((c,i)=>(c&&typeof c==='object'&&c.kit&&typeof c.tier!=='undefined')?c:(g[i]||g[0]));if(typeof S.club!=='number'||!S.clubs[S.club])S.club=0}catch(e){console.warn('club fix',e)}}
+ if(S&&Array.isArray(S.clubs)){try{
+   if(!Array.isArray(S.fixtures))S.fixtures=[];
+   if(typeof S.pos!=='string'||!POS[S.pos])S.pos='ST';
+   if(!Array.isArray(S.traits))S.traits=[];
+   S.fixtures.forEach(f=>{if(!f||typeof f.opp!=='number'||!S.clubs[f.opp]){if(f){let i2=Math.floor(Math.random()*S.clubs.length);if(i2===S.club)i2=(i2+1)%S.clubs.length;f.opp=i2}}});
+ }catch(e){console.warn('fixtures fix',e)}}
  if(S&&Array.isArray(S.clubs)){
   try{['log','hist','trophies','awards','obj'].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});S.log=S.log.map(x=>x==null?'':x);
    ['st','career'].forEach(k=>{if(!S[k]||typeof S[k]!=='object')S[k]={};['apps','goals','ast','rat','mins'].forEach(f=>{if(typeof S[k][f]!=='number')S[k][f]=0})});
@@ -412,7 +435,7 @@ function attrBars(up){return ATTRS.map(([k,n])=>`<div class="attr"><span>${n}</s
 function rHub(){
  const c=myClub(),total=S.fixtures.length,fx=S.fixtures[S.week],opp=fx&&S.clubs[fx.opp];
  const inj=S.injury>0;
- app.innerHTML=`<div class="card hero"><div class="row" style="align-items:flex-start"><div><h2>${S.name}</h2><div class="mut">${POS[S.pos].n} • ${S.nat} • عمر ${S.age}</div><div style="margin-top:6px"><span class="tag">${c.name}</span> <span class="tag">${TIERS[c.tier]}</span></div><div class="mut" style="margin-top:6px">الموسم ${S.season} • ${S.year}/${S.year+1}</div></div><div class="ovr"><b>${me()}</b><span>${S.pos}</span></div></div>
+ app.innerHTML=`<div class="card hero"><div class="row" style="align-items:flex-start"><div><h2>${S.name}</h2><div class="mut">${POS[S.pos].n} • ${natHTML(S.nat)} • عمر ${S.age}</div><div style="margin-top:6px"><span class="tag">${c.name}</span> <span class="tag">${TIERS[c.tier]}</span></div><div class="mut" style="margin-top:6px">الموسم ${S.season} • ${S.year}/${S.year+1}</div></div><div class="ovr"><b>${me()}</b><span>${S.pos}</span></div></div>
  <div class="grid3" style="margin-top:10px;text-align:center"><div><div class="mut">الطاقة</div><div class="bar"><i style="width:${S.energy}%"></i></div></div><div><div class="mut">المعنويات</div><div class="bar"><i style="width:${S.morale}%"></i></div></div><div><div class="mut">الفورمة</div><div class="bar"><i style="width:${S.form}%"></i></div></div></div></div>
  ${fx?`<div class="card"><div class="mut">الجولة ${S.week+1} من ${total}</div><h3 style="margin:6px 0">${fx.home?c.name+' 🆚 '+opp.name:opp.name+' 🆚 '+c.name}</h3><div class="mut">${fx.home?'على أرضك 🏟️':'خارج الأرض ✈️'} • قوة الخصم ${opp.str} • قوة فريقك ${c.str}</div>
  ${inj?`<div class="neg" style="margin:8px 0">🤕 مصاب — ${S.injury} أسابيع غياب</div><button class="btn dark" id="skip">تخطي الأسبوع (علاج)</button>`:
@@ -428,7 +451,7 @@ function rHub(){
  if($('#endS'))$('#endS').onclick=endSeason}
 function rProfile(){
  const sp=S.skp||0;
- app.innerHTML=`<div class="card" style="position:sticky;top:0;z-index:4;text-align:center;border-color:var(--gold)"><b style="color:var(--gold);font-size:18px">⭐ نقاط المهارة: ${sp}</b><div class="mut">تكسب نقطة لكل مباراة (+1 لهدف، +1 للفوز). اضغط + لرفع مهارة</div></div><div class="card hero"><div class="row"><div><h2>${S.name}</h2><div class="mut">${POS[S.pos].n} • ${S.nat}</div><div class="mut">العمر ${S.age} • الإمكانات ${S.pot>=92?'أسطورية':S.pot>=86?'عالمية':'عالية'}</div></div><div class="ovr"><b>${me()}</b><span>${S.pos}</span></div></div></div>
+ app.innerHTML=`<div class="card" style="position:sticky;top:0;z-index:4;text-align:center;border-color:var(--gold)"><b style="color:var(--gold);font-size:18px">⭐ نقاط المهارة: ${sp}</b><div class="mut">تكسب نقطة لكل مباراة (+1 لهدف، +1 للفوز). اضغط + لرفع مهارة</div></div><div class="card hero"><div class="row"><div><h2>${S.name}</h2><div class="mut">${POS[S.pos].n} • ${natHTML(S.nat)}</div><div class="mut">العمر ${S.age} • الإمكانات ${S.pot>=92?'أسطورية':S.pot>=86?'عالمية':'عالية'}</div></div><div class="ovr"><b>${me()}</b><span>${S.pos}</span></div></div></div>
  <div class="card"><h3>المهارات</h3>${attrBars(true)}</div>
  <div class="card"><h3>⚡ القوى الخارقة</h3><div class="mut">تظهر كأزرار داخل المباراة (30 ثانية انتظار)</div>${[['ss',2],['tb',2],['mg',3]].map(([k,c])=>{const has=(S.pws||[]).includes(k);return `<div class="row" style="margin-top:8px"><div><b>${PWN[k][0]} ${PWN[k][1]}</b></div>${has?'<span class="pos">مفعّلة ✅</span>':`<button class="btn" data-pw="${k}" style="width:auto;padding:8px 14px" ${sp>=c?'':'disabled style="opacity:.5;width:auto;padding:8px 14px"'}>فتح ⭐ ${c}</button>`}</div>`}).join('')}</div>
  <div class="card"><h3>المسيرة الكاملة</h3><div class="grid3" style="text-align:center;margin-top:8px"><div><div class="big">${S.career.apps+S.st.apps}</div><div class="mut">مباريات</div></div><div><div class="big">${S.career.goals+S.st.goals}</div><div class="mut">أهداف</div></div><div><div class="big">${S.career.ast+S.st.ast}</div><div class="mut">صناعة</div></div></div></div>

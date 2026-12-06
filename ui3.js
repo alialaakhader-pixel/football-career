@@ -151,7 +151,7 @@ function form(){
  const L=LG[CF.club.k];
  app.innerHTML=`<div class="cr" style="max-width:640px"><div class="tp"><button class="dk org" style="background:#12204f;padding:9px 16px;font-size:14px" id="bk">‹ رجوع</button><div><h2>بيانات اللاعب</h2><small>الخطوة 2 / 3</small></div></div>
  <div class="fm"><label>اكتب اسم لاعبك</label><input id="nm" maxlength="18" placeholder="اسم اللاعب" value="${CF.name}" style="user-select:text">
- <div class="g2"><div><label>الدولة</label><select id="nt">${NATS.map(n=>`<option ${n===CF.nat?'selected':''}>${n}</option>`).join('')}</select></div><div><label>الدوري</label><div class="pk">🏆 ${L.t[2]} • ${L.n}</div></div></div>
+ <div class="g2"><div><label>الدولة</label><select id="nt">${NATS.map(n=>`<option value="${n}" ${n===CF.nat?'selected':''}>${natName(n)}</option>`).join('')}</select></div><div><label>الدوري</label><div class="pk">🏆 ${L.t[2]} • ${L.n}</div></div></div>
  <label>النادي</label><div class="pk">${CF.club.n}</div>
  <label>المركز</label><div class="pk" id="pp">${posName(CF.pos)} <b style="background:#ffb800;color:#2a1a00;border-radius:4px;padding:0 6px;font-size:11px">${CF.pos}</b></div>
  <div class="mut" style="font-size:12px;margin:12px 0">في مهنة لاعب تبدأ من الدرجة الأخيرة فقط ولا يمكنك اللعب مع أندية الدرجة الممتازة في البداية.</div>
@@ -174,7 +174,7 @@ function form(){
 function contract(){
  const L=LG[CF.club.k],y=2026;
  app.innerHTML=`<div class="cr"><div class="ppr"><h3>عقد لاعب محترف</h3><div style="font-size:13px;margin:8px 0">أنا اللاعب <b>${CF.name}</b> أتعهد باللعب لصالح نادي <b>${CF.club.n}</b> وفق الشروط التالية:</div>
- ${[['اللاعب',CF.name],['الدولة',CF.nat],['النادي',CF.club.n],['الدوري',L.t[2]+' - '+L.n],['المركز',posName(CF.pos)],['مدة العقد','موسم '+y+'/'+(y+1)],['قيمة الصفقة','انتقال حر'],['الراتب','$200 أسبوعياً']].map(([a,b])=>`<div class="r"><span>${a}</span><b>${b}</b></div>`).join('')}
+ ${[['اللاعب',CF.name],['الدولة',natName(CF.nat)],['النادي',CF.club.n],['الدوري',L.t[2]+' - '+L.n],['المركز',posName(CF.pos)],['مدة العقد','موسم '+y+'/'+(y+1)],['قيمة الصفقة','انتقال حر'],['الراتب','$200 أسبوعياً']].map(([a,b])=>`<div class="r"><span>${a}</span><b>${b}</b></div>`).join('')}
  <div style="margin-top:10px;font-size:12px">التوقيع</div><div class="sig" id="sg"><svg viewBox="0 0 300 90"><path d="M10 60 C 40 10, 60 90, 90 40 S 130 20, 150 60 S 190 80, 215 35 S 260 40, 290 20"/></svg></div></div>
  <div class="bt" style="max-width:640px;margin:10px auto"><button class="org" id="sn" style="flex:1">وقّع العقد ✍</button><button class="dk" id="cx">إلغاء</button></div></div>`;
  $('#cx').onclick=form;
@@ -211,7 +211,7 @@ window.rTable=function(){
  if(sub==='table'){baseTable();app.insertAdjacentHTML('afterbegin',seg)}
  else{
   let body='';
-  if(sub==='fix'){body=`<div class="pn nb"><table class="lt" style="font-size:13px"><tr style="color:#8d9bc4"><td>الجولة</td><td>المباراة</td><td>النتيجة</td></tr>${S.fixtures.map((f,i)=>{const o=S.clubs[f.opp],c=myClub();return `<tr class="${i===S.week?'me':''}"><td>${i+1}</td><td>${f.home?c.name+' - '+o.name:o.name+' - '+c.name}</td><td>${f.res||'—'}</td></tr>`}).join('')}</table></div>`}
+  if(sub==='fix'){body=`<div class="pn nb"><table class="lt" style="font-size:13px"><tr style="color:#8d9bc4"><td>الجولة</td><td>المباراة</td><td>النتيجة</td></tr>${(S.fixtures||[]).map((f,i)=>{const o=S.clubs[f.opp]||{name:'—'},c=myClub();return `<tr class="${i===S.week?'me':''}"><td>${i+1}</td><td>${f.home?c.name+' - '+o.name:o.name+' - '+c.name}</td><td>${f.res||'—'}</td></tr>`}).join('')}</table></div>`}
   else if(sub==='news'){body=`<div class="pn nb">${(S.log.slice(-15).reverse()).map(t=>`<div style="font-size:13px;margin:8px 0">• ${String(t).replace(/^\[\d+\]\s*/,'')}</div>`).join('')||'<div class="mut">لا أخبار</div>'}</div>`}
   else{if(!S.tOff||S.tOffWk!==S.week){const o=genOffers();S.tOff=o.map(f=>({cid:f.club.id,wage:f.wage,years:f.years,role:f.role}));S.tOffWk=S.week}
    const tl=S.tOff.map(f=>{const c=S.clubs[f.cid];if(!c)return'';const ri=roleInfo({club:c}),on=S.fav===f.cid;return `<div class="card" style="border-top:3px solid ${c.kit};margin:8px 0"><div class="row" style="gap:10px">${clubBadge(c,40)}<div style="flex:1"><b style="color:${c.kit}">${c.name}</b><div class="mut" style="font-size:12px">${TIERS[c.tier]} • قوة ${c.str} • ${f.years} مواسم</div></div><div style="text-align:left"><b class="pos">${fmtMoney(f.wage)}</b><div class="mut" style="font-size:11px">أسبوعياً</div></div></div><div style="display:flex;gap:6px;margin-top:8px;align-items:center"><span class="chip" style="color:${ri[1]}">${ri[0]}</span><button class="chip ${on?'on':''}" data-fav="${f.cid}" style="margin-right:auto">${on?'✓ مفضّل لنهاية الموسم':'☆ ضعه في المفضلة'}</button></div></div>`}).join('');

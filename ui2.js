@@ -88,13 +88,13 @@ function dateOf(w){const d=new Date(S.year,7,15+7*w);return d.getDate()+' '+MON[
 function kitSvg(col){return `<svg viewBox="0 0 92 118" class="kit"><circle cx="46" cy="22" r="14" fill="#e0ac84"/><path d="M26 44 Q46 36 66 44 L82 58 L72 70 L66 62 L66 108 L26 108 L26 62 L20 70 L10 58Z" fill="${col}"/><rect x="26" y="108" width="40" height="10" fill="#fff"/><text x="46" y="82" text-anchor="middle" font-size="26" font-weight="900" fill="#fff">7</text></svg>`}
 
 function playerCard(){const c=myClub();const T=[['مباريات',S.career.apps+S.st.apps],['أهداف',S.career.goals+S.st.goals],['صناعة',S.career.ast+S.st.ast],['بطولات',S.trophies.length],['جوائز',S.awards.length],['شهرة',S.fame]];const bx=a=>`<div class="sx">${a.map(([n,v])=>`<div><b>${v}</b>${n}</div>`).join('')}</div>`;
- return `<div class="pc"><div class="ov">${me()}<small>${S.pos}</small></div><div style="font-weight:900;font-size:17px;margin-top:2px">كن أسطورة</div><div style="font-size:10px;color:#f0b8c4">${POS[S.pos].n} • ${S.nat}</div>
+ return `<div class="pc"><div class="ov">${me()}<small>${S.pos}</small></div><div style="font-weight:900;font-size:17px;margin-top:2px">كن أسطورة</div><div style="font-size:10px;color:#f0b8c4">${POS[S.pos].n} • ${natHTML(S.nat)}</div>
  <div class="pm">${bx(T.slice(0,3))}${kitSvg(c.kit)}${bx(T.slice(3))}</div>
  <div style="font-weight:900;font-size:17px">${S.name}</div><div style="font-size:11px;color:#f0b8c4">${c.name} • ${S.age} سنة</div></div>
  <div style="margin-top:8px">${[['اللياقة',S.energy,'#c6ff3d'],['المعنويات',S.morale,'#4aa3ff'],['الفورمة',S.form,'#ffd23f']].map(([n,v,c2])=>`<div class="ob"><span>${n}</span><b>${Math.round(v)}</b></div><div class="pr"><i style="width:${v}%;background:${c2}"></i></div>`).join('')}</div>`}
 
-function fxStrip(){const fx=S.fixtures,a=Math.max(0,Math.min(S.week-1,fx.length-8));
- return `<div class="fxs">${fx.slice(a,a+8).map((f,i)=>{const w=a+i,o=S.clubs[f.opp];return `<div class="fxc ${w===S.week?'cur':''} ${w<S.week?'done':''}"><i>${w===S.week?'التالية':'دوري'}</i><b>${o.name}</b><s>${dateOf(w)} ${f.home?'• على أرضك':'• خارج'}</s></div>`}).join('')}</div>`}
+function fxStrip(){const fx=S.fixtures||[],a=Math.max(0,Math.min((S.week||0)-1,fx.length-8));
+ return `<div class="fxs">${fx.slice(a,a+8).map((f,i)=>{const w=a+i,o=(f&&S.clubs[f.opp])||{name:'—'};return `<div class="fxc ${w===S.week?'cur':''} ${w<S.week?'done':''}"><i>${w===S.week?'التالية':'دوري'}</i><b>${o.name||'—'}</b><s>${dateOf(w)} ${f.home?'• على أرضك':'• خارج'}</s></div>`}).join('')}</div>`}
 
 function miniTable(){const t=sorted(),me2=t.findIndex(x=>x.id===S.club),a=Math.max(0,Math.min(me2-3,t.length-8));
  return `<div class="pn nb"><h4>${TIERS[myClub().tier]} • المركز ${me2+1}</h4><table class="lt">${t.slice(a,a+8).map((c,i)=>`<tr class="${c.id===S.club?'me':''}"><td>${a+i+1}</td><td>${c.name}</td><td>${c.pl}</td><td>${c.pts}</td></tr>`).join('')}</table></div>`}
@@ -105,7 +105,7 @@ function newsList(){const l=S.log.slice(-6).reverse();const items=l.length?l:['�
 function objectives(){return (S.obj||[]).map(o=>{const p=objProg(o),max=o.k==='top'?1:o.v,pc=o.k==='top'?(objOk(o)?100:Math.max(0,100-(p-o.v)*12)):Math.min(100,p/max*100);return `<div class="ob"><span>${objOk(o)?'✅ ':''}${o.t}</span><b>${o.k==='top'?'#'+p:p+'/'+o.v}</b></div><div class="pr"><i style="width:${pc}%"></i></div>`}).join('')}
 
 window.rHub=function(){
- const c=myClub(),fx=S.fixtures[S.week],opp=fx&&S.clubs[fx.opp],inj=S.injury>0;
+ const c=myClub(),fx=(S.fixtures||[])[S.week],opp=fx&&(S.clubs[fx.opp]||{name:'—',str:0}),inj=S.injury>0;
  let pr='';
  if(S.press!=null&&PRESS[S.press]){const P=PRESS[S.press];pr=`<div class="pn nb" style="border-color:#ffd23f;margin-bottom:12px"><h4 style="color:#ffd23f">🎙️ مؤتمر صحفي</h4><div style="font-size:13px;margin-bottom:8px">${P.q}</div>${P.a.map((a,i)=>`<button class="ch" style="display:block;width:100%;margin:5px 0;text-align:right" data-pr="${i}">${a[0]}</button>`).join('')}</div>`}
  let sp='';if(!S.sp&&S.fame>=6){S.spo=S.spo||[{n:'سبونسر أحذية',pay:300+S.fame*20,fm:1},{n:'سبونسر مشروبات',pay:500+S.fame*25,fm:0}];sp=`<div class="pn nb" style="margin-top:12px"><h4>💼 عروض رعاية</h4>${S.spo.map((o,i)=>`<button class="ch" style="display:block;width:100%;margin:5px 0" data-sp="${i}">${o.n}: +${fmtMoney(o.pay)} أسبوعياً</button>`).join('')}</div>`}
@@ -182,7 +182,7 @@ function phoneApp(k){
 /* match prep */
 let opts=JSON.parse(localStorage.getItem('legend_prep')||'{"ctl":0,"btn":0,"aid":1}');
 function prep(){
- const c=myClub(),fx=S.fixtures[S.week],opp=S.clubs[fx.opp];
+ const c=myClub(),fx=(S.fixtures||[])[S.week],opp=(fx&&S.clubs[fx.opp])||{name:'—',str:0};
  const tips=[`عايزك تسجل النهارده`,`سدد كتير: 3 تسديدات على الأقل`,S.energy<50?'لياقتك قليلة، ممكن تقعد على الدكة الماتش الجاي':'لياقتك كويسة، اضغط في الدفاع'];
  const plan=['هجوم شامل: الكل بيهاجم وبنخاطر ورا','ضغط عالي ولعب على الأجنحة','دفاع منظم وهجمات مرتدة'][(S.week+c.id)%3];
  const trained=S.trained;
