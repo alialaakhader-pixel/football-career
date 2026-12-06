@@ -54,7 +54,7 @@ if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(funct
  window.__rotState=function(){return{rot:ROT,w:ROTW}};
 })();
 </script>
-<script>window.__V='1796596742';
+<script>window.__V='1796596892';
 (function(){
 function chk(){
  fetch('version.json?'+Date.now(),{cache:'no-store'})
@@ -1164,7 +1164,19 @@ function take(p){const M=LM,B=M.ball;const prev=B.own;B.h=0;B.vh=0;if(offsideChe
  if(p.t===0&&!M.cfg.career&&!p.gk)M.ctrl=p.i;
  if(prev&&prev.t!==p.t&&prev.user)M.stats.lost++}
 function release(p){const B=LM.ball;B.own=null;B.prev=p;B.pt=LM.t;B.last=p;B.lastT=LM.t}
-function skill(p){return p.at?{sh:p.at.shoot/100,pa:p.at.pass/100}:{sh:p.str/100,pa:p.str/100}}
+const Skills={skills:[{id:'stepover',name:'ستيب أوفر',cost:12,difficulty:40,effect:'directionChange'},{id:'roulette',name:'روليت',cost:18,difficulty:55,effect:'spin'},{id:'elastico',name:'إلاستيكو',cost:22,difficulty:70,effect:'quickDirection'},{id:'rainbow',name:'رينبو فليك',cost:25,difficulty:75,effect:'lobOver'},{id:'fakeShot',name:'تسديدة وهمية',cost:10,difficulty:35,effect:'feint'},{id:'bodyFeint',name:'خداع بالجسم',cost:8,difficulty:30,effect:'bodyFeint'},{id:'heelToHeel',name:'كعب لكعب',cost:20,difficulty:65,effect:'quickFlip'},{id:'scoopTurn',name:'سكوب تيرن',cost:16,difficulty:60,effect:'turn'}],
+ shots:[{id:'normal',name:'تسديدة عادية',powerMul:1,curve:0,lift:.3},{id:'power',name:'باور شوت',powerMul:1.35,curve:0,lift:.2},{id:'finesse',name:'تسديدة منحنية',powerMul:.9,curve:.7,lift:.4},{id:'chip',name:'لوب',powerMul:.75,curve:0,lift:1.4},{id:'lowDriven',name:'تسديدة منخفضة قوية',powerMul:1.15,curve:.1,lift:.05}],
+ passes:[{id:'ground',name:'تمريرة أرضية',height:0,speed:1},{id:'lob',name:'تمريرة عالية',height:1.3,speed:.85},{id:'through',name:'تمريرة بينية',height:.1,speed:1.25},{id:'driven',name:'تمريرة قوية',height:.05,speed:1.4},{id:'cross',name:'عرضية',height:1.1,speed:1.1}]};
+function rate(p,kind){
+ const lvl=(p&&p.at)?(kind==='shoot'?p.at.shoot:kind==='pass'?p.at.pass:(p.at.drib!=null?p.at.drib:p.at.pass)):((p&&p.str)||60);
+ const fm=(typeof S!=='undefined'&&S&&S.form!=null)?S.form:60;
+ const en=(typeof S!=='undefined'&&S&&S.energy!=null)?S.energy:75;
+ const fatigue=Math.max(0,Math.min(100,100-en));
+ const sharpness=Math.max(0,Math.min(100,100-fatigue));
+ const ch=lvl*.7+sharpness*.2+fm*.1-fatigue*.15;
+ return Math.max(.05,Math.min(.98,ch/100));
+}
+function skill(p){return {sh:rate(p,'shoot'),pa:rate(p,'pass')}}
 function skillMove(c,mode){const M=LM;c.skT=.55;c.skCd=1.3;c.sd=-(c.sd||1);
  c.skn=(c.skn||0)+1;let ty=c.skty=c.skn%3;const SKN=['عبور الكرة','روليت سريع','خدعة الجسم','انطلاقة','سحب الكرة','تخطي يسار','تخطي يمين'];
  let px=-c.fy*c.sd,py=c.fx*c.sd;
