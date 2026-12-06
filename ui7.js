@@ -225,9 +225,10 @@ function start(){
    {p:[0.12,1.50,-0.62],l:[0.02,1.42,1.05]},
    {p:[1.55,1.62,1.25],l:[-0.20,1.10,-0.30]}
   ];
-  const faces=heads.map(h=>{const fw=new THREE.Vector3(0,0,1).applyQuaternion(h.obj.quaternion).normalize();
-   const c=h.hv.clone().addScaledVector(fw,.78);c.y=h.hv.y+.015;
-   return{p:[c.x,c.y,c.z],l:[h.hv.x,h.hv.y,h.hv.z]}});
+  const faces=heads.map((h,fi)=>{const fw=new THREE.Vector3(0,0,1).applyQuaternion(h.obj.quaternion).normalize();
+   const side=new THREE.Vector3(fw.z,0,-fw.x).normalize();
+   const c=h.hv.clone().addScaledVector(fw,.92).addScaledVector(side,fi%2?-.22:.22);c.y=h.hv.y+.10;
+   return{p:[c.x,c.y,c.z],l:[h.hv.x,h.hv.y+.01,h.hv.z]}});
   const shots=[wide[0]];
   for(let i=0;i<faces.length;i++){shots.push(faces[i]);if(wide[i+1])shots.push(wide[i+1])}
   if(shots.length<2)shots.push(...wide.slice(1));
