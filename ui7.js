@@ -123,7 +123,7 @@ function start(){
    const pb=new THREE.Box3().setFromObject(pg.scene);const ph=pb.max.y-pb.min.y||1.8;
    const base=1.78/ph;
    const suitOf=(n)=>{const RN={Object_8:'Body',Object_10:'Lash',Object_12:'Hair',Object_14:'Shirt',Object_16:'Shoes',Object_18:'Shorts',Object_20:'Socks'};return RN[n.name]||n.name};
-   const sg=await new Promise((res,rej)=>new G.GLTFLoader().load('assets/chars/suit_real.glb',res,undefined,rej));
+   const sg=await new Promise((res,rej)=>L.load('assets/chars/suit_lite.glb',res,undefined,rej));
    const sbox=new THREE.Box3().setFromObject(sg.scene);const sh0=sbox.max.y-sbox.min.y||1.8;const sBase=1.80/sh0;
    const seatBones=(B,lean)=>{
     const R=(nm,x,y,z)=>{const b=B[nm];if(b){b.rotation.x=x||0;b.rotation.y=y||0;b.rotation.z=z||0}};
