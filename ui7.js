@@ -27,24 +27,25 @@ document.head.appendChild(css);
 function esc(s){return String(s||'').replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))}
 function dom(){try{return PERS?PERS.top():'conf'}catch(e){return 'conf'}}
 function rounds(club,wage){
- const R=[];const money=n=>Math.round(wage*n).toLocaleString('en-US');
- R.push({who:'مدير النادي',say:'عقدك مع '+club+' خلص، وده آخر رقم عندنا: '+money(1.06)+' ج في الأسبوع. قول عايز كام.',
+ const R=[];
+ const money=n=>{const v=Math.round(wage*n);try{if(typeof fmtMoney==='function')return fmtMoney(v)}catch(e){}return '$'+v.toLocaleString('en-US')};
+ R.push({who:'مدير النادي',say:'عقدك مع '+club+' خلص خلاص. آخر رقم عندنا '+money(1.06)+' في الأسبوع. قول عايز كام.',
   opts:[
-   {t:'أنا واثق في نفسي: عايز راتب أعلى من اللي بتقوله — '+money(1.28)+' ج',k:'conf',wage:1.28,rel:-1,xp:12,rep:2,drift:'press_good'},
-   {t:'الحمد لله على أي حاجة، المهم ألعب — '+money(1.06)+' ج',k:'hum',wage:1.06,rel:2,xp:8,rep:0,drift:'praise'},
-   {t:'عايز أعرف مستقبل الفريق قبل أي رقم — '+money(1.14)+' ج',k:'lead',wage:1.14,rel:1,xp:10,rep:1,drift:'praise'}
+   {t:'أنا واثق في نفسي. عايز أعلى من كده: '+money(1.28)+' في الأسبوع',k:'conf',wage:1.28,rel:-1,xp:12,rep:2,drift:'press_good'},
+   {t:'الحمد لله على أي حاجة، المهم ألعب. '+money(1.06)+' كفاية',k:'hum',wage:1.06,rel:2,xp:8,rep:0,drift:'praise'},
+   {t:'قبل أي رقم، عايز أعرف خطة الفريق للموسم الجاي. وبعدين نتكلم في '+money(1.14),k:'lead',wage:1.14,rel:1,xp:10,rep:1,drift:'praise'}
   ]});
- R.push({who:'الوكيل',say:'الرقم اللي طلبه النادي أقل من قيمتك في السوق. أضغط معاك ولا نمشي بهدوء؟',
+ R.push({who:'الوكيل',say:'الرقم اللي عرضه النادي أقل من قيمتك في السوق. أضغط معاك، ولا نمشي بهدوء؟',
   opts:[
-   {t:'اضغط. أنا مش محتاج حد يشفق عليّ — '+money(1.22)+' ج',k:'conf',wage:1.22,rel:-2,xp:14,rep:2,drift:'press_bad'},
-   {t:'خليها هادية، مش عايز مشاكل — '+money(1.1)+' ج',k:'calm',wage:1.1,rel:2,xp:9,rep:0,drift:'praise'},
-   {t:'قول اللي عندك بصراحة، الجمهور يستاهل يعرف — '+money(1.16)+' ج',k:'media',wage:1.16,rel:-1,xp:11,rep:3,drift:'press_good'}
+   {t:'اضغط. أنا مش محتاج حد يشفق عليّ: '+money(1.22)+' في الأسبوع',k:'conf',wage:1.22,rel:-2,xp:14,rep:2,drift:'press_bad'},
+   {t:'خليها هادية، أنا مش عايز مشاكل. '+money(1.10)+' مقبول',k:'calm',wage:1.10,rel:2,xp:9,rep:0,drift:'praise'},
+   {t:'اتكلم بصراحة، الجمهور يستاهل يعرف: '+money(1.16)+' في الأسبوع',k:'media',wage:1.16,rel:-1,xp:11,rep:3,drift:'press_good'}
   ]});
- R.push({who:'مدير النادي',say:'آخر حاجة: مدة العقد. سنتين، تلاتة، ولا نضيف شرط جزائي يسمح لك تمشي؟',
+ R.push({who:'مدير النادي',say:'آخر حاجة: مدة العقد. سنتين، ولا تلاتة، ولا نحط شرط جزائي يسمح لك تمشي في أي وقت؟',
   opts:[
-   {t:'سنتين وخلاص، أنا عايز أكون حر — '+money(1.18)+' ج',k:'amb',wage:1.18,rel:0,xp:10,rep:1,drift:'press_good'},
-   {t:'تلاتة، أنا مبسوط هنا — '+money(1.08)+' ج',k:'hum',wage:1.08,rel:2,xp:9,rep:0,drift:'praise'},
-   {t:'تلاتة بشرط جزائي، وخلوا الباب مفتوح — '+money(1.15)+' ج',k:'lead',wage:1.15,rel:1,xp:12,rep:1,drift:'praise'}
+   {t:'سنتين وخلاص، أنا عايز أكون حر: '+money(1.18)+' في الأسبوع',k:'amb',wage:1.18,rel:0,xp:10,rep:1,drift:'press_good'},
+   {t:'تلاتة، أنا مبسوط هنا: '+money(1.08)+' في الأسبوع',k:'hum',wage:1.08,rel:2,xp:9,rep:0,drift:'praise'},
+   {t:'تلاتة بشرط جزائي، وخلّوا الباب مفتوح: '+money(1.15)+' في الأسبوع',k:'lead',wage:1.15,rel:1,xp:12,rep:1,drift:'praise'}
   ]});
  return R;
 }
@@ -258,7 +259,7 @@ function start(){
  }
  function sign(){
   root.querySelector('.ov7').innerHTML='<div class="fl7"></div><div class="bar7"><div>التوقيع — '+esc(club)+'</div></div>'+
-   '<div class="end7"><b>تم التوقيع</b><div>الراتب الجديد: '+Math.round((S.wage||500)*total.wage).toLocaleString('en-US')+' ج أسبوعياً</div>'+
+   '<div class="end7"><b>تم التوقيع</b><div>الراتب الجديد: '+((typeof fmtMoney==='function')?fmtMoney(Math.round((S.wage||500)*total.wage)):'$'+Math.round((S.wage||500)*total.wage).toLocaleString('en-US'))+' في الأسبوع</div>'+
    '<div style="font-size:13px;color:#9fe0b4">XP +'+total.xp+' • علاقة الإدارة '+(total.rel>=0?'+':'')+total.rel+' • سمعة +'+total.rep+'</div>'+
    '<button class="o7" id="ok7" style="margin-top:10px">تمام</button></div>';
   try{S.wage=Math.round((S.wage||500)*total.wage);S.xp=(S.xp||0)+total.xp;S.fame=Math.max(0,(S.fame||0)+total.rep);if(typeof save==='function')save()}catch(e){}
