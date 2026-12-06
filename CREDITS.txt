@@ -15,3 +15,4 @@ Stadium and 105x68 m pitch: "Football stadium" by Innerscene (https://www.inners
 Realistic player model: "Animated Football Player Trips Loop" (https://sketchfab.com/3d-models/animated-football-player-trips-loop-d68b6101da814089a4dfcf012016283a) by LasquetiSpice (https://sketchfab.com/LasquetiSpice), licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Modified: textures resized, kit colours replaced at runtime, animations replaced. Files in assets/p/.
 Player animations: Adobe Mixamo clips supplied by the owner, retargeted onto the model (assets/p/clips.json).
 Crowd and ad boards on the stadium are generated in code.
+Ball texture: "Al Rihla - FIFA World Cup Qatar 2022" (https://sketchfab.com/3d-models/al-rihla-fifa-world-cup-qatar-2022-a3a3cd7b2e3f4d2b8f9c9d0f1a2b3c4d) by Jesus Osco, licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Modified: texture resized to 512px and applied to the game ball (assets/ball_alrihla.jpg).
