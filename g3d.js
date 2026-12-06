@@ -277,7 +277,14 @@ G.init=async function(cb){
   pitchMesh=new THREE.Mesh(new THREE.PlaneGeometry(PW*SC,PH*SC),pm);pitchMesh.rotation.x=-Math.PI/2;pitchMesh.position.set(PW*SC/2,0,PH*SC/2);pitchMesh.receiveShadow=true;scene.add(pitchMesh);
   const out=new THREE.Mesh(new THREE.PlaneGeometry(600,600),new THREE.MeshStandardMaterial({color:0x123d22,roughness:1}));out.rotation.x=-Math.PI/2;out.position.set(PW*SC/2,-.06,PH*SC/2);scene.add(out);
   if(!(await buildReal()))buildStadium();
-  scene.add(goalMesh(0,-1));scene.add(goalMesh(PH*SC,1));
+  try{
+   const gg=await new Promise((res,rej)=>new GLTFLoader().load('assets/props/goal.glb',res,undefined,rej));
+   const mkG=(z,flip)=>{const o=gg.scene.clone(true);
+    o.traverse(n=>{if(!n.isMesh)return;n.frustumCulled=false;const ms=Array.isArray(n.material)?n.material:[n.material];
+     ms.forEach(m=>{if(m.map){m.map.anisotropy=4;m.map.needsUpdate=true}m.side=THREE.DoubleSide;if(m.transparent||m.alphaTest>0){m.alphaTest=Math.max(m.alphaTest||0,.28);m.depthWrite=false}m.needsUpdate=true})});
+    o.position.set(PW/2*SC,0,z);o.rotation.y=flip?Math.PI:0;scene.add(o);(G._goals=G._goals||[]).push(o);return o};
+   mkG(0,false);mkG(PH*SC,true);G.realGoal=true;
+  }catch(e){scene.add(goalMesh(0,-1));scene.add(goalMesh(PH*SC,1))}
   ballM=new THREE.Mesh(new THREE.SphereGeometry(.235,24,18),new THREE.MeshStandardMaterial({map:ballTex(),roughness:.45,metalness:.02}));scene.add(ballM);new THREE.TextureLoader().load('assets/ball_alrihla.jpg',t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;ballM.material.map=t;ballM.material.needsUpdate=true},undefined,()=>{});G.trail=[];G.th=[];for(let i=0;i<9;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.26-i*.02,8,6),new THREE.MeshBasicMaterial({color:0xdff6ff,transparent:true,opacity:.42-i*.04,depthWrite:false,blending:THREE.AdditiveBlending}));m.visible=false;scene.add(m);G.trail.push(m)}
   G._ball=ballM;ballShadow=new THREE.Mesh(new THREE.CircleGeometry(.26,12),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.4,depthWrite:false}));ballShadow.rotation.x=-Math.PI/2;ballShadow.position.y=.04;scene.add(ballShadow);
   markerM=new THREE.Mesh(new THREE.ConeGeometry(.55,1.2,4),new THREE.MeshBasicMaterial({color:0xffe84a}));markerM.rotation.x=Math.PI;scene.add(markerM);

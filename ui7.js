@@ -210,9 +210,9 @@ function start(){
     return o};
    const tz=size.z/2;const seatY=0;
    window.__ngRoom={x:size.x,y:size.y,z:size.z,tz};
-   mk(0.10,-tz*0.55,0.06,{suit:'#59616f',h:1.0,seatY,ph:0,turn:0,armZ:.55,armX:1.05,faA:-1.15});
-   mkSuit(-1.25,-tz*0.12,Math.PI*0.52,{suit:'#2b3446',h:0.965,seatY,ph:.7,turn:0.55,armZ:.35,armX:.95,faA:-.90});
-   mkSuit(0.02,tz*0.50,Math.PI,{suit:'#3a3f4a',h:1.035,seatY,ph:1.3,turn:-0.25,armZ:.35,armX:.95,faA:-.90});
+   mk(-0.85,-0.91,0.0,{suit:'#59616f',h:1.0,seatY,ph:0,turn:0.10,armZ:.55,armX:1.05,faA:-1.15});
+   mkSuit(-0.82,0.91,Math.PI,{suit:'#2b3446',h:0.965,seatY,ph:.7,turn:-0.10,armZ:.35,armX:.95,faA:-.90});
+   mkSuit(2.40,0.04,-Math.PI/2,{suit:'#3a3f4a',h:1.035,seatY,ph:1.3,turn:0.20,armZ:.35,armX:.95,faA:-.90});
    const t=new THREE.Mesh(new THREE.BoxGeometry(.34,.012,.24),new THREE.MeshStandardMaterial({color:0xf2efe6,roughness:.9}));
    t.position.set(-.05,.755,-.10);t.rotation.y=.18;t.castShadow=true;scene.add(t);
    const pen=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.16,10),new THREE.MeshStandardMaterial({color:0x14161a,roughness:.35,metalness:.4}));
