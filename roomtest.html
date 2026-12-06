@@ -1,0 +1,23 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#0b1220;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script></head><body>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+import {KTX2Loader} from 'three/addons/loaders/KTX2Loader.js';
+const sc=new THREE.Scene();sc.background=new THREE.Color(0x0b1220);
+const cam=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.1,200);
+const r=new THREE.WebGLRenderer({antialias:true});r.setSize(innerWidth,innerHeight);r.setPixelRatio(1);document.body.appendChild(r.domElement);
+r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.1;
+sc.add(new THREE.HemisphereLight(0xffffff,0x444444,1.4));
+const d=new THREE.DirectionalLight(0xffffff,1.6);d.position.set(3,6,2);sc.add(d);
+const L=new GLTFLoader();L.setMeshoptDecoder(MeshoptDecoder);L.setKTX2Loader(new KTX2Loader().setTranscoderPath('lib/addons/libs/basis/').detectSupport(r));L.load('assets/rooms/meeting.glb',g=>{
+ const o=g.scene;const bb=new THREE.Box3().setFromObject(o);const c=bb.getCenter(new THREE.Vector3());const sz=bb.getSize(new THREE.Vector3());
+ window.__box={size:[sz.x,sz.y,sz.z],center:[c.x,c.y,c.z]};
+ o.position.sub(c);sc.add(o);
+ cam.position.set(sz.x*.55,sz.y*.55,sz.z*.85);cam.lookAt(0,0,0);
+ window.__ready=1;
+},undefined,e=>{window.__err=String(e&&e.message||e)});
+addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();r.setSize(innerWidth,innerHeight)});
+(function loop(){requestAnimationFrame(loop);r.render(sc,cam)})();
+</script></body></html>
