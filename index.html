@@ -11,7 +11,7 @@ window.addEventListener('error',function(e){if(e.target&&e.target!==window)retur
 window.addEventListener('unhandledrejection',function(e){var m=(e.reason&&e.reason.message)||e.reason||'';if(/ResizeObserver/.test(m))return;try{if(window.G3D&&!window.G3D.ready)window.G3D.failed=true}catch(x){}show(m,(e.reason&&e.reason.stack)||'Promise rejection')});
 if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})}).catch(function(){});})();
 </script>
-<script>window.__V='1796586456';
+<script>window.__V='1796586753';
 (function(){
 function chk(){
  fetch('version.json?'+Date.now(),{cache:'no-store'})
@@ -577,6 +577,7 @@ function playMatch(){
  }
  next()}
 function applyResult(fx,opp,tg,og,M,res){
+try{if(window.PERS)PERS.drift(res==='W'?'win':res==='L'?'loss':'praise')}catch(e){}
  const c=myClub();
  const hs=fx.home?tg:og,as=fx.home?og:tg;
  fx.score=[hs,as];if(fx.home)recordRes(c,opp,[hs,as]);else recordRes(opp,c,[hs,as]);
@@ -1213,7 +1214,7 @@ function ai(p){
 function goal(team){
  const M=LM;if(M.cfg.drill&&window.DRL){DRL.onGoal(M,team);return}M.sc[team]++;M.state='goal';M.st=6.4;M.concede=1-team;M.ball.own=null;
  const sc=M.ball.last;let txt='⚽ جوووول!';if(sc&&sc.t===team&&!sc.gk){sc.cel=2.0}M.P.forEach(q=>{if(q.t!==team)q.sad=2.6});
- if(team===0&&sc&&sc.t===0){if(sc.user||(M.P[M.ctrl]===sc&&!M.cfg.career)){M.stats.g++;txt='⚽ جوووول! سجلت أنت!';
+ if(team===0&&sc&&sc.t===0){if(sc.user||(M.P[M.ctrl]===sc&&!M.cfg.career)){M.stats.g++;txt='⚽ جوووول! سجلت أنت!';try{if(window.PERS)PERS.drift('goal')}catch(e){}
    if(sc.passer&&sc.passer.user)M.stats.a++}
   else if(M.cfg.career&&sc.passer&&sc.passer.user&&M.t-sc.pgot<8){M.stats.a++;txt='🅰️ هدف بتمريرتك!'}}
  flash(txt,true);beep(team?250:880,.6);vib(team?60:160)}
@@ -1709,6 +1710,7 @@ applySet();
 <script src="ui3.js?v=8"></script>
 <script src="ui4.js?v=15"></script>
 <script src="ui5.js?v=1"></script>
+<script src="ui6.js?v=1"></script>
 <script src="career-pro.js?v=3"></script>
 <script src="training-pro.js?v=4"></script>
 <script type="module" src="training-3d.js?v=4"></script>
