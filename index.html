@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script>
-<meta name="theme-color" content="#0b2a17"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="assets/icon-192.png">
+<meta name="theme-color" content="#0b2a17"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="assets/icon-192.png"><link rel="icon" href="assets/icon-192.png">
 <script>
 (function(){var n=0;function show(m,detail){if(n++>2)return;var d=document.createElement('div');d.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;background:#7a1020;color:#fff;font:14px/1.5 sans-serif;padding:10px 12px;text-align:center;direction:rtl';d.innerHTML='⚠️ حدث خطأ في اللعبة، يتم التحويل للوضع الآمن.<br><small style="opacity:.8">'+(String(m)+' '+String(detail||'')).replace(/</g,'&lt;').slice(0,240)+'</small><br><button style="margin:6px 4px 0;padding:6px 14px;border-radius:8px;border:0" onclick="location.reload()">إعادة تحميل</button><button style="margin:6px 4px 0;padding:6px 14px;border-radius:8px;border:0" onclick="this.parentNode.remove()">إغلاق</button>';(document.body||document.documentElement).appendChild(d)}
 window.addEventListener('error',function(e){if(e.target&&e.target!==window)return;var m=e.message||'';if(/ResizeObserver|Script error/.test(m))return;try{if(window.G3D&&!window.G3D.ready){window.G3D.failed=true}else if(window.G3D&&/g3d|three/.test(e.filename||'')){window.G3D.ready=false;window.G3D.off=true}}catch(x){}show(m,(e.filename||'')+':'+(e.lineno||0)+':'+(e.colno||0))});
@@ -22,8 +22,8 @@ if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(funct
  if(!ST){ST=document.createElement('style');(document.head||document.documentElement).appendChild(ST)}
  function apply(){
   var vw=window.innerWidth,vh=window.innerHeight,rot=vh>vw+1,b=document.body;if(!b)return;
-  document.documentElement.style.overflow='hidden';
   if(rot){
+   document.documentElement.style.overflow='hidden';
    ROT=true;ROTW=vw;
    b.style.setProperty('position','fixed','important');b.style.setProperty('top','0','important');b.style.setProperty('left','0','important');b.style.setProperty('margin','0','important');
    b.style.transformOrigin='0 0';
@@ -32,7 +32,7 @@ if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(funct
    ['m3','mc'].forEach(function(id){var el=document.getElementById(id);if(!el)return;el.style.setProperty('position','absolute','important');el.style.setProperty('inset','0','important');el.style.setProperty('width',vh+'px','important');el.style.setProperty('height',vw+'px','important');el.style.setProperty('aspect-ratio','auto','important')});
    ST.textContent='#mo{width:'+vh+'px!important;height:'+vw+'px!important}#m3,#mc{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;aspect-ratio:auto!important;border:0!important;border-radius:0!important}#mtop{position:absolute!important;top:0!important;left:0!important;right:0!important;width:auto!important;z-index:4!important}#ctl{position:absolute!important;inset:0!important;width:auto!important;min-height:0!important;z-index:3!important;pointer-events:none}#ctl>*{pointer-events:auto}';
   }else{
-   ROT=false;ROTW=0;
+   ROT=false;ROTW=0;document.documentElement.style.overflow='';
    b.style.transform='';b.style.transformOrigin='';['position','top','left','margin','width','height','overflow'].forEach(function(k){b.style.removeProperty(k)});
    ST.textContent='';
 
@@ -54,7 +54,7 @@ if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(funct
  window.__rotState=function(){return{rot:ROT,w:ROTW}};
 })();
 </script>
-<script>window.__V='1796596892';
+<script>window.__V='1796597021';
 (function(){
 function chk(){
  fetch('version.json?'+Date.now(),{cache:'no-store'})
