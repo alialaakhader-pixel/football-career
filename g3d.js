@@ -281,7 +281,7 @@ G.init=async function(cb){
    const gg=await new Promise((res,rej)=>new GLTFLoader().load('assets/props/goal.glb',res,undefined,rej));
    const mkG=(z,flip)=>{const o=gg.scene.clone(true);
     o.traverse(n=>{if(!n.isMesh)return;n.frustumCulled=false;const ms=Array.isArray(n.material)?n.material:[n.material];
-     ms.forEach(m=>{if(m.map){m.map.anisotropy=4;m.map.needsUpdate=true}m.side=THREE.DoubleSide;if(m.transparent||m.alphaTest>0){m.alphaTest=Math.max(m.alphaTest||0,.28);m.depthWrite=false}m.needsUpdate=true})});
+     ms.forEach(m=>{if(m.map){m.map.anisotropy=4;m.map.needsUpdate=true}m.side=THREE.DoubleSide;if(/net/i.test(n.name)||/net/i.test(m.name||'')){m.alphaTest=.18;m.transparent=true;m.depthWrite=false}m.needsUpdate=true})});
     o.position.set(PW/2*SC,0,z);o.rotation.y=flip?Math.PI:0;scene.add(o);(G._goals=G._goals||[]).push(o);return o};
    mkG(0,false);mkG(PH*SC,true);G.realGoal=true;
   }catch(e){scene.add(goalMesh(0,-1));scene.add(goalMesh(PH*SC,1))}

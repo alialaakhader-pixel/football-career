@@ -11,7 +11,7 @@ window.addEventListener('error',function(e){if(e.target&&e.target!==window)retur
 window.addEventListener('unhandledrejection',function(e){var m=(e.reason&&e.reason.message)||e.reason||'';if(/ResizeObserver/.test(m))return;try{if(window.G3D&&!window.G3D.ready)window.G3D.failed=true}catch(x){}show(m,(e.reason&&e.reason.stack)||'Promise rejection')});
 if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})}).catch(function(){});})();
 </script>
-<script>window.__V='1796594291';
+<script>window.__V='1796594493';
 (function(){
 function chk(){
  fetch('version.json?'+Date.now(),{cache:'no-store'})
@@ -973,7 +973,7 @@ function mDefend(title,col,done){
  })}
 
 /* ============ REAL-TIME MATCH ENGINE ============ */
-const PS=+(localStorage.getItem('legend_ps')||1)||1;const PW=Math.round(648*PS),PH=Math.round(1000*PS),GW=210,GX0=(PW-GW)/2,GX1=(PW+GW)/2,ZOOM=.85;
+const PS=+(localStorage.getItem('legend_ps')||1)||1;const PW=Math.round(648*PS),PH=Math.round(1000*PS),GW=56,GX0=(PW-GW)/2,GX1=(PW+GW)/2,ZOOM=.85;
 const BGR=128,BAR=54;/* ball gravity in engine units (player ~23.5u tall = 1.8m) and crossbar height */
 const FORM=[[.5,.95,'GK'],[.16,.76,'DF'],[.39,.81,'DF'],[.61,.81,'DF'],[.84,.76,'DF'],[.25,.59,'MF'],[.5,.62,'MF'],[.75,.59,'MF'],[.18,.34,'FW'],[.5,.29,'FW'],[.82,.34,'FW']];
 const SLOT={ST:4,W:5,CAM:3,CM:3,CB:1};
@@ -1714,6 +1714,6 @@ applySet();
 <script defer src="drills.js?v=4"></script>
 <script src="save-io.js?v=1"></script>
 <script defer src="events.js?v=2"></script>
-<script type="module" src="g3d.js?v=d18"></script>
+<script type="module" src="g3d.js?v=d20"></script>
 </body>
 </html>

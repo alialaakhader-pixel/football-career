@@ -1,0 +1,19 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#1b2a1f;overflow:hidden}</style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script></head><body>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const rn=new THREE.WebGLRenderer({antialias:true});rn.setSize(innerWidth,innerHeight);rn.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(rn.domElement);
+const sc=new THREE.Scene();sc.background=new THREE.Color(0x1b2a1f);
+sc.add(new THREE.HemisphereLight(0xffffff,0x334,2.0));const d=new THREE.DirectionalLight(0xffffff,2.2);d.position.set(3,6,6);sc.add(d);
+const cam=new THREE.PerspectiveCamera(40,innerWidth/innerHeight,.05,200);
+new GLTFLoader().load('assets/props/goal.glb',g=>{
+ const o=g.scene;sc.add(o);const bb=new THREE.Box3().setFromObject(o);const s=bb.getSize(new THREE.Vector3());
+ window.__size=[+s.x.toFixed(2),+s.y.toFixed(2),+s.z.toFixed(2)];
+ const mats=[];o.traverse(n=>{if(n.isMesh){const ms=Array.isArray(n.material)?n.material:[n.material];ms.forEach(m=>{if(/net/i.test(n.name)||/net/i.test(m.name||'')){m.alphaTest=.18;m.transparent=true;m.depthWrite=false;m.side=THREE.DoubleSide;m.needsUpdate=true}mats.push({n:n.name,transparent:m.transparent,alphaTest:m.alphaTest})})}});
+ window.__mats=mats;
+ const c=bb.getCenter(new THREE.Vector3());
+ cam.position.set(c.x+4.5,2.2,c.z+5.5);cam.lookAt(c.x,1.2,c.z);window.__ok=1;
+},undefined,e=>window.__err=String(e&&e.message||e));
+function loop(){requestAnimationFrame(loop);rn.render(sc,cam)}loop();
+</script></body></html>
