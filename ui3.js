@@ -107,7 +107,7 @@ document.head.appendChild(st);
 /* ---------- splash ---------- */
 function splash(){
  const d=document.createElement('div');d.className='sp';
- d.innerHTML=`<div class="lg">★</div><h1>مسيرة نجم<b>لاعب</b></h1><small>FOOTBALL CAREER EXPERIENCE</small><div class="ld"><i></i></div><p>اضغط في أي مكان للبدء</p>`;
+ d.innerHTML=`<div class="lg">★</div><h1>كن أسطورة<b>لاعب</b></h1><small>BE A LEGEND</small><div class="ld"><i></i></div><p>اضغط في أي مكان للبدء</p>`;
  d.onclick=()=>{d.remove();try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
  document.body.appendChild(d)}
 
@@ -116,7 +116,7 @@ window._oldHome=window.homeScreen;
 window.homeScreen=function(){
  $('#nav').style.display='none';$('#nav2').style.display='none';
  const has=!!S;
- app.innerHTML=`<div class="mn"><div class="hd"><b>★ مسيرة نجم</b><span>${typeof U!=='undefined'&&U?'🪙 '+U.coins.toLocaleString('en-US'):''}</span></div>
+ app.innerHTML=`<div class="mn"><div class="hd"><b>★ كن أسطورة</b><span>${typeof U!=='undefined'&&U?'🪙 '+U.coins.toLocaleString('en-US'):''}</span></div>
  <div class="gr"><div class="mcard"><span class="tg">مباراة عادية</span><h2>ادخل الملعب</h2><button class="org" id="mq1">ابدأ المباراة ▶</button></div>
  <div><div class="li" id="mn1"><i>★</i><div><b>${has?'كمّل مسيرتك':'مهنة لاعب'}</b><small>${has?S.name+' • '+myClub().name:'نجمك وتشكيلتك وتطويرك'}</small></div></div>
  <div class="li" id="mn2"><i>🏆</i><div><b>الكأس</b><small>كأس الأساطير • خروج المغلوب</small></div></div>

@@ -11,7 +11,7 @@ window.addEventListener('error',function(e){if(e.target&&e.target!==window)retur
 window.addEventListener('unhandledrejection',function(e){var m=(e.reason&&e.reason.message)||e.reason||'';if(/ResizeObserver/.test(m))return;try{if(window.G3D&&!window.G3D.ready)window.G3D.failed=true}catch(x){}show(m,(e.reason&&e.reason.stack)||'Promise rejection')});
 if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})}).catch(function(){});})();
 </script>
-<script>window.__V='1796590767';
+<script>window.__V='1796591920';
 (function(){
 function chk(){
  fetch('version.json?'+Date.now(),{cache:'no-store'})
@@ -29,7 +29,7 @@ if(document.readyState==='complete'||document.readyState==='interactive')setTime
 else document.addEventListener('DOMContentLoaded',function(){setTimeout(chk,4000)},{once:true});
 })();
 </script>
-<title>مسيرة نجم | Football Career</title>
+<title>كن أسطورة | Be a Legend</title>
 <style>
 :root{--bg:#07190e;--card:#0f2d1a;--card2:#14391f;--line:#235a35;--g:#35d06a;--o:#c8d84a;--gold:#ffcf3a;--red:#ff5d5d;--tx:#eefaf0;--mut:#8fb69a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
@@ -354,7 +354,7 @@ function render(){
 function renderStart(){
  $('#nav').style.display='none';$('#nav2').style.display='none';
  let pos='ST',nat=NATS[0];
- app.innerHTML=`<div class="card hero" style="text-align:center"><div style="font-size:60px">⚽</div><h1 style="font-size:30px">مسيرة نجم</h1><div class="mut">ابدأ من أكاديمية الناشئين وارتقِ لتصبح أسطورة الكرة</div></div>
+ app.innerHTML=`<div class="card hero" style="text-align:center"><div style="font-size:60px">⚽</div><h1 style="font-size:30px">كن أسطورة</h1><div class="mut" style="font-size:11px;letter-spacing:2px;opacity:.7">BE A LEGEND</div><div class="mut">ابدأ من أكاديمية الناشئين وارتقِ لتصبح أسطورة الكرة</div></div>
  <div class="card"><label>اسم اللاعب</label><input id="nm" maxlength="18" placeholder="اكتب اسمك">
  <label>المركز</label><div class="chips" id="ps">${Object.keys(POS).map(k=>`<div class="chip ${k==='ST'?'on':''}" data-k="${k}">${POS[k].n}</div>`).join('')}</div>
  <label>الجنسية</label><div class="chips" id="ns">${NATS.map((n,i)=>`<div class="chip ${i?'':'on'}" data-k="${n}">${n}</div>`).join('')}</div>
@@ -1702,12 +1702,12 @@ window.openSettings=openSettings;
 const _sl=setInterval(()=>{if(window.G3D&&G3D.ready){clearInterval(_sl);applySet()}},400);
 applySet();
 </script>
-<script src="ui2.js?v=5"></script>
-<script src="ui3.js?v=8"></script>
+<script src="ui2.js?v=6"></script>
+<script src="ui3.js?v=9"></script>
 <script src="ui4.js?v=15"></script>
 <script src="ui5.js?v=1"></script>
 <script src="ui6.js?v=1"></script>
-<script src="ui7.js?v=5"></script>
+<script src="ui7.js?v=6"></script>
 <script src="career-pro.js?v=3"></script>
 <script src="training-pro.js?v=4"></script>
 <script type="module" src="training-3d.js?v=4"></script>
