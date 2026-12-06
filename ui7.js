@@ -144,24 +144,32 @@ function start(){
      const R=new THREE.Quaternion().setFromUnitVectors(v,dir.clone().normalize());
      b.quaternion.copy(Qp.clone().invert().multiply(R).multiply(Qp).multiply(QR[name]));
      b.updateMatrixWorld(true)};
-    return {B,aim};
+    const twist=(name,ang)=>{
+     const b=B[name];if(!b)return;
+     b.parent.updateWorldMatrix(true,false);
+     const Qp=new THREE.Quaternion();b.parent.getWorldQuaternion(Qp);
+     const Qy=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),ang);
+     b.quaternion.copy(Qp.clone().invert().multiply(Qy).multiply(Qp).multiply(b.quaternion.clone()));
+     b.updateMatrixWorld(true)};
+    return {B,aim,twist};
    };
-   const poseSeat=(root,style)=>{
-    const {B,aim}=makeRig(root);
+   const poseSeat=(root,opt)=>{const style=opt.style||'table';
+    const {B,aim,twist}=makeRig(root);
     aim('Spine02',V3(0,1,.06));aim('Spine01',V3(0,1,.08));aim('Spine',V3(0,1,.06));
     aim('neck',V3(0,1,.02));
     aim('LeftUpLeg',V3(.12,-.10,1));aim('RightUpLeg',V3(-.12,-.10,1));
     aim('LeftLeg',V3(.03,-1,.06));aim('RightLeg',V3(-.03,-1,.06));
     aim('LeftFoot',V3(0,-.25,1));aim('RightFoot',V3(0,-.25,1));
     if(style==='table'){
-     aim('LeftArm',V3(.34,-.62,.72));aim('RightArm',V3(-.34,-.62,.72));
-     aim('LeftForeArm',V3(.06,.02,1));aim('RightForeArm',V3(-.06,.02,1));
-     aim('LeftHand',V3(0,-.15,1));aim('RightHand',V3(0,-.15,1));
+     aim('LeftArm',V3(.30,-.60,.60));aim('RightArm',V3(-.30,-.60,.60));
+     aim('LeftForeArm',V3(.22,-.04,1));aim('RightForeArm',V3(-.22,-.04,1));
+     aim('LeftHand',V3(.12,-.12,1));aim('RightHand',V3(-.12,-.12,1));
     }else{
      aim('LeftArm',V3(.26,-1,.16));aim('RightArm',V3(-.26,-1,.16));
      aim('LeftForeArm',V3(.14,-.10,1));aim('RightForeArm',V3(-.14,-.10,1));
      aim('LeftHand',V3(.10,-.20,.9));aim('RightHand',V3(-.10,-.20,.9));
     }
+    if(opt.turn){twist('Head',opt.turn);twist('neck',opt.turn*.35)}
     root.updateMatrixWorld(true);
     const v=new THREE.Vector3();let hipY=null;
     if(B.Hips){B.Hips.getWorldPosition(v);hipY=v.y}
@@ -171,7 +179,7 @@ function start(){
    };
    const sit=(o,opt)=>{
     o.position.y=0;o.updateMatrixWorld(true);
-    const r=poseSeat(o,opt.style||'table');
+    const r=poseSeat(o,opt);
     o.position.y=SEAT-(r.hipY==null?SEAT:r.hipY);
     sitters.push({sway:r.sway,ph:opt.ph||0,lean:opt.lean==null?1:opt.lean});
     return o};
@@ -187,24 +195,21 @@ function start(){
     sit(o,opt);
     return o};
    const mk=(x,z,rot,opt)=>{
-    const o=SU.clone(pg.scene);
+    const o=SU.clone(sg.scene);
     o.traverse(n=>{if(!n.isMesh)return;n.frustumCulled=false;n.castShadow=true;
-     const own=suitOf(n);const flat=(c,r)=>new THREE.MeshStandardMaterial({color:c,roughness:r==null?.85:r,metalness:.02});
-     if(/Shirt/.test(own))n.material=flat(opt.suit,.72);
-     else if(/Shorts/.test(own))n.material=flat(opt.trousers,.8);
-     else if(/Socks/.test(own))n.material=flat(opt.suit,.8);
-     else if(/Shoes/.test(own))n.material=flat(opt.shoes||'#121212',.5);
-     else{n.material=n.material.clone();if(/Hair/.test(own))n.material.color.set(opt.hair||'#1b1310');}});
-    const sc=base*opt.h;
-    o.scale.set(sc*opt.w,sc,sc*opt.w);
-    o.position.set(x,-pb.min.y*sc+opt.seatY,z);o.rotation.y=rot;scene.add(o);
+     n.material=n.material.clone();
+     if(n.material.color)n.material.color.lerp(new THREE.Color(opt.suit||'#4a5568'),.62);
+     n.material.roughness=.82;n.material.metalness=.02});
+    const sc=sBase*(opt.h||1.0);o.scale.setScalar(sc);
+    o.position.set(x,-sbox.min.y*sc+opt.seatY,z);o.rotation.y=rot;
+    scene.add(o);
     sit(o,opt);
     return o};
    const tz=size.z/2;const seatY=0;
    window.__ngRoom={x:size.x,y:size.y,z:size.z,tz};
-   mk(0.10,-tz*0.55,0.06,{suit:'#20242e',trousers:'#14161c',hair:'#1b1310',h:1.0,w:1.0,seatY,ph:0,style:'lap'});
-   mkSuit(-1.25,-tz*0.12,Math.PI*0.42,{suit:'#2b3446',h:0.965,seatY,ph:.7,style:'table'});
-   mkSuit(0.02,tz*0.50,Math.PI,{suit:'#3a3f4a',h:1.035,seatY,ph:1.3,style:'table'});
+   mk(0.10,-tz*0.55,0.06,{suit:'#59616f',h:1.0,seatY,ph:0,style:'lap',turn:0});
+   mkSuit(-1.25,-tz*0.12,Math.PI*0.52,{suit:'#2b3446',h:0.965,seatY,ph:.7,style:'table',turn:0.55});
+   mkSuit(0.02,tz*0.50,Math.PI,{suit:'#3a3f4a',h:1.035,seatY,ph:1.3,style:'table',turn:-0.25});
    const t=new THREE.Mesh(new THREE.BoxGeometry(.34,.012,.24),new THREE.MeshStandardMaterial({color:0xf2efe6,roughness:.9}));
    t.position.set(-.05,.755,-.10);t.rotation.y=.18;t.castShadow=true;scene.add(t);
    const pen=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.16,10),new THREE.MeshStandardMaterial({color:0x14161a,roughness:.35,metalness:.4}));
