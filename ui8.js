@@ -98,11 +98,11 @@ function build(){
   };
   const lHand=bone(/LeftHand_/)||LF,rHand=bone(/RightHand_/)||RF;
   // upper arms hang down and slightly forward, elbows a touch out from the body
-  aim(LA,LF,new THREE.Vector3(-0.22,-1,0.06));
-  aim(RA,RF,new THREE.Vector3(0.22,-1,0.06));
+  aim(LA,LF,new THREE.Vector3(-0.36,-1,0.04));
+  aim(RA,RF,new THREE.Vector3(0.36,-1,0.04));
   // forearms carry a small elbow bend forward, hands settle by the hips
-  aim(LF,lHand,new THREE.Vector3(-0.10,-1,0.30));
-  aim(RF,rHand,new THREE.Vector3(0.10,-1,0.30));
+  aim(LF,lHand,new THREE.Vector3(-0.16,-1,0.26));
+  aim(RF,rHand,new THREE.Vector3(0.16,-1,0.26));
   // fingers: the bind pose splays them wide; curl them into a relaxed cup
   const fingerRot=(re,ang)=>{g.scene.traverse(n=>{if(n.isBone&&re.test(n.name))n.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),ang))})};
   fingerRot(/Index[123]_|Middle[123]_|Ring[123]_|Little[123]_/,0.30);
