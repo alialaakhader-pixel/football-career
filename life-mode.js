@@ -76,6 +76,26 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     }
     g.userData.limbs=limbs;g.userData.torso=torso;return g;
   }
+  function styleLifePlayer(model,av){
+    const kit=new THREE.Color(av&&av.kit||window.__kitNow||'#24558a');
+    const light=kit.r*.3+kit.g*.59+kit.b*.11;
+    const skin=new THREE.Color(av&&av.skin||'#c98a63'),hair=new THREE.Color(av&&av.hair||'#24170f');
+    model.traverse(n=>{
+      if(!n.isMesh)return;
+      const names={Object_8:'Body',Object_10:'Lash',Object_12:'Hair',Object_14:'Shirt',Object_16:'Shoes',Object_18:'Shorts',Object_20:'Socks'};
+      const part=names[n.name]||n.name;
+      n.material=Array.isArray(n.material)?n.material.map(m=>m.clone()):n.material.clone();
+      const apply=m=>{
+        if(/Shirt|Socks/.test(part))m.color.copy(kit);
+        else if(/Shorts/.test(part))m.color.set(light>.42?'#17243a':'#e7e9ec');
+        else if(/Shoes/.test(part))m.color.set('#17191d');
+        else if(/Body/.test(part))m.color.copy(skin);
+        else if(/Hair/.test(part))m.color.copy(hair);
+      };
+      if(Array.isArray(n.material))n.material.forEach(apply);else apply(n.material);
+      n.castShadow=true;n.receiveShadow=true;
+    });
+  }
   async function loadLifeAssets(){
     const loader=new GLTFLoader();
     const load=url=>new Promise((resolve,reject)=>loader.load(url,resolve,undefined,reject));
@@ -93,9 +113,11 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
       const rp=window.G3D&&window.G3D.rp;
       if(rp&&rp.scene){
         const model=SkeletonUtils.clone(rp.scene);
-        model.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true}});
+        const av=window.AVATAR&&window.AVATAR.on?window.AVATAR:(()=>{try{return JSON.parse(localStorage.getItem(window.AVK||'legend_av')||'null')}catch(_){return null}})();
+        styleLifePlayer(model,av);
         const b=new THREE.Box3().setFromObject(model),sz=b.getSize(new THREE.Vector3()),s=2.05/Math.max(.001,sz.y);
-        model.scale.setScalar(s);model.position.y=-b.min.y*s;
+        const bodyWidth=av&&av.b?av.b:1,bodyHeight=av&&av.h?av.h:1;
+        model.scale.set(s*bodyWidth,s*bodyHeight,s*bodyWidth);model.position.y=-b.min.y*s*bodyHeight;
         model.traverse(n=>{if(n.isBone){if(/RightHand/i.test(n.name))phoneHand=n;if(/RightArm/i.test(n.name))phoneArm=n}});
         playerMixer=new THREE.AnimationMixer(model);
         ['Idle','Walk','Run'].forEach(k=>{const clip=rp.clips&&rp.clips[k];if(clip){const a=playerMixer.clipAction(clip);a.play();a.setEffectiveWeight(k==='Idle'?1:0);playerActions[k]=a}});
@@ -316,6 +338,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     window.__el6NearestFan=fan?{npc:fan,distance:fd}:null;
     $('el6Action').style.opacity=(fd<5||near&&best<4.5)?'1':'.55';
     $('el6Action').textContent=fd<5?'📸 اتصور مع المشجع':near&&best<4.5?'ابدأ المهمة':'تفاعل';
+    missions.forEach(m=>{if(m.marker){m.marker.rotation.y+=dt*.65;const pulse=1+Math.sin(performance.now()*.003+m.x)*.055;m.marker.scale.setScalar(pulse)}});
     renderer.render(scene,camera);
   }
   document.addEventListener('keydown',e=>{if(!active)return;if(e.key==='Shift'){keys.sprint=true;return}const map={w:'forward',ArrowUp:'forward',s:'back',ArrowDown:'back',a:'left',ArrowLeft:'left',d:'right',ArrowRight:'right'};if(map[e.key]){keys[map[e.key]]=true;e.preventDefault()}});
