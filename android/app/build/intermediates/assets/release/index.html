@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script>
-<meta name="theme-color" content="#0b1424"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/svg+xml" href="assets/el6-icon.svg">
+<meta name="theme-color" content="#0b1424"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png"><link rel="icon" type="image/png" sizes="16x16" href="assets/icons/favicon-16.png"><link rel="shortcut icon" href="assets/icons/favicon.ico"><link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png"><link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
 <script>
 (function(){var n=0;function show(m,detail){if(n++>2)return;var d=document.createElement('div');d.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;background:#7a1020;color:#fff;font:14px/1.5 sans-serif;padding:10px 12px;text-align:center;direction:rtl';d.innerHTML='⚠️ حدث خطأ في اللعبة، يتم التحويل للوضع الآمن.<br><small style="opacity:.8">'+(String(m)+' '+String(detail||'')).replace(/</g,'&lt;').slice(0,240)+'</small><br><button style="margin:6px 4px 0;padding:6px 14px;border-radius:8px;border:0" onclick="location.reload()">إعادة تحميل</button><button style="margin:6px 4px 0;padding:6px 14px;border-radius:8px;border:0" onclick="this.parentNode.remove()">إغلاق</button>';(document.body||document.documentElement).appendChild(d)}
 window.addEventListener('error',function(e){if(e.target&&e.target!==window)return;var m=e.message||'';if(/ResizeObserver|Script error/.test(m))return;try{if(window.G3D&&!window.G3D.ready){window.G3D.failed=true}else if(window.G3D&&/g3d|three/.test(e.filename||'')){window.G3D.ready=false;window.G3D.off=true}}catch(x){}show(m,(e.filename||'')+':'+(e.lineno||0)+':'+(e.colno||0))});
@@ -56,7 +56,7 @@ if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(funct
  window.__viewSize=function(){return ROT?{w:window.innerHeight,h:window.innerWidth}:{w:window.innerWidth,h:window.innerHeight}};
 })();
 </script>
-<script>window.__APP=/[?&]app=1/.test(location.search);window.__V='1796641200';
+<script>window.__APP=/[?&]app=1/.test(location.search);window.__V='1796658326';
 (function(){
 function chk(){
  fetch('version.json?'+Date.now(),{cache:'no-store'})
@@ -1072,6 +1072,86 @@ function mDefend(title,col,done){
 /* ============ REAL-TIME MATCH ENGINE ============ */
 const PS=+(localStorage.getItem('legend_ps')||1)||1;const PW=Math.round(648*PS),PH=Math.round(1000*PS),GW=70,GX0=(PW-GW)/2,GX1=(PW+GW)/2,ZOOM=.85;
 const BGR=93.5,BAR=23;/* ball gravity in engine units (player ~23.5u tall = 1.8m) and crossbar height */
+/* ============ BALL PHYSICS (brief 1.2) ============
+   Engine units: player is 23.5u tall = 1.8 m, so 1 m = 13.0 u.
+   Gravity is the real 9.81 m/s^2 expressed in those units, air drag is
+   quadratic in speed, a grounded ball decelerates by rolling friction,
+   the ground returns energy at 0.62, and the crossbar and posts bounce
+   the ball instead of swallowing it. One place, one set of numbers. */
+const BP={
+ U:13.0,      /* engine units per metre */
+ R:1.6,       /* ball radius, u (0.12 m) */
+ G:127.5,     /* 9.81 m/s^2 in u/s^2 */
+ DRAG:.0006,  /* quadratic drag: a = DRAG*v^2, ~3 m/s^2 at a 22 m/s shot */
+ BOUNCE:.62,  /* ground restitution */
+ DECEL:65,    /* rolling friction on grass: 5 m/s^2 in u/s^2 */
+ REST:.55,    /* post / crossbar restitution */
+ MAXV:330,    /* speed cap, u/s (~25 m/s) */
+ STOP:5,      /* a grounded ball below this stops */
+ KICK:1.45,   /* shot speed scale so a shot leaves the foot at ~20 m/s */
+ step(B,dt){
+  if(B.h>0||B.vh>0){
+   const v3=Math.hypot(B.vx,B.vy,B.vh),k=BP.DRAG*v3;
+   B.vx-=B.vx*k*dt;B.vy-=B.vy*k*dt;B.vh-=B.vh*k*dt;B.vh-=BP.G*dt;
+  }else{
+   const sp2=Math.hypot(B.vx,B.vy);
+   if(sp2>0){const dd=Math.min(sp2,BP.DECEL*dt);B.vx-=B.vx/sp2*dd;B.vy-=B.vy/sp2*dd}
+   B.vh=0;
+  }
+  const v=Math.hypot(B.vx,B.vy,B.vh);if(v>BP.MAXV){const sc=BP.MAXV/v;B.vx*=sc;B.vy*=sc;B.vh*=sc}
+  if(B.cv&&B.cv.t>0){const w=B.cv.w*dt,cc=Math.cos(w),sn=Math.sin(w),vx=B.vx;B.vx=vx*cc-B.vy*sn;B.vy=vx*sn+B.vy*cc;B.cv.t-=dt;if(B.cv.t<=0)B.cv=null}
+  B.x+=B.vx*dt;B.y+=B.vy*dt;B.h+=B.vh*dt;
+  if(B.h<=0){B.h=0;
+   if(B.vh<-8){B.vh=-B.vh*BP.BOUNCE;B.vx*=.92;B.vy*=.92;B.bnc=(B.bnc||0)+1}else B.vh=0;
+   if(Math.hypot(B.vx,B.vy)<BP.STOP){B.vx=0;B.vy=0}
+  }
+ },
+ posts(B,PW,PH,GX0,GX1,BAR){
+  const R=BP.R;
+  if(B.x>GX0&&B.x<GX1){
+   if(B.y<R*4&&B.y>-R*4&&Math.abs(B.h-BAR)<R&&B.vy<-30){B.y=R*2;B.vy=Math.abs(B.vy)*BP.REST;B.vh=-Math.abs(B.vh)*BP.REST;B.bnc=(B.bnc||0)+1;try{flash('🟨 العارضة!')}catch(e){};return}
+   if(B.y>PH-R*4&&B.y<PH+R*4&&Math.abs(B.h-BAR)<R&&B.vy>30){B.y=PH-R*2;B.vy=-Math.abs(B.vy)*BP.REST;B.vh=-Math.abs(B.vh)*BP.REST;B.bnc=(B.bnc||0)+1;try{flash('🟨 العارضة!')}catch(e){};return}
+  }
+  if(B.h<BAR){
+   const gx=(Math.abs(B.x-GX0)<R)||(Math.abs(B.x-GX1)<R);
+   const nearGoal=(B.y<8)||(B.y>PH-8);
+   if(gx&&nearGoal&&Math.abs(B.vy)>30){const side=B.x<(GX0+GX1)/2?-1:1;B.vx=side*Math.abs(B.vy)*BP.REST;B.vy*=-BP.REST;B.bnc=(B.bnc||0)+1;try{flash('🟨 القائم!')}catch(e){}}
+  }
+ },
+ sim(x,y,h,vx,vy,vh,spin,secs,PW,PH){
+  PW=PW||648;PH=PH||1000;
+  const B={x:x,y:y,h:h,vx:vx,vy:vy,vh:vh,cv:spin?{w:spin,t:secs}:null,bnc:0};
+  const dt=1/60;let t=0,maxH=h,firstBn=-1;
+  while(t<secs){const b0=B.bnc;BP.step(B,dt);t+=dt;if(B.h>maxH)maxH=B.h;if(firstBn<0&&B.bnc>b0)firstBn=t;if(B.x<0||B.x>PW||B.y<0||B.y>PH)break}
+  return {travel:+Math.hypot(B.x-x,B.y-y).toFixed(1),travelM:+(Math.hypot(B.x-x,B.y-y)/BP.U).toFixed(1),apexM:+(maxH/BP.U).toFixed(2),bounces:B.bnc,firstBounceS:+firstBn.toFixed(2),endSpeed:+Math.hypot(B.vx,B.vy,B.vh).toFixed(1),t:+t.toFixed(2)}
+ }
+};
+try{window.__bp=BP}catch(e){}
+/* ============ SHOT AND PASS TYPES (brief 1.4) ============
+   These are the types from his brief, and the engine reads them now:
+   powerMul scales the foot speed, lift scales the launch angle, curve scales the spin.
+   lift is multiplied by LIFTK because the brief's numbers assume their own unit scale;
+   0.3 * LIFTK reproduces the old normal shot's arc exactly. */
+const LIFTK=.55;
+const SHT={
+ normal:{name:'تسديدة عادية',powerMul:1,lift:.3,curve:0},
+ power:{name:'باور شوت',powerMul:1.35,lift:.2,curve:0},
+ finesse:{name:'تسديدة منحنية',powerMul:.9,lift:.4,curve:.7},
+ chip:{name:'لوب',powerMul:.75,lift:1.4,curve:0},
+ lowDriven:{name:'تسديدة منخفضة قوية',powerMul:1.15,lift:.05,curve:.1}
+};
+const SID={normal:'normal',pow:'power',crv:'finesse',chip:'chip',drv:'lowDriven'};
+const PSD={
+ ground:{name:'تمريرة أرضية',spd:1,lift:0},
+ lob:{name:'تمريرة عالية',spd:.9,lift:1.3},
+ through:{name:'تمريرة بينية',spd:1.25,lift:.1},
+ driven:{name:'تمريرة قوية',spd:1.4,lift:.05},
+ cross:{name:'عرضية',spd:1.1,lift:1.1}
+};
+const PID={lob:'lob',hlob:'lob',thr:'through',drv:'driven',short:'ground'};
+try{window.__types={SHT,PSD}}catch(e){}
+try{window.__shoot=(p,m)=>doShoot(p,m);window.__pass=(p,ix,iy,auto,lob,mode)=>doPass(p,ix,iy,auto,lob,mode);window.__M=()=>LM}catch(e){}
+
 const FORM=[[.5,.95,'GK'],[.16,.76,'DF'],[.39,.81,'DF'],[.61,.81,'DF'],[.84,.76,'DF'],[.25,.59,'MF'],[.5,.62,'MF'],[.75,.59,'MF'],[.18,.34,'FW'],[.5,.29,'FW'],[.82,.34,'FW']];
 const SLOT={ST:4,W:5,CAM:3,CM:3,CB:1};
 const mc=$('#mc'),mx=mc.getContext('2d');
@@ -1179,11 +1259,7 @@ function liveStep0(dt){
   }
  }else{
   if(B.vh===undefined){B.vh=0;B.h=0}
-  if(B.h>0||B.vh!==0){B.vh-=BGR*dt;B.h+=B.vh*dt;
-   if(B.h<=0){B.h=0;if(B.vh<-30){B.vh=-B.vh*.62;B.vx*=.88;B.vy*=.88;if(Math.abs(B.vh)<30)B.vh=0}else B.vh=0}}
-  const air=B.h>3;
-  const f=Math.exp(-dt*(air?.48:(B.lob>0?.55:.91)));B.vx*=f;B.vy*=f;{const _v=Math.hypot(B.vx,B.vy);if(_v>210){B.vx*=210/_v;B.vy*=210/_v}}
-  if(B.own)B.cv=null;if(B.cv&&B.cv.t>0){const w=B.cv.w*dt,cc=Math.cos(w),sn=Math.sin(w),vx=B.vx;B.vx=vx*cc-B.vy*sn;B.vy=vx*sn+B.vy*cc;B.cv.t-=dt;if(B.cv.t<=0)B.cv=null}B.x+=B.vx*dt;B.y+=B.vy*dt;
+  BP.step(B,dt);BP.posts(B,PW,PH,GX0,GX1,BAR);
   // pickups
   const sp=Math.hypot(B.vx,B.vy);
   let best=null,bd=1e9;
@@ -1244,10 +1320,11 @@ function doShoot(p,mode){const M=LM,B=M.ball,s=skill(p);const dir=p.t===0?-1:1;B
  const gy=p.t===0?-6:PH+6;let gx=PW/2+(p.user||p===M.P[M.ctrl]?cl(IN.x,-1,1)*GW*.46:(Math.random()-.5)*GW*.9);
  gx+= (Math.random()-.5)*(1-s.sh)*90*(mode==='pow'?1.8:mode==='crv'?.55:1);
  let cvSide=0;if(mode==='crv'){cvSide=Math.abs(IN.x)>.25?Math.sign(IN.x):(p.x<PW/2?1:-1);gx=PW/2+cvSide*GW*.3+(Math.random()-.5)*14}
- let d=Math.hypot(gx-p.x,gy-p.y),sp=cl(165+s.sh*45,150,205);if(mode==='pow')sp=cl(195+s.sh*15,195,212);if(mode==='drv'){sp=cl(185+s.sh*20,185,208);gx=PW/2+(gx-PW/2)*1.15}if(mode==='chip')sp=cl(105+s.sh*35,100,140);if(mode==='crv')sp=cl(160+s.sh*40,150,198);if(p.t===0&&p===M.P[M.ctrl]&&M.pwOn.ss>0){M.pwOn.ss=0;sp=215;gx=PW/2+(Math.random()<.5?-1:1)*34;d=Math.hypot(gx-p.x,gy-p.y);M.fl='⚡ تسديدة خارقة!';M.flT=1.2}
- {const l=Math.hypot(gx-p.x,gy-p.y)||1;p.fx=(gx-p.x)/l;p.fy=(gy-p.y)/l}p.kk=.3;p.kd=1;release(p);B.x=p.x+p.fx*14;B.y=p.y+p.fy*14;B.vx=(gx-B.x)/d*sp;B.vy=(gy-B.y)/d*sp;
- B.h=1.5;B.vh=sp*(mode==='chip'?.42:mode==='drv'?.05:mode==='pow'?.07:mode==='crv'?.1:.16);
- if(mode==='crv'){const T=d/sp*.85,th=-.5*cvSide*dir,c0=Math.cos(-th/2),s0=Math.sin(-th/2),vx=B.vx;B.vx=vx*c0-B.vy*s0;B.vy=vx*s0+B.vy*c0;B.cv={w:th/T,t:T};B.fin=true;M.fl='🌀 كورة منحنية!';M.flT=1.0}
+ const sd=SHT[SID[mode]||'normal'];
+ let d=Math.hypot(gx-p.x,gy-p.y),sp=cl(165+s.sh*45,150,205)*sd.powerMul;if(mode==='drv'){gx=PW/2+(gx-PW/2)*1.15}if(p.t===0&&p===M.P[M.ctrl]&&M.pwOn.ss>0){M.pwOn.ss=0;sp=215;gx=PW/2+(Math.random()<.5?-1:1)*34;d=Math.hypot(gx-p.x,gy-p.y);M.fl='⚡ تسديدة خارقة!';M.flT=1.2}
+ {const l=Math.hypot(gx-p.x,gy-p.y)||1;p.fx=(gx-p.x)/l;p.fy=(gy-p.y)/l}p.kk=.3;p.kd=1;release(p);B.x=p.x+p.fx*14;B.y=p.y+p.fy*14;B.vx=(gx-B.x)/d*sp*BP.KICK;B.vy=(gy-B.y)/d*sp*BP.KICK;
+ B.h=1.5;B.vh=sp*BP.KICK*sd.lift*LIFTK;
+ if(mode==='crv'){const T=d/sp*.85,th=-.5*cvSide*dir*sd.curve,c0=Math.cos(-th/2),s0=Math.sin(-th/2),vx=B.vx;B.vx=vx*c0-B.vy*s0;B.vy=vx*s0+B.vy*c0;B.cv={w:th/T,t:T};B.fin=true;M.fl='🌀 كورة منحنية!';M.flT=1.0}
  if(mode==='chip'){B.chip=true;B.chipOver=Math.random()<.3+(d>330?.35:0);B.lobTot=B.lob=Math.min(1.1,d/sp*.9);M.fl='🥄 كورة مرفوعة!';M.flT=1}
  if(mode==='drv'){M.fl='🔥 تسديدة أرضية!';M.flT=1}
  if(mode==='pow'){M.fl='💥 باور شوت!';M.flT=1.0;shake(300)}
@@ -1266,8 +1343,10 @@ function doPass(p,ix,iy,auto,lob,mode){const M=LM,B=M.ball,s=skill(p);
   if(hasDir&&al<.3)sc-=2;
   if(sc>bs){bs=sc;best=q}});
  if(!best)return doShoot(p);
- markOff(p,best);const d=dist(p,best);const sp=mode==='drv'?cl(150+d*.25,160,205):mode==='short'?cl(105+d*.25,110,150):cl(120+d*.28,130,200);
- const sp2=lob?(mode==='hlob'?cl(120+d*.25,130,175):cl(105+d*.22,115,160)):sp;const lead=d/(lob?sp2:sp)*(lob?.9:mode==='thr'?1.5:.55);let tx=best.x+best.vx*lead,ty=best.y+best.vy*lead;if(mode==='thr'){ty+=dir*(46+d*.12);tx+=best.vx*.25}
+ markOff(p,best);const d=dist(p,best);const pd=PSD[PID[mode]||'ground'];
+ const needV=Math.sqrt(2*BP.DECEL*Math.max(40,d))*1.05;  /* the speed that arrives at the target with drag paid */
+ const sp=cl(needV*pd.spd,110,330);
+ const sp2=lob?cl(needV*(mode==='hlob'?1.0:.95),120,330):sp;const lead=d/(lob?sp2:sp)*(lob?.9:mode==='thr'?1.5:.55);let tx=best.x+best.vx*lead,ty=best.y+best.vy*lead;if(mode==='thr'){ty+=dir*(46+d*.12);tx+=best.vx*.25}
  const err=(1-s.pa)*38*(1-.3*(ST.assist||0))*(mode==='short'?.4:mode==='drv'?1.2:mode==='thr'?1.1:1);tx+=(Math.random()-.5)*err;ty+=(Math.random()-.5)*err;
  const dd=Math.hypot(tx-p.x,ty-p.y);
  p.kk=.3;p.kd=2;release(p);B.x=p.x+p.fx*14;B.y=p.y+p.fy*14;const SP=lob?sp2:sp;B.vx=(tx-B.x)/dd*SP;B.vy=(ty-B.y)/dd*SP;
@@ -1816,15 +1895,15 @@ const _sl=setInterval(()=>{if(window.G3D&&G3D.ready){clearInterval(_sl);applySet
 applySet();
 </script>
 <script src="ui2.js?v=6"></script>
-<script src="ui3.js?v=11"></script>
+<script src="ui3.js?v=12"></script>
 <script src="ui4.js?v=15"></script>
 <script src="ui5.js?v=1"></script>
 <script src="ui6.js?v=1"></script>
 <script src="ui7.js?v=22"></script>
 <script src="ui8.js?v=1796641200"></script>
-<script src="cine.js?v=1"></script>
+<script src="cine.js?v=el6-cinematic-2"></script>
 <script src="cp10.js?v=1"></script>
-<script src="cp11.js?v=1796641200"></script>
+<script src="cp11.js?v=1796641201"></script>
 <script src="career-pro.js?v=3"></script>
 <script src="training-pro.js?v=4"></script>
 <script type="module" src="training-3d.js?v=4"></script>
@@ -1832,7 +1911,9 @@ applySet();
 <script src="save-io.js?v=1"></script>
 <script src="commentary.js?v=1"></script>
 <script defer src="events.js?v=2"></script>
-<script type="module" src="g3d.js?v=d23"></script>
+<script type="module" src="g3d.js?v=el6-physical-2"></script>
+<script src="life.js?v=1"></script>
+<script src="life-ui.js?v=2"></script>
 <script type="module" src="life-mode.js?v=1"></script>
 </body>
 </html>

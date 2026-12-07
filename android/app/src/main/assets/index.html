@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script>
-<meta name="theme-color" content="#0b1424"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/svg+xml" href="assets/el6-icon.svg">
+<meta name="theme-color" content="#0b1424"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png"><link rel="icon" type="image/png" sizes="16x16" href="assets/icons/favicon-16.png"><link rel="shortcut icon" href="assets/icons/favicon.ico"><link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png"><link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
 <script>
 (function(){var n=0;function show(m,detail){if(n++>2)return;var d=document.createElement('div');d.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;background:#7a1020;color:#fff;font:14px/1.5 sans-serif;padding:10px 12px;text-align:center;direction:rtl';d.innerHTML='⚠️ حدث خطأ في اللعبة، يتم التحويل للوضع الآمن.<br><small style="opacity:.8">'+(String(m)+' '+String(detail||'')).replace(/</g,'&lt;').slice(0,240)+'</small><br><button style="margin:6px 4px 0;padding:6px 14px;border-radius:8px;border:0" onclick="location.reload()">إعادة تحميل</button><button style="margin:6px 4px 0;padding:6px 14px;border-radius:8px;border:0" onclick="this.parentNode.remove()">إغلاق</button>';(document.body||document.documentElement).appendChild(d)}
 window.addEventListener('error',function(e){if(e.target&&e.target!==window)return;var m=e.message||'';if(/ResizeObserver|Script error/.test(m))return;try{if(window.G3D&&!window.G3D.ready){window.G3D.failed=true}else if(window.G3D&&/g3d|three/.test(e.filename||'')){window.G3D.ready=false;window.G3D.off=true}}catch(x){}show(m,(e.filename||'')+':'+(e.lineno||0)+':'+(e.colno||0))});
@@ -56,7 +56,7 @@ if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(funct
  window.__viewSize=function(){return ROT?{w:window.innerHeight,h:window.innerWidth}:{w:window.innerWidth,h:window.innerHeight}};
 })();
 </script>
-<script>window.__APP=/[?&]app=1/.test(location.search);window.__V='1796641200';
+<script>window.__APP=/[?&]app=1/.test(location.search);window.__V='1796658326';
 (function(){
 function chk(){
  fetch('version.json?'+Date.now(),{cache:'no-store'})
@@ -1895,7 +1895,7 @@ const _sl=setInterval(()=>{if(window.G3D&&G3D.ready){clearInterval(_sl);applySet
 applySet();
 </script>
 <script src="ui2.js?v=6"></script>
-<script src="ui3.js?v=11"></script>
+<script src="ui3.js?v=12"></script>
 <script src="ui4.js?v=15"></script>
 <script src="ui5.js?v=1"></script>
 <script src="ui6.js?v=1"></script>
@@ -1903,7 +1903,7 @@ applySet();
 <script src="ui8.js?v=1796641200"></script>
 <script src="cine.js?v=el6-cinematic-2"></script>
 <script src="cp10.js?v=1"></script>
-<script src="cp11.js?v=1796641200"></script>
+<script src="cp11.js?v=1796641201"></script>
 <script src="career-pro.js?v=3"></script>
 <script src="training-pro.js?v=4"></script>
 <script type="module" src="training-3d.js?v=4"></script>
