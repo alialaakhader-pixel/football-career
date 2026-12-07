@@ -98,7 +98,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: EL6-Android-1.2.3
+          name: EL6-Android-1.2.4
           path: ${{ runner.temp }}/EL6-Android.apk
           if-no-files-found: error
           retention-days: 14
