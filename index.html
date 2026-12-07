@@ -56,7 +56,7 @@ if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(funct
  window.__viewSize=function(){return ROT?{w:window.innerHeight,h:window.innerWidth}:{w:window.innerWidth,h:window.innerHeight}};
 })();
 </script>
-<script>window.__V='1796627353';
+<script>window.__V='1796627815';
 (function(){
 function chk(){
  fetch('version.json?'+Date.now(),{cache:'no-store'})
@@ -320,7 +320,22 @@ const COMM_MISS=['كانت قريبة جداً!','الحارس يتألق!','ا�
 /* ============ state ============ */
 const KEY='legend_career_v1';
 let S=null;
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}try{slotMirror()}catch(e){}}
+/* ===== career slots (3 independent careers) ===== */
+const SLOTN=3,SLOTK='legend_slot_',SLOTACT='legend_slot_act',SLOTINIT='legend_slots_init';
+function slotRead(i){try{const t=localStorage.getItem(SLOTK+i);return t?JSON.parse(t):null}catch(e){return null}}
+function slotWrite(i,o){try{if(o)localStorage.setItem(SLOTK+i,JSON.stringify(o));else localStorage.removeItem(SLOTK+i)}catch(e){}}
+function slotAct(){const n=+(localStorage.getItem(SLOTACT)||1);return n>=1&&n<=SLOTN?n:1}
+function slotSetAct(i){try{localStorage.setItem(SLOTACT,String(i))}catch(e){}}
+function slotMeta(d){try{if(!d||typeof d!=='object')return null;const c=d.clubs&&d.clubs[d.club];return{name:d.name||'لاعب',club:c?c.name:'',season:d.season||1,week:(d.week||0)+1,age:d.age||16,goals:((d.career&&d.career.goals)||0)+((d.st&&d.st.goals)||0),ts:d.__ts||0}}catch(e){return null}}
+function slotMirror(){try{if(!S||typeof S!=='object')return;const i=slotAct();S.__ts=Date.now();slotWrite(i,S)}catch(e){}}
+function slotInit(){try{if(localStorage.getItem(SLOTINIT)==='1')return;localStorage.setItem(SLOTINIT,'1');
+ const raw=localStorage.getItem(KEY);if(raw){try{const o=JSON.parse(raw);if(o&&typeof o==='object'){slotWrite(1,o);slotSetAct(1)}}catch(e){}}else{slotSetAct(1)}}catch(e){}}
+function slotSwitch(i){try{if(i===slotAct())return;slotMirror();slotSetAct(i);const d=slotRead(i);
+ if(d)localStorage.setItem(KEY,JSON.stringify(d));else localStorage.removeItem(KEY);
+ S=null;location.reload()}catch(e){try{toast('تعذر تبديل المسيرة')}catch(_){}}}
+function slotNewIn(i){try{slotMirror();slotSetAct(i);slotWrite(i,null);localStorage.removeItem(KEY);S=null;location.reload()}catch(e){try{toast('تعذر إنشاء مسيرة')}catch(_){}}}
+function slotDelete(i){try{slotWrite(i,null);if(i===slotAct()){localStorage.removeItem(KEY);S=null}location.reload()}catch(e){}}
 function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
  if(S&&(typeof S!=='object'||!Array.isArray(S.clubs)||!S.clubs.length)){try{localStorage.setItem(KEY+'_bak',localStorage.getItem(KEY))}catch(_){}S=null}
  if(S){try{const g=mkClubs();S.clubs=S.clubs.map((c,i)=>(c&&typeof c==='object'&&c.kit&&typeof c.tier!=='undefined')?c:(g[i]||g[0]));if(typeof S.club!=='number'||!S.clubs[S.club])S.club=0}catch(e){console.warn('club fix',e)}}
@@ -422,7 +437,8 @@ function render(){
 function renderStart(){
  $('#nav').style.display='none';$('#nav2').style.display='none';
  let pos='ST',nat=NATS[0];
- app.innerHTML=`<div class="card hero" style="text-align:center"><div style="font-size:60px">⚽</div><h1 style="font-size:30px">كن أسطورة</h1><div class="mut" style="font-size:11px;letter-spacing:2px;opacity:.7">BE A LEGEND</div><div class="mut">ابدأ من أكاديمية الناشئين وارتقِ لتصبح أسطورة الكرة</div></div>
+ app.innerHTML=`<div class="card"><h3>🗂️ المسيرات</h3><div class="mut">ثلاث خانات مستقلة. اختر مسيرة للعب أو خانة فارغة لبداية جديدة.</div><div style="display:flex;gap:8px;margin-top:8px">${[1,2,3].map(i=>{const m=slotMeta(slotRead(i)),a=i===slotAct();return `<button class="btn ${a?'':'dark'}" data-slot="${i}" style="flex:1;font-size:12px;padding:10px 4px;line-height:1.5">${m?('المسيرة '+i+'<br><small>'+m.name+'</small>'):('خانة '+i+'<br><small>فارغة</small>')}</button>`}).join('')}</div></div>
+ <div class="card hero" style="text-align:center"><div style="font-size:60px">⚽</div><h1 style="font-size:30px">كن أسطورة</h1><div class="mut" style="font-size:11px;letter-spacing:2px;opacity:.7">BE A LEGEND</div><div class="mut">ابدأ من أكاديمية الناشئين وارتقِ لتصبح أسطورة الكرة</div></div>
  <div class="card"><label>اسم اللاعب</label><input id="nm" maxlength="18" placeholder="اكتب اسمك">
  <label>المركز</label><div class="chips" id="ps">${Object.keys(POS).map(k=>`<div class="chip ${k==='ST'?'on':''}" data-k="${k}">${POS[k].n}</div>`).join('')}</div>
  <label>الجنسية</label><div class="chips" id="ns">${NATS.map((n,i)=>`<div class="chip ${i?'':'on'}" data-k="${n}">${n}</div>`).join('')}</div>
@@ -430,6 +446,10 @@ function renderStart(){
  <div class="card mut">تبدأ بعمر 16 في نادٍ صغير. تدرّب، العب لحظات المباراة بنفسك، سجّل الأهداف، انتقل لأندية أكبر، العب للمنتخب، واجمع الألقاب والكرات الذهبية.</div>`;
  const sel=(id,fn)=>$(id).onclick=e=>{const c=e.target.closest('.chip');if(!c)return;$(id).querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');fn(c.dataset.k)};
  sel('#ps',k=>pos=k);sel('#ns',k=>nat=k);
+ app.querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>{const i=+b.dataset.slot;const m=slotMeta(slotRead(i));
+  if(m&&i!==slotAct())return slotSwitch(i);
+  if(i!==slotAct()){slotSetAct(i);toast('ستبدأ المسيرة الجديدة في الخانة '+i);renderStart()}
+  else toast('هذه هي الخانة الحالية')});
  $('#qm').onclick=quickSetup;$('#go').onclick=()=>{const n=$('#nm').value.trim();if(!n)return toast('اكتب اسم اللاعب أولاً');newCareer(n,pos,nat);render()}}
 function attrBars(up){return ATTRS.map(([k,n])=>`<div class="attr"><span>${n}</span><div class="bar"><i style="width:${S.a[k]}%"></i></div><b>${S.a[k]}</b>${up&&(S.skp||0)>0&&S.a[k]<99?`<button class="upb" data-up="${k}">+</button>`:''}</div>`).join('')}
 function rHub(){
@@ -442,13 +462,22 @@ function rHub(){
  `<h3 style="margin:12px 0 4px">تدريب ميداني هذا الأسبوع</h3><div class="mut">${S.trained?'✅ أكملت التدريب الميداني هذا الأسبوع':'اختر نوع التدريب وادخل الملعب ثلاثي الأبعاد بنفسك'}</div><div class="grid3" style="margin-top:8px">${ATTRS.map(([k,n])=>`<button class="btn dark" style="font-size:14px;padding:11px 4px" data-tr="${k}" ${S.trained?'disabled':''}>${n}</button>`).join('')}<button class="btn dark" style="font-size:14px;padding:11px 4px;grid-column:span 3" data-tr="rest" ${S.trained?'disabled':''}>😴 راحة واستشفاء</button></div>
  <button class="btn" id="live" ${S.trained?'':'disabled'}>🎮 العب المباراة مباشرة</button><button class="btn dark" id="play" ${S.trained?'':'disabled'}>⚡ لحظات المباراة (سريع)</button><button class="btn dark" id="aiMatch">🤖 محاكاة المباراة بالذكاء الاصطناعي</button><button class="btn alt" id="aiSeason">⏩ محاكاة باقي الموسم بالكامل</button>`}</div>`:
  `<div class="card"><h3>انتهى الموسم</h3><button class="btn" id="endS">ملخص الموسم ▶</button></div>`}
- <button class="btn alt" id="qm2">🏠 القائمة الرئيسية</button><div class="card"><h3>إحصائيات الموسم</h3><div class="grid3" style="text-align:center;margin-top:8px"><div><div class="big">${S.st.goals}</div><div class="mut">أهداف</div></div><div><div class="big">${S.st.ast}</div><div class="mut">صناعة</div></div><div><div class="big">${S.st.apps?(S.st.rat/S.st.apps).toFixed(1):'-'}</div><div class="mut">التقييم</div></div></div></div>
+ <button class="btn dark" id="slots2">🗂️ المسيرات (${slotAct()}/${SLOTN})</button><button class="btn alt" id="qm2">🏠 القائمة الرئيسية</button><div class="card"><h3>إحصائيات الموسم</h3><div class="grid3" style="text-align:center;margin-top:8px"><div><div class="big">${S.st.goals}</div><div class="mut">أهداف</div></div><div><div class="big">${S.st.ast}</div><div class="mut">صناعة</div></div><div><div class="big">${S.st.apps?(S.st.rat/S.st.apps).toFixed(1):'-'}</div><div class="mut">التقييم</div></div></div></div>
  ${extraHub()}
  ${S.lastMatch?`<div class="card"><h3>آخر مباراة</h3><div style="margin-top:6px">${S.lastMatch}</div></div>`:''}`;
  app.querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>b.dataset.tr==='rest'?train('rest'):startCareerTraining(b.dataset.tr));bindExtra();
- if($('#play'))$('#play').onclick=playMatch;if($('#live'))$('#live').onclick=playLiveCareer;if($('#qm2'))$('#qm2').onclick=goHome;if($('#aiMatch'))$('#aiMatch').onclick=()=>aiCareerMatch();if($('#aiSeason'))$('#aiSeason').onclick=()=>{if(confirm('محاكاة كل المباريات المتبقية في الموسم واحتساب أهدافك ونتائج فريقك؟'))aiSkipSeason()};
+ if($('#play'))$('#play').onclick=playMatch;if($('#live'))$('#live').onclick=playLiveCareer;if($('#qm2'))$('#qm2').onclick=goHome;if($('#slots2'))$('#slots2').onclick=slotsScreen;if($('#aiMatch'))$('#aiMatch').onclick=()=>aiCareerMatch();if($('#aiSeason'))$('#aiSeason').onclick=()=>{if(confirm('محاكاة كل المباريات المتبقية في الموسم واحتساب أهدافك ونتائج فريقك؟'))aiSkipSeason()};
  if($('#skip'))$('#skip').onclick=()=>{weekPass(true);render()};
  if($('#endS'))$('#endS').onclick=endSeason}
+function slotsScreen(){
+ $('#nav').style.display='none';const act=slotAct();
+ app.innerHTML=`<div class="card hero"><h2>🗂️ المسيرات</h2><div class="mut">ثلاث مسيرات مستقلة، كل واحدة تحفظ تقدمها لوحدها.</div></div>
+ ${[1,2,3].map(i=>{const m=slotMeta(slotRead(i));return `<div class="card" style="border-color:${i===act?'var(--gold)':'var(--line)'}"><div class="row"><div><b>المسيرة ${i}</b>${i===act?' <span class="tag">الحالية</span>':''}<div class="mut">${m?(m.name+' • '+m.club+' • الموسم '+m.season+' • الجولة '+m.week+' • '+m.goals+' هدف'):'خانة فارغة'}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap">${m&&i!==act?'<button class="btn" data-open="'+i+'" style="width:auto;padding:8px 12px">فتح</button>':''}${!m?'<button class="btn" data-new="'+i+'" style="width:auto;padding:8px 12px">ابدأ</button>':''}${m&&i!==act?'<button class="btn dark" data-del="'+i+'" style="width:auto;padding:8px 12px">حذف</button>':''}</div></div></div>`}).join('')}
+ <button class="btn alt" id="bk">رجوع</button>`;
+ $('#bk').onclick=()=>{if(S)render();else renderStart()};
+ app.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>slotSwitch(+b.dataset.open));
+ app.querySelectorAll('[data-new]').forEach(b=>b.onclick=()=>{if(confirm('ابدأ مسيرة جديدة في الخانة '+b.dataset.new+'؟'))slotNewIn(+b.dataset.new)});
+ app.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(confirm('حذف المسيرة في الخانة '+b.dataset.del+' نهائياً؟'))slotDelete(+b.dataset.del)})}
 function rProfile(){
  const sp=S.skp||0;
  app.innerHTML=`<div class="card" style="position:sticky;top:0;z-index:4;text-align:center;border-color:var(--gold)"><b style="color:var(--gold);font-size:18px">⭐ نقاط المهارة: ${sp}</b><div class="mut">تكسب نقطة لكل مباراة (+1 لهدف، +1 للفوز). اضغط + لرفع مهارة</div></div><div class="card hero"><div class="row"><div><h2>${S.name}</h2><div class="mut">${POS[S.pos].n} • ${natHTML(S.nat)}</div><div class="mut">العمر ${S.age} • الإمكانات ${S.pot>=92?'أسطورية':S.pot>=86?'عالمية':'عالية'}</div></div><div class="ovr"><b>${me()}</b><span>${S.pos}</span></div></div></div>
@@ -1710,7 +1739,7 @@ function avatarScreen(){
  redraw()}
 
 /* ============ boot ============ */
-try{load()}catch(e){console.warn('load failed',e);try{localStorage.setItem(KEY+'_bak',localStorage.getItem(KEY))}catch(_){}S=null}
+try{slotInit()}catch(e){console.warn('slot init',e)};try{load()}catch(e){console.warn('load failed',e);try{localStorage.setItem(KEY+'_bak',localStorage.getItem(KEY))}catch(_){}S=null}
 try{loadU()}catch(e){console.warn('loadU failed',e);U=null}
 if(!U){try{localStorage.setItem(UK+'_bak',localStorage.getItem(UK))}catch(_){}localStorage.removeItem(UK);loadU()}
 homeScreen();
@@ -1793,7 +1822,7 @@ applySet();
 <script src="ui7.js?v=20"></script>
 <script src="ui8.js?v=5"></script>
 <script src="cp10.js?v=1"></script>
-<script src="cp11.js?v=1796627353"></script>
+<script src="cp11.js?v=1796627815"></script>
 <script src="career-pro.js?v=3"></script>
 <script src="training-pro.js?v=4"></script>
 <script type="module" src="training-3d.js?v=4"></script>
