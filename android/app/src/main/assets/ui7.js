@@ -83,6 +83,7 @@ function start(opts){
  root.innerHTML='<div class="cv7"></div><div class="vig7"></div><div class="ov7"></div><div class="ld7">جاري تجهيز غرفة التفاوض...</div>';
  document.body.appendChild(root);
  let renderer,scene,cam,raf,shot=0,idx=0,signCam=null;const heads=[];
+ let sigTex=null,sigSrc=null,sigProg=0,sigOn=false;
  const total={wage:1,rel:0,xp:0,rep:0};
  Promise.all([
   import('three'),
@@ -302,16 +303,15 @@ function start(opts){
     const doc=new THREE.Group();doc.position.set(-0.02,.757,0.24);doc.rotation.y=-0.30;scene.add(doc);
     const fol=new THREE.Mesh(new THREE.BoxGeometry(.44,.016,.56),new THREE.MeshStandardMaterial({color:0x16202c,roughness:.85}));
     fol.position.y=.008;doc.add(fol);
-    const paper=new THREE.Mesh(new THREE.BoxGeometry(.38,.004,.50),new THREE.MeshStandardMaterial({color:0xf3eddd,roughness:.97}));
-    paper.position.y=.019;doc.add(paper);
-    const ink=new THREE.MeshStandardMaterial({color:0x2a3442,roughness:.9});
-    const head=new THREE.Mesh(new THREE.BoxGeometry(.30,.002,.030),ink);head.position.set(0,.0225,-.205);doc.add(head);
-    const head2=new THREE.Mesh(new THREE.BoxGeometry(.20,.002,.016),ink);head2.position.set(-.05,.0225,-.170);doc.add(head2);
-    for(let i=0;i<5;i++){const ln=new THREE.Mesh(new THREE.BoxGeometry(.28-(i%2)*.05,.002,.010),ink);ln.position.set(0,.0225,-.090+i*.048);doc.add(ln)}
-    const sig=new THREE.Mesh(new THREE.BoxGeometry(.13,.002,.010),ink);sig.position.set(-.09,.0225,.176);doc.add(sig);
-    const sig2=new THREE.Mesh(new THREE.BoxGeometry(.13,.002,.010),ink);sig2.position.set(.09,.0225,.176);doc.add(sig2);
-    const fold=new THREE.Mesh(new THREE.BoxGeometry(.004,.001,.50),new THREE.MeshStandardMaterial({color:0xd9d2bf,roughness:.95}));
-    fold.position.set(0,.0222,0);doc.add(fold);}
+    const sheet=new THREE.Mesh(new THREE.PlaneGeometry(.38,.50),
+     new THREE.MeshStandardMaterial({map:ctex,roughness:.96}));
+    sheet.rotation.x=-Math.PI/2;sheet.position.y=.0208;doc.add(sheet);
+    // توقيع اللاعب بخط اليد على سطر توقيعه
+    {const c=document.createElement('canvas');c.width=512;c.height=180;sigSrc=c;
+     const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;sigTex=t;
+     const sp=new THREE.Mesh(new THREE.PlaneGeometry(.155,.055),
+      new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,opacity:1}));
+     sp.rotation.x=-Math.PI/2;sp.position.set(.090,.0232,.163);doc.add(sp);}}
   }
   }catch(e){window.__ngCharErr=String(e&&e.message||e)}
   const wide=[
@@ -330,7 +330,7 @@ function start(opts){
   for(let i=0;i<faces.length;i++){shots.push(faces[i]);if(wide[i+1])shots.push(wide[i+1])}
   if(shots.length<2)shots.push(...wide.slice(1));
   window.__ng7Shot=i=>{shot=i;shotT=0};
-  window.__ngCam=(p,l)=>{signCam={p:p,l:l};shotT=0};
+  window.__ngCam=(p,l,f)=>{signCam={p:p,l:l,fov:f||null};shotT=0};
   function place(){const s=shots[shot%shots.length];cam.position.set(s.p[0],s.p[1],s.p[2]);cam.lookAt(s.l[0],s.l[1],s.l[2]);if(s.fov&&cam.fov!==s.fov){cam.fov=s.fov;cam.updateProjectionMatrix()}}
   place();
   let last=performance.now();
@@ -341,6 +341,7 @@ function start(opts){
     for(const sv of st.sway){const e=new THREE.Euler(.018*Math.sin(t*.9)*st.lean,0,.012*Math.sin(t*.55),'XYZ');
      sv.b.quaternion.copy(sv.q).multiply(new THREE.Quaternion().setFromEuler(e))}
    }
+   if(sigOn){sigProg=Math.min(1,sigProg+dt*0.62);sigPaint(sigProg);if(sigProg>=1)sigOn=false}
    if(signCam){
     if(signCam.fov&&cam.fov!==signCam.fov){cam.fov=signCam.fov;cam.updateProjectionMatrix()}
     const k2=Math.min(1,shotT*.14)*0.35;   // only a slight push-in, so the framing stays as set
@@ -373,16 +374,50 @@ function start(opts){
    if(idx<R.length)ui();else sign();
   });
  }
+ function sigPaint(p){
+  try{
+   if(!sigSrc)return;
+   const g=sigSrc.getContext('2d');const W=sigSrc.width,H=sigSrc.height;
+   g.clearRect(0,0,W,H);
+   const nm=String((opts&&opts.name)||'').trim()||'اللاعب';
+   let h=0;for(let i=0;i<nm.length;i++)h=(h*31+nm.charCodeAt(i))|0;
+   const rnd=()=>{h=(h*1103515245+12345)&0x7fffffff;return (h>>>8)/16777216};
+   g.save();g.translate(470,104);g.rotate(-0.10);
+   g.fillStyle='#16202c';g.textAlign='right';g.direction='rtl';
+   g.font='italic 700 62px "Noto Naskh Arabic","Segoe UI",Arial,serif';
+   g.fillText(nm,0,0);g.restore();
+   g.strokeStyle='#16202c';g.lineCap='round';g.lineJoin='round';
+   g.beginPath();g.lineWidth=4.5;
+   const y0=140;g.moveTo(58,y0);
+   for(let i=1;i<=9;i++){const x=58+i*46;g.lineTo(x,y0+Math.sin(i*1.6+(rnd()*2-1))*9)}
+   g.stroke();
+   g.beginPath();g.lineWidth=3;g.moveTo(64,y0+8);g.quadraticCurveTo(38,y0-16,20,y0+4);g.stroke();
+   if(p!=null&&p<1){ // مسح من اليمين للشمال: القلم بيكتب
+    const cw=Math.round(W*p);
+    const img=g.getImageData(0,0,W,H);
+    g.clearRect(0,0,W,H);
+    g.putImageData(img,0,0);
+    if(cw<W){g.clearRect(0,0,W-cw,H)}
+   }
+   if(sigTex)sigTex.needsUpdate=true;
+  }catch(e){window.__sigErr=String(e&&e.message||e)}
+ }
+ function startSig(){sigOn=true;sigProg=0;sigPaint(0);}
+ window.__sigDbg=()=>({png:(sigSrc?sigSrc.toDataURL():null),prog:sigProg,on:sigOn});
+window.__sigFull=()=>{try{sigOn=false;sigProg=1;sigPaint(1);return 'ok'}catch(e){return 'err'}};
+window.__ngSignBeat=()=>{try{idx=R.length;sign();return 'ok'}catch(e){window.__sigErr2=String(e&&e.message);return 'err'}};
  function sign(){
   if(SIGN){
    const wageNow=Math.round(baseWage*total.wage);
-   signCam={p:[0.95,1.22,0.80],l:[0.02,0.74,-0.10]};
+   signCam={p:[0.72,1.52,0.62],l:[-0.02,0.780,0.20],fov:38};
+   startSig();
    root.querySelector('.ov7').innerHTML='<div class="bar7"><div>التوقيع — '+esc(club)+'</div></div>'+
-    '<div class="end7" style="background:linear-gradient(#0000,#000c 62%)"><b>تم الاتفاق</b>'+
+    '<div class="end7" id="end7" style="background:linear-gradient(#0000,#000c 62%);opacity:0;transition:opacity .55s ease"><b>تم الاتفاق</b>'+
     '<div style="font-size:14px">'+esc(opts.name||'')+' • '+esc(club)+' • '+((typeof fmtMoney==='function')?fmtMoney(wageNow):'$'+wageNow.toLocaleString('en-US'))+' في الأسبوع</div>'+
     '<svg class="sg7w" viewBox="0 0 300 80"><path d="M10 55 C 40 8, 62 82, 92 36 S 132 16, 152 56 S 192 76, 216 30 S 262 36, 292 16" stroke="#0b2a8a" stroke-width="3" fill="none" stroke-dasharray="600" stroke-dashoffset="600" style="animation:dr7 1.3s .3s forwards"/></svg>'+
     '<div style="font-size:13px;color:#9fe0b4">XP +'+total.xp+' • علاقة الإدارة '+(total.rel>=0?'+':'')+total.rel+' • سمعة +'+total.rep+'</div>'+
     '<button class="o7" id="ok7" style="margin-top:10px">ابدأ مسيرتي ▶</button></div>';
+   setTimeout(()=>{const e=root.querySelector('#end7');if(e)e.style.opacity=1},1500);
    root.querySelector('#ok7').onclick=()=>{if(raf)cancelAnimationFrame(raf);root.remove();try{opts.done&&opts.done(wageNow)}catch(e){}};
    return;
   }
