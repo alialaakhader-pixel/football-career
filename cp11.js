@@ -181,10 +181,12 @@ function start(opts){
    rot8('LeftArm',X,aX);rot8('RightArm',X,aX);
    rot8('LeftForeArm',X,faA);rot8('RightForeArm',X,faA);
    if(opt.turn){rot8('Head',Y,opt.turn);rot8('neck',Y,opt.turn*.3)}
+   // palms down on the table, fingers softly curled
+   rot8('LeftHand',Y,-1.45);rot8('RightHand',Y,1.45);
    // fingers: relaxed instead of splayed
    ['LeftHand','RightHand'].forEach(hn=>{
     Object.keys(B).filter(k=>/^(Left|Right)(Hand)?(Index|Middle|Ring|Little|Thumb)/.test(k)||/^(Left|Right)(Index|Middle|Ring|Little|Thumb)/.test(k)).forEach(k=>{
-     B[k].quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(X,.24))})});
+     B[k].quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(X,.42))})});
    o.updateMatrixWorld(true);
    const v=new THREE.Vector3();let hipY=null;if(B.Hips){B.Hips.getWorldPosition(v);hipY=v.y}
    o.position.y=SEAT-(hipY==null?SEAT:hipY)+0.08;   // hips rest on the seat, not 8 cm inside it
@@ -192,6 +194,12 @@ function start(opts){
    const head=B.Head;const hv=new THREE.Vector3();if(head)head.getWorldPosition(hv);
    return {o,sway,head:hv};
   };
+  window.__pcTryArms=(ax,fa,az)=>{try{
+   const p=mkPerson(-0.85,0.66,Math.PI,{h:1.02,skin:'#d29b6e',hair:'#2b1a10',suit:'#232a38',shirt:'#e9eef4',b:1.02,headS:1.03,lean:.18,armZ:az,armX:ax,faA:fa,turn:-.20});
+   const B={};p.o.updateMatrixWorld(true);p.o.traverse(n=>{if(n.isBone)B[n.name]=n});
+   const g=(nm)=>{const b=B[nm];if(!b)return null;const v=new THREE.Vector3();b.getWorldPosition(v);return [+v.x.toFixed(2),+v.y.toFixed(2),+v.z.toFixed(2)]};
+   const out={L:g('LeftHand'),R:g('RightHand'),LE:g('LeftForeArm'),RE:g('RightForeArm'),LS:g('LeftArm')};
+   scene.remove(p.o);return out}catch(e){return {err:String(e&&e.message)}}};
   // journalists: varied height, tint, pose and position - not a row of clones
   const JX=[-1.18,-0.30,0.52,1.30];const JZ=[-1.10,-1.20,-1.12,-1.24];
   const JOPT=[
@@ -206,8 +214,8 @@ function start(opts){
    ppl.push(p);
   }
   // club side of the table: an official and the coach beside the player, so no chair in frame is empty
-  ppl.push(mkPerson(-0.85,0.66,Math.PI,{h:1.02,skin:'#d29b6e',hair:'#2b1a10',suit:'#232a38',shirt:'#e9eef4',b:1.02,headS:1.03,lean:.18,armZ:.30,armX:1.02,faA:-1.35,turn:-.20}));
-  ppl.push(mkPerson(0.70,0.66,Math.PI,{h:.99,skin:'#a9714b',hair:'#241407',suit:'#2b2f3a',shirt:'#f4f0e6',b:1.0,headS:.97,shoulderS:1.06,lean:.16,armZ:.30,armX:1.06,faA:-1.32,turn:.16}));
+  ppl.push(mkPerson(-0.85,0.66,Math.PI,{h:1.02,skin:'#d29b6e',hair:'#2b1a10',suit:'#232a38',shirt:'#e9eef4',b:1.02,headS:1.03,lean:.18,armZ:.30,armX:-0.20,faA:-1.00,turn:-.20}));
+  ppl.push(mkPerson(0.70,0.66,Math.PI,{h:.99,skin:'#a9714b',hair:'#241407',suit:'#2b2f3a',shirt:'#f4f0e6',b:1.0,headS:.97,shoulderS:1.06,lean:.16,armZ:.30,armX:-0.20,faA:-1.00,turn:.16}));
   // mics + pads + cameras
   const micMat=new THREE.MeshStandardMaterial({color:0x1a1c22,roughness:.45,metalness:.55});
   const foam=new THREE.MeshStandardMaterial({color:0x2a2f38,roughness:.95});
@@ -254,7 +262,7 @@ function start(opts){
   try{
    const look=(opts&&opts.look)||(s&&s.look)||{};
    const pl=mkPerson(0.00,0.66,Math.PI,{h:look.h||1,b:look.b||1,skin:look.skin||'#c98a63',hair:look.hair||'#2a1a10',suit:'#1b2029',shirt:'#f2f4f7',
-     lean:.12,armZ:.30,armX:1.00,faA:-1.38,turn:0});
+     lean:.12,armZ:.30,armX:-0.20,faA:-1.00,turn:0});
    playerHead=pl.head;
    const Bs={};pl.o.traverse(n=>{if(n.isBone)Bs[n.name]=n});
    const base={};['Head','neck','Spine','Spine01','Spine02'].forEach(k=>{if(Bs[k])base[k]=Bs[k].quaternion.clone()});
@@ -265,7 +273,7 @@ function start(opts){
   window.__pcJ=ppl.map((p,i)=>{const v=new THREE.Vector3();p.o.getWorldPosition(v);const h=new THREE.Vector3();if(p.head)h.copy(p.head);return {i,pos:[+v.x.toFixed(2),+v.y.toFixed(2),+v.z.toFixed(2)],head:[+h.x.toFixed(2),+h.y.toFixed(2),+h.z.toFixed(2)]}});
   /* cinematic director: four press-room angles, auto-cutting, drag to look, press flashes */
   const VIEWS=[
-   {p:[0.60,2.00,-1.72],l:[-0.26,1.24,0.80],fov:56},   // wide over the press row
+   {p:[0.60,2.25,-1.75],l:[-0.26,1.40,0.80],fov:54},   // wide over the press row
    {p:[1.66,2.10,-1.80],l:[0.02,1.00,0.84],fov:54}    // higher, tighter over the press row
   ];
   let viewI=0,viewT=0,auto=true,dragX=0,dragY=0,lookV=new THREE.Vector3(VIEWS[0].l[0],VIEWS[0].l[1],VIEWS[0].l[2]);
@@ -285,6 +293,9 @@ function start(opts){
      lx=e.clientX;ly=e.clientY});
    }
   }catch(e){}
+  window.__pcHands=()=>{const out=[];const v=new THREE.Vector3();scene.traverse(n=>{if(!n.isBone)return;
+   if(!/^(Left|Right)(Hand|ForeArm|Arm)$/.test(n.name))return;n.getWorldPosition(v);
+   out.push(n.name+' '+[v.x.toFixed(2),v.y.toFixed(2),v.z.toFixed(2)].join(','))});return out};
   window.__pcSetRaw=(px,py,pz,lx,ly,lz,fov)=>{cam.position.set(px,py,pz);cam.fov=fov;cam.updateProjectionMatrix();lookV.set(lx,ly,lz);cam.lookAt(lookV);dragX=0;dragY=0;auto=false};
   window.__pcSuit=()=>{const out=[];scene.traverse(n=>{if(!n.isMesh)return;const m=n.material;out.push({n:n.name||'',mat:m&&m.type,hasMap:!!(m&&m.map),mapType:m&&m.map&&(m.map.isCanvasTexture?'canvas':'tex'),iw:m&&m.map&&m.map.image?m.map.image.width:0,col:m&&m.color?m.color.getHexString():''})});return out.filter(o=>/char|suit/i.test(o.n)||o.mapType==='canvas').slice(0,8)};
   window.__pcDiag=()=>{const out=[];scene.traverse(n=>{if(n.name&&/head/i.test(n.name)){const w=new THREE.Vector3();try{n.getWorldPosition(w)}catch(e){}out.push(n.name+'|'+(n.isBone?'bone':n.type)+'|y'+w.y.toFixed(2))}});return out};
