@@ -199,7 +199,7 @@ function start(opts){
   const jHeads=ppl.map(p=>p.head.clone());
   window.__pcJ=ppl.map((p,i)=>{const v=new THREE.Vector3();p.o.getWorldPosition(v);const h=new THREE.Vector3();if(p.head)h.copy(p.head);return {i,pos:[+v.x.toFixed(2),+v.y.toFixed(2),+v.z.toFixed(2)],head:[+h.x.toFixed(2),+h.y.toFixed(2),+h.z.toFixed(2)]}});
   const shots=[];
-  shots.push({p:[2.02,1.52,-1.72],l:[-0.10,1.20,0.90],fov:56});
+  shots.push({p:[2.02,1.50,-1.72],l:[-0.10,1.22,0.90],fov:50});
   if(playerHead)shots.push({p:[-1.18,1.60,0.12],l:[playerHead.x,playerHead.y-.02,playerHead.z],fov:36});
   window.__pcShotN=shots.length;
   jHeads.forEach((h,i)=>{shots.push({p:[h.x+(i%2?-0.35:0.35),h.y+.06,-0.25],l:[h.x,h.y,h.z],fov:32})});
