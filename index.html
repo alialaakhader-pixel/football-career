@@ -558,16 +558,30 @@ function startCareerTraining(kind){
 }
 
 function simOthers(skipId){
- // simulate other fixtures in my tier for this round
- const t=tierMates().filter(c=>c.id!==S.club&&c.id!==skipId);
- for(let i=t.length-1;i>0;i--){const j=RI(0,i);[t[i],t[j]]=[t[j],t[i]]}
- for(let i=0;i+1<t.length;i+=2)recordRes(t[i],t[i+1],simScore(t[i].str,t[i+1].str))}
+ // Stable round-robin pairing: fixtures and scores no longer reshuffle randomly.
+ const t=tierMates().filter(x=>x.id!==S.club&&x.id!==skipId).slice().sort((a,b)=>String(a.id).localeCompare(String(b.id)));
+ if(t.length<2)return;
+ if(t.length%2)t.push(null);
+ const n=t.length,round=(S.week||0)%(n-1),rot=t.slice();
+ for(let r=0;r<round;r++){const last=rot.pop();rot.splice(1,0,last)}
+ for(let i=0;i<n/2;i++){
+  const a=rot[i],b=rot[n-1-i];if(!a||!b)continue;
+  const home=((round+i)%2===0)?a:b,away=home===a?b:a;
+  const seed=[S.year,S.season,S.week,home.id,away.id].join('|');
+  recordRes(home,away,careerLeagueScore(home,away,seed));
+ }
+}
 function simScore(a,b){return[poisson(1.35*Math.pow(a/b,2.2)*1.05),poisson(1.35*Math.pow(b/a,2.2)*.95)]}
 
 // Deterministic career match engine: same fixture + same season state => same score.
 function careerSeed(text){let h=2166136261;for(let i=0;i<text.length;i++){h^=text.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
 function careerRand(seed){let x=(seed>>>0)+0x6D2B79F5;x=Math.imul(x^(x>>>15),x|1);x^=x+Math.imul(x^(x>>>7),x|61);return ((x^(x>>>14))>>>0)/4294967296}
 function careerPoisson(lambda,seed){lambda=cl(lambda,0,4.5);let L=Math.exp(-lambda),p=1,k=0;do{k++;p*=careerRand((seed+k*2654435761)>>>0)}while(p>L&&k<12);return k-1}
+function careerLeagueScore(home,away,seed){
+ const hxg=cl(1.24*Math.pow(home.str/away.str,1.38)*1.09,.16,3.15);
+ const axg=cl(1.24*Math.pow(away.str/home.str,1.38)*.92,.16,3.15);
+ return[careerPoisson(hxg,careerSeed(seed+'|h')),careerPoisson(axg,careerSeed(seed+'|a'))];
+}
 function careerFixtureModel(fx,withPlayer){
  const c=myClub(),opp=S.clubs[fx.opp],rating=me();
  const starter=rating+(S.form-50)/10+(S.energy-60)/12>=c.str-7||S.bench>=3;
