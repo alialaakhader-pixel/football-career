@@ -57,7 +57,9 @@ public class MainActivity extends Activity {
         try { server = new AssetServer(this); server.start(); local = server.url(); } catch (Exception e) { server = null; }
         if (local != null) { setContentView(web); web.loadUrl(local); }
         else { showLocalFailure(); }
-        checkContentUpdate();
+        /* The OTA content-package downloader was never requested. Keep the code, keep it out of
+           the boot path: nothing is fetched or replaced unless CONTENT_UPDATES_ENABLED is turned on. */
+        if (CONTENT_UPDATES_ENABLED) checkContentUpdate();
     }
 
     /* If the bundled files cannot be served, say so on screen. Never fall back to the network:
@@ -91,6 +93,8 @@ public class MainActivity extends Activity {
             return pi.versionCode;
         } catch (Exception e) { return -1; }
     }
+
+    private static final boolean CONTENT_UPDATES_ENABLED = false;
 
     private static final String CONTENT_UPDATE_URL = "https://raw.githubusercontent.com/alialaakhader-pixel/football-career/main/content-update.json";
 

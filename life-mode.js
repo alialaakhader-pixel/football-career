@@ -28,7 +28,11 @@ import * as THREE from 'three';
   #el6Toast.show{display:block}@media(min-width:850px){#el6Controls{left:30px;bottom:30px}#el6Mission{top:86px;width:300px}}
   `;
   document.head.appendChild(style);
-  const launch=document.createElement('button');launch.id='el6LifeBtn';launch.textContent='🌆 حياة اللاعب 3D';document.body.appendChild(launch);
+  /* This mode was never requested. The code stays, the HUD entry point does not:
+     flip LIFE_ENTRY_ON to true if he ever asks for it. */
+  const LIFE_ENTRY_ON=false;
+  const launch=document.createElement('button');launch.id='el6LifeBtn';launch.textContent='🌆 حياة اللاعب 3D';
+  if(LIFE_ENTRY_ON)document.body.appendChild(launch);
   const root=document.createElement('section');root.id='el6Life';root.innerHTML=`
     <canvas id="el6World"></canvas>
     <div id="el6Hud"><div class="el6Panel"><b>EL6 • حياة اللاعب</b><div id="el6Stats">المستوى 1 • XP 0</div></div><div class="el6Panel" id="el6Cash">💰 250</div></div>
