@@ -339,6 +339,7 @@ function slotDelete(i){try{slotWrite(i,null);if(i===slotAct()){localStorage.remo
 function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
  if(S&&(typeof S!=='object'||!Array.isArray(S.clubs)||!S.clubs.length)){try{localStorage.setItem(KEY+'_bak',localStorage.getItem(KEY))}catch(_){}S=null}
  if(S){try{const g=mkClubs();S.clubs=S.clubs.map((c,i)=>(c&&typeof c==='object'&&c.kit&&typeof c.tier!=='undefined')?c:(g[i]||g[0]));if(typeof S.club!=='number'||!S.clubs[S.club])S.club=0}catch(e){console.warn('club fix',e)}}
+ if(S){S.followers=Number.isFinite(S.followers)?Math.max(0,S.followers):1200;S.fanTrust=Number.isFinite(S.fanTrust)?cl(S.fanTrust,0,100):50}
  if(S&&Array.isArray(S.clubs)){try{
    if(!Array.isArray(S.fixtures))S.fixtures=[];
    if(typeof S.pos!=='string'||!POS[S.pos])S.pos='ST';
@@ -385,7 +386,7 @@ function newCareer(name,pos,nat,seasonLimit){
  const base=POS[pos].base,a={};
  for(const k in base)a[k]=cl(Math.round(base[k]-R(2,10)+R(0,6)),20,99);
  const club=16+RI(0,7);
- S={v:1,name,pos,nat,age:16,a,pot:RI(80,94),energy:100,morale:60,form:50,money:2000,fame:0,
+ S={v:1,name,pos,nat,age:16,a,pot:RI(80,94),energy:100,morale:60,form:50,money:2000,fame:0,followers:1200,fanTrust:50,
   club,clubs:mkClubs(),seasonLimit:seasonLimit===0?0:cl(seasonLimit||3,1,30),contract:3,wage:200,contractTerms:{years:3,releaseClause:0,mandatorySale:false,saleThreshold:0,signedYear:2026},season:1,year:2026,week:0,fixtures:[],trained:false,
   st:{apps:0,goals:0,ast:0,rat:0,mins:0},career:{apps:0,goals:0,ast:0,rat:0},
   coach:0,agent:0,injury:0,hist:[],trophies:[],awards:[],log:[],bench:0,tab:'hub',lastMatch:null};
@@ -408,9 +409,9 @@ const PRESS=[
 function objProg(o){if(o.k==='g')return S.st.goals;if(o.k==='rat')return S.st.apps?+(S.st.rat/S.st.apps).toFixed(1):0;const p=sorted().findIndex(x=>x.id===myClub().id)+1;return p}
 function objOk(o){const p=objProg(o);return o.k==='top'?p<=o.v:p>=o.v}
 const LIFE_EVENTS=[
- {icon:'👥',title:'لقاء مع الجماهير',desc:'مجموعة من المشجعين تنتظرك بعد التدريب لالتقاط الصور والتوقيع على القمصان.',options:[{label:'أقابل الجماهير',effects:{fame:5,morale:4,energy:-4},log:'لقاء الجماهير والتوقيع للمشجعين'},{label:'أرتاح استعداداً للمباراة',effects:{energy:9,morale:1},log:'اخترت الراحة قبل المباراة'}]},
+ {icon:'👥',title:'لقاء مع الجماهير',desc:'مجموعة من المشجعين تنتظرك بعد التدريب لالتقاط الصور والتوقيع على القمصان.',options:[{label:'أقابل الجماهير',effects:{fame:5,morale:4,fanTrust:5,followers:90,energy:-4},log:'لقاء الجماهير والتوقيع للمشجعين'},{label:'أرتاح استعداداً للمباراة',effects:{energy:9,morale:1},log:'اخترت الراحة قبل المباراة'}]},
  {icon:'🧠',title:'اجتماع تكتيكي',desc:'المدرب دعاك لاجتماع إضافي لمراجعة التحركات والتمركز داخل الملعب.',options:[{label:'أشارك في الاجتماع',effects:{form:4,morale:2,energy:-5},log:'شاركت في اجتماع تكتيكي مع المدرب'},{label:'أكتفي بالتدريب المعتاد',effects:{energy:3},log:'اكتفيت بالبرنامج المعتاد'}]},
- {icon:'❤️',title:'مبادرة مجتمعية',desc:'النادي يزور مركزاً مجتمعياً، ومشاركتك ستسعد الجماهير وتزيد حضورك خارج الملعب.',options:[{label:'أشارك مع النادي',effects:{fame:6,morale:3,energy:-3},log:'شاركت في مبادرة مجتمعية للنادي'},{label:'أعتذر وأحافظ على وقت الاستشفاء',effects:{energy:5},log:'اخترت الاستشفاء بدلاً من المشاركة المجتمعية'}]},
+ {icon:'❤️',title:'مبادرة مجتمعية',desc:'النادي يزور مركزاً مجتمعياً، ومشاركتك ستسعد الجماهير وتزيد حضورك خارج الملعب.',options:[{label:'أشارك مع النادي',effects:{fame:6,morale:3,fanTrust:4,followers:120,energy:-3},log:'شاركت في مبادرة مجتمعية للنادي'},{label:'أعتذر وأحافظ على وقت الاستشفاء',effects:{energy:5},log:'اخترت الاستشفاء بدلاً من المشاركة المجتمعية'}]},
  {icon:'🎙️',title:'مقابلة إعلامية',desc:'قناة رياضية طلبت مقابلة قصيرة للحديث عن مستواك وطموحاتك هذا الموسم.',options:[{label:'أوافق على المقابلة',effects:{fame:4,morale:-1},log:'ظهرت في مقابلة إعلامية'},{label:'أؤجل المقابلة',effects:{morale:2,energy:2},log:'أجلت المقابلة وركزت على الاستعداد'}]},
  {icon:'💼',title:'حملة مع الراعي',desc:'الراعي الرسمي يريد ظهورك في حملة قصيرة قبل المباراة القادمة.',options:[{label:'أشارك في الحملة',effects:{money:500,fame:2,energy:-6},log:'شاركت في حملة الراعي الرسمي'},{label:'أرفض للحفاظ على التركيز',effects:{energy:3,morale:1},log:'اعتذرت عن الحملة للتركيز على المباراة'}]}
 ];
@@ -423,6 +424,7 @@ function lifeEventForWeek(){
  S.lifeEvent={...LIFE_EVENTS[ix],key};save();return S.lifeEvent;
 }
 function extraHub(){let h='';
+ h+=`<div class="card"><div class="row"><div style="font-size:28px">📣</div><div style="flex:1"><h3 style="margin:0">جماهيرك على السوشيال</h3><div class="mut">${(S.followers||1200).toLocaleString('en-US')} متابع • ثقة الجماهير ${Math.round(S.fanTrust||50)}%</div><div class="bar" style="margin-top:7px"><i style="width:${cl(S.fanTrust||50,0,100)}%;background:linear-gradient(90deg,#20c9bd,#4b8dff)"></i></div></div></div><div class="mut" style="margin-top:7px">أداؤك وقراراتك خارج الملعب بيأثروا على دعم الجماهير وانتشار اسمك.</div></div>`;
  const life=lifeEventForWeek();
  if(life)h+=`<div class="card" style="border:1px solid #19c5bd;background:linear-gradient(135deg,#12343a,#101d32)"><div class="row" style="gap:10px"><div style="font-size:30px">${life.icon}</div><div><h3>🌍 الحياة خارج الملعب • ${life.title}</h3><div class="mut" style="margin-top:5px">${life.desc}</div></div></div><div class="mut" style="margin:10px 0 6px">اختار قرارك لهذا الأسبوع؛ تأثيره هيظهر في مسيرتك.</div>${life.options.map((o,i)=>`<button class="btn dark" data-life="${i}" style="font-size:14px">${o.label}</button>`).join('')}</div>`;
 
@@ -438,7 +440,8 @@ function bindExtra(){
   const ev=S.lifeEvent;if(!ev)return;
   const choice=ev.options[Number(b.dataset.life)];if(!choice)return;
   Object.entries(choice.effects||{}).forEach(([k,v])=>{
-   if(k==='energy'||k==='morale'||k==='form')S[k]=cl((Number(S[k])||0)+v,0,100);
+   if(k==='energy'||k==='morale'||k==='form'||k==='fanTrust')S[k]=cl((Number(S[k])||0)+v,0,100);
+   else if(k==='followers')S.followers=Math.max(0,(Number(S.followers)||1200)+v);
    else if(k==='money')S.money=Math.max(0,(Number(S.money)||0)+v);
    else if(k==='fame')S.fame=Math.max(0,(Number(S.fame)||0)+v);
   });
@@ -659,6 +662,7 @@ function aiSkipSeason(){
   fx.score=[hs,as];if(fx.home)recordRes(c,opp,[hs,as]);else recordRes(opp,c,[hs,as]);
   simOthers(opp.id);
   S.st.apps++;apps++;S.st.goals+=own;S.st.ast+=ast;S.st.rat+=perf;goals+=own;
+  updateFanReaction(gf,ga,perf,own,ast);
   S.energy=cl(S.energy-(starter?18:7)+32,0,100);
   S.form=cl(S.form+(perf-6.5)*6,10,100);
   S.morale=cl(S.morale+(gf>ga?7:gf<ga?-6:0)+(perf>=8?4:0),5,100);
@@ -721,6 +725,13 @@ function playMatch(){
   applyResult(fx,opp,tg,og,M,res);
  }
  next()}
+function updateFanReaction(gf,ga,rt,g,a){
+ const result=gf>ga?4:gf<ga?-3:1;
+ const performance=rt>=8?3:rt<6?-2:0;
+ S.fanTrust=cl((Number(S.fanTrust)||50)+result+performance+(g?2:0)+(a?1:0),0,100);
+ const gained=Math.max(1,Math.round(3+(Number(S.fame)||0)*.12+(g||0)*38+(a||0)*16+(gf>ga?9:0)+(rt>=8.5?12:0)));
+ S.followers=Math.max(0,(Number(S.followers)||1200)+gained);
+}
 function applyResult(fx,opp,tg,og,M,res){
 try{if(window.PERS)PERS.drift(res==='W'?'win':res==='L'?'loss':'praise')}catch(e){}
  const c=myClub();
@@ -731,6 +742,7 @@ try{if(window.PERS)PERS.drift(res==='W'?'win':res==='L'?'loss':'praise')}catch(e
  S.energy=cl(S.energy-(M.starter?18:7),0,100);
  S.form=cl(S.form+(M.rt-6.5)*6,10,100);
  S.morale=cl(S.morale+(res==='W'?7:res==='L'?-6:0)+(M.rt>=8?4:0),5,100);
+ updateFanReaction(tg,og,M.rt,M.g,M.a);
  S.bench=M.starter?0:S.bench+1;
  S.fame+=Math.round(M.g*2+M.a+(M.rt>=8.5?3:0)+(c.tier===0?1:0));
  S.money+=M.g*150*(3-c.tier)+300;
