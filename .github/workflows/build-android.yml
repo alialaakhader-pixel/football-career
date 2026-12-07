@@ -47,7 +47,7 @@ jobs:
         run: echo "$GITHUB_RUN_NUMBER" > android/app/src/main/assets/content-version.txt
       - name: Bump Android package version
         run: |
-          sed -i 's/versionCode 12/versionCode 13/; s/versionName "1.2.4"/versionName "1.2.6"/' android/app/build.gradle
+          sed -i 's/versionCode 14/versionCode 13/; s/versionName "1.2.7"/versionName "1.2.6"/' android/app/build.gradle
       - name: Build APK
         run: gradle --no-daemon -p android assembleRelease
       - name: Validate APK archive, alignment, and signature
