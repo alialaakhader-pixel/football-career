@@ -251,13 +251,13 @@ function start(opts){
     return o};
    const tz=size.z/2;const seatY=0;
    window.__ngRoom={x:size.x,y:size.y,z:size.z,tz};
-   mk(-0.85,-0.91,0.45,{suit:'#59616f',h:1.0,seatY,ph:0,turn:0.10,armZ:.80,armX:-0.20,faA:-1.00,froll:-1.00});
+   mk(-0.85,-0.91,0.45,{suit:'#59616f',h:1.0,seatY,ph:0,turn:0.10,armZ:.15,armX:0.30,faA:-0.40});
    {const lookP=(SIGN?(opts.look||{}):(S.look||{}))||{};
     // the created player sits on the same suit rig as the club man, wearing his own skin,
     // hair, height and build instead of the low-poly kit model
     const pl=mkLook(-0.82,0.80,Math.PI-0.45,
       {skin:lookP.skin||'#c98a63',hair:lookP.hair||'#2a1a10',suit:'#1b2029',shirt:'#f2f4f7'},
-      {h:lookP.h||1,seatY,ph:.7,lean:1,armZ:.80,armX:-.20,faA:-1.00,froll:-1.00,turn:-.12,headUp:.10});
+      {h:lookP.h||1,seatY,ph:.7,lean:1,armZ:.15,armX:0.30,faA:-0.40,turn:-.12,headUp:.10});
     try{window.__ngPlayer=pl}catch(e){}
    }
    if(SIGN){mkSuit(-0.85,-0.90,0.0,{suit:'#3a3f4a',h:1.035,seatY,ph:1.3,turn:0.14,armZ:.35,armX:.95,faA:-.90,headUp:.16});}
@@ -277,8 +277,8 @@ function start(opts){
    cx2.font='bold 52px Arial';cx2.fillText(club,512,250);
    cx2.fillStyle='#9fb4d8';cx2.font='bold 36px Arial';cx2.fillText('غرفة التوقيع',512,340);
    const tx3=new THREE.CanvasTexture(cre);tx3.colorSpace=THREE.SRGBColorSpace;
-   const ban=new THREE.Mesh(new THREE.PlaneGeometry(1.6,0.8),new THREE.MeshStandardMaterial({map:tx3,roughness:.92}));
-   ban.position.set(-2.94,1.68,-0.95);ban.rotation.y=Math.PI/2;scene.add(ban);
+   const ban=new THREE.Mesh(new THREE.PlaneGeometry(2.4,1.05),new THREE.MeshStandardMaterial({map:tx3,roughness:.92}));
+   ban.position.set(-2.58,1.62,-0.30);ban.rotation.y=Math.PI/2;scene.add(ban);
    const rug=new THREE.Mesh(new THREE.BoxGeometry(3.4,.02,2.8),new THREE.MeshStandardMaterial({color:0x1d2430,roughness:1}));
    rug.position.set(-0.8,.012,0);scene.add(rug);
    const fol=new THREE.Mesh(new THREE.BoxGeometry(.42,.022,.30),new THREE.MeshStandardMaterial({color:0x142033,roughness:.72}));
@@ -298,13 +298,13 @@ function start(opts){
    const c=h.hv.clone().addScaledVector(fw,.92).addScaledVector(side,fi%2?-.22:.22);c.y=h.hv.y+.10;
    return{p:[c.x,c.y,c.z],l:[h.hv.x,h.hv.y+.01,h.hv.z]}});
   let signWide=null;
-  if(SIGN){signWide={p:[1.95,1.15,-0.06],l:[-0.84,0.98,-0.06],fov:62};window.__signWide=signWide;}
+  if(SIGN){signWide={p:[2.00,1.02,-0.06],l:[-0.84,1.16,-0.06],fov:58};window.__signWide=signWide;}
   const shots=[signWide||wide[0]];
   for(let i=0;i<faces.length;i++){shots.push(faces[i]);if(wide[i+1])shots.push(wide[i+1])}
   if(shots.length<2)shots.push(...wide.slice(1));
   window.__ng7Shot=i=>{shot=i;shotT=0};
   window.__ngCam=(p,l)=>{signCam={p:p,l:l};shotT=0};
-  function place(){const s=shots[shot%shots.length];cam.position.set(s.p[0],s.p[1],s.p[2]);cam.lookAt(s.l[0],s.l[1],s.l[2])}
+  function place(){const s=shots[shot%shots.length];cam.position.set(s.p[0],s.p[1],s.p[2]);cam.lookAt(s.l[0],s.l[1],s.l[2]);if(s.fov&&cam.fov!==s.fov){cam.fov=s.fov;cam.updateProjectionMatrix()}}
   place();
   let last=performance.now();
   let shotT=0;

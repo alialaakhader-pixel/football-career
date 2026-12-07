@@ -128,7 +128,9 @@ function start(opts){
   const L=new G.GLTFLoader();L.setMeshoptDecoder(MK.MeshoptDecoder);
   L.setKTX2Loader(new KX.KTX2Loader().setTranscoderPath('lib/addons/libs/basis/').detectSupport(renderer));
   const room=await new Promise((res,rej)=>L.load('assets/rooms/meeting.glb',res,undefined,rej));
-  const ro=room.scene;const bb=new THREE.Box3().setFromObject(ro);
+  const ro=room.scene;
+  try{ro.traverse(n=>{if(n.isMesh&&/chair/i.test(n.name)){n.material=n.material.clone();n.material.map=null;n.material.color.set('#2b3138');n.material.roughness=.9;n.material.needsUpdate=true}})}catch(e){}
+  const bb=new THREE.Box3().setFromObject(ro);
   ro.position.y-=bb.min.y;scene.add(ro);
   const size=bb.getSize(new THREE.Vector3());
   const mixers=[];const sitters=[];
@@ -196,7 +198,8 @@ function start(opts){
     rot('LeftArm',Z,aZ);rot('RightArm',Z,-aZ);
     rot('LeftArm',X,aX);rot('RightArm',X,aX);
     rot('LeftForeArm',X,faA);rot('RightForeArm',X,faA);
-    rot('LeftForeArm',Y,.15);rot('RightForeArm',Y,-.15);
+    if(opt.froll){rot('LeftForeArm',Y,opt.froll);rot('RightForeArm',Y,opt.froll)}
+    if(!opt.froll){rot('LeftForeArm',Y,.15);rot('RightForeArm',Y,-.15)}
     if(opt.turn){rot('Head',Y,opt.turn);rot('neck',Y,opt.turn*.3)}
     if(opt.headUp){rot('Head',X,-opt.headUp);rot('neck',X,-opt.headUp*.5)}
     root.updateMatrixWorld(true);
@@ -209,7 +212,7 @@ function start(opts){
    const sit=(o,opt)=>{
     o.position.y=0;o.updateMatrixWorld(true);
     const r=poseSeat(o,opt);
-    o.position.y=SEAT-(r.hipY==null?SEAT:r.hipY);
+    o.position.y=SEAT-(r.hipY==null?SEAT:r.hipY)+0.08;   // hips rest on the seat, not 8 cm inside it
     sitters.push({sway:r.sway,ph:opt.ph||0,lean:opt.lean==null?1:opt.lean});
     try{o.updateMatrixWorld(true);const hb=o.getObjectByName('Head')||o.getObjectByName('head');if(hb){const hv=new THREE.Vector3();hb.getWorldPosition(hv);heads.push({obj:o,hv})}}catch(e){}
     return o};
@@ -235,61 +238,27 @@ function start(opts){
     scene.add(o);
     sit(o,opt);
     return o};
+   const mkLook=(x,z,rot,look,opt)=>{
+    const o=SU.clone(sg.scene);
+    o.traverse(n=>{if(!n.isMesh)return;n.frustumCulled=false;n.castShadow=true;
+     n.material=n.material.clone();
+     if(n.material.map&&typeof window.__suitLookTex==='function'){try{n.material.map=window.__suitLookTex(THREE,n.material.map,look)}catch(e){}}
+     n.material.roughness=.78;n.material.metalness=.04});
+    const sc=sBase*(opt.h||1);o.scale.setScalar(sc);
+    o.position.set(x,-sbox.min.y*sc+opt.seatY,z);o.rotation.y=rot;
+    scene.add(o);
+    sit(o,opt);
+    return o};
    const tz=size.z/2;const seatY=0;
    window.__ngRoom={x:size.x,y:size.y,z:size.z,tz};
-   mk(-0.85,-0.91,0.0,{suit:'#59616f',h:1.0,seatY,ph:0,turn:0.10,armZ:.55,armX:1.05,faA:-1.15});
-   {const o=pg.scene;
-    const look=(SIGN?(opts.look||{}):(S.look||{}))||{};
-    const kit=SIGN?(opts.kit||'#2a8ae8'):(()=>{try{return S.clubs[S.club].kit||'#2a8ae8'}catch(e){return '#2a8ae8'}})();
-    let shirt=null,bodyM=null,hairM=null,lashM=null;
-    o.traverse(n=>{if(!n.isMesh)return;n.frustumCulled=false;n.castShadow=true;n.material=n.material.clone();
-     const nm=n.name||'';
-     if(/Object_8$/.test(nm))bodyM=n;else if(/Object_10$/.test(nm))lashM=n;else if(/Object_12$/.test(nm))hairM=n;else if(/Object_14$/.test(nm))shirt=n});
-    if(bodyM&&look.skin)bodyM.material.color.set(look.skin);
-    if(hairM&&look.hair)hairM.material.color.set(look.hair);
-    if(lashM&&(look.brow||look.hair))lashM.material.color.set(look.brow||look.hair);
-    if(shirt)shirt.material.color.set(kit);
-    o.updateMatrixWorld(true);
-    const bbP=new THREE.Box3().setFromObject(o);const phP=bbP.max.y-bbP.min.y||1.8;
-    const scP=1.78*(look.h||1)/phP;o.scale.setScalar(scP);
-    const Bp={};o.updateMatrixWorld(true);o.traverse(n=>{if(n.isBone)Bp[n.name.replace(/^mixamorig5:?/,'').replace(/_\d+$/,'')]=n});
-    const rotP=(nm,axis,ang)=>{const b=Bp[nm];if(b)b.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(axis,ang))};
-    const XP=new THREE.Vector3(1,0,0),ZP=new THREE.Vector3(0,0,1);
-    const QRp={},AXp={};
-    for(const k in Bp)QRp[k]=Bp[k].quaternion.clone();
-    for(const k in Bp){const b=Bp[k];const ch=b.children.filter(c=>c.isBone)[0];if(!ch)continue;
-     const wp=new THREE.Vector3(),cp2=new THREE.Vector3();b.getWorldPosition(wp);ch.getWorldPosition(cp2);
-     const dir=cp2.sub(wp);if(dir.lengthSq()<1e-9)continue;
-     const Qq=new THREE.Quaternion();b.parent.getWorldQuaternion(Qq);
-     AXp[k]=dir.normalize().applyQuaternion(Qq.clone().multiply(QRp[k]).invert()).normalize()}
-    const aimP=(name,dx,dy,dz)=>{const b=Bp[name],ax=AXp[name];if(!b||!ax)return;
-     b.parent.updateWorldMatrix(true,false);
-     const Qq=new THREE.Quaternion();b.parent.getWorldQuaternion(Qq);
-     const v=ax.clone().applyQuaternion(Qq.clone().multiply(QRp[name])).normalize();
-     const R=new THREE.Quaternion().setFromUnitVectors(v,new THREE.Vector3(dx,dy,dz).normalize());
-     b.quaternion.copy(Qq.clone().invert().multiply(R).multiply(Qq).multiply(QRp[name]));
-     b.updateMatrixWorld(true)};
-    // seated on the chair: thighs forward, knees bent, feet flat, hands resting on the table
-    rotP('LeftUpLeg',XP,-1.40);rotP('RightUpLeg',XP,-1.40);
-    rotP('LeftLeg',XP,1.36);rotP('RightLeg',XP,1.36);
-    rotP('LeftFoot',XP,-.05);rotP('RightFoot',XP,-.05);
-    rotP('Spine',XP,-.06);rotP('Spine1',XP,-.05);rotP('Spine2',XP,-.04);
-    aimP('LeftArm',.10,-.185,.221);aimP('RightArm',-.10,-.185,.221);
-    aimP('LeftForeArm',-.02,-.04,.24);aimP('RightForeArm',.02,-.04,.24);
-    rotP('Head',new THREE.Vector3(0,1,0),-.10);
-    o.updateMatrixWorld(true);
-    o.position.set(-0.82,0,0.80);o.rotation.y=Math.PI;
-    o.updateMatrixWorld(true);
-    const hip=new THREE.Vector3();if(Bp.Hips)Bp.Hips.getWorldPosition(hip);
-    o.position.y=SEAT-(Bp.Hips?hip.y:SEAT);
-    o.updateMatrixWorld(true);
-    try{const hw=(n)=>{const b=Bp[n];if(!b)return null;const v=new THREE.Vector3();b.getWorldPosition(v);return [+v.x.toFixed(3),+v.y.toFixed(3),+v.z.toFixed(3)]};
-     window.__ngHands={L:hw('LeftHand'),R:hw('RightHand'),LS:hw('LeftArm'),RS:hw('RightArm'),LFA:hw('LeftForeArm'),RFA:hw('RightForeArm')}}catch(e){}
-    scene.add(o);
-    try{window.__pp={pos:o.position.toArray(),sc:o.scale.toArray(),vis:o.visible,par:!!o.parent,rot:o.rotation.y}}catch(e){}
-    const swayP=[];['Spine','Spine1','Spine2','Head'].forEach(k=>{if(Bp[k])swayP.push({b:Bp[k],q:Bp[k].quaternion.clone()})});
-    sitters.push({sway:swayP,ph:.7,lean:1});
-    try{const hb=Bp.Head;if(hb){const hv=new THREE.Vector3();hb.getWorldPosition(hv);heads.push({obj:o,hv})}}catch(e){}
+   mk(-0.85,-0.91,0.45,{suit:'#59616f',h:1.0,seatY,ph:0,turn:0.10,armZ:.15,armX:0.30,faA:-0.40});
+   {const lookP=(SIGN?(opts.look||{}):(S.look||{}))||{};
+    // the created player sits on the same suit rig as the club man, wearing his own skin,
+    // hair, height and build instead of the low-poly kit model
+    const pl=mkLook(-0.82,0.80,Math.PI-0.45,
+      {skin:lookP.skin||'#c98a63',hair:lookP.hair||'#2a1a10',suit:'#1b2029',shirt:'#f2f4f7'},
+      {h:lookP.h||1,seatY,ph:.7,lean:1,armZ:.15,armX:0.30,faA:-0.40,turn:-.12,headUp:.10});
+    try{window.__ngPlayer=pl}catch(e){}
    }
    if(SIGN){mkSuit(-0.85,-0.90,0.0,{suit:'#3a3f4a',h:1.035,seatY,ph:1.3,turn:0.14,armZ:.35,armX:.95,faA:-.90,headUp:.16});}
    else{mkSuit(2.40,0.04,-Math.PI/2,{suit:'#3a3f4a',h:1.035,seatY,ph:1.3,turn:0.20,armZ:.35,armX:.95,faA:-.90});}
@@ -298,6 +267,25 @@ function start(opts){
   if(SIGN){const t2=t.clone();t2.position.set(-.66,.747,.36);t2.rotation.y=-.10;scene.add(t2);}
    const pen=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.16,10),new THREE.MeshStandardMaterial({color:0x14161a,roughness:.35,metalness:.4}));
    pen.position.set(SIGN?-.50:.10,.762,SIGN?.42:-.02);pen.rotation.z=Math.PI/2;pen.rotation.y=.5;scene.add(pen);
+  if(SIGN){
+   const cre=document.createElement('canvas');cre.width=1024;cre.height=512;const cx2=cre.getContext('2d');
+   const gg=cx2.createLinearGradient(0,0,0,512);gg.addColorStop(0,'#0d1a33');gg.addColorStop(1,'#050a14');
+   cx2.fillStyle=gg;cx2.fillRect(0,0,1024,512);
+   cx2.strokeStyle='#c9a24a';cx2.lineWidth=6;cx2.strokeRect(20,20,984,472);
+   cx2.textAlign='center';cx2.textBaseline='middle';
+   cx2.fillStyle='#e8c05a';cx2.font='bold 72px serif';cx2.fillText('كن أسطورة',512,148);
+   cx2.font='bold 52px Arial';cx2.fillText(club,512,250);
+   cx2.fillStyle='#9fb4d8';cx2.font='bold 36px Arial';cx2.fillText('غرفة التوقيع',512,340);
+   const tx3=new THREE.CanvasTexture(cre);tx3.colorSpace=THREE.SRGBColorSpace;
+   const ban=new THREE.Mesh(new THREE.PlaneGeometry(2.4,1.05),new THREE.MeshStandardMaterial({map:tx3,roughness:.92}));
+   ban.position.set(-2.58,1.62,-0.30);ban.rotation.y=Math.PI/2;scene.add(ban);
+   const rug=new THREE.Mesh(new THREE.BoxGeometry(3.4,.02,2.8),new THREE.MeshStandardMaterial({color:0x1d2430,roughness:1}));
+   rug.position.set(-0.8,.012,0);scene.add(rug);
+   const fol=new THREE.Mesh(new THREE.BoxGeometry(.42,.022,.30),new THREE.MeshStandardMaterial({color:0x142033,roughness:.72}));
+   fol.position.set(-0.78,.757,-0.06);fol.rotation.y=.12;fol.castShadow=true;scene.add(fol);
+   const ppr=new THREE.Mesh(new THREE.BoxGeometry(.36,.006,.26),new THREE.MeshStandardMaterial({color:0xf4f1e6,roughness:.95}));
+   ppr.position.set(-0.78,.770,-0.06);ppr.rotation.y=.12;scene.add(ppr);
+  }
   }catch(e){window.__ngCharErr=String(e&&e.message||e)}
   const wide=[
    {p:[-2.35,1.72,-1.75],l:[0.25,1.02,0.35]},
@@ -310,13 +298,13 @@ function start(opts){
    const c=h.hv.clone().addScaledVector(fw,.92).addScaledVector(side,fi%2?-.22:.22);c.y=h.hv.y+.10;
    return{p:[c.x,c.y,c.z],l:[h.hv.x,h.hv.y+.01,h.hv.z]}});
   let signWide=null;
-  if(SIGN){signWide={p:[-0.35,1.95,2.75],l:[-0.86,1.00,-0.50],fov:50};window.__signWide=signWide;}
+  if(SIGN){signWide={p:[2.00,1.02,-0.06],l:[-0.84,1.16,-0.06],fov:58};window.__signWide=signWide;}
   const shots=[signWide||wide[0]];
   for(let i=0;i<faces.length;i++){shots.push(faces[i]);if(wide[i+1])shots.push(wide[i+1])}
   if(shots.length<2)shots.push(...wide.slice(1));
   window.__ng7Shot=i=>{shot=i;shotT=0};
   window.__ngCam=(p,l)=>{signCam={p:p,l:l};shotT=0};
-  function place(){const s=shots[shot%shots.length];cam.position.set(s.p[0],s.p[1],s.p[2]);cam.lookAt(s.l[0],s.l[1],s.l[2])}
+  function place(){const s=shots[shot%shots.length];cam.position.set(s.p[0],s.p[1],s.p[2]);cam.lookAt(s.l[0],s.l[1],s.l[2]);if(s.fov&&cam.fov!==s.fov){cam.fov=s.fov;cam.updateProjectionMatrix()}}
   place();
   let last=performance.now();
   let shotT=0;
@@ -328,7 +316,7 @@ function start(opts){
    }
    if(signCam){
     if(signCam.fov&&cam.fov!==signCam.fov){cam.fov=signCam.fov;cam.updateProjectionMatrix()}
-    const k2=Math.min(1,shotT*.14);
+    const k2=Math.min(1,shotT*.14)*0.35;   // only a slight push-in, so the framing stays as set
     cam.position.set(signCam.p[0]-(signCam.p[0]-signCam.l[0])*.14*k2,signCam.p[1]-(signCam.p[1]-signCam.l[1])*.14*k2,signCam.p[2]-(signCam.p[2]-signCam.l[2])*.14*k2);
     cam.lookAt(signCam.l[0],signCam.l[1],signCam.l[2]);
    }else{
