@@ -112,6 +112,7 @@ function start(opts){
   const fill=new THREE.DirectionalLight(0xcfe0ff,1.25);fill.position.set(-1.4,2.4,-1.8);scene.add(fill);
   const front=new THREE.DirectionalLight(0xffffff,.85);front.position.set(0.2,2.0,2.6);scene.add(front);
   const back=new THREE.DirectionalLight(0xffffff,.9);back.position.set(0,2.6,-1.2);scene.add(back);
+  const faceFill=new THREE.DirectionalLight(0xfff4e6,.75);faceFill.position.set(1.2,1.9,-1.6);faceFill.target.position.set(0,1.15,0.9);scene.add(faceFill,faceFill.target);
   const wallL=new THREE.PointLight(0xfff3e0,2.2,6);wallL.position.set(0.1,2.05,1.35);scene.add(wallL);
   const wallL2=new THREE.PointLight(0xdfe9ff,1.1,5);wallL2.position.set(-1.9,2.0,1.5);scene.add(wallL2);
   const L=new G.GLTFLoader();L.setMeshoptDecoder(MK.MeshoptDecoder);
@@ -137,7 +138,7 @@ function start(opts){
   // club-branded backdrop behind the player
   {const cv=document.createElement('canvas');cv.width=1536;cv.height=768;const x=cv.getContext('2d');
    const g2=x.createLinearGradient(0,0,0,768);g2.addColorStop(0,'#0c1a34');g2.addColorStop(1,'#050a14');x.fillStyle=g2;x.fillRect(0,0,1536,768);
-   x.fillStyle=kitCol();x.fillRect(0,660,1536,108);
+   x.fillStyle=kitCol();x.fillRect(0,748,1536,20);
    for(let i=0;i<11;i++){x.fillStyle='#ffffff0d';x.fillRect(70+i*130,470,84,84)}
    x.fillStyle='#ffd23f';x.font='bold 46px serif';x.textAlign='center';x.fillText('كن أسطورة',500,250);x.fillText('كن أسطورة',1036,250);
    x.fillStyle='#ffffffb8';x.font='bold 27px serif';x.fillText(clubName()+' — مؤتمر صحفي',500,302);x.fillText(clubName()+' — مؤتمر صحفي',1036,302);
@@ -183,7 +184,7 @@ function start(opts){
      B[k].quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(X,.24))})});
    o.updateMatrixWorld(true);
    const v=new THREE.Vector3();let hipY=null;if(B.Hips){B.Hips.getWorldPosition(v);hipY=v.y}
-   o.position.y=SEAT-(hipY==null?SEAT:hipY);
+   o.position.y=SEAT-(hipY==null?SEAT:hipY)+0.08;   // hips rest on the seat, not 8 cm inside it
    const sway=[];['Spine','Spine01','Head'].forEach(k=>{if(B[k])sway.push({b:B[k],q:B[k].quaternion.clone()})});
    const head=B.Head;const hv=new THREE.Vector3();if(head)head.getWorldPosition(hv);
    return {o,sway,head:hv};
@@ -202,8 +203,8 @@ function start(opts){
    ppl.push(p);
   }
   // club side of the table: an official and the coach beside the player, so no chair in frame is empty
-  ppl.push(mkPerson(-0.85,0.90,Math.PI,{h:1.02,tint:'#262c3a',skin:'#d29b6e',hair:'#2b1a10',b:1.02,lean:.10,armX:1.05,faA:-1.15,turn:-.20}));
-  ppl.push(mkPerson(0.70,0.90,Math.PI,{h:.99,tint:'#3a3340',skin:'#a9714b',hair:'#241407',b:1.0,lean:.14,armX:1.15,faA:-1.30,turn:.16}));
+  ppl.push(mkPerson(-0.85,0.66,Math.PI,{h:1.02,skin:'#d29b6e',hair:'#2b1a10',suit:'#232a38',shirt:'#e9eef4',b:1.02,headS:1.03,lean:.18,armZ:.30,armX:1.02,faA:-1.35,turn:-.20}));
+  ppl.push(mkPerson(0.70,0.66,Math.PI,{h:.99,skin:'#a9714b',hair:'#241407',suit:'#2b2f3a',shirt:'#f4f0e6',b:1.0,headS:.97,shoulderS:1.06,lean:.16,armZ:.30,armX:1.06,faA:-1.32,turn:.16}));
   // mics + pads + cameras
   const micMat=new THREE.MeshStandardMaterial({color:0x1a1c22,roughness:.45,metalness:.55});
   const foam=new THREE.MeshStandardMaterial({color:0x2a2f38,roughness:.95});
@@ -215,7 +216,7 @@ function start(opts){
    const head2=new THREE.Mesh(new THREE.SphereGeometry(.031,14,10),foam);
    head2.position.set(x,.975,z+(tilt<0?.05:-.05));scene.add(head2);
   };
-  [-0.85,0.00,0.70].forEach(x=>mkMic(x,0.46,-0.20));
+  [-0.85,0.00,0.70].forEach(x=>mkMic(x,0.40,-0.22));
   [-0.62,0.44].forEach(x=>mkMic(x,-0.58,0.20));
   // props on the table: water, glasses, papers, a nameplate - the table was a bare slab
   const glassMat=new THREE.MeshPhysicalMaterial({color:0xdfeaf2,roughness:.06,metalness:0,transparent:true,opacity:.32});
@@ -249,8 +250,8 @@ function start(opts){
   let playerHead=null;
   try{
    const look=(opts&&opts.look)||(s&&s.look)||{};
-   const pl=mkPerson(0.00,0.90,Math.PI,{h:look.h||1,b:look.b||1,skin:look.skin||'#c98a63',hair:look.hair||'#2a1a10',suit:'#1b2029',shirt:'#f2f4f7',
-     lean:.06,armZ:.30,armX:.98,faA:-1.05,turn:0});
+   const pl=mkPerson(0.00,0.66,Math.PI,{h:look.h||1,b:look.b||1,skin:look.skin||'#c98a63',hair:look.hair||'#2a1a10',suit:'#1b2029',shirt:'#f2f4f7',
+     lean:.12,armZ:.30,armX:1.00,faA:-1.38,turn:0});
    playerHead=pl.head;
    const Bs={};pl.o.traverse(n=>{if(n.isBone)Bs[n.name]=n});
    const base={};['Head','neck','Spine','Spine01','Spine02'].forEach(k=>{if(Bs[k])base[k]=Bs[k].quaternion.clone()});
@@ -261,14 +262,14 @@ function start(opts){
   window.__pcJ=ppl.map((p,i)=>{const v=new THREE.Vector3();p.o.getWorldPosition(v);const h=new THREE.Vector3();if(p.head)h.copy(p.head);return {i,pos:[+v.x.toFixed(2),+v.y.toFixed(2),+v.z.toFixed(2)],head:[+h.x.toFixed(2),+h.y.toFixed(2),+h.z.toFixed(2)]}});
   /* cinematic director: four press-room angles, auto-cutting, drag to look, press flashes */
   const VIEWS=[
-   {p:[1.92,1.56,-1.74],l:[-0.04,1.20,0.86],fov:56},   // wide over the press row
-   {p:[1.05,1.74,-1.98],l:[0.02,1.06,0.85],fov:54}    // higher, tighter over the press row
+   {p:[0.60,2.22,-1.72],l:[-0.28,1.26,0.80],fov:56},   // wide over the press row
+   {p:[1.66,2.10,-1.80],l:[0.02,1.00,0.84],fov:54}    // higher, tighter over the press row
   ];
   let viewI=0,viewT=0,auto=true,dragX=0,dragY=0,lookV=new THREE.Vector3(VIEWS[0].l[0],VIEWS[0].l[1],VIEWS[0].l[2]);
   try{cam.position.set(VIEWS[0].p[0],VIEWS[0].p[1],VIEWS[0].p[2]);cam.fov=VIEWS[0].fov;cam.updateProjectionMatrix();cam.lookAt(lookV)}catch(e){}
   const flashL=new THREE.PointLight(0xffffff,0,22,2);flashL.position.set(0.0,1.85,0.30);scene.add(flashL);
-  const spA=new THREE.SpotLight(0xffffff,26,14,0.72,0.55,1.4);spA.position.set(-2.2,3.0,1.6);spA.target.position.set(0,1.1,0.7);scene.add(spA,spA.target);
-  const spB=new THREE.SpotLight(0xfff0d8,22,14,0.78,0.5,1.4);spB.position.set(2.3,3.0,1.4);spB.target.position.set(0,1.2,0.9);scene.add(spB,spB.target);
+  const spA=new THREE.SpotLight(0xffffff,11,14,0.72,0.62,1.4);spA.position.set(-2.2,3.0,1.6);spA.target.position.set(0,1.1,0.7);scene.add(spA,spA.target);
+  const spB=new THREE.SpotLight(0xfff0d8,9,14,0.78,0.6,1.4);spB.position.set(2.3,3.0,1.4);spB.target.position.set(0,1.2,0.9);scene.add(spB,spB.target);
   try{
    const cvEl=root.querySelector('canvas');
    if(cvEl){let dg=false,lx=0,ly=0;
