@@ -250,11 +250,16 @@ async function buildReal(){
   G.realStadium=true;return true}catch(e){console.warn('stadium asset failed, using built-in',e);return false}}
 G.setQuality=function(q){
  QL=q;localStorage.setItem('legend_q',String(q));if(!renderer)return;
- renderer.setPixelRatio((G.rs||1)*(window.__APP?1.45:1)*(q===0?.8:Math.min(window.devicePixelRatio||1,q===1?1.5:2)));
- renderer.shadowMap.enabled=q>=1&&!G.noSh;renderer.shadowMap.type=q>=2?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;
- sun.castShadow=q>=1&&!G.noSh;if(q>=1){const sh=sun.shadow;const sz=q>=2?2048:1024;if(sh.mapSize.x!==sz){sh.mapSize.set(sz,sz);if(sh.map){sh.map.dispose();sh.map=null}}sh.camera.left=-30;sh.camera.right=30;sh.camera.top=30;sh.camera.bottom=-30;sh.camera.near=10;sh.camera.far=160;sh.bias=-.0004;sh.camera.updateProjectionMatrix()}
- pl.forEach(c=>c.g.traverse(n=>{if(n.isSkinnedMesh||n.isMesh&&n.material&&n.material.map)n.castShadow=q>=1&&!G.noSh}));
- if(pitchMesh)pitchMesh.receiveShadow=q>=1&&!G.noSh;
+ const dpr=Math.min(window.devicePixelRatio||1,q===1?1.5:2);
+ const pr=Math.min(window.__APP?2.6:2.2,(G.rs||1)*(window.__APP?1.2:1)*dpr*(q===0?.85:1));
+ renderer.setPixelRatio(pr);
+ /* shadows stay on for the whole session: toggling them at runtime leaves materials compiled
+    against a shadow map nobody writes any more, which shows up as black or flat models.
+    Quality changes now only touch shadow resolution and render scale. */
+ renderer.shadowMap.enabled=!G.noSh;renderer.shadowMap.type=q>=2?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;
+ sun.castShadow=!G.noSh;if(!G.noSh){const sh=sun.shadow;const sz=q>=2?2048:1024;if(sh.mapSize.x!==sz){sh.mapSize.set(sz,sz);if(sh.map){sh.map.dispose();sh.map=null}}sh.camera.left=-30;sh.camera.right=30;sh.camera.top=30;sh.camera.bottom=-30;sh.camera.near=10;sh.camera.far=160;sh.bias=-.0006;sh.normalBias=.02;sh.camera.updateProjectionMatrix()}
+ pl.forEach(c=>c.g.traverse(n=>{if(n.isSkinnedMesh||n.isMesh&&n.material&&n.material.map)n.castShadow=!G.noSh}));
+ if(pitchMesh)pitchMesh.receiveShadow=!G.noSh;
  composer=null;
  if(q>=2){composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,cam));bloom=new UnrealBloomPass(new THREE.Vector2(360,600),.55,.7,.82);composer.addPass(bloom);composer.addPass(new OutputPass())}
  curSize='';};
@@ -345,7 +350,7 @@ function renderCore(M){
  if(G.led)G.led.offset.x=(performance.now()/9000)%1;if(G.flashM&&G.fx!==false){const fp=G.flashPos;if(Math.random()<.07){G.flashM.opacity=.85;G._fl=2;G.flashM.size=1+Math.random()*1.4}if(G._fl>0){G._fl--}else G.flashM.opacity*=.7}
  crowdTex.forEach((t,i)=>{t.offset.y=Math.abs(Math.sin(performance.now()/(380+i*37)))*.01});
  if(composer)composer.render();else renderer.render(scene,cam);
- G.rainTick(Math.min(dt,.05));fpsN++;fpsA=fpsA*.95+(1/Math.max(dt,.001))*.05;if(QL===0&&fpsN>240&&fpsA<13&&!G.noAuto){G.ready=false;G.off=true;G.fallbackMsg='الجهاز بطيء على 3D، تم التحويل لوضع 2D الخفيف';fpsN=0}if(fpsN>120&&fpsA<24&&QL>0&&!G.noAuto){QL--;G.setQuality(QL);G.autoDrop=QL;fpsN=0;fpsA=60}};
+ G.rainTick(Math.min(dt,.05));fpsN++;fpsA=fpsA*.95+(1/Math.max(dt,.001))*.05;if(QL===0&&fpsN>240&&fpsA<13&&!G.noAuto){G.ready=false;G.off=true;G.fallbackMsg='الجهاز بطيء على 3D، تم التحويل لوضع 2D الخفيف';fpsN=0}if(fpsN>120&&fpsA<26&&!G.noAuto){if((G.rs||1)>0.74){G.rs=Math.max(0.72,(G.rs||1)*0.86);G.setQuality(QL)}else if(QL>0){QL--;G.setQuality(QL);G.autoDrop=QL}fpsN=0;fpsA=60}};
 let hist=[],rpBadge=null,rpLast=null;
 function badge(on){if(!rpBadge){rpBadge=document.createElement('div');rpBadge.style.cssText='position:absolute;top:44px;right:12px;z-index:6;background:#e22;color:#fff;font:900 14px sans-serif;padding:4px 10px;border-radius:6px;letter-spacing:1px;pointer-events:none';rpBadge.textContent='🎬 إعادة';(cvs.parentNode||document.body).appendChild(rpBadge)}rpBadge.style.display=on?'block':'none'}
 G.render=function(M){

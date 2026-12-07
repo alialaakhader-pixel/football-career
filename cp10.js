@@ -32,7 +32,7 @@ function start(){
   renderer.setPixelRatio((window.__APP?Math.min(3,devicePixelRatio||1):Math.min(2,devicePixelRatio||1)));
   const W=()=>d.clientWidth||360,H=()=>d.clientHeight||640;
   renderer.setSize(W(),H(),false);
-  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.3;
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   const scene=new THREE.Scene();scene.background=new THREE.Color(0x060a12);scene.fog=new THREE.Fog(0x060a12,14,42);
   const cam=new THREE.PerspectiveCamera(38,W()/H(),.05,80);
@@ -48,9 +48,9 @@ function start(){
   const circle=new THREE.Mesh(new THREE.RingGeometry(9.1,9.25,64),lineMat);circle.rotation.x=-Math.PI/2;circle.position.y=.01;scene.add(circle);
   const spot=new THREE.Mesh(new THREE.CircleGeometry(.18,24),lineMat);spot.rotation.x=-Math.PI/2;spot.position.y=.012;scene.add(spot);
   // floodlights: four cold spots from the stands + warm rim
-  const amb=new THREE.HemisphereLight(0x2a3d5c,0x0a1410,.9);scene.add(amb);
+  const amb=new THREE.HemisphereLight(0x40597f,0x14251a,1.5);scene.add(amb);
   const mk=(x,y,z,i,col)=>{const l=new THREE.SpotLight(col,i,60,.6,.45,1.4);l.position.set(x,y,z);l.target.position.set(0,1,0);l.castShadow=true;l.shadow.mapSize.set(1024,1024);l.shadow.bias=-.0015;scene.add(l);scene.add(l.target);return l};
-  mk(-9,13,7,900,0xdce9ff);mk(9,13,7,900,0xdce9ff);mk(0,12,-12,650,0xbfd4ff);
+  mk(-9,13,7,1200,0xdce9ff);mk(9,13,7,1200,0xdce9ff);mk(0,12,-12,850,0xbfd4ff);
   const rim=new THREE.DirectionalLight(0xffd9a0,1.1);rim.position.set(2,4,-6);scene.add(rim);
   const g=await new Promise((res,rej)=>new G.GLTFLoader().load('assets/p/player_lo.gltf',res,undefined,rej));
   const holder=new THREE.Group();holder.add(g.scene);scene.add(holder);
@@ -59,7 +59,25 @@ function start(){
   const rot=(b,axis,a)=>{if(b)b.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(axis,a))};
   const Z=new THREE.Vector3(0,0,1),XA=new THREE.Vector3(1,0,0);
   const LA=bone(/LeftArm_/),RA=bone(/RightArm_/),LF=bone(/LeftForeArm_/),RF=bone(/RightForeArm_/);
-  rot(LA,Z,-1.15);rot(RA,Z,1.15);rot(LA,XA,.25);rot(RA,XA,.25);rot(LF,Z,-.2);rot(RF,Z,.2);
+  /* Aim the arms by measuring where the upper arm actually points in the bind pose and
+     rotating it to a natural down-and-slightly-out rest direction. The old code rotated by a
+     fixed angle, which overshot on this rig and folded both hands into the middle of the body. */
+  const aimArm=(up,lo,tx,ty,tz)=>{
+   if(!up||!lo)return;
+   up.updateWorldMatrix(true,false);lo.updateWorldMatrix(true,false);
+   const p1=new THREE.Vector3(),p2=new THREE.Vector3();
+   up.getWorldPosition(p1);lo.getWorldPosition(p2);
+   const cur=p2.clone().sub(p1);
+   if(cur.lengthSq()<1e-8)return;
+   cur.normalize();
+   const R=new THREE.Quaternion().setFromUnitVectors(cur,new THREE.Vector3(tx,ty,tz).normalize());
+   const P=new THREE.Quaternion();
+   (up.parent||g.scene).getWorldQuaternion(P);
+   up.quaternion.premultiply(P.clone().invert().multiply(R).multiply(P));
+   up.updateMatrixWorld(true);
+  };
+  aimArm(LA,LF,-.22,-1,.06);aimArm(RA,RF,.22,-1,.06);
+  rot(LF,XA,-.28);rot(RF,XA,-.28);
   g.scene.updateMatrixWorld(true);
   const look=(()=>{try{return S.look||{}}catch(e){return{}}})();
   let shirt=null,hair=null,lash=null,body=null;
