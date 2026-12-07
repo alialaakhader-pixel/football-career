@@ -96,6 +96,12 @@ public class MainActivity extends Activity {
 
     private static final boolean CONTENT_UPDATES_ENABLED = true;
 
+    private int bundledContentVersion() {
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(getAssets().open("content-version.txt"), "UTF-8"))) {
+            return Math.max(1, Integer.parseInt(reader.readLine().trim()));
+        } catch (Exception ignored) { return 1; }
+    }
+
     private static final String CONTENT_UPDATE_URL = "https://raw.githubusercontent.com/alialaakhader-pixel/football-career/main/content-update.json";
 
     private void checkContentUpdate() {
@@ -112,7 +118,7 @@ public class MainActivity extends Activity {
                 String json = bo.toString("UTF-8");
                 int latest = num(json, "contentVersion");
                 String link = str(json, "contentUrl");
-                int installed = getPreferences(MODE_PRIVATE).getInt("content_version", 1);
+                int installed = getPreferences(MODE_PRIVATE).getInt("content_version", bundledContentVersion());
                 if (latest > installed && link != null && link.startsWith("https://")) {
                     downloadContentUpdate(link, latest);
                 }
