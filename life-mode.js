@@ -224,7 +224,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
   }
   function loop(){
     if(!active||!renderer)return;raf=requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.04),speed=keys.forward||keys.back||keys.left||keys.right?8:0;
-    let dx=(keys.right?1:0)-(keys.left?1:0),dz=(keys.back?1:0)-(keys.forward?1:0);const moving=!!(dx||dz);
+    let dx=(keys.right?1:0)-(keys.left?1:0),dz=(keys.back?1:0)-(keys.forward?1:0);if(firstPerson){const lx=dx,lz=dz;dx=lx*Math.cos(viewYaw)+lz*Math.sin(viewYaw);dz=-lx*Math.sin(viewYaw)+lz*Math.cos(viewYaw)}const moving=!!(dx||dz);
     if(moving){const l=Math.hypot(dx,dz);dx/=l;dz/=l}
     const topSpeed=keys.sprint?8.8:4.8;
     vel.x=THREE.MathUtils.damp(vel.x,dx*topSpeed, moving?7:10,dt);
