@@ -22,13 +22,36 @@ const css=document.createElement('style');css.textContent=`
 #ng7 .ld7{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#05080f;font-size:15px;color:#9fe0b4}
 #ng7 .end7{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#000b;gap:12px;text-align:center}
 #ng7 .end7 b{font-size:26px;color:#ffd23f}
+@keyframes dr7{to{stroke-dashoffset:0}}
+#ng7 .sg7w{width:min(72vw,340px);margin:2px auto}
 `;
 document.head.appendChild(css);
 function esc(s){return String(s||'').replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))}
 function dom(){try{return PERS?PERS.top():'conf'}catch(e){return 'conf'}}
-function rounds(club,wage){
+function rounds(club,wage,sign){
  const R=[];
  const money=n=>{const v=Math.round(wage*n);try{if(typeof fmtMoney==='function')return fmtMoney(v)}catch(e){}return '$'+v.toLocaleString('en-US')};
+ if(sign){
+  R.push({who:'مدير النادي',say:'أهلاً بيك في '+club+'. أول عقد ليك معانا. الرقم اللي في إيدنا '+money(1.00)+' في الأسبوع، وبنشوف إنك تستاهل أكتر لو أثبتت نفسك. قول عايز كام.',
+   opts:[
+    {t:'أنا واثق في نفسي. عايز أعلى من كده: '+money(1.26)+' في الأسبوع',k:'conf',wage:1.26,rel:-1,xp:12,rep:2,drift:'press_good'},
+    {t:'الحمد لله على أي حاجة، المهم ألعب. '+money(1.00)+' كفاية',k:'hum',wage:1.00,rel:2,xp:8,rep:0,drift:'praise'},
+    {t:'قبل أي رقم، عايز أعرف خطة الفريق معايا. وبعدين نتكلم في '+money(1.12),k:'lead',wage:1.12,rel:1,xp:10,rep:1,drift:'praise'}
+   ]});
+  R.push({who:'الوكيل',say:'أنا وكيلك في أول عقد ليك، وده أهم توقيع في حياتك. النادي عايز يوقّعك بأقل رقم. نضغط مع بعض ولا نمشي هادي؟',
+   opts:[
+    {t:'اضغط. أنا مش محتاج حد يشفق عليّ: '+money(1.20)+' في الأسبوع',k:'conf',wage:1.20,rel:-2,xp:14,rep:2,drift:'press_bad'},
+    {t:'خليها هادية، أنا مش عايز مشاكل قبل أول ماتش. '+money(1.08)+' مقبول',k:'calm',wage:1.08,rel:2,xp:9,rep:0,drift:'praise'},
+    {t:'اتكلم بصراحة، الجمهور يستاهل يعرف إني جاي ألعب: '+money(1.14)+' في الأسبوع',k:'media',wage:1.14,rel:-1,xp:11,rep:3,drift:'press_good'}
+   ]});
+  R.push({who:'مدير النادي',say:'آخر حاجة قبل ما نمضي: مدة العقد. سنتين، ولا تلاتة، ولا نحط شرط جزائي يسمح لك تمشي في أي وقت؟',
+   opts:[
+    {t:'سنتين وخلاص، أنا عايز أكون حر: '+money(1.16)+' في الأسبوع',k:'amb',wage:1.16,rel:0,xp:10,rep:1,drift:'press_good'},
+    {t:'تلاتة، أنا مبسوط إني هنا: '+money(1.06)+' في الأسبوع',k:'hum',wage:1.06,rel:2,xp:9,rep:0,drift:'praise'},
+    {t:'تلاتة بشرط جزائي، وخلّوا الباب مفتوح: '+money(1.13)+' في الأسبوع',k:'lead',wage:1.13,rel:1,xp:12,rep:1,drift:'praise'}
+   ]});
+  return R;
+ }
  R.push({who:'مدير النادي',say:'عقدك مع '+club+' خلص خلاص. آخر رقم عندنا '+money(1.06)+' في الأسبوع. قول عايز كام.',
   opts:[
    {t:'أنا واثق في نفسي. عايز أعلى من كده: '+money(1.28)+' في الأسبوع',k:'conf',wage:1.28,rel:-1,xp:12,rep:2,drift:'press_good'},
@@ -49,15 +72,17 @@ function rounds(club,wage){
   ]});
  return R;
 }
-function start(){
- if(typeof S==='undefined'||!S)return;
- const club=(typeof myClub==='function'?myClub().name:'النادي');
- const R=rounds(club,(S.wage||500));
+function start(opts){
+ const SIGN=!!(opts&&opts.mode==='sign');
+ if(!SIGN&&(typeof S==='undefined'||!S))return;
+ const club=SIGN?opts.club:(typeof myClub==='function'?myClub().name:'النادي');
+ const baseWage=SIGN?(opts.wage||200):(S.wage||500);
+ const R=rounds(club,baseWage,SIGN);
  document.querySelectorAll('.scn,.ptScene,#pm5').forEach(e=>e.remove());
  const root=document.createElement('div');root.id='ng7';
  root.innerHTML='<div class="cv7"></div><div class="vig7"></div><div class="ov7"></div><div class="ld7">جاري تجهيز غرفة التفاوض...</div>';
  document.body.appendChild(root);
- let renderer,scene,cam,raf,shot=0,idx=0;const heads=[];
+ let renderer,scene,cam,raf,shot=0,idx=0,signCam=null;const heads=[];
  const total={wage:1,rel:0,xp:0,rep:0};
  Promise.all([
   import('three'),
@@ -212,7 +237,42 @@ function start(){
    const tz=size.z/2;const seatY=0;
    window.__ngRoom={x:size.x,y:size.y,z:size.z,tz};
    mk(-0.85,-0.91,0.0,{suit:'#59616f',h:1.0,seatY,ph:0,turn:0.10,armZ:.55,armX:1.05,faA:-1.15});
-   mkSuit(-0.82,0.91,Math.PI,{suit:'#2b3446',h:0.965,seatY,ph:.7,turn:-0.10,armZ:.35,armX:.95,faA:-.90});
+   {const o=pg.scene;
+    const look=(SIGN?(opts.look||{}):(S.look||{}))||{};
+    const kit=SIGN?(opts.kit||'#2a8ae8'):(()=>{try{return S.clubs[S.club].kit||'#2a8ae8'}catch(e){return '#2a8ae8'}})();
+    let shirt=null,bodyM=null,hairM=null,lashM=null;
+    o.traverse(n=>{if(!n.isMesh)return;n.frustumCulled=false;n.castShadow=true;n.material=n.material.clone();
+     const nm=n.name||'';
+     if(/Object_8$/.test(nm))bodyM=n;else if(/Object_10$/.test(nm))lashM=n;else if(/Object_12$/.test(nm))hairM=n;else if(/Object_14$/.test(nm))shirt=n});
+    if(bodyM&&look.skin)bodyM.material.color.set(look.skin);
+    if(hairM&&look.hair)hairM.material.color.set(look.hair);
+    if(lashM&&(look.brow||look.hair))lashM.material.color.set(look.brow||look.hair);
+    if(shirt)shirt.material.color.set(kit);
+    const bbP=new THREE.Box3().setFromObject(o);const phP=bbP.max.y-bbP.min.y||1.8;
+    const scP=1.78*(look.h||1)/phP;o.scale.setScalar(scP);
+    const Bp={};o.updateMatrixWorld(true);o.traverse(n=>{if(n.isBone)Bp[n.name.replace(/^mixamorig5/,'').replace(/_\d+$/,'')]=n});
+    const rotP=(nm,axis,ang)=>{const b=Bp[nm];if(b)b.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(axis,ang))};
+    const XP=new THREE.Vector3(1,0,0),ZP=new THREE.Vector3(0,0,1);
+    // seated on the chair: thighs forward, knees bent, feet flat, hands resting on the table
+    rotP('LeftUpLeg',XP,-1.40);rotP('RightUpLeg',XP,-1.40);
+    rotP('LeftLeg',XP,1.36);rotP('RightLeg',XP,1.36);
+    rotP('LeftFoot',XP,-.05);rotP('RightFoot',XP,-.05);
+    rotP('Spine',XP,-.06);rotP('Spine1',XP,-.05);rotP('Spine2',XP,-.04);
+    rotP('LeftArm',ZP,-1.02);rotP('RightArm',ZP,1.02);
+    rotP('LeftArm',XP,.62);rotP('RightArm',XP,.62);
+    rotP('LeftForeArm',XP,-.75);rotP('RightForeArm',XP,-.75);
+    rotP('LeftForeArm',ZP,-.10);rotP('RightForeArm',ZP,.10);
+    rotP('Head',new THREE.Vector3(0,1,0),-.10);
+    o.updateMatrixWorld(true);
+    o.position.set(-0.82,0,0.91);o.rotation.y=Math.PI;
+    o.updateMatrixWorld(true);
+    const hip=new THREE.Vector3();if(Bp.Hips)Bp.Hips.getWorldPosition(hip);
+    o.position.y=SEAT-(Bp.Hips?hip.y:SEAT);
+    scene.add(o);
+    const swayP=[];['Spine','Spine1','Spine2','Head'].forEach(k=>{if(Bp[k])swayP.push({b:Bp[k],q:Bp[k].quaternion.clone()})});
+    sitters.push({sway:swayP,ph:.7,lean:1});
+    try{const hb=Bp.Head;if(hb){const hv=new THREE.Vector3();hb.getWorldPosition(hv);heads.push({obj:o,hv})}}catch(e){}
+   }
    mkSuit(2.40,0.04,-Math.PI/2,{suit:'#3a3f4a',h:1.035,seatY,ph:1.3,turn:0.20,armZ:.35,armX:.95,faA:-.90});
    const t=new THREE.Mesh(new THREE.BoxGeometry(.34,.012,.24),new THREE.MeshStandardMaterial({color:0xf2efe6,roughness:.9}));
    t.position.set(-.05,.755,-.10);t.rotation.y=.18;t.castShadow=true;scene.add(t);
@@ -243,10 +303,15 @@ function start(){
     for(const sv of st.sway){const e=new THREE.Euler(.018*Math.sin(t*.9)*st.lean,0,.012*Math.sin(t*.55),'XYZ');
      sv.b.quaternion.copy(sv.q).multiply(new THREE.Quaternion().setFromEuler(e))}
    }
+   if(signCam){
+    const k2=Math.min(1,shotT*.14);
+    cam.position.set(signCam.p[0]-(signCam.p[0]-signCam.l[0])*.14*k2,signCam.p[1]-(signCam.p[1]-signCam.l[1])*.14*k2,signCam.p[2]-(signCam.p[2]-signCam.l[2])*.14*k2);
+    cam.lookAt(signCam.l[0],signCam.l[1],signCam.l[2]);
+   }else{
    const s=shots[shot%shots.length];
    const k=Math.min(1,shotT*.16);
    const px=s.p[0]+(s.l[0]-s.p[0])*.10*k, py=s.p[1]+(s.l[1]-s.p[1])*.06*k, pz=s.p[2]+(s.l[2]-s.p[2])*.10*k;
-   cam.position.set(px,py,pz);cam.lookAt(s.l[0],s.l[1],s.l[2]);
+   cam.position.set(px,py,pz);cam.lookAt(s.l[0],s.l[1],s.l[2]);}
    renderer.render(scene,cam)}
   loop();
   addEventListener('resize',()=>{if(!renderer)return;const V2=(window.__viewSize?window.__viewSize():{w:innerWidth,h:innerHeight});cam.aspect=V2.w/V2.h;cam.updateProjectionMatrix();renderer.setSize(V2.w,V2.h)});
@@ -270,6 +335,18 @@ function start(){
   });
  }
  function sign(){
+  if(SIGN){
+   const wageNow=Math.round(baseWage*total.wage);
+   signCam={p:[0.95,1.22,0.80],l:[0.02,0.74,-0.10]};
+   root.querySelector('.ov7').innerHTML='<div class="bar7"><div>التوقيع — '+esc(club)+'</div></div>'+
+    '<div class="end7" style="background:linear-gradient(#0000,#000c 62%)"><b>تم الاتفاق</b>'+
+    '<div style="font-size:14px">'+esc(opts.name||'')+' • '+esc(club)+' • '+((typeof fmtMoney==='function')?fmtMoney(wageNow):'$'+wageNow.toLocaleString('en-US'))+' في الأسبوع</div>'+
+    '<svg class="sg7w" viewBox="0 0 300 80"><path d="M10 55 C 40 8, 62 82, 92 36 S 132 16, 152 56 S 192 76, 216 30 S 262 36, 292 16" stroke="#0b2a8a" stroke-width="3" fill="none" stroke-dasharray="600" stroke-dashoffset="600" style="animation:dr7 1.3s .3s forwards"/></svg>'+
+    '<div style="font-size:13px;color:#9fe0b4">XP +'+total.xp+' • علاقة الإدارة '+(total.rel>=0?'+':'')+total.rel+' • سمعة +'+total.rep+'</div>'+
+    '<button class="o7" id="ok7" style="margin-top:10px">ابدأ مسيرتي ▶</button></div>';
+   root.querySelector('#ok7').onclick=()=>{if(raf)cancelAnimationFrame(raf);root.remove();try{opts.done&&opts.done(wageNow)}catch(e){}};
+   return;
+  }
   root.querySelector('.ov7').innerHTML='<div class="fl7"></div><div class="bar7"><div>التوقيع — '+esc(club)+'</div></div>'+
    '<div class="end7"><b>تم التوقيع</b><div>الراتب الجديد: '+((typeof fmtMoney==='function')?fmtMoney(Math.round((S.wage||500)*total.wage)):'$'+Math.round((S.wage||500)*total.wage).toLocaleString('en-US'))+' في الأسبوع</div>'+
    '<div style="font-size:13px;color:#9fe0b4">XP +'+total.xp+' • علاقة الإدارة '+(total.rel>=0?'+':'')+total.rel+' • سمعة +'+total.rep+'</div>'+

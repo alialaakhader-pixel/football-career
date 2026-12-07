@@ -170,7 +170,18 @@ function form(){
   $('#ckh').oninput=e=>{A.h=+e.target.value;$('#ckhv').textContent=A.h;sv()};$('#ckb').oninput=e=>{A.b=+e.target.value;$('#ckbv').textContent=A.b;sv()}}
  $('#nm').oninput=e=>CF.name=e.target.value;$('#nt').onchange=e=>CF.nat=e.target.value;
  $('#pp').onclick=()=>{const m=document.createElement('div');m.className='mdl';m.innerHTML=`<div><h4 style="text-align:center;font-size:15px">اختر المركز</h4>${POSG.map(([g,a])=>`<h4>${g}</h4><div class="pg">${a.map(([k,n])=>`<div class="po ${k===CF.pos?'on':''}" data-k="${k}"><span>${n}</span><em>${k}</em></div>`).join('')}</div>`).join('')}</div>`;m.onclick=e=>{const o=e.target.closest('.po');if(o){CF.pos=o.dataset.k;m.remove();form()}else if(e.target===m)m.remove()};document.body.appendChild(m)};
- $('#go').onclick=()=>{CF.name=$('#nm').value.trim();if(!CF.name)return toast('اكتب اسم اللاعب أولاً');contract()}}
+ $('#go').onclick=()=>{CF.name=$('#nm').value.trim();if(!CF.name)return toast('اكتب اسم اللاعب أولاً');startSigning()}}
+function startSigning(){
+ if(window.openNego){
+  try{
+   const look=(()=>{try{return window.AVATAR||{}}catch(e){return{}}})();
+   window.openNego({mode:'sign',club:CF.club.n,league:LG[CF.club.k].n,name:CF.name,nat:CF.nat,pos:CF.pos,wage:200,kit:col(CF.club.n),look:look,
+    done:(w)=>{startCareer();try{if(typeof S!=='undefined'&&S&&w){S.wage=w;save()}}catch(e){}}});
+   return;
+  }catch(e){window.__signErr=String(e&&e.message||e)}
+ }
+ contract();
+}
 function contract(){
  const L=LG[CF.club.k],y=2026;
  app.innerHTML=`<div class="cr"><div class="ppr"><h3>عقد لاعب محترف</h3><div style="font-size:13px;margin:8px 0">أنا اللاعب <b>${CF.name}</b> أتعهد باللعب لصالح نادي <b>${CF.club.n}</b> وفق الشروط التالية:</div>
@@ -190,6 +201,7 @@ function startCareer(){
  pressScene({q:'مؤتمر صحفي • ما شعورك بعد التوقيع مع '+CF.club.n+'؟',a:[['سعيد جداً وسأقدم كل ما عندي',{m:6,f:1}],['جئت لأكون النجم الأول هنا',{m:-2,f:4}],['سأحترم المدرب وأتعلم من زملائي',{m:5,f:1}]]},()=>{S.tab='hub';render()});
 }
 
+window.__cc={CF:function(){return CF},form:form,contract:contract,startCareer:startCareer,startSigning:startSigning};
 /* ---------- press conference scene ---------- */
 function pressScene(P,done){
  const d=document.createElement('div');d.className='scn';

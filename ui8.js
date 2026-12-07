@@ -83,10 +83,26 @@ function build(){
   // relaxed stance from the T-pose bind: arms down at the sides, slight elbow bend
   const bone=(re)=>{let o=null;g.scene.traverse(n=>{if(n.isBone&&!o&&re.test(n.name))o=n});return o};
   const rot=(b,axis,ang)=>{if(b)b.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(axis,ang))};
-  const Z=new THREE.Vector3(0,0,1),XA=new THREE.Vector3(1,0,0);
+  const Z=new THREE.Vector3(0,0,1),XA=new THREE.Vector3(1,0,0),YA=new THREE.Vector3(0,1,0);
   const LA=bone(/LeftArm_/),RA=bone(/RightArm_/),LF=bone(/LeftForeArm_/),RF=bone(/RightForeArm_/);
-  rot(LA,Z,-1.15);rot(RA,Z,1.15);rot(LA,XA,.25);rot(RA,XA,.25);
-  rot(LF,Z,-.20);rot(RF,Z,.20);
+  // pose by aiming each limb's world direction instead of guessing local axes
+  const aim=(b,child,dir)=>{
+   if(!b||!child)return;
+   b.parent.updateWorldMatrix(true,false);
+   const wp=new THREE.Vector3(),cp=new THREE.Vector3();b.getWorldPosition(wp);child.getWorldPosition(cp);
+   const cur=cp.clone().sub(wp);if(cur.lengthSq()<1e-8)return;
+   const q=new THREE.Quaternion().setFromUnitVectors(cur.normalize(),dir.clone().normalize());
+   const Qp=new THREE.Quaternion();b.parent.getWorldQuaternion(Qp);
+   b.quaternion.copy(Qp.clone().invert().multiply(q).multiply(Qp).multiply(b.quaternion));
+   b.updateMatrixWorld(true);
+  };
+  const lHand=bone(/LeftHand_/)||LF,rHand=bone(/RightHand_/)||RF;
+  // upper arms hang down and slightly forward, elbows a touch out from the body
+  aim(LA,LF,new THREE.Vector3(-0.22,-1,0.06));
+  aim(RA,RF,new THREE.Vector3(0.22,-1,0.06));
+  // forearms carry a small elbow bend forward, hands settle by the hips
+  aim(LF,lHand,new THREE.Vector3(-0.10,-1,0.30));
+  aim(RF,rHand,new THREE.Vector3(0.10,-1,0.30));
   g.scene.updateMatrixWorld(true);
   const parts={};const order=['body','lash','hair','shirt','shoes','shorts','socks'];let mi=0;
   g.scene.traverse(n=>{if(!n.isMesh)return;n.frustumCulled=false;n.castShadow=true;n.material=n.material.clone();
@@ -95,6 +111,7 @@ function build(){
   const head=bone(/Head_29|Head_\d+/);let headY0=1.1;
   if(head){const p=new THREE.Vector3();head.getWorldPosition(p);headY0=p.y}
   R={renderer,scene,cam,holder,h0,yMin,parts,headY0,gscene:g.scene,sway:[]};
+  R.arms={LA:LA,RA:RA,LF:LF,RF:RF,bind:{LA:LA&&LA.quaternion.clone(),RA:RA&&RA.quaternion.clone(),LF:LF&&LF.quaternion.clone(),RF:RF&&RF.quaternion.clone()}};
   ['Spine_01','Spine_02','Neck'].forEach(k=>{const b=bone(new RegExp(k+'_'));if(b)R.sway.push({b,q:b.quaternion.clone()})});
   tint();
   const cv=renderer.domElement;
@@ -249,7 +266,9 @@ function summary(){
   '<div class="bt8"><button class="ed" id="s8ed">تعديل</button><button class="ok" id="s8ok">تأكيد وابدأ المسيرة ▶</button></div></div>';
  document.body.appendChild(m);
  m.querySelector('#s8ed').onclick=()=>m.remove();
- m.querySelector('#s8ok').onclick=()=>{m.remove();sumOK=true;const g=document.getElementById('go');if(g)g.click();setTimeout(()=>{sumOK=false},400)};
+ m.querySelector('#s8ok').onclick=()=>{m.remove();sumOK=true;
+  try{const c=window.__cc;if(c&&c.startSigning){c.startSigning();setTimeout(()=>{sumOK=false},400);return}}catch(e){}
+  const g=document.getElementById('go');if(g)g.click();setTimeout(()=>{sumOK=false},400)};
 }
 document.addEventListener('click',e=>{
  const t=e.target;const g=t&&t.closest?t.closest('#go'):null;
@@ -286,5 +305,16 @@ setInterval(()=>{try{
  applyToSave();
 }catch(e){}},900);
 loadX();
-window.__cp8={X,tint,frame,open:()=>{stage();extra()}};
+window.__cp8={X,tint,frame,open:()=>{stage();extra()},pose:(z,x,fz,fy)=>{
+  if(!R||!R.arms)return 'noR';
+  const A=R.arms,b=A.bind;if(!A.LA)return 'noArm';
+  A.LA.quaternion.copy(b.LA);A.RA.quaternion.copy(b.RA);A.LF.quaternion.copy(b.LF);A.RF.quaternion.copy(b.RF);
+  const q=(ax,an)=>new THREE.Quaternion().setFromAxisAngle(ax,an);
+  const Z=new THREE.Vector3(0,0,1),XA=new THREE.Vector3(1,0,0),YA=new THREE.Vector3(0,1,0);
+  A.LA.quaternion.multiply(q(Z,-z));A.RA.quaternion.multiply(q(Z,z));
+  A.LA.quaternion.multiply(q(XA,x));A.RA.quaternion.multiply(q(XA,x));
+  A.LF.quaternion.multiply(q(Z,-fz));A.RF.quaternion.multiply(q(Z,fz));
+  A.LF.quaternion.multiply(q(YA,-fy));A.RF.quaternion.multiply(q(YA,fy));
+  return 'ok';
+ }};
 })();
