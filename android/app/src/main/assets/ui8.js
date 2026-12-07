@@ -334,6 +334,7 @@ function summary(){
  const trN=X.traits.map(k=>{const t=TR.find(x=>x[0]===k);return t?t[1]:k}).join(' • ');
  const st=STY.find(x=>x[0]===X.style);const bg=BGS.find(x=>x[0]===X.bg);
  const sk=(SKIN[skinIdx()]||SKIN[0])[1],hr=(HAIR[hairIdx()]||HAIR[0])[1];
+ const cut=['كلاسيك','تدريج قصير','حليق','أفرو','موهوك','طويل','كيرلي'][Math.max(0,Math.min(6,Math.round(+A.style||0)))];
  const row=(a,b)=>'<div class="s8r"><span>'+a+'</span><b>'+b+'</b></div>';
  const m=document.createElement('div');m.className='s8m';m.id='cp8sum';
  m.innerHTML='<div class="s8c"><h3>ملخص اللاعب — راجعه قبل ما تبدأ</h3>'+
@@ -342,7 +343,7 @@ function summary(){
   row('المركز',posNameOf(mp)||'—')+row('مراكز ثانية',X.pos2.length?X.pos2.map(posNameOf).join(' • '):'بدون')+
   row('القدم المفضلة',X.foot==='L'?'شمال':'يمين')+
   row('الطول',Math.round(180*(A.h||1))+' سم')+row('الوزن',X.weight+' كجم')+
-  row('البشرة',sk)+row('الشعر',hr+(A.style===2?' • حليق':''))+
+  row('البشرة',sk)+row('الشعر',hr+' • '+cut)+
   row('الصفات',trN)+row('أسلوب اللعب',st?st[1]:'—')+row('الخلفية',bg?bg[1]:'—')+
   (bg?'<div class="s8bg">'+bg[2]+'</div>':'')+
   '<div class="bt8"><button class="ed" id="s8ed">تعديل</button><button class="ok" id="s8ok">تأكيد وابدأ المسيرة ▶</button></div></div>';
