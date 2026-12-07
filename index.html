@@ -1824,7 +1824,7 @@ if(!U){try{localStorage.setItem(UK+'_bak',localStorage.getItem(UK))}catch(_){}lo
 homeScreen();
 if('serviceWorker' in navigator){}
 /* ===== settings, themes, fx ===== */
-const ST=Object.assign({theme:0,fps:60,res:1,sh:1,master:.8,crowd:.6,sfx:1,cam:0,joy:1,assist:1,ai:1,offside:0,half:0,fx:1,comm:1},JSON.parse(localStorage.getItem('legend_set')||'{}'));
+const ST=Object.assign({theme:0,tactic:0,fps:60,res:1,sh:1,master:.8,crowd:.6,sfx:1,cam:0,joy:1,assist:1,ai:1,offside:0,half:0,fx:1,comm:1},JSON.parse(localStorage.getItem('legend_set')||'{}'));
 window.ST=ST;
 const THC=[{n:'زمردي',c:'#35d06a',p:{}},{n:'نيون منتصف الليل',c:'#19e3ff',p:{'--bg':'#050818','--card':'#0b1030','--card2':'#121a48','--line':'#2a3a8a','--g':'#19e3ff','--o':'#ff3df0','--gold':'#ffe14a'}},{n:'غروب ذهبي',c:'#ffb347',p:{'--bg':'#1c0f08','--card':'#2b170c','--card2':'#3a2010','--line':'#7a4a22','--g':'#ffb347','--o':'#ff6a3d','--gold':'#ffd86b'}},{n:'تكتيكي داكن',c:'#9aa8b0',p:{'--bg':'#0a0c0e','--card':'#13181c','--card2':'#1b2228','--line':'#2f3a42','--g':'#7fe0a0','--o':'#9ab8c8','--gold':'#e8d070'}}];
 const AIL=['هاوي','نصف محترف','عالمي','أسطوري'],AIK=[.82,1,1.12,1.25];
@@ -1850,6 +1850,43 @@ function shake(ms){if(!ST.fx)return;['m3','mc'].forEach(i=>{const e=document.get
 const _goal=goal;goal=function(t){_goal(t);shake(600);swell();try{window.COMM&&COMM.emit('goal')}catch(e){}};
 const _usePw=usePw;usePw=function(k){_usePw(k);if(k==='ss')shake(300)};
 const _dsh=doShoot;doShoot=function(p,...a){const M=LM;const was=M&&M.pwOn&&M.pwOn.ss>0;_dsh(p,...a);if(was&&M.pwOn.ss===0)shake(450)};
+
+/* EL6 tactical brain: coordinated pressing, cover, support runs and tactical styles. */
+const _el6BaseAI=ai;
+ai=function(p){
+ _el6BaseAI(p);
+ const M=LM,B=M&&M.ball;if(!M||!B||p.gk||!p.aiv||p.park)return;
+ const tactic=(typeof ST!=='undefined'&&ST.tactic!=null)?ST.tactic:0;
+ const own=B.own,teamBall=!!(own&&own.t===p.t),dir=p.t===0?-1:1;
+ const opp=M.P.filter(q=>q.t!==p.t&&!q.gk),mates=M.P.filter(q=>q.t===p.t&&!q.gk&&q!==p);
+ const nearOpp=opp.slice().sort((a,b)=>dist(a,p)-dist(b,p))[0];
+ let tx=p.aiv.x,ty=p.aiv.y;
+ if(own===p){
+   if(nearOpp){const d=dist(nearOpp,p);if(d<78){const left=opp.reduce((v,q)=>v+(q.x<p.x?1:0),0),right=opp.length-left;tx+=(left<right?-1:1)*(78-d)/78*.72;ty-=dir*(78-d)/78*.12}}
+   if(tactic===1)ty+=dir*.12;
+   if(tactic===2)ty+=dir*.3;
+   if(tactic===3)ty-=dir*.1;
+ }else if(teamBall){
+   const carrier=own,carrierDist=dist(p,carrier);
+   if(p.role==='FW')ty+=dir*(tactic===2?1.05:tactic===3?.25:.62);
+   else if(p.role==='MF')ty+=dir*(tactic===3?-.08:.22);
+   else ty-=dir*(tactic===2?1.0:.25);
+   if(p.role!=='DF'&&p.bx<.34)tx-=.12;
+   if(p.role!=='DF'&&p.bx>.66)tx+=.12;
+   if(tactic===3&&p.role==='MF'){tx+=(carrier.x-p.x)*.001;ty+=(carrier.y-p.y)*.001}
+   if(tactic===2&&p.role!=='DF')p.aiv.s=carrierDist>85;
+ }else{
+   const rank=opp.slice().sort((a,b)=>dist(a,B)-dist(b,B)).findIndex(q=>q===p);
+   const ang=Math.atan2(B.y-p.y,B.x-p.x);
+   if(tactic===1){if(rank<2){tx=tx*.55+Math.cos(ang)*.45;ty=ty*.55+Math.sin(ang)*.45;p.aiv.s=true}else if(p.role==='DF')ty-=dir*.12}
+   else if(tactic===2){if(p.role==='FW')ty-=dir*.3;if(p.role==='DF')ty-=dir*.18}
+   else if(tactic===3){tx=tx*.72+(PW/2-p.x)/PW*.28;ty=ty*.72+(PH/2-p.y)/PH*.28}
+   if(p.role==='DF'){const gy=p.t===0?PH:0,cx=cl(B.x+(PW/2-B.x)*.24,PW*.2,PW*.8),cy=gy+(B.y-gy)*.38,dx=cx-p.x,dy=cy-p.y,ll=Math.hypot(dx,dy)||1;tx=tx*.7+dx/ll*.3;ty=ty*.7+dy/ll*.3}
+ }
+ const ll=Math.hypot(tx,ty);
+ if(ll>.05){p.aiv.x=cl(tx/Math.max(1,ll),-1,1);p.aiv.y=cl(ty/Math.max(1,ll),-1,1)}
+ if(tactic===1&&nearOpp&&dist(nearOpp,p)<180&&!teamBall)p.aiv.s=true;
+};
 /* offside */
 function atk(p,y){return p.t===0?PH-y:y}
 function offsideCheck(p){const M=LM,B=M.ball;if(M.cfg.drill)return false;if(!ST.offside||B.offF!==p)return false;B.offF=null;
@@ -1874,7 +1911,7 @@ function settingsHTML(){let h='';if(sTab==='d'&&window.SIO)return SIO.html();
   h+=`<div class="mut" style="margin-top:8px">المؤثرات (هزة الشاشة وأثر الكرة)</div>`+chips('fx',[['تشغيل',1],['إيقاف',0]],ST.fx)}
  if(sTab==='a'){h+=rng('master',0,1,.05,ST.master,'الصوت العام')+rng('crowd',0,1,.05,ST.crowd,'صوت الجمهور')+rng('sfx',0,1,.05,ST.sfx,'المؤثرات')+`<div class="mut" style="margin-top:8px">التعليق العربي</div>`+chips('comm',[['تشغيل',1],['إيقاف',0]],ST.comm)+`<div class="mut" style="font-size:11px">يشتغل عند الأحداث فقط وينزل صوت الجمهور تحته</div>`}
  if(sTab==='c'){h+=`<div class="mut">زاوية الكاميرا</div>`+chips('cam',['تلفزيون','خلف اللاعب','واسعة','جانبية'],ST.cam)+rng('joy',.6,1.8,.05,ST.joy,'حساسية الجويستيك')+`<div class="mut" style="margin-top:8px">مساعدة التمرير</div>`+chips('assist',['بدون','متوسطة','قوية'],ST.assist)}
- if(sTab==='p'){h+=`<div class="mut">صعوبة الخصم</div>`+chips('ai',AIL,ST.ai)+`<div class="mut" style="margin-top:8px">التسلل</div>`+chips('offside',[['تشغيل',1],['إيقاف',0]],ST.offside)+`<div class="mut" style="margin-top:8px">مدة الشوط (دقيقة حقيقية، 0 = الافتراضي)</div>`+chips('half',[['افتراضي',0],['2',2],['3',3],['5',5],['7',7],['10',10]],ST.half)}
+ if(sTab==='p'){h+=`<div class="mut">صعوبة الخصم</div>`+chips('ai',AIL,ST.ai)+`<div class="mut" style="margin-top:8px">أسلوب لعب فريقك</div>`+chips('tactic',[['متوازن',0],['ضغط عالٍ',1],['هجمات مرتدة',2],['استحواذ',3]],ST.tactic||0)+`<div class="mut" style="margin-top:8px">التسلل</div>`+chips('offside',[['تشغيل',1],['إيقاف',0]],ST.offside)+`<div class="mut" style="margin-top:8px">مدة الشوط (دقيقة حقيقية، 0 = الافتراضي)</div>`+chips('half',[['افتراضي',0],['2',2],['3',3],['5',5],['7',7],['10',10]],ST.half)}
  return h}
 function openSettings(){let o=document.getElementById('setov');if(o)o.remove();window.__pause=!!LM;
  o=document.createElement('div');o.id='setov';o.style.cssText='position:fixed;inset:0;background:#000c;z-index:60;display:flex;align-items:center;justify-content:center;padding:10px';
