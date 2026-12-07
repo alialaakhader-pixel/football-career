@@ -221,9 +221,7 @@ function start(opts){
   /* cinematic director: four press-room angles, auto-cutting, drag to look, press flashes */
   const VIEWS=[
    {p:[2.02,1.50,-1.72],l:[-0.10,1.22,0.90],fov:56},   // wide over the press row
-   {p:[-1.80,1.40,-0.70],l:[-0.06,1.24,0.92],fov:39},   // player three-quarter from the left
-   {p:[0.62,1.02,-0.28],l:[-0.10,1.22,0.90],fov:52},   // low angle across the table
-   {p:[0.05,1.80,-1.96],l:[-0.05,1.18,0.85],fov:64}    // back of the room, wide
+   {p:[1.75,1.78,-1.90],l:[0.02,1.05,0.90],fov:58}    // higher, tighter over the press row
   ];
   let viewI=0,viewT=0,auto=true,dragX=0,dragY=0,lookV=new THREE.Vector3(VIEWS[0].l[0],VIEWS[0].l[1],VIEWS[0].l[2]);
   try{cam.position.set(VIEWS[0].p[0],VIEWS[0].p[1],VIEWS[0].p[2]);cam.fov=VIEWS[0].fov;cam.updateProjectionMatrix();cam.lookAt(lookV)}catch(e){}
@@ -243,7 +241,8 @@ function start(opts){
    }
   }catch(e){}
   window.__pcSetRaw=(px,py,pz,lx,ly,lz,fov)=>{cam.position.set(px,py,pz);cam.fov=fov;cam.updateProjectionMatrix();lookV.set(lx,ly,lz);cam.lookAt(lookV);dragX=0;dragY=0;auto=false};
-  window.__pcHeads=()=>{const out=[];const v=new THREE.Vector3();scene.traverse(n=>{if(n.isBone&&/Head$/i.test(n.name)){n.getWorldPosition(v);if(v.y>1.15){const q=v.clone().project(cam);out.push({x:+(q.x*.5+.5).toFixed(3),y:+(q.y*.5+.5).toFixed(3),wy:+v.y.toFixed(2)})}}});return out};
+  window.__pcDiag=()=>{const out=[];scene.traverse(n=>{if(n.name&&/head/i.test(n.name)){const w=new THREE.Vector3();try{n.getWorldPosition(w)}catch(e){}out.push(n.name+'|'+(n.isBone?'bone':n.type)+'|y'+w.y.toFixed(2))}});return out};
+  window.__pcHeads=()=>{const out=[];const v=new THREE.Vector3();scene.traverse(n=>{if(n.isBone&&/^Head$/i.test(n.name)){n.getWorldPosition(v);if(v.y>0.9){const q=v.clone().project(cam);if(q.z<1)out.push({x:+(q.x*.5+.5).toFixed(3),y:+(q.y*.5+.5).toFixed(3),wy:+v.y.toFixed(2),wz:+v.z.toFixed(2)})}}});return out};
   window.__pcSnap=i=>{viewI=((i%VIEWS.length)+VIEWS.length)%VIEWS.length;viewT=0;auto=false;const v=VIEWS[viewI];cam.position.set(v.p[0],v.p[1],v.p[2]);cam.fov=v.fov;cam.updateProjectionMatrix();lookV.set(v.l[0],v.l[1],v.l[2]);cam.lookAt(lookV);dragX=0;dragY=0};
   window.__pcSetView=i=>{viewI=((i%VIEWS.length)+VIEWS.length)%VIEWS.length;viewT=0;auto=false;const v=VIEWS[viewI];lookV.set(v.l[0],v.l[1],v.l[2])};
   window.__pcAuto=b=>{auto=!!b;viewT=0};
