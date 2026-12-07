@@ -44,8 +44,8 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     <button id="el6Action">تفاعل</button><div id="el6Toast"></div>`;
   document.body.appendChild(root);
   const $=id=>document.getElementById(id),canvas=$('el6World');
-  let renderer,scene,camera,player,clock,raf=0,active=false,near=null,toastTimer=0,lifeAssets={},playerMixer=null,playerActions={},photoBusy=false,photoCount=0;
-  const keys={forward:false,back:false,left:false,right:false},vel=new THREE.Vector3(),look=new THREE.Vector3();
+  let renderer,scene,camera,player,clock,raf=0,active=false,near=null,toastTimer=0,lifeAssets={},playerMixer=null,playerActions={},photoBusy=false,photoCount=0,phoneProp=null,phoneHand=null,phoneArm=null,armRest=null;
+  const keys={forward:false,back:false,left:false,right:false,sprint:false},vel=new THREE.Vector3(),look=new THREE.Vector3();
   const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
   function box(parent,x,y,z,w,h,d,material){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
   function building(x,z,w,d,h,color,shop=false){
@@ -89,6 +89,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
         model.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true}});
         const b=new THREE.Box3().setFromObject(model),sz=b.getSize(new THREE.Vector3()),s=2.05/Math.max(.001,sz.y);
         model.scale.setScalar(s);model.position.y=-b.min.y*s;
+        model.traverse(n=>{if(n.isBone){if(/RightHand/i.test(n.name))phoneHand=n;if(/RightArm/i.test(n.name))phoneArm=n}});
         playerMixer=new THREE.AnimationMixer(model);
         ['Idle','Walk','Run'].forEach(k=>{const clip=rp.clips&&rp.clips[k];if(clip){const a=playerMixer.clipAction(clip);a.play();a.setEffectiveWeight(k==='Idle'?1:0);playerActions[k]=a}});
         lifeAssets.player=model;
@@ -149,12 +150,21 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
   function stop(){active=false;root.classList.remove('open');cancelAnimationFrame(raf);if(renderer){renderer.dispose();renderer=null}}
   function openFanPhoto(){
     if(photoBusy)return;photoBusy=true;
+    if(phoneHand){
+      phoneProp=new THREE.Group();
+      const body=new THREE.Mesh(new THREE.BoxGeometry(.105,.19,.012),new THREE.MeshStandardMaterial({color:0x101820,metalness:.55,roughness:.28}));
+      const screen=new THREE.Mesh(new THREE.PlaneGeometry(.087,.155),new THREE.MeshStandardMaterial({color:0x315a78,emissive:0x17354a,emissiveIntensity:.45,roughness:.2}));
+      screen.position.z=.007;phoneProp.add(body,screen);
+      const lens=new THREE.Mesh(new THREE.CircleGeometry(.009,12),new THREE.MeshBasicMaterial({color:0x6fa8cf}));lens.position.set(.032,.075,.009);phoneProp.add(lens);
+      phoneProp.position.set(0,.045,.035);phoneProp.rotation.set(-.25,0,.12);phoneHand.add(phoneProp);
+      if(phoneArm){armRest=phoneArm.quaternion.clone();phoneArm.rotation.x-=.48;phoneArm.rotation.z-=.18}
+    }
     const panel=document.createElement('div');panel.style.cssText='position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:#020812d9;padding:18px;direction:rtl';
     panel.innerHTML='<div style="width:min(420px,94vw);padding:20px;border:1px solid #d9b75f;border-radius:20px;background:linear-gradient(145deg,#172b40,#08121e);text-align:center"><div style="font-size:38px">📱</div><h3 style="color:#ffe08a">مشجع طلب صورة معاك!</h3><p style="color:#d5e1ed;line-height:1.7">المشجع بيمد لك موبايله. خد الموبايل والتقطوا صورة سوا.</p><div id="el6PhoneAnim" style="font-size:42px;margin:12px">🤳</div><button id="el6TakePhoto" style="border:0;border-radius:12px;padding:12px 20px;background:#e8bd59;color:#211707;font-weight:900;margin:5px">📸 التقط الصورة</button><button id="el6ReturnPhone" style="border:1px solid #7890a8;border-radius:12px;padding:12px 20px;background:#13263a;color:white;font-weight:800;margin:5px" disabled>إرجاع الموبايل</button></div>';
     root.appendChild(panel);
     const take=panel.querySelector('#el6TakePhoto'),back=panel.querySelector('#el6ReturnPhone'),anim=panel.querySelector('#el6PhoneAnim');
     take.onclick=()=>{take.disabled=true;anim.textContent='📱 🤳 📸';anim.animate([{transform:'translateY(0)'},{transform:'translateY(-18px) rotate(-12deg)'},{transform:'translateY(0)'}],{duration:850,easing:'ease-in-out'});back.disabled=false;showToast('اتصورت مع المشجع!')};
-    back.onclick=()=>{photoCount++;state.xp+=35;state.cash+=20;save();panel.remove();photoBusy=false;showToast('رجّعت الموبايل للمشجع • +35 XP • الصور: '+photoCount)};
+    back.onclick=()=>{photoCount++;state.xp+=35;state.cash+=20;save();if(phoneProp&&phoneHand)phoneHand.remove(phoneProp);phoneProp=null;if(phoneArm&&armRest)phoneArm.quaternion.copy(armRest);armRest=null;panel.remove();photoBusy=false;showToast('رجّعت الموبايل للمشجع • +35 XP • الصور: '+photoCount)};
   }
   function interact(){
     const fan=window.__el6NearestFan;
@@ -168,12 +178,18 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
   function loop(){
     if(!active||!renderer)return;raf=requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.04),speed=keys.forward||keys.back||keys.left||keys.right?8:0;
     let dx=(keys.right?1:0)-(keys.left?1:0),dz=(keys.back?1:0)-(keys.forward?1:0);const moving=!!(dx||dz);
-    if(moving){const l=Math.hypot(dx,dz);dx/=l;dz/=l;player.position.x+=dx*speed*dt;player.position.z+=dz*speed*dt;player.position.x=THREE.MathUtils.clamp(player.position.x,-55,55);player.position.z=THREE.MathUtils.clamp(player.position.z,-67,67);player.rotation.y=Math.atan2(dx,dz)}
+    if(moving){const l=Math.hypot(dx,dz);dx/=l;dz/=l}
+    const topSpeed=keys.sprint?8.8:4.8;
+    vel.x=THREE.MathUtils.damp(vel.x,dx*topSpeed, moving?7:10,dt);
+    vel.z=THREE.MathUtils.damp(vel.z,dz*topSpeed, moving?7:10,dt);
+    player.position.x=THREE.MathUtils.clamp(player.position.x+vel.x*dt,-55,55);
+    player.position.z=THREE.MathUtils.clamp(player.position.z+vel.z*dt,-67,67);
+    if(Math.hypot(vel.x,vel.z)>.15)player.rotation.y=Math.atan2(vel.x,vel.z);
     if(playerMixer){
       playerMixer.update(dt);
-      const target=moving?(speed>5?'Run':'Walk'):'Idle';
+      const actualSpeed=Math.hypot(vel.x,vel.z);const target=actualSpeed<.35?'Idle':actualSpeed>6?'Run':'Walk';
       Object.keys(playerActions).forEach(k=>playerActions[k].setEffectiveWeight(k===target?1:0));
-      if(playerActions[target])playerActions[target].timeScale=target==='Run'?1.08:target==='Walk'?.82:.7;
+      if(playerActions[target])playerActions[target].timeScale=target==='Run'?1.12:target==='Walk'?.82:.7;
     }else if(player.userData.limbs)player.userData.limbs.forEach((limb,i)=>{limb.rotation.x=moving?Math.sin(performance.now()*.009+i*Math.PI)*.65:0});
     scene.traverse(o=>{if(o.userData.npc){o.position.x+=Math.sin(performance.now()*.0003+o.userData.phase)*dt*.5;o.rotation.y=Math.sin(performance.now()*.0004+o.userData.phase)*.4}});
     const target=new THREE.Vector3(player.position.x,2.1,player.position.z);const desired=new THREE.Vector3(player.position.x,5.1,player.position.z+8.5);camera.position.lerp(desired,1-Math.exp(-5*dt));camera.lookAt(target);
@@ -184,8 +200,8 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     $('el6Action').textContent=fd<5?'📸 اتصور مع المشجع':near&&best<4.5?'ابدأ المهمة':'تفاعل';
     renderer.render(scene,camera);
   }
-  document.addEventListener('keydown',e=>{if(!active)return;const map={w:'forward',ArrowUp:'forward',s:'back',ArrowDown:'back',a:'left',ArrowLeft:'left',d:'right',ArrowRight:'right'};if(map[e.key]){keys[map[e.key]]=true;e.preventDefault()}});
-  document.addEventListener('keyup',e=>{const map={w:'forward',ArrowUp:'forward',s:'back',ArrowDown:'back',a:'left',ArrowLeft:'left',d:'right',ArrowRight:'right'};if(map[e.key])keys[map[e.key]]=false});
+  document.addEventListener('keydown',e=>{if(!active)return;if(e.key==='Shift'){keys.sprint=true;return}const map={w:'forward',ArrowUp:'forward',s:'back',ArrowDown:'back',a:'left',ArrowLeft:'left',d:'right',ArrowRight:'right'};if(map[e.key]){keys[map[e.key]]=true;e.preventDefault()}});
+  document.addEventListener('keyup',e=>{if(e.key==='Shift'){keys.sprint=false;return}const map={w:'forward',ArrowUp:'forward',s:'back',ArrowDown:'back',a:'left',ArrowLeft:'left',d:'right',ArrowRight:'right'};if(map[e.key])keys[map[e.key]]=false});
   root.querySelectorAll('[data-move]').forEach(b=>{const k=b.dataset.move;const on=e=>{e.preventDefault();keys[k]=true};const off=e=>{e.preventDefault();keys[k]=false};b.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(t=>b.addEventListener(t,off))});
   launch.addEventListener('click',start);$('el6Exit').addEventListener('click',stop);$('el6Action').addEventListener('click',interact);addEventListener('resize',resize);
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&active)stop()});
