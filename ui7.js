@@ -92,7 +92,7 @@ function start(opts){
   import('three/addons/utils/SkeletonUtils.js')
  ]).then(async ([THREE,G,MK,KX,SU])=>{
   renderer=new THREE.WebGLRenderer({antialias:true});
-  const VS=(window.__viewSize?window.__viewSize():{w:innerWidth,h:innerHeight});renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));renderer.setSize(VS.w,VS.h);
+  const VS=(window.__viewSize?window.__viewSize():{w:innerWidth,h:innerHeight});renderer.setPixelRatio((window.__APP?Math.min(3,devicePixelRatio||1):Math.min(2,devicePixelRatio||1)));renderer.setSize(VS.w,VS.h);
   renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
   renderer.shadowMap.enabled=true;
   root.querySelector('.cv7').appendChild(renderer.domElement);

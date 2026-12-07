@@ -250,7 +250,7 @@ async function buildReal(){
   G.realStadium=true;return true}catch(e){console.warn('stadium asset failed, using built-in',e);return false}}
 G.setQuality=function(q){
  QL=q;localStorage.setItem('legend_q',String(q));if(!renderer)return;
- renderer.setPixelRatio((G.rs||1)*(q===0?.8:Math.min(window.devicePixelRatio||1,q===1?1.5:2)));
+ renderer.setPixelRatio((G.rs||1)*(window.__APP?1.45:1)*(q===0?.8:Math.min(window.devicePixelRatio||1,q===1?1.5:2)));
  renderer.shadowMap.enabled=q>=1&&!G.noSh;renderer.shadowMap.type=q>=2?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;
  sun.castShadow=q>=1&&!G.noSh;if(q>=1){const sh=sun.shadow;const sz=q>=2?2048:1024;if(sh.mapSize.x!==sz){sh.mapSize.set(sz,sz);if(sh.map){sh.map.dispose();sh.map=null}}sh.camera.left=-30;sh.camera.right=30;sh.camera.top=30;sh.camera.bottom=-30;sh.camera.near=10;sh.camera.far=160;sh.bias=-.0004;sh.camera.updateProjectionMatrix()}
  pl.forEach(c=>c.g.traverse(n=>{if(n.isSkinnedMesh||n.isMesh&&n.material&&n.material.map)n.castShadow=q>=1&&!G.noSh}));
@@ -396,7 +396,7 @@ function ultraTexture(img,hex){if(ultraTex[hex])return ultraTex[hex];const w=img
   if(hh>38&&hh<75){const sat=df/(1-Math.abs(2*l-1)+1e-6);const col=new THREE.Color().setHSL(hs.h,Math.min(1,hs.s*Math.min(1,sat)),l);d[i]=col.r*255;d[i+1]=col.g*255;d[i+2]=col.b*255}}
  x.putImageData(id,0,0);const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;tx.flipY=false;tx.anisotropy=4;ultraTex[hex]=tx;return tx}
 G.previewUltra=function(canvas,hex,cb){
- const r=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});r.setPixelRatio(Math.min(window.devicePixelRatio||1,2));r.outputColorSpace=THREE.SRGBColorSpace;
+ const r=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});r.setPixelRatio(Math.min(window.devicePixelRatio||1,window.__APP?3:2));r.outputColorSpace=THREE.SRGBColorSpace;
  const sc=new THREE.Scene();const cm=new THREE.PerspectiveCamera(28,canvas.clientWidth/canvas.clientHeight,.1,100);
  sc.add(new THREE.HemisphereLight(0xffffff,0x446644,1.4));const dl=new THREE.DirectionalLight(0xffffff,2);dl.position.set(3,6,5);sc.add(dl);const rl=new THREE.DirectionalLight(0x9fc8ff,1);rl.position.set(-4,4,-5);sc.add(rl);
  const fl=new THREE.Mesh(new THREE.CircleGeometry(1.6,40),new THREE.MeshBasicMaterial({color:0x14502a}));fl.rotation.x=-Math.PI/2;sc.add(fl);
@@ -409,7 +409,7 @@ G.previewUltra=function(canvas,hex,cb){
  return()=>{on=false}};
 G.preview=function(canvas,av,hex){
  if(!G.ready)return null;
- const r=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});r.setPixelRatio(Math.min(window.devicePixelRatio||1,2));r.outputColorSpace=THREE.SRGBColorSpace;
+ const r=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});r.setPixelRatio(Math.min(window.devicePixelRatio||1,window.__APP?3:2));r.outputColorSpace=THREE.SRGBColorSpace;
  const sc=new THREE.Scene();const cm=new THREE.PerspectiveCamera(30,canvas.clientWidth/canvas.clientHeight,.1,100);cm.position.set(0,2.6,9.5);cm.lookAt(0,2.2,0);
  sc.add(new THREE.HemisphereLight(0xffffff,0x446644,1.6));const dl=new THREE.DirectionalLight(0xffffff,1.5);dl.position.set(3,6,5);sc.add(dl);
  const c=makeChar(normHex(hex||'#26c06a'),av);if(!c.q){c.walk.time=idleT;c.mixer.timeScale=0}sc.add(c.g);

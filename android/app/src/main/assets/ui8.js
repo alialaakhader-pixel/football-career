@@ -1,0 +1,325 @@
+/* ui8: live 3D preview inside the real Create Player screen (ui3 step 2).
+   Shows the game's own rigged footballer, reacts to the existing appearance controls,
+   adds a face close-up, and collects personality traits / play style / background.
+   Every new save field is optional and guarded. */
+(function(){
+const css=document.createElement('style');css.textContent=`
+#cp8stage{position:relative;height:300px;border-radius:14px;overflow:hidden;background:radial-gradient(ellipse at 50% 25%,#1d3a5c,#070d16 78%);margin:8px 0 12px;border:1px solid #22345a}
+#cp8stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#cp8stage .cp8ld{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#9fe0b4;font-size:13px}
+#cp8stage .cp8f{position:absolute;top:8px;inset-inline-start:8px;background:#0b1626cc;border:1px solid #ffffff2e;color:#fff;border-radius:9px;padding:6px 10px;font-family:inherit;font-size:12px}
+#cp8stage .cp8n{position:absolute;bottom:6px;inset-inline-end:10px;font-size:12px;opacity:.85;text-shadow:0 2px 6px #000}
+.cp8box{border:1px solid #2a3f8a;border-radius:12px;padding:10px;margin:10px 0;background:#0c1840}
+.cp8box h4{margin:0 0 6px;font-size:13px;color:#ffd23f}
+.cp8box .c8t{display:flex;gap:8px;align-items:flex-start;background:#101f33;border:1px solid #22345a;border-radius:10px;padding:8px 10px;margin:6px 0;cursor:pointer}
+.cp8box .c8t.on{border-color:#38d56f;background:#12281c}
+.cp8box .c8t b{font-size:13px}
+.cp8box .c8t small{display:block;color:#93a8bf;font-size:11px;line-height:1.45}
+.cp8box .c8cnt{font-size:11px;color:#9fb4cc;margin-bottom:4px}
+.cp8box label{display:block;font-size:12px;color:#cfe0f5;margin:8px 0 4px}
+.cp8box label b{color:#ffd23f}
+#cp8id .chips{display:flex;flex-wrap:wrap;gap:6px}
+.s8m{position:fixed;inset:0;z-index:96;background:#000b;display:flex;align-items:center;justify-content:center;padding:12px}
+.s8c{background:linear-gradient(180deg,#0e1b44,#0a1330);border:1px solid #ffd23f66;border-radius:14px;width:min(94vw,520px);max-height:88vh;overflow:auto;padding:14px 16px;box-shadow:0 20px 60px #000a}
+.s8c h3{margin:0 0 10px;color:#ffd23f;font-size:16px;text-align:center}
+.s8r{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #ffffff14;padding:6px 0;font-size:13px}
+.s8r span{color:#93a8bf}.s8r b{color:#fff;font-weight:700;text-align:left}
+.s8c .bt8{display:flex;gap:8px;margin-top:12px}
+.s8c .bt8 button{flex:1;border:0;border-radius:10px;padding:12px 8px;font-family:inherit;font-weight:800;font-size:14px;cursor:pointer}
+.s8c .bt8 .ok{background:linear-gradient(135deg,#ffb800,#ff7a00);color:#241500}
+.s8c .bt8 .ed{background:#12204f;color:#cdd6f4;border:1px solid #2a3f8a}
+`;document.head.appendChild(css);
+const SKIN=[['#ffffff','طبيعي'],['#f3dcc6','فاتح'],['#e5bd97','قمحي'],['#cf9a68','زيتوني'],['#ad7245','أسمر'],['#82502e','داكن']];
+const HAIR=[['#ffffff','طبيعي'],['#d8b073','أشقر'],['#9a6437','بني'],['#3a2a1c','أسود'],['#8a8a8a','رمادي']];
+const TR=[['conf','واثق','بتتكلم بثقة وبتثبت نفسك'],['hum','متواضع','بتنسب النجاح للفريق'],['hot','حاد المزاج','بتنفعل بسرعة وبترد بصراحة'],['lead','قيادي','بتاخد المسؤولية وبتوجّه زمايلك'],['media','إعلامي','بتحب الأضواء والكاميرا'],['calm','هادي','بتفكر قبل ما ترد'],['amb','طموح','بتطلب دايمًا أكتر']];
+const STY=[['speed','سريع','بتسبق الدفاع بالكرة ومن غيرها وبتهرب في المساحات'],
+['trick','مهاراتي','بتعدّي بالمراوغة والأشطة وتخلق فرصة من لا شيء'],
+['finish','هدّاف المنطقة','بتخلص الفرص بأقل لمسة وقليل ما بتضيّع'],
+['maker','صانع ألعاب','بتبني اللعب وبتوصّل التمريرة الأخيرة في الوقت الصح'],
+['engine','ماكينة الوسط','بتبذل أكتر من الكل وبتضغط من أول دقيقة لآخرها'],
+['wall','مدافع صلب','بتقطع الهجمات وبتقرا تحركات المهاجم قبل ما تبدأ']];
+const POSL=[['GK','حارس مرمى'],['CB','قلب دفاع'],['RB','ظهير أيمن'],['LB','ظهير أيسر'],['DM','ارتكاز'],['CM','محور'],['CAM','صانع ألعاب'],['RW','جناح أيمن'],['LW','جناح أيسر'],['ST','رأس حربة']];
+const BGS=[['academy','أكاديمية الناشئين'],['street','شوارع الحي'],['family','عيلة رياضية'],['abroad','احتراف مبكر']];
+const MAXT=3;
+let R=null,raf=null,faceMode=false,drag=null,spinT=0,THREE=null,host=null;
+const X={traits:[],style:'finish',bg:'academy',age:18,foot:'R',pos2:[],weight:72};
+
+function av(){try{return window.AVATAR||{skin:'#ffffff',hair:'#ffffff',style:0,h:1,b:1}}catch(e){return{skin:'#ffffff',hair:'#ffffff',style:0,h:1,b:1}}}
+function skinIdx(){const a=av();try{return Math.max(0,SKINS.indexOf(a.skin))}catch(e){return 0}}
+function hairIdx(){const a=av();try{return Math.max(0,HAIRS.indexOf(a.hair))}catch(e){return 0}}
+
+function stage(){
+ if(document.getElementById('cp8stage'))return;
+ const fm=document.querySelector('#nm')?document.querySelector('#nm').closest('.fm'):null;
+ if(!fm)return;
+ host=document.createElement('div');host.id='cp8stage';
+ host.innerHTML='<div class="cp8ld" id="cp8ld">جاري تحميل مجسم اللاعب...</div><button class="cp8f" id="cp8face">👁 وجه</button><div class="cp8n" id="cp8n"></div>';
+ fm.insertBefore(host,fm.firstChild);
+ host.querySelector('#cp8face').onclick=()=>{faceMode=!faceMode;frame()};
+ build();
+}
+function build(){
+ Promise.all([import('three'),import('three/addons/loaders/GLTFLoader.js')]).then(async ([T,G])=>{
+  THREE=T;
+  const w=host.clientWidth||300,h=host.clientHeight||300;
+  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+  renderer.setPixelRatio((window.__APP?Math.min(3,devicePixelRatio||1):Math.min(2,devicePixelRatio||1)));renderer.setSize(w,h);
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  host.appendChild(renderer.domElement);
+  const scene=new THREE.Scene();
+  const cam=new THREE.PerspectiveCamera(34,w/h,.03,40);
+  scene.add(new THREE.HemisphereLight(0xdce9ff,0x26303c,1.25));
+  const key=new THREE.DirectionalLight(0xfff0d6,2.3);key.position.set(1.8,3.0,2.4);key.castShadow=true;
+  key.shadow.mapSize.set(1024,1024);key.shadow.bias=-.0015;scene.add(key);
+  const rim=new THREE.DirectionalLight(0x9fc4ff,.9);rim.position.set(-2.4,2.0,-2.0);scene.add(rim);
+  const floor=new THREE.Mesh(new THREE.CircleGeometry(1.4,48),new THREE.MeshStandardMaterial({color:0x0e1a26,roughness:.95}));
+  floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+  const g=await new Promise((res,rej)=>new G.GLTFLoader().load('assets/p/player_lo.gltf',res,undefined,rej));
+  const holder=new THREE.Group();holder.add(g.scene);scene.add(holder);
+  holder.updateMatrixWorld(true);
+  const box=new THREE.Box3().setFromObject(holder);
+  const h0=Math.max(.2,box.max.y-box.min.y),yMin=box.min.y;
+  // relaxed stance from the T-pose bind: arms down at the sides, slight elbow bend
+  const bone=(re)=>{let o=null;g.scene.traverse(n=>{if(n.isBone&&!o&&re.test(n.name))o=n});return o};
+  const rot=(b,axis,ang)=>{if(b)b.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(axis,ang))};
+  const Z=new THREE.Vector3(0,0,1),XA=new THREE.Vector3(1,0,0),YA=new THREE.Vector3(0,1,0);
+  const LA=bone(/LeftArm_/),RA=bone(/RightArm_/),LF=bone(/LeftForeArm_/),RF=bone(/RightForeArm_/);
+  // pose by aiming each limb's world direction instead of guessing local axes
+  const aim=(b,child,dir)=>{
+   if(!b||!child)return;
+   b.parent.updateWorldMatrix(true,false);
+   const wp=new THREE.Vector3(),cp=new THREE.Vector3();b.getWorldPosition(wp);child.getWorldPosition(cp);
+   const cur=cp.clone().sub(wp);if(cur.lengthSq()<1e-8)return;
+   const q=new THREE.Quaternion().setFromUnitVectors(cur.normalize(),dir.clone().normalize());
+   const Qp=new THREE.Quaternion();b.parent.getWorldQuaternion(Qp);
+   b.quaternion.copy(Qp.clone().invert().multiply(q).multiply(Qp).multiply(b.quaternion));
+   b.updateMatrixWorld(true);
+  };
+  const lHand=bone(/LeftHand_/)||LF,rHand=bone(/RightHand_/)||RF;
+  // upper arms hang down and slightly forward, elbows a touch out from the body
+  aim(LA,LF,new THREE.Vector3(-0.36,-1,0.04));
+  aim(RA,RF,new THREE.Vector3(0.36,-1,0.04));
+  // forearms carry a small elbow bend forward, hands settle by the hips
+  aim(LF,lHand,new THREE.Vector3(-0.16,-1,0.26));
+  aim(RF,rHand,new THREE.Vector3(0.16,-1,0.26));
+  // fingers: the bind pose splays them wide; curl them into a relaxed cup
+  const fingerRot=(re,ang)=>{g.scene.traverse(n=>{if(n.isBone&&re.test(n.name))n.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),ang))})};
+  fingerRot(/Index[123]_|Middle[123]_|Ring[123]_|Little[123]_/,0.30);
+  fingerRot(/Thumb[12]_/,0.14);
+  fingerRot(/Index4_|Middle4_|Ring4_|Little4_/,0.18);
+  g.scene.updateMatrixWorld(true);
+  const parts={};const order=['body','lash','hair','shirt','shoes','shorts','socks'];let mi=0;
+  g.scene.traverse(n=>{if(!n.isMesh)return;n.frustumCulled=false;n.castShadow=true;n.material=n.material.clone();
+   const nm=n.name||'';const byName=/Object_8$/.test(nm)?'body':/Object_10$/.test(nm)?'lash':/Object_12$/.test(nm)?'hair':/Object_14$/.test(nm)?'shirt':/Object_16$/.test(nm)?'shoes':/Object_18$/.test(nm)?'shorts':/Object_20$/.test(nm)?'socks':'';
+   parts[byName||order[mi]||('m'+mi)]=n;mi++});
+  const head=bone(/Head_29|Head_\d+/);let headY0=1.1;
+  if(head){const p=new THREE.Vector3();head.getWorldPosition(p);headY0=p.y}
+  R={renderer,scene,cam,holder,h0,yMin,parts,headY0,gscene:g.scene,sway:[]};
+  R.arms={LA:LA,RA:RA,LF:LF,RF:RF,bind:{LA:LA&&LA.quaternion.clone(),RA:RA&&RA.quaternion.clone(),LF:LF&&LF.quaternion.clone(),RF:RF&&RF.quaternion.clone()}};
+  ['Spine_01','Spine_02','Neck'].forEach(k=>{const b=bone(new RegExp(k+'_'));if(b)R.sway.push({b,q:b.quaternion.clone()})});
+  tint();
+  const cv=renderer.domElement;
+  cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,r:holder.rotation.y};spinT=4;try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+  cv.addEventListener('pointermove',e=>{if(!drag)return;holder.rotation.y=drag.r+(e.clientX-drag.x)*0.012});
+  cv.addEventListener('pointerup',()=>{drag=null});cv.addEventListener('pointercancel',()=>{drag=null});
+  let last=performance.now();
+  function loop(){raf=requestAnimationFrame(loop);const now=performance.now();const dt=Math.min(.05,(now-last)/1000);last=now;
+   spinT=Math.max(0,spinT-dt);
+   if(!drag&&spinT<=0&&!faceMode)holder.rotation.y+=dt*.22;
+   const t=now/1000;
+   for(const s of R.sway){s.b.quaternion.copy(s.q);s.b.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(.012*Math.sin(t*1.1),0,.008*Math.sin(t*.7),'XYZ')))}
+   renderer.render(scene,cam)}
+  loop();
+  const ld=host.querySelector('#cp8ld');if(ld)ld.remove();
+  const resize=()=>{if(!R||!host||!document.body.contains(host)){removeEventListener('resize',resize);return}
+   const w2=host.clientWidth||300,h2=host.clientHeight||300;R.renderer.setSize(w2,h2);R.cam.aspect=w2/h2;frame()};
+  addEventListener('resize',resize);
+ }).catch(e=>{window.__cp8Err=String(e&&e.message||e);const d=host&&host.querySelector('#cp8ld');if(d)d.textContent='تعذّر تحميل المجسم'});
+}
+function tint(){
+ if(!R)return;
+ try{
+  const a=av();
+  const s=(a.h||1)/(R.h0||1)*1.0; // avatar h is a 0.85-1.15 multiplier on a 1.80 m base
+  const sc=(1.80*(a.h||1))/(R.h0||1);
+  const bw=1+(((a.b||1)-1)*0.55);
+  R.holder.scale.set(sc*bw,sc,sc*bw);
+  R.holder.position.y=-(R.yMin||0)*sc;
+  const wt=1+((X.weight||72)-72)*0.0022;
+  R.holder.scale.set(sc*bw*wt,sc,sc*bw*wt);
+  if(R.parts.body)R.parts.body.material.color.copy(new THREE.Color(a.skin||'#ffffff'));
+  const hair=R.parts.hair;
+  if(hair){
+   if(!R.hairB){R.hairB={p:hair.position.clone()};hair.geometry.computeBoundingBox();R.hairB.c=hair.geometry.boundingBox.getCenter(new THREE.Vector3())}
+   const hl=Math.max(.6,Math.min(1.35,a.hl||1)),sx=1+(hl-1)*0.22,sy=hl;
+   hair.scale.set(sx,sy,sx);
+   const b=R.hairB,c=b.c;hair.position.set(b.p.x+c.x*(1-sx),b.p.y+c.y*(1-sy),b.p.z+c.z*(1-sx));
+  }
+  const hc=new THREE.Color(a.hair||'#ffffff');
+  if(R.parts.hair)R.parts.hair.material.color.copy(hc);
+  if(R.parts.lash)R.parts.lash.material.color.copy(new THREE.Color(a.brow||a.hair||'#2a1a10'));
+  if(R.parts.hair)R.parts.hair.visible=(a.style!==2);
+  frame();
+ }catch(e){window.__cp8Err=String(e&&e.message||e)}
+}
+function frame(){
+ if(!R)return;
+ const a=av();const hh=1.80*(a.h||1);
+ if(faceMode){R.cam.fov=32;const sc2=hh/(R.h0||1);const fy=(R.headY0-(R.yMin||0))*sc2;
+  R.cam.position.set(hh*0.05,fy+0.03,hh*0.46);R.cam.lookAt(0,fy-0.02,0)}
+ else{R.cam.fov=34;const d=(hh*0.62)/Math.tan((R.cam.fov*Math.PI/180)/2);R.cam.position.set(d*0.16,hh*0.55,d*0.98);R.cam.lookAt(0,hh*0.50,0)}
+ R.cam.updateProjectionMatrix();
+ const n=host&&host.querySelector('#cp8n');
+ if(n){const sk=SKIN[skinIdx()]||SKIN[0],hr=HAIR[hairIdx()]||HAIR[0];n.textContent='البشرة: '+sk[1]+' • الشعر: '+hr[1]}
+}
+function extra(){
+ if(document.getElementById('cp8extra'))return;
+ const go=document.getElementById('go');if(!go||!go.parentNode)return;
+ const d=document.createElement('div');d.id='cp8extra';d.className='cp8box';
+ d.innerHTML='<h4>🧠 شخصية اللاعب</h4><div class="c8cnt" id="cp8cnt"></div>'+TR.map(([k,n,s])=>'<div class="c8t" data-t="'+k+'"><div><b>'+n+'</b><small>'+s+'</small></div></div>').join('')+
+  '<h4 style="margin-top:10px">⚽ أسلوب اللعب</h4>'+STY.map(([k,n,d])=>'<div class="c8t" data-s="'+k+'"><div><b>'+n+'</b><small>'+d+'</small></div></div>').join('')+
+  '<h4 style="margin-top:10px">🏠 الخلفية</h4>'+BGS.map(([k,n])=>'<div class="c8t" data-b="'+k+'"><div><b>'+n+'</b></div></div>').join('');
+  go.parentNode.insertBefore(d,go);
+  d.addEventListener('click',e=>{
+   const br=e.target.closest('[data-brow]');
+   if(br){try{const A=window.AVATAR;A.brow=br.dataset.brow;localStorage.setItem(window.AVK||'legend_av',JSON.stringify(A))}catch(_){}tint();paint();return}
+   const t=e.target.closest('[data-t]');
+   if(t){const k=t.dataset.t,i=X.traits.indexOf(k);if(i>=0)X.traits.splice(i,1);else{if(X.traits.length>=MAXT){try{toast('اختار '+MAXT+' صفات بس')}catch(_){};return}X.traits.push(k)}paint();saveX();return}
+   const s=e.target.closest('[data-s]');if(s){X.style=s.dataset.s;paint();saveX();return}
+   const b=e.target.closest('[data-b]');if(b){X.bg=b.dataset.b;paint();saveX();return}
+  });
+  paint();
+}
+function paint(){
+ const d=document.getElementById('cp8extra');if(!d)return;
+ d.querySelectorAll('[data-t]').forEach(e=>e.classList.toggle('on',X.traits.includes(e.dataset.t)));
+ d.querySelectorAll('[data-s]').forEach(e=>e.classList.toggle('on',X.style===e.dataset.s));
+ d.querySelectorAll('[data-b]').forEach(e=>e.classList.toggle('on',X.bg===e.dataset.b));
+ const bw=document.getElementById('cp8brow');if(bw){const cur=(av().brow||'#2a1a10');bw.querySelectorAll('[data-brow]').forEach(x=>x.classList.toggle('on',x.dataset.brow===cur))}
+ const ft=document.getElementById('cp8ft');if(ft)ft.querySelectorAll('[data-f]').forEach(x=>x.classList.toggle('on',x.dataset.f===X.foot));
+ const p2=document.getElementById('cp8p2');if(p2)p2.querySelectorAll('[data-p]').forEach(x=>x.classList.toggle('on',X.pos2.includes(x.dataset.p)));
+ const av1=document.getElementById('cp8ageV');if(av1)av1.textContent=X.age;
+ const wv=document.getElementById('cp8wtV');if(wv)wv.textContent=X.weight+' كجم';
+ const c=document.getElementById('cp8cnt');if(c)c.textContent='اختار من 1 لـ 3 صفات ('+X.traits.length+'/'+MAXT+') — بتفتح كلام مختلف في التفاوض والمؤتمر';
+}
+function saveX(){try{localStorage.setItem('legend_cpx',JSON.stringify(X))}catch(e){}}
+function loadX(){try{const v=JSON.parse(localStorage.getItem('legend_cpx')||'null');if(v&&typeof v==='object'){if(Array.isArray(v.traits))X.traits=v.traits.slice(0,MAXT);if(v.style)X.style=v.style;if(v.bg)X.bg=v.bg;if(typeof v.age==='number')X.age=Math.max(16,Math.min(22,v.age));if(v.foot==='L'||v.foot==='R')X.foot=v.foot;if(Array.isArray(v.pos2))X.pos2=v.pos2.filter(k=>POSL.some(p=>p[0]===k)).slice(0,2);if(typeof v.weight==='number')X.weight=Math.max(55,Math.min(95,v.weight))}}catch(e){}}
+
+
+/* ---------- identity block: age, weight, foot, secondary positions ---------- */
+function mainPos(){
+ try{const t=(document.getElementById('pp')||{}).textContent||'';const m=t.match(/([A-Z]{2,3})\s*$/);return m?m[1]:''}catch(e){return ''}
+}
+function idBox(){
+ if(document.getElementById('cp8id'))return;
+ const ck=document.getElementById('cksk');if(!ck)return;
+ const box=ck.parentElement;if(!box||!box.parentNode)return;
+ const d=document.createElement('div');d.id='cp8id';d.className='cp8box';
+ d.innerHTML='<h4>🆔 بيانات اللاعب</h4>'+
+  '<label>العمر <b id="cp8ageV">'+X.age+'</b></label><input type="range" id="cp8age" min="16" max="22" step="1" value="'+X.age+'" style="width:100%">'+
+  '<label>الوزن <b id="cp8wtV">'+X.weight+' كجم</b></label><input type="range" id="cp8wt" min="55" max="95" step="1" value="'+X.weight+'" style="width:100%">'+
+  '<label>القدم المفضلة</label><div class="chips" id="cp8ft"><div class="chip" data-f="R">يمين</div><div class="chip" data-f="L">شمال</div></div>'+
+  '<label>المركز الثاني (اختياري — حتى 2)</label><div class="chips" id="cp8p2">'+POSL.map(([k,n])=>'<div class="chip" data-p="'+k+'">'+n+'</div>').join('')+'</div>'+
+  '<div class="mut" style="font-size:11px;margin-top:8px">العمر والوزن والقدم والمراكز بتتحفظ مع المسيرة وبتظهر في بطاقة اللاعب والتفاوض. الوزن كمان بيغيّر عرض الجسم في المعاينة.</div>';
+ box.parentNode.insertBefore(d,box);
+ d.querySelector('#cp8age').oninput=e=>{X.age=+e.target.value;paint();saveX()};
+ d.querySelector('#cp8wt').oninput=e=>{X.weight=+e.target.value;paint();saveX();tint()};
+ d.querySelector('#cp8ft').onclick=e=>{const c=e.target.closest('[data-f]');if(!c)return;X.foot=c.dataset.f;paint();saveX()};
+ d.querySelector('#cp8p2').onclick=e=>{const c=e.target.closest('[data-p]');if(!c)return;const k=c.dataset.p;
+  const mp=mainPos();if(k===mp){try{toast('ده مركزك الأساسي')}catch(_){};return}
+  const i=X.pos2.indexOf(k);if(i>=0)X.pos2.splice(i,1);else{if(X.pos2.length>=2){try{toast('مركزين بالكتير')}catch(_){};return}X.pos2.push(k)}
+  paint();saveX()};
+ paint();
+}
+/* hair length slider lives inside ui3's appearance box */
+function hairSlider(){
+ if(document.getElementById('ckhl'))return;
+ const ckb=document.getElementById('ckb');if(!ckb)return;
+ const A=av();const v=(typeof A.hl==='number'?A.hl:1);
+ ckb.insertAdjacentHTML('afterend','<label>طول الشعر <b id="ckhlv">'+v.toFixed(2)+'</b></label><input type="range" id="ckhl" min="0.6" max="1.35" step="0.05" value="'+v+'" style="width:100%"><div class="mut" style="font-size:11px">المجسم فيه شعر واحد، فالطول بيتغيّر بالحجم — مفيش قصّات مختلفة.</div>');
+ const el=document.getElementById('ckhl');
+ el.oninput=e=>{try{const a=window.AVATAR;a.hl=+e.target.value;localStorage.setItem(window.AVK||'legend_av',JSON.stringify(a))}catch(_){};const l=document.getElementById('ckhlv');if(l)l.textContent=(+e.target.value).toFixed(2);tint()};
+}
+
+/* ---------- summary before confirming ---------- */
+let sumOK=false;
+function posNameOf(k){const p=POSL.find(x=>x[0]===k);return p?p[1]:k}
+function summary(){
+ const nmEl=document.getElementById('nm');
+ const nmv=(nmEl&&nmEl.value||'').trim();
+ if(!nmv){try{toast('اكتب اسم اللاعب أولاً')}catch(_){};return}
+ if(!X.traits.length){try{toast('اختار صفة واحدة على الأقل')}catch(_){};return}
+ const ntEl=document.getElementById('nt');const nat=ntEl?ntEl.value:'';
+ const pks=document.querySelectorAll('.fm .pk');
+ const league=pks[0]?pks[0].textContent.replace(/^[^\p{L}]+/u,'').trim():'';const club=pks[1]?pks[1].textContent.trim():'';
+ const mp=mainPos();
+ const A=av();
+ const trN=X.traits.map(k=>{const t=TR.find(x=>x[0]===k);return t?t[1]:k}).join(' • ');
+ const st=STY.find(x=>x[0]===X.style);const bg=BGS.find(x=>x[0]===X.bg);
+ const sk=(SKIN[skinIdx()]||SKIN[0])[1],hr=(HAIR[hairIdx()]||HAIR[0])[1];
+ const row=(a,b)=>'<div class="s8r"><span>'+a+'</span><b>'+b+'</b></div>';
+ const m=document.createElement('div');m.className='s8m';m.id='cp8sum';
+ m.innerHTML='<div class="s8c"><h3>ملخص اللاعب — راجعه قبل ما تبدأ</h3>'+
+  row('الاسم',nmv)+row('العمر',X.age+' سنة')+row('الدولة',(typeof natName==='function'?natName(nat):nat))+
+  row('النادي',club)+row('الدوري',league)+
+  row('المركز',posNameOf(mp)||'—')+row('مراكز ثانية',X.pos2.length?X.pos2.map(posNameOf).join(' • '):'بدون')+
+  row('القدم المفضلة',X.foot==='L'?'شمال':'يمين')+
+  row('الطول',Math.round(180*(A.h||1))+' سم')+row('الوزن',X.weight+' كجم')+
+  row('البشرة',sk)+row('الشعر',hr+(A.style===2?' • حليق':''))+
+  row('الصفات',trN)+row('أسلوب اللعب',st?st[1]:'—')+row('الخلفية',bg?bg[1]:'—')+
+  '<div class="bt8"><button class="ed" id="s8ed">تعديل</button><button class="ok" id="s8ok">تأكيد وابدأ المسيرة ▶</button></div></div>';
+ document.body.appendChild(m);
+ m.querySelector('#s8ed').onclick=()=>m.remove();
+ m.querySelector('#s8ok').onclick=()=>{m.remove();sumOK=true;
+  try{const c=window.__cc;if(c&&c.startSigning){c.startSigning();setTimeout(()=>{sumOK=false},400);return}}catch(e){}
+  const g=document.getElementById('go');if(g)g.click();setTimeout(()=>{sumOK=false},400)};
+}
+document.addEventListener('click',e=>{
+ const t=e.target;const g=t&&t.closest?t.closest('#go'):null;
+ if(!g||sumOK)return;
+ e.preventDefault();e.stopPropagation();
+ summary();
+},true);
+
+/* react to the existing appearance controls in ui3's form */
+document.addEventListener('click',e=>{if(e.target.closest('#cksk,#ckhr,#ckst'))setTimeout(tint,60)},true);
+document.addEventListener('input',e=>{if(e.target.id==='ckh'||e.target.id==='ckb')tint()},true);
+/* apply the collected choices once the career exists */
+let applied=false;
+function applyToSave(){
+ try{
+  if(applied||typeof S==='undefined'||!S||!S.clubs)return;
+  if(S.traits===undefined&&X.traits.length){S.traits=X.traits.slice();applied=true}
+  if(S.style===undefined)S.style=X.style;
+  if(S.bg===undefined)S.bg=X.bg;
+  if(S.look===undefined){const a=av();S.look={skin:a.skin,hair:a.hair,style:a.style,h:a.h,b:a.b,hl:(a.hl||1)}}
+  if(S.age===undefined)S.age=X.age;
+  if(S.foot===undefined)S.foot=X.foot;
+  if(S.pos2===undefined)S.pos2=X.pos2.slice();
+  if(S.weight===undefined)S.weight=X.weight;
+  if(S.style===undefined)S.style=X.style;
+  if(S.bg===undefined)S.bg=X.bg;
+  if(applied&&typeof save==='function')save();
+ }catch(e){}
+}
+setInterval(()=>{try{
+ const onForm=!!document.getElementById('nm');
+ if(onForm){stage();extra();idBox();hairSlider()}
+ else if(document.getElementById('cp8stage')){if(raf)cancelAnimationFrame(raf);raf=null;R=null}
+ applyToSave();
+}catch(e){}},900);
+loadX();
+window.__cp8={X,tint,frame,open:()=>{stage();extra()},pose:(z,x,fz,fy)=>{
+  if(!R||!R.arms)return 'noR';
+  const A=R.arms,b=A.bind;if(!A.LA)return 'noArm';
+  A.LA.quaternion.copy(b.LA);A.RA.quaternion.copy(b.RA);A.LF.quaternion.copy(b.LF);A.RF.quaternion.copy(b.RF);
+  const q=(ax,an)=>new THREE.Quaternion().setFromAxisAngle(ax,an);
+  const Z=new THREE.Vector3(0,0,1),XA=new THREE.Vector3(1,0,0),YA=new THREE.Vector3(0,1,0);
+  A.LA.quaternion.multiply(q(Z,-z));A.RA.quaternion.multiply(q(Z,z));
+  A.LA.quaternion.multiply(q(XA,x));A.RA.quaternion.multiply(q(XA,x));
+  A.LF.quaternion.multiply(q(Z,-fz));A.RF.quaternion.multiply(q(Z,fz));
+  A.LF.quaternion.multiply(q(YA,-fy));A.RF.quaternion.multiply(q(YA,fy));
+  return 'ok';
+ }};
+})();

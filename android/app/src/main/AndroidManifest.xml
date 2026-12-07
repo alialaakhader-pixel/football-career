@@ -6,6 +6,7 @@
         android:label="كن أسطورة"
         android:icon="@mipmap/ic_launcher"
         android:hardwareAccelerated="true"
+        android:usesCleartextTraffic="true"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
         <activity android:name=".MainActivity"

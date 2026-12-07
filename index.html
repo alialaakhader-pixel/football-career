@@ -56,7 +56,7 @@ if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(funct
  window.__viewSize=function(){return ROT?{w:window.innerHeight,h:window.innerWidth}:{w:window.innerWidth,h:window.innerHeight}};
 })();
 </script>
-<script>window.__V='1796630331';
+<script>window.__APP=/[?&]app=1/.test(location.search);window.__V='1796630331';
 (function(){
 function chk(){
  fetch('version.json?'+Date.now(),{cache:'no-store'})

@@ -29,7 +29,7 @@ function start(){
  Promise.all([import('three'),import('three/addons/loaders/GLTFLoader.js')]).then(async ([T,G])=>{
   const THREE=T;
   const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});
-  renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));
+  renderer.setPixelRatio((window.__APP?Math.min(3,devicePixelRatio||1):Math.min(2,devicePixelRatio||1)));
   const W=()=>d.clientWidth||360,H=()=>d.clientHeight||640;
   renderer.setSize(W(),H(),false);
   renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
