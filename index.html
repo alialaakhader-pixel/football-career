@@ -1242,7 +1242,7 @@ function liveStep0(dt){
  if(B.lob>0)B.lob-=dt;
  if(IN.pass){IN.pass=false;if(B.own===c)doPass(c,IN.x,IN.y);else if(!M.cfg.career){const mine=M.P.filter(p=>p.t===0&&!p.gk&&p!==c).sort((a,b)=>dist(a,B)-dist(b,B))[0];if(mine)M.ctrl=mine.i}}
  // ball
- if(B.own){const o=B.own;const bx=o.x+o.fx*10,by=o.y+o.fy*10;B.x+=(bx-B.x)*Math.min(1,dt*24);B.y+=(by-B.y)*Math.min(1,dt*24);B.vx=o.vx;B.vy=o.vy;B.last=o;
+ if(B.own){const o=B.own;const pace=Math.hypot(o.vx,o.vy),cadence=pace>12?M.t*(4.5+pace*.035)+o.i*.9:0;const stride=9+Math.min(5,pace*.035)+(o.skT>0?3:0)+(pace>12?Math.sin(cadence)*1.4:0),lateral=pace>12?Math.cos(cadence)*1.1:0;const bx=o.x+o.fx*stride-o.fy*lateral,by=o.y+o.fy*stride+o.fx*lateral;const follow=pace>85?13:pace>12?17:24;B.x+=(bx-B.x)*Math.min(1,dt*follow);B.y+=(by-B.y)*Math.min(1,dt*follow);B.vx=o.vx;B.vy=o.vy;B.last=o;
   // tackles
   const defenders=M.P.filter(q=>q.t!==o.t&&!q.gk).sort((a,b)=>dist(a,B)-dist(b,B));
   const controlled=M.P[M.ctrl];
