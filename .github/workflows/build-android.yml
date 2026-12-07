@@ -42,7 +42,7 @@ jobs:
         run: echo "sdk.dir=$ANDROID_HOME" > android/local.properties
       - name: Check updated JavaScript syntax
         run: |
-          for f in ui3.js ui8.js g3d.js ui7.js cp11.js life-mode.js; do node --check "$f"; done
+          for f in ui3.js ui8.js g3d.js ui7.js cp11.js life-mode.js career-life-plus.js; do node --check "$f"; done
       - name: Check inline game scripts
         run: |
           python3 - <<'PY'
