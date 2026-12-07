@@ -251,7 +251,7 @@ function start(opts){
     o.updateMatrixWorld(true);
     const bbP=new THREE.Box3().setFromObject(o);const phP=bbP.max.y-bbP.min.y||1.8;
     const scP=1.78*(look.h||1)/phP;o.scale.setScalar(scP);
-    const Bp={};o.updateMatrixWorld(true);o.traverse(n=>{if(n.isBone)Bp[n.name.replace(/^mixamorig5/,'').replace(/_\d+$/,'')]=n});
+    const Bp={};o.updateMatrixWorld(true);o.traverse(n=>{if(n.isBone)Bp[n.name.replace(/^mixamorig5:?/,'').replace(/_\d+$/,'')]=n});
     const rotP=(nm,axis,ang)=>{const b=Bp[nm];if(b)b.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(axis,ang))};
     const XP=new THREE.Vector3(1,0,0),ZP=new THREE.Vector3(0,0,1);
     // seated on the chair: thighs forward, knees bent, feet flat, hands resting on the table
@@ -275,7 +275,8 @@ function start(opts){
     sitters.push({sway:swayP,ph:.7,lean:1});
     try{const hb=Bp.Head;if(hb){const hv=new THREE.Vector3();hb.getWorldPosition(hv);heads.push({obj:o,hv})}}catch(e){}
    }
-   mkSuit(2.40,0.04,-Math.PI/2,{suit:'#3a3f4a',h:1.035,seatY,ph:1.3,turn:0.20,armZ:.35,armX:.95,faA:-.90});
+   if(SIGN){mkSuit(-2.20,-1.20,0.58,{suit:'#3a3f4a',h:1.035,seatY,ph:1.3,turn:0.20,armZ:.35,armX:.95,faA:-.90});}
+   else{mkSuit(2.40,0.04,-Math.PI/2,{suit:'#3a3f4a',h:1.035,seatY,ph:1.3,turn:0.20,armZ:.35,armX:.95,faA:-.90});}
    const t=new THREE.Mesh(new THREE.BoxGeometry(.34,.012,.24),new THREE.MeshStandardMaterial({color:0xf2efe6,roughness:.9}));
    t.position.set(-.05,.755,-.10);t.rotation.y=.18;t.castShadow=true;scene.add(t);
    const pen=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.16,10),new THREE.MeshStandardMaterial({color:0x14161a,roughness:.35,metalness:.4}));
@@ -291,7 +292,9 @@ function start(opts){
    const side=new THREE.Vector3(fw.z,0,-fw.x).normalize();
    const c=h.hv.clone().addScaledVector(fw,.92).addScaledVector(side,fi%2?-.22:.22);c.y=h.hv.y+.10;
    return{p:[c.x,c.y,c.z],l:[h.hv.x,h.hv.y+.01,h.hv.z]}});
-  const shots=[SIGN?{p:[-0.82,1.45,2.75],l:[-0.82,0.95,0.91]}:wide[0]];
+  let signWide=null;
+  if(SIGN){signWide={p:[-0.15,1.55,1.80],l:[-1.30,1.08,-0.20],fov:72};window.__signWide=signWide;}
+  const shots=[signWide||wide[0]];
   for(let i=0;i<faces.length;i++){shots.push(faces[i]);if(wide[i+1])shots.push(wide[i+1])}
   if(shots.length<2)shots.push(...wide.slice(1));
   window.__ng7Shot=i=>{shot=i;shotT=0};
@@ -307,6 +310,7 @@ function start(opts){
      sv.b.quaternion.copy(sv.q).multiply(new THREE.Quaternion().setFromEuler(e))}
    }
    if(signCam){
+    if(signCam.fov&&cam.fov!==signCam.fov){cam.fov=signCam.fov;cam.updateProjectionMatrix()}
     const k2=Math.min(1,shotT*.14);
     cam.position.set(signCam.p[0]-(signCam.p[0]-signCam.l[0])*.14*k2,signCam.p[1]-(signCam.p[1]-signCam.l[1])*.14*k2,signCam.p[2]-(signCam.p[2]-signCam.l[2])*.14*k2);
     cam.lookAt(signCam.l[0],signCam.l[1],signCam.l[2]);

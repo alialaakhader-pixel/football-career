@@ -103,6 +103,11 @@ function build(){
   // forearms carry a small elbow bend forward, hands settle by the hips
   aim(LF,lHand,new THREE.Vector3(-0.10,-1,0.30));
   aim(RF,rHand,new THREE.Vector3(0.10,-1,0.30));
+  // fingers: the bind pose splays them wide; curl them into a relaxed cup
+  const fingerRot=(re,ang)=>{g.scene.traverse(n=>{if(n.isBone&&re.test(n.name))n.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),ang))})};
+  fingerRot(/Index[123]_|Middle[123]_|Ring[123]_|Little[123]_/,0.30);
+  fingerRot(/Thumb[12]_/,0.14);
+  fingerRot(/Index4_|Middle4_|Ring4_|Little4_/,0.18);
   g.scene.updateMatrixWorld(true);
   const parts={};const order=['body','lash','hair','shirt','shoes','shorts','socks'];let mi=0;
   g.scene.traverse(n=>{if(!n.isMesh)return;n.frustumCulled=false;n.castShadow=true;n.material=n.material.clone();
