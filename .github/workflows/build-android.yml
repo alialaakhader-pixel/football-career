@@ -54,6 +54,9 @@ jobs:
       - name: Build APK
         run: gradle --no-daemon -p android assembleRelease
 
+      - name: Preserve APK before Git manifest update
+        run: cp android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/EL6-Android.apk"
+
       - name: Bump automatic content-update version
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
@@ -84,13 +87,13 @@ jobs:
           make_latest: false
           files: |
             el6-content.zip
-            android/app/build/outputs/apk/release/app-release.apk
+            ${{ runner.temp }}/EL6-Android.apk
           overwrite_files: true
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: EL6-Android-1.2.0
-          path: android/app/build/outputs/apk/release/app-release.apk
+          name: EL6-Android-1.2.3
+          path: ${{ runner.temp }}/EL6-Android.apk
           if-no-files-found: error
           retention-days: 14
