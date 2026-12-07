@@ -127,6 +127,9 @@ function start(opts){
    const p=mkPerson(JX[i],-0.90,0,JOPT[i]);
    ppl.push(p);
   }
+  // club side of the table: an official and the coach beside the player, so no chair in frame is empty
+  ppl.push(mkPerson(-0.85,0.90,Math.PI,{h:1.02,tint:'#262c3a',lean:.10,armX:1.05,faA:-1.15,turn:-.20}));
+  ppl.push(mkPerson(0.70,0.90,Math.PI,{h:.99,tint:'#3a3340',lean:.14,armX:1.15,faA:-1.30,turn:.16}));
   // mics + pads + cameras
   const micMat=new THREE.MeshStandardMaterial({color:0x1a1c22,roughness:.45,metalness:.55});
   const foam=new THREE.MeshStandardMaterial({color:0x2a2f38,roughness:.95});
@@ -190,7 +193,7 @@ function start(opts){
     window.__pc11Limbs={L:[g('LeftArm'),g('LeftForeArm'),g('LeftHand')],R:[g('RightArm'),g('RightForeArm'),g('RightHand')]}}catch(e){}
    const pBase={};['Head','Neck','Spine','Spine1','Spine2','LeftArm','RightArm','LeftForeArm','RightForeArm'].forEach(k=>{if(Bp[k])pBase[k]=Bp[k].quaternion.clone()});
    window.__pcIdle={B:Bp,base:pBase};
-   o.position.set(-0.10,0,0.90);o.rotation.y=Math.PI;o.updateMatrixWorld(true);
+   o.position.set(0.00,0,0.90);o.rotation.y=Math.PI;o.updateMatrixWorld(true);
    const hip=new THREE.Vector3();if(Bp.Hips)Bp.Hips.getWorldPosition(hip);
    o.position.y=SEAT-(Bp.Hips?hip.y:SEAT);
    scene.add(o);
