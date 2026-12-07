@@ -381,12 +381,12 @@ function makeSeasonFixtures(clubId,clubs){
  }
  return first.concat(first.map(x=>({opp:x.opp,home:!x.home})))
 }
-function newCareer(name,pos,nat){
+function newCareer(name,pos,nat,seasonLimit){
  const base=POS[pos].base,a={};
  for(const k in base)a[k]=cl(Math.round(base[k]-R(2,10)+R(0,6)),20,99);
  const club=16+RI(0,7);
  S={v:1,name,pos,nat,age:16,a,pot:RI(80,94),energy:100,morale:60,form:50,money:2000,fame:0,
-  club,clubs:mkClubs(),contract:3,wage:200,contractTerms:{years:3,releaseClause:0,mandatorySale:false,saleThreshold:0,signedYear:2026},season:1,year:2026,week:0,fixtures:[],trained:false,
+  club,clubs:mkClubs(),seasonLimit:seasonLimit===0?0:cl(seasonLimit||3,1,30),contract:3,wage:200,contractTerms:{years:3,releaseClause:0,mandatorySale:false,saleThreshold:0,signedYear:2026},season:1,year:2026,week:0,fixtures:[],trained:false,
   st:{apps:0,goals:0,ast:0,rat:0,mins:0},career:{apps:0,goals:0,ast:0,rat:0},
   coach:0,agent:0,injury:0,hist:[],trophies:[],awards:[],log:[],bench:0,tab:'hub',lastMatch:null};
  startSeason();save()}
@@ -442,7 +442,7 @@ function renderStart(){
  <div class="card"><label>اسم اللاعب</label><input id="nm" maxlength="18" placeholder="اكتب اسمك">
  <label>المركز</label><div class="chips" id="ps">${Object.keys(POS).map(k=>`<div class="chip ${k==='ST'?'on':''}" data-k="${k}">${POS[k].n}</div>`).join('')}</div>
  <label>الجنسية</label><div class="chips" id="ns">${NATS.map((n,i)=>`<div class="chip ${i?'':'on'}" data-k="${n}">${n}</div>`).join('')}</div>
- <button class="btn" id="go">ابدأ المسيرة ▶</button><button class="btn alt" id="qm">🎮 مباراة سريعة</button></div>
+ <label>عدد المواسم قبل إنهاء المسيرة</label><select id="seasonLimit"><option value="1">موسم واحد</option><option value="3">3 مواسم</option><option value="5" selected>5 مواسم</option><option value="10">10 مواسم</option><option value="0">بدون حد — أنا أحدد النهاية</option></select><div class="mut">تظهر شاشة ختام المسيرة تلقائياً بعد العدد الذي تختاره.</div><button class="btn" id="go">ابدأ المسيرة ▶</button><button class="btn alt" id="qm">🎮 مباراة سريعة</button></div>
  <div class="card mut">تبدأ بعمر 16 في نادٍ صغير. تدرّب، العب لحظات المباراة بنفسك، سجّل الأهداف، انتقل لأندية أكبر، العب للمنتخب، واجمع الألقاب والكرات الذهبية.</div>`;
  const sel=(id,fn)=>$(id).onclick=e=>{const c=e.target.closest('.chip');if(!c)return;$(id).querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');fn(c.dataset.k)};
  sel('#ps',k=>pos=k);sel('#ns',k=>nat=k);
@@ -450,7 +450,7 @@ function renderStart(){
   if(m&&i!==slotAct())return slotSwitch(i);
   if(i!==slotAct()){slotSetAct(i);toast('ستبدأ المسيرة الجديدة في الخانة '+i);renderStart()}
   else toast('هذه هي الخانة الحالية')});
- $('#qm').onclick=quickSetup;$('#go').onclick=()=>{const n=$('#nm').value.trim();if(!n)return toast('اكتب اسم اللاعب أولاً');newCareer(n,pos,nat);render()}}
+ $('#qm').onclick=quickSetup;$('#go').onclick=()=>{const n=$('#nm').value.trim();if(!n)return toast('اكتب اسم اللاعب أولاً');newCareer(n,pos,nat,+$('#seasonLimit').value);render()}}
 function attrBars(up){return ATTRS.map(([k,n])=>`<div class="attr"><span>${n}</span><div class="bar"><i style="width:${S.a[k]}%"></i></div><b>${S.a[k]}</b>${up&&(S.skp||0)>0&&S.a[k]<99?`<button class="upb" data-up="${k}">+</button>`:''}</div>`).join('')}
 function rHub(){
  const c=myClub(),total=S.fixtures.length,fx=S.fixtures[S.week],opp=fx&&S.clubs[fx.opp];
@@ -754,7 +754,17 @@ function showSeasonScreen(){
  ${notes.map(n=>`<div class="card" style="text-align:center;font-size:18px">${n}</div>`).join('')}
  <div class="card"><div>أصبح عمرك <b>${S.age}</b> • تقييمك الآن <b>${me()}</b></div></div>
  <button class="btn" id="nx">متابعة ▶</button>`;
- $('#nx').onclick=()=>{ if(S.nationalPending){S.nationalPending=false;return nationalTeam()} afterNational()}}
+ $('#nx').onclick=()=>{ if(S.seasonLimit&&S.season-1>=S.seasonLimit){S.runComplete=true;save();return showCareerFinish()} if(S.nationalPending){S.nationalPending=false;return nationalTeam()} afterNational()}}
+function showCareerFinish(){
+ const p=S,avg=p.career.apps?+(p.career.rat/p.career.apps).toFixed(1):0;
+ $('#nav').style.display='none';
+ app.innerHTML='<div class="card hero" style="text-align:center"><div style="font-size:54px">🏁🏆</div><div class="mut">اكتملت المدة التي اخترتها</div><h1 style="margin:8px 0">نهاية مسيرتك</h1><h2 style="color:var(--gold)">'+p.name+'</h2><div class="mut">'+p.seasonLimit+' مواسم • '+p.age+' سنة • '+myClub().name+'</div></div>'+
+ '<div class="card"><h3>📊 سجل مسيرتك بالكامل</h3><div class="grid3" style="text-align:center;margin-top:12px"><div><div class="big">'+p.career.apps+'</div><div class="mut">مباريات</div></div><div><div class="big">'+p.career.goals+'</div><div class="mut">أهداف</div></div><div><div class="big">'+p.career.ast+'</div><div class="mut">صناعة</div></div></div><div class="grid2" style="text-align:center;margin-top:12px"><div><div class="big">'+p.trophies.length+'</div><div class="mut">بطولات</div></div><div><div class="big">'+(avg||'—')+'</div><div class="mut">متوسط التقييم</div></div></div></div>'+
+ '<div class="card"><h3>🏅 الألقاب والجوائز</h3>'+([...p.trophies,...p.awards].map(x=>'<div class="ev">'+x+'</div>').join('')||'<div class="mut">لم تحصل على ألقاب هذه المرة</div>')+'</div>'+
+ '<button class="btn" id="careerDoneHome">العودة للقائمة الرئيسية</button><button class="btn dark" id="careerNew">بدء مسيرة جديدة</button>';
+ $('#careerDoneHome').onclick=goHome;
+ $('#careerNew').onclick=()=>{if(!confirm('بدء مسيرة جديدة؟ ستبقى بيانات هذه المسيرة في خانتها المحفوظة.'))return;S=null;renderStart()};
+}
 function nationalTeam(){
  const opp=pick(NATIONAL),str=cl(me()+RI(-6,10),55,92);
  app.innerHTML=`<div class="card hero" style="text-align:center"><div style="font-size:48px">🇪🇬🌍</div><h2>استدعاء للمنتخب!</h2><div class="mut">مباراة دولية كبرى ضد ${opp}</div><button class="btn alt" id="pl">العب المباراة الدولية ▶</button><button class="btn dark" id="no">رفض الاستدعاء</button></div>`;
