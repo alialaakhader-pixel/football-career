@@ -1,0 +1,85 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="com.legend.bealegend"
+4    android:versionCode="1"
+5    android:versionName="1.0.0" >
+6
+7    <uses-sdk
+8        android:minSdkVersion="21"
+9        android:targetSdkVersion="34" />
+10
+11    <uses-permission android:name="android.permission.INTERNET" />
+11-->/home/sandbox/fc/android/app/src/main/AndroidManifest.xml:3:5-66
+11-->/home/sandbox/fc/android/app/src/main/AndroidManifest.xml:3:22-64
+12    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+12-->/home/sandbox/fc/android/app/src/main/AndroidManifest.xml:4:5-82
+12-->/home/sandbox/fc/android/app/src/main/AndroidManifest.xml:4:22-80
+13
+14    <permission
+14-->[androidx.core:core:1.12.0] /home/sandbox/.gradle/caches/transforms-3/b4829edc5f358dca3db74e025a4e510e/transformed/core-1.12.0/AndroidManifest.xml:22:5-24:47
+15        android:name="com.legend.bealegend.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+15-->[androidx.core:core:1.12.0] /home/sandbox/.gradle/caches/transforms-3/b4829edc5f358dca3db74e025a4e510e/transformed/core-1.12.0/AndroidManifest.xml:23:9-81
+16        android:protectionLevel="signature" />
+16-->[androidx.core:core:1.12.0] /home/sandbox/.gradle/caches/transforms-3/b4829edc5f358dca3db74e025a4e510e/transformed/core-1.12.0/AndroidManifest.xml:24:9-44
+17
+18    <uses-permission android:name="com.legend.bealegend.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+18-->[androidx.core:core:1.12.0] /home/sandbox/.gradle/caches/transforms-3/b4829edc5f358dca3db74e025a4e510e/transformed/core-1.12.0/AndroidManifest.xml:26:5-97
+18-->[androidx.core:core:1.12.0] /home/sandbox/.gradle/caches/transforms-3/b4829edc5f358dca3db74e025a4e510e/transformed/core-1.12.0/AndroidManifest.xml:26:22-94
+19
+20    <application
+20-->/home/sandbox/fc/android/app/src/main/AndroidManifest.xml:5:5-27:19
+21        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+21-->[androidx.core:core:1.12.0] /home/sandbox/.gradle/caches/transforms-3/b4829edc5f358dca3db74e025a4e510e/transformed/core-1.12.0/AndroidManifest.xml:28:18-86
+22        android:extractNativeLibs="true"
+23        android:hardwareAccelerated="true"
+23-->/home/sandbox/fc/android/app/src/main/AndroidManifest.xml:8:9-43
+24        android:icon="@mipmap/ic_launcher"
+24-->/home/sandbox/fc/android/app/src/main/AndroidManifest.xml:7:9-43
+25        android:label="كن أسطورة"
+25-->/home/sandbox/fc/android/app/src/main/AndroidManifest.xml:6:9-34
+26        android:supportsRtl="true"
+26-->/home/sandbox/fc/android/app/src/main/AndroidManifest.xml:9:9-35
+27        android:theme="@android:style/Theme.NoTitleBar.Fullscreen" >
+27-->/home/sandbox/fc/android/app/src/main/AndroidManifest.xml:10:9-67
+28        <activity
+28-->/home/sandbox/fc/android/app/src/main/AndroidManifest.xml:11:9-19:20
+29            android:name="com.legend.bealegend.MainActivity"
+29-->/home/sandbox/fc/android/app/src/main/AndroidManifest.xml:11:19-47
+30            android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize"
+30-->/home/sandbox/fc/android/app/src/main/AndroidManifest.xml:13:13-106
+31            android:exported="true"
+31-->/home/sandbox/fc/android/app/src/main/AndroidManifest.xml:12:13-36
+32            android:screenOrientation="fullSensor" >
+32-->/home/sandbox/fc/android/app/src/main/AndroidManifest.xml:14:13-51
+33            <intent-filter>
+33-->/home/sandbox/fc/android/app/src/main/AndroidManifest.xml:15:13-18:29
+34                <action android:name="android.intent.action.MAIN" />
+34-->/home/sandbox/fc/android/app/src/main/AndroidManifest.xml:16:17-68
+34-->/home/sandbox/fc/android/app/src/main/AndroidManifest.xml:16:25-66
+35
+36                <category android:name="android.intent.category.LAUNCHER" />
+36-->/home/sandbox/fc/android/app/src/main/AndroidManifest.xml:17:17-76
+36-->/home/sandbox/fc/android/app/src/main/AndroidManifest.xml:17:27-74
+37            </intent-filter>
+38        </activity>
+39
+40        <provider
+40-->/home/sandbox/fc/android/app/src/main/AndroidManifest.xml:20:9-26:20
+41            android:name="androidx.core.content.FileProvider"
+41-->/home/sandbox/fc/android/app/src/main/AndroidManifest.xml:21:13-62
+42            android:authorities="com.legend.bealegend.fileprovider"
+42-->/home/sandbox/fc/android/app/src/main/AndroidManifest.xml:22:13-68
+43            android:exported="false"
+43-->/home/sandbox/fc/android/app/src/main/AndroidManifest.xml:23:13-37
+44            android:grantUriPermissions="true" >
+44-->/home/sandbox/fc/android/app/src/main/AndroidManifest.xml:24:13-47
+45            <meta-data
+45-->/home/sandbox/fc/android/app/src/main/AndroidManifest.xml:25:13-111
+46                android:name="android.support.FILE_PROVIDER_PATHS"
+46-->/home/sandbox/fc/android/app/src/main/AndroidManifest.xml:25:24-74
+47                android:resource="@xml/file_paths" />
+47-->/home/sandbox/fc/android/app/src/main/AndroidManifest.xml:25:75-109
+48        </provider>
+49    </application>
+50
+51</manifest>

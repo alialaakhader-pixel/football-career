@@ -1,0 +1,10 @@
+com.legend.bealegend.app-annotation-experimental-1.3.0-0 /home/sandbox/.gradle/caches/transforms-3/764bd21af56b174408c98a6d2ff6f8aa/transformed/annotation-experimental-1.3.0/res
+com.legend.bealegend.app-core-1.12.0-1 /home/sandbox/.gradle/caches/transforms-3/b4829edc5f358dca3db74e025a4e510e/transformed/core-1.12.0/res
+com.legend.bealegend.app-lifecycle-runtime-2.3.1-2 /home/sandbox/.gradle/caches/transforms-3/e753fb15fcbf4e670af6d499fa387b4d/transformed/lifecycle-runtime-2.3.1/res
+com.legend.bealegend.app-pngs-3 /home/sandbox/fc/android/app/build/generated/res/pngs/release
+com.legend.bealegend.app-resValues-4 /home/sandbox/fc/android/app/build/generated/res/resValues/release
+com.legend.bealegend.app-packageReleaseResources-5 /home/sandbox/fc/android/app/build/intermediates/incremental/release/packageReleaseResources/merged.dir
+com.legend.bealegend.app-packageReleaseResources-6 /home/sandbox/fc/android/app/build/intermediates/incremental/release/packageReleaseResources/stripped.dir
+com.legend.bealegend.app-merged_res-7 /home/sandbox/fc/android/app/build/intermediates/merged_res/release
+com.legend.bealegend.app-main-8 /home/sandbox/fc/android/app/src/main/res
+com.legend.bealegend.app-release-9 /home/sandbox/fc/android/app/src/release/res

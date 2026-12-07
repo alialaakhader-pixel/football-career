@@ -1,0 +1,125 @@
+-- Merging decision tree log ---
+manifest
+ADDED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml:2:1-28:12
+INJECTED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml:2:1-28:12
+INJECTED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml:2:1-28:12
+INJECTED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml:2:1-28:12
+MERGED from [androidx.core:core:1.12.0] /home/sandbox/.gradle/caches/transforms-3/b4829edc5f358dca3db74e025a4e510e/transformed/core-1.12.0/AndroidManifest.xml:17:1-30:12
+MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /home/sandbox/.gradle/caches/transforms-3/78c62fc5998d1bed28640af0bce4b2e9/transformed/versionedparcelable-1.1.1/AndroidManifest.xml:17:1-27:12
+MERGED from [androidx.interpolator:interpolator:1.0.0] /home/sandbox/.gradle/caches/transforms-3/dcb99d9e0ed4bd13553d2eef8b044143/transformed/interpolator-1.0.0/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.lifecycle:lifecycle-runtime:2.3.1] /home/sandbox/.gradle/caches/transforms-3/e753fb15fcbf4e670af6d499fa387b4d/transformed/lifecycle-runtime-2.3.1/AndroidManifest.xml:17:1-24:12
+MERGED from [androidx.arch.core:core-runtime:2.1.0] /home/sandbox/.gradle/caches/transforms-3/253e507fc446b9696276bad0f8aac05d/transformed/core-runtime-2.1.0/AndroidManifest.xml:17:1-24:12
+MERGED from [androidx.annotation:annotation-experimental:1.3.0] /home/sandbox/.gradle/caches/transforms-3/764bd21af56b174408c98a6d2ff6f8aa/transformed/annotation-experimental-1.3.0/AndroidManifest.xml:17:1-22:12
+	package
+		INJECTED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml
+	android:versionName
+		INJECTED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml
+	android:versionCode
+		INJECTED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml
+	xmlns:android
+		ADDED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml:2:11-69
+uses-permission#android.permission.INTERNET
+ADDED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml:3:5-66
+	android:name
+		ADDED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml:3:22-64
+uses-permission#android.permission.REQUEST_INSTALL_PACKAGES
+ADDED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml:4:5-82
+	android:name
+		ADDED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml:4:22-80
+application
+ADDED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml:5:5-27:19
+INJECTED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml:5:5-27:19
+MERGED from [androidx.core:core:1.12.0] /home/sandbox/.gradle/caches/transforms-3/b4829edc5f358dca3db74e025a4e510e/transformed/core-1.12.0/AndroidManifest.xml:28:5-89
+MERGED from [androidx.core:core:1.12.0] /home/sandbox/.gradle/caches/transforms-3/b4829edc5f358dca3db74e025a4e510e/transformed/core-1.12.0/AndroidManifest.xml:28:5-89
+MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /home/sandbox/.gradle/caches/transforms-3/78c62fc5998d1bed28640af0bce4b2e9/transformed/versionedparcelable-1.1.1/AndroidManifest.xml:24:5-25:19
+MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /home/sandbox/.gradle/caches/transforms-3/78c62fc5998d1bed28640af0bce4b2e9/transformed/versionedparcelable-1.1.1/AndroidManifest.xml:24:5-25:19
+	android:extractNativeLibs
+		INJECTED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml
+	android:appComponentFactory
+		ADDED from [androidx.core:core:1.12.0] /home/sandbox/.gradle/caches/transforms-3/b4829edc5f358dca3db74e025a4e510e/transformed/core-1.12.0/AndroidManifest.xml:28:18-86
+	android:supportsRtl
+		ADDED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml:9:9-35
+	android:label
+		ADDED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml:6:9-34
+	android:hardwareAccelerated
+		ADDED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml:8:9-43
+	android:icon
+		ADDED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml:7:9-43
+	android:theme
+		ADDED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml:10:9-67
+activity#com.legend.bealegend.MainActivity
+ADDED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml:11:9-19:20
+	android:screenOrientation
+		ADDED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml:14:13-51
+	android:exported
+		ADDED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml:12:13-36
+	android:configChanges
+		ADDED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml:13:13-106
+	android:name
+		ADDED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml:11:19-47
+intent-filter#action:name:android.intent.action.MAIN+category:name:android.intent.category.LAUNCHER
+ADDED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml:15:13-18:29
+action#android.intent.action.MAIN
+ADDED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml:16:17-68
+	android:name
+		ADDED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml:16:25-66
+category#android.intent.category.LAUNCHER
+ADDED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml:17:17-76
+	android:name
+		ADDED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml:17:27-74
+provider#androidx.core.content.FileProvider
+ADDED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml:20:9-26:20
+	android:grantUriPermissions
+		ADDED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml:24:13-47
+	android:authorities
+		ADDED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml:22:13-68
+	android:exported
+		ADDED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml:23:13-37
+	android:name
+		ADDED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml:21:13-62
+meta-data#android.support.FILE_PROVIDER_PATHS
+ADDED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml:25:13-111
+	android:resource
+		ADDED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml:25:75-109
+	android:name
+		ADDED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml:25:24-74
+uses-sdk
+INJECTED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml reason: use-sdk injection requested
+INJECTED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml
+INJECTED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml
+MERGED from [androidx.core:core:1.12.0] /home/sandbox/.gradle/caches/transforms-3/b4829edc5f358dca3db74e025a4e510e/transformed/core-1.12.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.core:core:1.12.0] /home/sandbox/.gradle/caches/transforms-3/b4829edc5f358dca3db74e025a4e510e/transformed/core-1.12.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /home/sandbox/.gradle/caches/transforms-3/78c62fc5998d1bed28640af0bce4b2e9/transformed/versionedparcelable-1.1.1/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /home/sandbox/.gradle/caches/transforms-3/78c62fc5998d1bed28640af0bce4b2e9/transformed/versionedparcelable-1.1.1/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.interpolator:interpolator:1.0.0] /home/sandbox/.gradle/caches/transforms-3/dcb99d9e0ed4bd13553d2eef8b044143/transformed/interpolator-1.0.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.interpolator:interpolator:1.0.0] /home/sandbox/.gradle/caches/transforms-3/dcb99d9e0ed4bd13553d2eef8b044143/transformed/interpolator-1.0.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.lifecycle:lifecycle-runtime:2.3.1] /home/sandbox/.gradle/caches/transforms-3/e753fb15fcbf4e670af6d499fa387b4d/transformed/lifecycle-runtime-2.3.1/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.lifecycle:lifecycle-runtime:2.3.1] /home/sandbox/.gradle/caches/transforms-3/e753fb15fcbf4e670af6d499fa387b4d/transformed/lifecycle-runtime-2.3.1/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.arch.core:core-runtime:2.1.0] /home/sandbox/.gradle/caches/transforms-3/253e507fc446b9696276bad0f8aac05d/transformed/core-runtime-2.1.0/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.arch.core:core-runtime:2.1.0] /home/sandbox/.gradle/caches/transforms-3/253e507fc446b9696276bad0f8aac05d/transformed/core-runtime-2.1.0/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.annotation:annotation-experimental:1.3.0] /home/sandbox/.gradle/caches/transforms-3/764bd21af56b174408c98a6d2ff6f8aa/transformed/annotation-experimental-1.3.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.annotation:annotation-experimental:1.3.0] /home/sandbox/.gradle/caches/transforms-3/764bd21af56b174408c98a6d2ff6f8aa/transformed/annotation-experimental-1.3.0/AndroidManifest.xml:20:5-44
+	android:targetSdkVersion
+		INJECTED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml
+	android:minSdkVersion
+		INJECTED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml
+permission#${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+ADDED from [androidx.core:core:1.12.0] /home/sandbox/.gradle/caches/transforms-3/b4829edc5f358dca3db74e025a4e510e/transformed/core-1.12.0/AndroidManifest.xml:22:5-24:47
+	android:protectionLevel
+		ADDED from [androidx.core:core:1.12.0] /home/sandbox/.gradle/caches/transforms-3/b4829edc5f358dca3db74e025a4e510e/transformed/core-1.12.0/AndroidManifest.xml:24:9-44
+	android:name
+		ADDED from [androidx.core:core:1.12.0] /home/sandbox/.gradle/caches/transforms-3/b4829edc5f358dca3db74e025a4e510e/transformed/core-1.12.0/AndroidManifest.xml:23:9-81
+permission#com.legend.bealegend.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+ADDED from [androidx.core:core:1.12.0] /home/sandbox/.gradle/caches/transforms-3/b4829edc5f358dca3db74e025a4e510e/transformed/core-1.12.0/AndroidManifest.xml:22:5-24:47
+	android:protectionLevel
+		ADDED from [androidx.core:core:1.12.0] /home/sandbox/.gradle/caches/transforms-3/b4829edc5f358dca3db74e025a4e510e/transformed/core-1.12.0/AndroidManifest.xml:24:9-44
+	android:name
+		ADDED from [androidx.core:core:1.12.0] /home/sandbox/.gradle/caches/transforms-3/b4829edc5f358dca3db74e025a4e510e/transformed/core-1.12.0/AndroidManifest.xml:23:9-81
+uses-permission#${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+ADDED from [androidx.core:core:1.12.0] /home/sandbox/.gradle/caches/transforms-3/b4829edc5f358dca3db74e025a4e510e/transformed/core-1.12.0/AndroidManifest.xml:26:5-97
+	android:name
+		ADDED from [androidx.core:core:1.12.0] /home/sandbox/.gradle/caches/transforms-3/b4829edc5f358dca3db74e025a4e510e/transformed/core-1.12.0/AndroidManifest.xml:26:22-94
+uses-permission#com.legend.bealegend.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+ADDED from [androidx.core:core:1.12.0] /home/sandbox/.gradle/caches/transforms-3/b4829edc5f358dca3db74e025a4e510e/transformed/core-1.12.0/AndroidManifest.xml:26:5-97
+	android:name
+		ADDED from [androidx.core:core:1.12.0] /home/sandbox/.gradle/caches/transforms-3/b4829edc5f358dca3db74e025a4e510e/transformed/core-1.12.0/AndroidManifest.xml:26:22-94

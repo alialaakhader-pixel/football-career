@@ -1,7 +1,9 @@
 plugins { id 'com.android.application' }
+
 android {
     namespace 'com.legend.bealegend'
     compileSdk 34
+
     defaultConfig {
         applicationId "com.legend.bealegend"
         minSdk 21
@@ -9,7 +11,29 @@ android {
         versionCode 1
         versionName "1.0.0"
     }
-    buildTypes { release { minifyEnabled false } debug { } }
-    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+
+    signingConfigs {
+        rel {
+            storeFile file("$rootDir/legend.keystore")
+            storePassword "legend2026"
+            keyAlias "legend"
+            keyPassword "legend2026"
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.rel
+        }
+        debug {
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
 }
+
 dependencies { implementation 'androidx.core:core:1.12.0' }

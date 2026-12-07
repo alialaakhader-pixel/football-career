@@ -1,0 +1,18 @@
+[
+    {
+        "merged": "com.legend.bealegend.app-merged_res-7:/mipmap-xxxhdpi_ic_launcher.png.flat",
+        "source": "com.legend.bealegend.app-main-8:/mipmap-xxxhdpi/ic_launcher.png"
+    },
+    {
+        "merged": "com.legend.bealegend.app-merged_res-7:/mipmap-hdpi_ic_launcher.png.flat",
+        "source": "com.legend.bealegend.app-main-8:/mipmap-hdpi/ic_launcher.png"
+    },
+    {
+        "merged": "com.legend.bealegend.app-merged_res-7:/mipmap-mdpi_ic_launcher.png.flat",
+        "source": "com.legend.bealegend.app-main-8:/mipmap-mdpi/ic_launcher.png"
+    },
+    {
+        "merged": "com.legend.bealegend.app-merged_res-7:/xml_file_paths.xml.flat",
+        "source": "com.legend.bealegend.app-main-8:/xml/file_paths.xml"
+    }
+]
