@@ -15,7 +15,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
   ];
   const style=document.createElement('style');
   style.textContent=`
-  #el6LifeBtn{position:fixed;z-index:55;right:12px;bottom:154px;border:1px solid #d7b65a;border-radius:13px;padding:10px 14px;background:linear-gradient(135deg,#172d50,#07111f);color:#ffe08a;font-weight:900;font:800 14px inherit;box-shadow:0 8px 24px #0009}
+  #el6LifeBtn{position:fixed;z-index:9998;right:12px;bottom:max(154px,env(safe-area-inset-bottom));border:2px solid #e8c66c;border-radius:15px;padding:12px 16px;background:linear-gradient(135deg,#23466c,#07111f);color:#ffe08a;font-weight:900;font:900 15px system-ui,Tahoma,sans-serif;box-shadow:0 8px 28px #000b;min-height:48px;touch-action:manipulation}#el6LifeBtn:active{transform:scale(.97)}
   #el6Life{position:fixed;inset:0;z-index:180;background:#07111c;color:#f4f7fb;display:none;font-family:system-ui,Tahoma,sans-serif;direction:rtl}
   #el6Life.open{display:block}#el6Life canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   #el6Hud{position:absolute;top:env(safe-area-inset-top,8px);right:10px;left:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
@@ -30,10 +30,9 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
   #el6Toast.show{display:block}@media(min-width:850px){#el6Controls{left:30px;bottom:30px}#el6Mission{top:86px;width:300px}}
   `;
   document.head.appendChild(style);
-  /* This mode was never requested. The code stays, the HUD entry point does not:
-     flip LIFE_ENTRY_ON to true if he ever asks for it. */
+  /* Keep the 3D world directly reachable on both web and Android. */
   const LIFE_ENTRY_ON=true;
-  const launch=document.createElement('button');launch.id='el6LifeBtn';launch.textContent='🌆 حياة اللاعب 3D';
+  const launch=document.createElement('button');launch.id='el6LifeBtn';launch.textContent='🌆 افتح عالم حياة اللاعب 3D';launch.setAttribute('aria-label','فتح عالم حياة اللاعب ثلاثي الأبعاد');
   if(LIFE_ENTRY_ON)document.body.appendChild(launch);
   const root=document.createElement('section');root.id='el6Life';root.innerHTML=`
     <canvas id="el6World"></canvas>
@@ -44,7 +43,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     <button id="el6Action">تفاعل</button><div id="el6Toast"></div>`;
   document.body.appendChild(root);
   const $=id=>document.getElementById(id),canvas=$('el6World');
-  let renderer,scene,camera,player,clock,raf=0,active=false,near=null,toastTimer=0,lifeAssets={},playerMixer=null,playerActions={},photoBusy=false,photoCount=0,phoneProp=null,phoneHand=null,phoneArm=null,armRest=null,firstPerson=false,fpHands=null,viewYaw=0,viewPitch=0,cameraYaw=0,cameraPitch=.42,lookPointer=null,obstacles=[],npcAgents=[],traffic=[],stamina=100,dayClock=.28,sunLight=null,hemiLight=null;
+  let renderer,scene,camera,player,clock,raf=0,active=false,near=null,toastTimer=0,lifeAssets={},playerMixer=null,playerActions={},photoBusy=false,photoCount=0,phoneProp=null,phoneHand=null,phoneArm=null,armRest=null,firstPerson=false,fpHands=null,viewYaw=0,viewPitch=0,cameraYaw=0,cameraPitch=.42,lookPointer=null,obstacles=[],npcAgents=[],traffic=[],stamina=100,dayClock=.28,sunLight=null,hemiLight=null,practiceBall=null,ballFlight=null,lastShotAt=0,practiceGoals=[];
   const keys={forward:false,back:false,left:false,right:false,sprint:false},vel=new THREE.Vector3(),look=new THREE.Vector3();
   const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
   function box(parent,x,y,z,w,h,d,material){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
@@ -218,6 +217,15 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     building(-42,-34,14,18,8,0xc9b08a,true);building(42,37,17,18,13,0xa5b5c4,false);
     // small training pitch and neighborhood park
     box(scene,31,.12,8,23,.2,32,mat(0x28794a));for(let z=-6;z<23;z+=3)box(scene,31,.23,z,22,.025,.035,mat(0xe8f1d9));
+    // Playable training pitch with a goal frame, net and a physical football.
+    for(const x of [19.8,42.2])box(scene,x,.25,8,.055,.08,32,mat(0xf4f0dc));
+    for(const z of [-7.8,23.8])box(scene,31,.25,z,22,.08,.055,mat(0xf4f0dc));
+    const goal=new THREE.Group(),goalMat=mat(0xf4f4ed,.35,.12);
+    for(const x of [-3.65,3.65]){const post=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,2.45,12),goalMat);post.position.set(x,1.22,0);goal.add(post)}
+    const bar=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,7.3,12),goalMat);bar.rotation.z=Math.PI/2;bar.position.y=2.42;goal.add(bar);
+    for(let x=-3.5;x<=3.5;x+=.7){const net=new THREE.Mesh(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x,0,.2),new THREE.Vector3(x,2.3,2.2)]),new THREE.LineBasicMaterial({color:0xdde5e8,transparent:true,opacity:.55}));goal.add(net)}
+    goal.position.set(31,0,-7.5);scene.add(goal);practiceGoals.push(goal);
+    practiceBall=new THREE.Mesh(new THREE.SphereGeometry(.34,24,18),new THREE.MeshStandardMaterial({color:0xf7f7f2,roughness:.52}));practiceBall.position.set(31,.36,13);practiceBall.castShadow=true;scene.add(practiceBall);ballFlight=null;
     box(scene,0,.12,-34,28,.2,22,mat(0x477b50));for(let i=0;i<7;i++)tree(-11+i*3.6,-40+(i%2)*9);
     const people=collectPeople();
     const npcSpawns=[[-9,-12],[-4,-15],[3,-11],[9,-17],[-12,19],[12,26],[-6,38],[7,43]];
@@ -300,7 +308,10 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
   function interact(){
     const fan=window.__el6NearestFan;
     if(fan&&fan.distance<5){openFanChat(fan.npc);return}
-    if(!near){showToast('اقترب من مشجع لطلب صورة أو من علامة مهمة');return}
+    if(practiceBall&&Math.hypot(player.position.x-practiceBall.position.x,player.position.z-practiceBall.position.z)<3.6&&performance.now()-lastShotAt>2200){
+      lastShotAt=performance.now();ballFlight={start:practiceBall.position.clone(),end:new THREE.Vector3(31,.38,-6.9),t:0};stamina=Math.max(0,stamina-4);state.xp+=12;state.cash+=5;state.level=Math.max(state.level,Math.floor(state.xp/250)+1);save();showToast('⚽ تسديدة تدريب! +12 XP');return;
+    }
+    if(!near){showToast('اقترب من الكرة للتسديد، أو من مشجع/علامة مهمة للتفاعل');return}
     if(state.done.includes(near.id)){showToast('أنجزت هذه المهمة بالفعل');return}
     state.done.push(near.id);state.xp+=near.reward;state.cash+=Math.round(near.reward/8);state.popularity=Math.min(1000,state.popularity+(near.fame||5));
     const next=Math.floor(state.xp/250)+1;if(next>state.level){state.level=next;showToast('🎉 مستوى جديد! وصلت للمستوى '+next)}else showToast('تمت المهمة: '+near.name+' • +'+near.reward+' XP');
@@ -341,6 +352,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
       n.mesh.position.y=n.baseY+Math.abs(Math.sin(performance.now()*.006+n.phase))*.025;
     });
     traffic.forEach(car=>{car.group.position.z+=car.speed*dt;if(car.speed>0&&car.group.position.z>76)car.group.position.z=-76;if(car.speed<0&&car.group.position.z< -76)car.group.position.z=76;});
+    if(ballFlight&&practiceBall){ballFlight.t=Math.min(1,ballFlight.t+dt*1.05);const t=ballFlight.t;practiceBall.position.lerpVectors(ballFlight.start,ballFlight.end,t);practiceBall.position.y=.36+Math.sin(t*Math.PI)*2.05;practiceBall.rotation.x+=dt*8;practiceBall.rotation.z+=dt*5;if(t>=1){ballFlight=null;setTimeout(()=>{if(practiceBall&&!ballFlight)practiceBall.position.set(31,.36,13)},850)}}
     dayClock=(dayClock+dt/210)%1;const daylight=THREE.MathUtils.clamp(.5+.5*Math.sin(dayClock*Math.PI*2),0,1);
     if(sunLight){sunLight.intensity=.3+1.95*daylight;sunLight.color.setRGB(1,.72+.17*daylight,.52+.38*daylight)}
     if(hemiLight)hemiLight.intensity=.55+1.35*daylight;
@@ -354,7 +366,8 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     let fan=null,fd=1e9;npcAgents.forEach(n=>{const d=n.mesh.position.distanceTo(player.position);if(d<fd){fd=d;fan=n.mesh}});
     window.__el6NearestFan=fan?{npc:fan,distance:fd}:null;
     $('el6Action').style.opacity=(fd<5||near&&best<4.5)?'1':'.55';
-    $('el6Action').textContent=fd<5?'💬 تحدث مع المشجع':near&&best<4.5?'ابدأ المهمة':'تفاعل';
+    const atBall=practiceBall&&Math.hypot(player.position.x-practiceBall.position.x,player.position.z-practiceBall.position.z)<3.6;
+    $('el6Action').textContent=fd<5?'💬 تحدث مع المشجع':atBall?'⚽ سدد الكرة':near&&best<4.5?'ابدأ المهمة':'تفاعل';
     missions.forEach(m=>{if(m.marker){m.marker.rotation.y+=dt*.65;const pulse=1+Math.sin(performance.now()*.003+m.x)*.055;m.marker.scale.setScalar(pulse)}});
     renderer.render(scene,camera);
   }
