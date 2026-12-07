@@ -71,6 +71,17 @@ function start(opts){
   const room=await new Promise((res,rej)=>L.load('assets/rooms/meeting.glb',res,undefined,rej));
   const ro=room.scene;const rb=new THREE.Box3().setFromObject(ro);ro.position.y-=rb.min.y;scene.add(ro);
   const size=rb.getSize(new THREE.Vector3());
+  // EL 6 crest + wordmark (the game's own mark)
+  const drawCrown=(g,cx,cy,sc)=>{g.save();g.translate(cx,cy);g.scale(sc,sc);g.fillStyle='#e8b94a';g.strokeStyle='#8a6414';g.lineWidth=2;
+   g.beginPath();g.moveTo(-34,-82);g.lineTo(-38,-108);g.lineTo(-18,-94);g.lineTo(0,-116);g.lineTo(18,-94);g.lineTo(38,-108);g.lineTo(34,-82);g.closePath();g.fill();g.stroke();
+   for(const q of [[-38,-110],[0,-118],[38,-110]]){g.beginPath();g.arc(q[0],q[1],5,0,7);g.fill()}g.restore()};
+  const drawCrest=(g,cx,cy,sc)=>{drawCrown(g,cx,cy,sc);g.save();g.translate(cx,cy);g.scale(sc,sc);
+   g.beginPath();g.moveTo(-60,-72);g.lineTo(60,-72);g.lineTo(60,10);g.quadraticCurveTo(60,62,0,84);g.quadraticCurveTo(-60,62,-60,10);g.closePath();
+   g.fillStyle='#0d1424';g.fill();g.lineWidth=7;g.strokeStyle='#d9aa3e';g.stroke();
+   g.fillStyle='#e9edf2';g.font='italic 900 38px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText('EL 6',0,-42);
+   g.fillStyle='#fff';g.beginPath();g.arc(0,20,34,0,7);g.fill();
+   g.fillStyle='#111';g.beginPath();for(let k=0;k<5;k++){const a=k/5*Math.PI*2-Math.PI/2;g.lineTo(Math.cos(a)*11,20+Math.sin(a)*11)}g.closePath();g.fill();
+   for(let k=0;k<5;k++){const a=k/5*Math.PI*2-Math.PI/2;g.beginPath();g.arc(Math.cos(a)*25,20+Math.sin(a)*25,5,0,7);g.fill()}g.restore()};
   // club-branded backdrop behind the player
   {const cv=document.createElement('canvas');cv.width=1536;cv.height=768;const x=cv.getContext('2d');
    const g2=x.createLinearGradient(0,0,0,768);g2.addColorStop(0,'#0c1a34');g2.addColorStop(1,'#050a14');x.fillStyle=g2;x.fillRect(0,0,1536,768);
@@ -79,6 +90,10 @@ function start(opts){
    x.fillStyle='#ffd23f';x.font='bold 46px serif';x.textAlign='center';x.fillText('كن أسطورة',500,250);x.fillText('كن أسطورة',1036,250);
    x.fillStyle='#ffffffb8';x.font='bold 27px serif';x.fillText(clubName()+' — مؤتمر صحفي',500,302);x.fillText(clubName()+' — مؤتمر صحفي',1036,302);
    x.fillStyle='#ffffff22';x.fillRect(300,415,936,3);
+   drawCrest(x,150,300,1.25);drawCrest(x,1386,300,1.25);
+   drawCrown(x,768,150,1.15);
+   x.fillStyle='#e6e9ee';x.font='italic 900 132px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('EL 6',768,268);
+   x.fillStyle='#d9aa3e';x.font='bold 26px Arial';x.fillText('B E   A   L E G E N D',768,352);
    const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;
    const wall=new THREE.Mesh(new THREE.PlaneGeometry(5.4,2.7),new THREE.MeshBasicMaterial({map:tx}));
    wall.position.set(-0.1,1.62,size.z/2-0.06);wall.rotation.y=Math.PI;scene.add(wall);}
@@ -227,6 +242,8 @@ function start(opts){
      lx=e.clientX;ly=e.clientY});
    }
   }catch(e){}
+  window.__pcSetRaw=(px,py,pz,lx,ly,lz,fov)=>{cam.position.set(px,py,pz);cam.fov=fov;cam.updateProjectionMatrix();lookV.set(lx,ly,lz);cam.lookAt(lookV);dragX=0;dragY=0;auto=false};
+  window.__pcHeads=()=>{const out=[];const v=new THREE.Vector3();scene.traverse(n=>{if(n.isBone&&/Head$/i.test(n.name)){n.getWorldPosition(v);if(v.y>1.15){const q=v.clone().project(cam);out.push({x:+(q.x*.5+.5).toFixed(3),y:+(q.y*.5+.5).toFixed(3),wy:+v.y.toFixed(2)})}}});return out};
   window.__pcSnap=i=>{viewI=((i%VIEWS.length)+VIEWS.length)%VIEWS.length;viewT=0;auto=false;const v=VIEWS[viewI];cam.position.set(v.p[0],v.p[1],v.p[2]);cam.fov=v.fov;cam.updateProjectionMatrix();lookV.set(v.l[0],v.l[1],v.l[2]);cam.lookAt(lookV);dragX=0;dragY=0};
   window.__pcSetView=i=>{viewI=((i%VIEWS.length)+VIEWS.length)%VIEWS.length;viewT=0;auto=false;const v=VIEWS[viewI];lookV.set(v.l[0],v.l[1],v.l[2])};
   window.__pcAuto=b=>{auto=!!b;viewT=0};

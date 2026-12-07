@@ -5,8 +5,9 @@
    when that event first fires, then cached. Nothing is fetched on page load. */
 (function(){
 const MAN='commentary/manifest.json';
-const PRI={goal:5,full:4,half:3,kickoff:2,corner:1,save:1,foul:1,offside:1,miss:1};
-const CATS=['kickoff','goal','miss','save','foul','offside','corner','half','full'];
+const PRI={goal:5,full:4,half:3,penalty:3,kickoff:2,corner:1,save:1,foul:1,offside:1,miss:1,card:1,sub:1};
+const CATS=['kickoff','goal','miss','save','foul','offside','corner','half','full','penalty','card','sub'];
+const LBL={goal:'هدف!',miss:'قريب جداً!',save:'تصدّى الحارس',foul:'خطأ',offside:'تسلل',corner:'ركلة ركنية',kickoff:'انطلاق المباراة',half:'نهاية الشوط الأول',full:'صافرة النهاية',penalty:'ركلة جزاء',card:'بطاقة',sub:'تبديل'};
 const S={man:null,manErr:0,clips:{},busy:{},cur:null,curPri:0,lastAt:0,cap:null,capT:0,ready:false};
 function on(){try{const v=localStorage.getItem('legend_comm');return v===null?true:v==='1'}catch(e){return true}}
 function setOn(v){v=!!v;if(v===on()){if(!v)stop();return}try{localStorage.setItem('legend_comm',v?'1':'0')}catch(e){}if(!v)stop();else S.lastAt=0}
@@ -47,7 +48,7 @@ function play(cat,list){
  if(!list||!list.length)return false;
  const a=list[Math.floor(Math.random()*list.length)];
  try{a.currentTime=0;a.volume=1;const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){return false}
- S.cur=a;S.curPri=PRI[cat]||1;S.lastAt=Date.now();duck(true);showCap(a.__t||'');
+ S.cur=a;S.curPri=PRI[cat]||1;S.lastAt=Date.now();duck(true);showCap(a.__t||LBL[cat]||'');
  a.onended=()=>{if(S.cur===a){S.cur=null;S.curPri=0;duck(false);hideCap()}};
  a.onerror=()=>{if(S.cur===a){S.cur=null;S.curPri=0;duck(false);hideCap()}};
  return true}
