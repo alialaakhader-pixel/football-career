@@ -407,7 +407,25 @@ const PRESS=[
  {q:'🎤 صحفي: ما هدفك هذا الموسم؟',a:[['أريد الفوز بالدوري',{m:4,f:2}],['تسجيل أكبر عدد من الأهداف',{m:2,f:3}],['أن أتطور يوماً بعد يوم',{m:5,f:1}]]}];
 function objProg(o){if(o.k==='g')return S.st.goals;if(o.k==='rat')return S.st.apps?+(S.st.rat/S.st.apps).toFixed(1):0;const p=sorted().findIndex(x=>x.id===myClub().id)+1;return p}
 function objOk(o){const p=objProg(o);return o.k==='top'?p<=o.v:p>=o.v}
+const LIFE_EVENTS=[
+ {icon:'👥',title:'لقاء مع الجماهير',desc:'مجموعة من المشجعين تنتظرك بعد التدريب لالتقاط الصور والتوقيع على القمصان.',options:[{label:'أقابل الجماهير',effects:{fame:5,morale:4,energy:-4},log:'لقاء الجماهير والتوقيع للمشجعين'},{label:'أرتاح استعداداً للمباراة',effects:{energy:9,morale:1},log:'اخترت الراحة قبل المباراة'}]},
+ {icon:'🧠',title:'اجتماع تكتيكي',desc:'المدرب دعاك لاجتماع إضافي لمراجعة التحركات والتمركز داخل الملعب.',options:[{label:'أشارك في الاجتماع',effects:{form:4,morale:2,energy:-5},log:'شاركت في اجتماع تكتيكي مع المدرب'},{label:'أكتفي بالتدريب المعتاد',effects:{energy:3},log:'اكتفيت بالبرنامج المعتاد'}]},
+ {icon:'❤️',title:'مبادرة مجتمعية',desc:'النادي يزور مركزاً مجتمعياً، ومشاركتك ستسعد الجماهير وتزيد حضورك خارج الملعب.',options:[{label:'أشارك مع النادي',effects:{fame:6,morale:3,energy:-3},log:'شاركت في مبادرة مجتمعية للنادي'},{label:'أعتذر وأحافظ على وقت الاستشفاء',effects:{energy:5},log:'اخترت الاستشفاء بدلاً من المشاركة المجتمعية'}]},
+ {icon:'🎙️',title:'مقابلة إعلامية',desc:'قناة رياضية طلبت مقابلة قصيرة للحديث عن مستواك وطموحاتك هذا الموسم.',options:[{label:'أوافق على المقابلة',effects:{fame:4,morale:-1},log:'ظهرت في مقابلة إعلامية'},{label:'أؤجل المقابلة',effects:{morale:2,energy:2},log:'أجلت المقابلة وركزت على الاستعداد'}]},
+ {icon:'💼',title:'حملة مع الراعي',desc:'الراعي الرسمي يريد ظهورك في حملة قصيرة قبل المباراة القادمة.',options:[{label:'أشارك في الحملة',effects:{money:500,fame:2,energy:-6},log:'شاركت في حملة الراعي الرسمي'},{label:'أرفض للحفاظ على التركيز',effects:{energy:3,morale:1},log:'اعتذرت عن الحملة للتركيز على المباراة'}]}
+];
+function lifeEventForWeek(){
+ if(!S||S.week>=S.fixtures.length)return null;
+ const key=S.season+':'+S.week;
+ if(S.lifeEventDone===key)return null;
+ if(S.lifeEvent&&S.lifeEvent.key===key)return S.lifeEvent;
+ const ix=careerSeed([S.name,S.year,S.week,S.club,'life'].join('|'))%LIFE_EVENTS.length;
+ S.lifeEvent={...LIFE_EVENTS[ix],key};save();return S.lifeEvent;
+}
 function extraHub(){let h='';
+ const life=lifeEventForWeek();
+ if(life)h+=`<div class="card" style="border:1px solid #19c5bd;background:linear-gradient(135deg,#12343a,#101d32)"><div class="row" style="gap:10px"><div style="font-size:30px">${life.icon}</div><div><h3>🌍 الحياة خارج الملعب • ${life.title}</h3><div class="mut" style="margin-top:5px">${life.desc}</div></div></div><div class="mut" style="margin:10px 0 6px">اختار قرارك لهذا الأسبوع؛ تأثيره هيظهر في مسيرتك.</div>${life.options.map((o,i)=>`<button class="btn dark" data-life="${i}" style="font-size:14px">${o.label}</button>`).join('')}</div>`;
+
  if(S.press!=null&&PRESS[S.press]){const P=PRESS[S.press];h+=`<div class="card" style="border:1px solid #f2c23a"><h3>🎙️ مؤتمر صحفي</h3><div style="margin:8px 0">${P.q}</div>${P.a.map((a,i)=>`<button class="btn dark" data-pr="${i}" style="font-size:14px">${a[0]}</button>`).join('')}</div>`}
  if(S.obj)h+=`<div class="card"><h3>🎯 أهداف الموسم</h3>${S.obj.map(o=>`<div class="row" style="margin:6px 0"><span>${objOk(o)?'✅':'⬜'} ${o.t}</span><b>${o.k==='top'?'المركز '+objProg(o):objProg(o)+'/'+o.v}</b></div>`).join('')}<div class="mut">المكافأة تُصرف في نهاية الموسم</div></div>`;
  if(!S.sp&&S.fame>=6){const off=[{n:'سبونسر أحذية',pay:300+S.fame*20,fm:1},{n:'سبونسر مشروبات',pay:500+S.fame*25,fm:0}];S.spo=S.spo||off;h+=`<div class="card"><h3>💼 عروض رعاية</h3>${S.spo.map((o,i)=>`<button class="btn dark" data-sp="${i}" style="font-size:14px">${o.n}: +${fmtMoney(o.pay)} أسبوعياً</button>`).join('')}</div>`}
@@ -415,7 +433,19 @@ function extraHub(){let h='';
  return h}
 function bindExtra(){
  app.querySelectorAll('[data-pr]').forEach(b=>b.onclick=()=>{const P=PRESS[S.press],e=P.a[+b.dataset.pr][1];S.morale=cl(S.morale+e.m,0,100);S.fame+=e.f;if(e.fm)S.form=cl(S.form+e.fm,0,100);S.press=null;addLog('مؤتمر صحفي');save();toast('تأثير المؤتمر: معنويات '+(e.m>=0?'+':'')+e.m+' • شهرة +'+e.f);render()});
- app.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{S.sp=S.spo[+b.dataset.sp];S.spo=null;save();toast('وقّعت عقد رعاية! 💼');render()})}
+ app.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{S.sp=S.spo[+b.dataset.sp];S.spo=null;save();toast('وقّعت عقد رعاية! 💼');render()});
+ app.querySelectorAll('[data-life]').forEach(b=>b.onclick=()=>{
+  const ev=S.lifeEvent;if(!ev)return;
+  const choice=ev.options[Number(b.dataset.life)];if(!choice)return;
+  Object.entries(choice.effects||{}).forEach(([k,v])=>{
+   if(k==='energy'||k==='morale'||k==='form')S[k]=cl((Number(S[k])||0)+v,0,100);
+   else if(k==='money')S.money=Math.max(0,(Number(S.money)||0)+v);
+   else if(k==='fame')S.fame=Math.max(0,(Number(S.fame)||0)+v);
+  });
+  S.lifeEventDone=ev.key;S.lifeEvent=null;addLog(choice.log);save();
+  toast('تم تسجيل قرارك في سجل المسيرة');render();
+ });
+}
 const me=()=>ovrOf(S);
 const myClub=()=>S.clubs[S.club];
 function tierMates(){return S.clubs.filter(x=>x.tier===myClub().tier)}
