@@ -74,8 +74,8 @@ function start(opts){
    const g2=x.createLinearGradient(0,0,0,768);g2.addColorStop(0,'#0c1a34');g2.addColorStop(1,'#050a14');x.fillStyle=g2;x.fillRect(0,0,1536,768);
    x.fillStyle=kitCol();x.fillRect(0,660,1536,108);
    for(let i=0;i<11;i++){x.fillStyle='#ffffff0d';x.fillRect(70+i*130,470,84,84)}
-   x.fillStyle='#ffd23f';x.font='bold 68px serif';x.textAlign='center';x.fillText('كن أسطورة',768,268);
-   x.fillStyle='#ffffffb8';x.font='bold 40px serif';x.fillText(clubName()+' — مؤتمر صحفي',768,350);
+   x.fillStyle='#ffd23f';x.font='bold 46px serif';x.textAlign='center';x.fillText('كن أسطورة',500,250);x.fillText('كن أسطورة',1036,250);
+   x.fillStyle='#ffffffb8';x.font='bold 27px serif';x.fillText(clubName()+' — مؤتمر صحفي',500,302);x.fillText(clubName()+' — مؤتمر صحفي',1036,302);
    x.fillStyle='#ffffff22';x.fillRect(300,415,936,3);
    const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;
    const wall=new THREE.Mesh(new THREE.PlaneGeometry(5.4,2.7),new THREE.MeshBasicMaterial({map:tx}));
@@ -115,7 +115,7 @@ function start(opts){
    return {o,sway,head:hv};
   };
   // journalists: varied height, tint, pose and position - not a row of clones
-  const JX=[-1.85,-0.62,0.62,1.85];
+  const JX=[-0.85,0.00,0.70,1.55];
   const JOPT=[
    {h:.97,tint:'#2b3446',lean:.22,armX:1.15,faA:-1.25,turn:.18},   // leaning in with a mic
    {h:1.03,tint:'#4a3a2c',lean:.16,armX:1.30,faA:-1.45,turn:-.22}, // writing on a pad
@@ -124,7 +124,7 @@ function start(opts){
   ];
   const ppl=[];
   for(let i=0;i<4;i++){
-   const p=mkPerson(JX[i],-1.15,0,JOPT[i]);
+   const p=mkPerson(JX[i],-0.90,0,JOPT[i]);
    ppl.push(p);
   }
   // mics + pads + cameras
@@ -132,13 +132,13 @@ function start(opts){
   const foam=new THREE.MeshStandardMaterial({color:0x2a2f38,roughness:.95});
   JX.forEach((x,i)=>{
    const base=new THREE.Mesh(new THREE.CylinderGeometry(.055,.062,.014,16),micMat);
-   base.position.set(x,.747,-.88);scene.add(base);
+   base.position.set(x,.747,-.45);scene.add(base);
    const stand=new THREE.Mesh(new THREE.CylinderGeometry(.008,.010,.26,10),micMat);
-   stand.position.set(x,.86,-.88);stand.rotation.x=.18;scene.add(stand);
+   stand.position.set(x,.86,-.45);stand.rotation.x=-.18;scene.add(stand);
    const head2=new THREE.Mesh(new THREE.SphereGeometry(.032,14,10),foam);
-   head2.position.set(x,.995,-.83);scene.add(head2);
+   head2.position.set(x,.995,-.40);scene.add(head2);
    if(i===1){const pad=new THREE.Mesh(new THREE.BoxGeometry(.24,.012,.32),new THREE.MeshStandardMaterial({color:0xf1ead6,roughness:.95}));
-    pad.position.set(x-.12,.72,-.95);pad.rotation.y=.25;scene.add(pad);}
+    pad.position.set(x-.12,.72,-.42);pad.rotation.y=.25;scene.add(pad);}
   });
   // two cameras behind the journalists
   [-2.85,2.85].forEach(x=>{
@@ -188,15 +188,18 @@ function start(opts){
    try{const g=nm=>{const b=Bp[nm];if(!b)return null;const v=new THREE.Vector3();b.getWorldPosition(v);return [+v.x.toFixed(2),+v.y.toFixed(2),+v.z.toFixed(2)]};
     window.__pc11Bones=Object.keys(Bp).filter(k=>/Arm|Hand/.test(k)).slice(0,12);
     window.__pc11Limbs={L:[g('LeftArm'),g('LeftForeArm'),g('LeftHand')],R:[g('RightArm'),g('RightForeArm'),g('RightHand')]}}catch(e){}
-   o.position.set(-0.05,0,1.05);o.rotation.y=Math.PI;o.updateMatrixWorld(true);
+   const pBase={};['Head','Neck','Spine','Spine1','Spine2','LeftArm','RightArm','LeftForeArm','RightForeArm'].forEach(k=>{if(Bp[k])pBase[k]=Bp[k].quaternion.clone()});
+   window.__pcIdle={B:Bp,base:pBase};
+   o.position.set(-0.10,0,0.90);o.rotation.y=Math.PI;o.updateMatrixWorld(true);
    const hip=new THREE.Vector3();if(Bp.Hips)Bp.Hips.getWorldPosition(hip);
    o.position.y=SEAT-(Bp.Hips?hip.y:SEAT);
    scene.add(o);
    if(Bp.Head){const hv=new THREE.Vector3();Bp.Head.getWorldPosition(hv);playerHead=hv}
   }catch(e){window.__pc11CharErr=String(e&&e.message||e)}
   const jHeads=ppl.map(p=>p.head.clone());
+  window.__pcJ=ppl.map((p,i)=>{const v=new THREE.Vector3();p.o.getWorldPosition(v);const h=new THREE.Vector3();if(p.head)h.copy(p.head);return {i,pos:[+v.x.toFixed(2),+v.y.toFixed(2),+v.z.toFixed(2)],head:[+h.x.toFixed(2),+h.y.toFixed(2),+h.z.toFixed(2)]}});
   const shots=[];
-  shots.push({p:[2.45,2.05,-1.35],l:[-0.05,1.15,1.05],fov:54});
+  shots.push({p:[2.02,1.52,-1.72],l:[-0.10,1.20,0.90],fov:56});
   if(playerHead)shots.push({p:[-1.18,1.60,0.12],l:[playerHead.x,playerHead.y-.02,playerHead.z],fov:36});
   window.__pcShotN=shots.length;
   jHeads.forEach((h,i)=>{shots.push({p:[h.x+(i%2?-0.35:0.35),h.y+.06,-0.25],l:[h.x,h.y,h.z],fov:32})});
@@ -204,6 +207,21 @@ function start(opts){
   let last=performance.now();
   function loop(){
    raf=requestAnimationFrame(loop);const now=performance.now();const dt=Math.min(.05,(now-last)/1000);last=now;shotT+=dt;
+   const tI=now/1000;
+   if(window.__pcIdle){const I=window.__pcIdle,B=I.B,bse=I.base;
+    const rot=(k,ax,an)=>{const b=B[k];if(!b||!bse[k])return;b.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(ax,an))};
+    const Y=new THREE.Vector3(0,1,0),XA=new THREE.Vector3(1,0,0);
+    ['Head','Neck','Spine','Spine1','Spine2','LeftArm','RightArm','LeftForeArm','RightForeArm'].forEach(k=>{if(B[k]&&bse[k])B[k].quaternion.copy(bse[k])});
+    rot('Head',Y,0.085*Math.sin(tI*0.52)+0.030*Math.sin(tI*1.73));
+    rot('Head',XA,0.040*Math.sin(tI*0.77+1.2));
+    rot('Neck',Y,0.035*Math.sin(tI*0.52));
+    rot('Spine1',XA,0.012*Math.sin(tI*1.15));
+    rot('Spine2',XA,0.012*Math.sin(tI*1.15+0.7));
+    rot('LeftArm',XA,0.018*Math.sin(tI*0.9));
+    rot('RightArm',XA,0.018*Math.sin(tI*0.9+2.1));
+    rot('LeftForeArm',XA,0.030*Math.sin(tI*0.63+0.4));
+    rot('RightForeArm',XA,0.030*Math.sin(tI*0.63+2.6));
+   }
    for(const p of ppl){const t=now/1000;
     for(const sv of p.sway){const e=new THREE.Euler(.016*Math.sin(t*.8),0,.010*Math.sin(t*.5),'XYZ');sv.b.quaternion.copy(sv.q).multiply(new THREE.Quaternion().setFromEuler(e))}}
    const s2=shots[shot%shots.length];
@@ -213,6 +231,7 @@ function start(opts){
    cam.lookAt(s2.l[0],s2.l[1],s2.l[2]);
    renderer.render(scene,cam);
   }
+  window.__pcCam=()=>[+cam.position.x.toFixed(2),+cam.position.y.toFixed(2),+cam.position.z.toFixed(2),+cam.fov.toFixed(0)];
   loop();
   addEventListener('resize',()=>{if(!renderer)return;renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
   const ld=root.querySelector('.ld');if(ld)ld.remove();
