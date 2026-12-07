@@ -173,10 +173,11 @@ function form(){
  $('#pp').onclick=()=>{const m=document.createElement('div');m.className='mdl';m.innerHTML=`<div><h4 style="text-align:center;font-size:15px">اختر المركز</h4>${POSG.map(([g,a])=>`<h4>${g}</h4><div class="pg">${a.map(([k,n])=>`<div class="po ${k===CF.pos?'on':''}" data-k="${k}"><span>${n}</span><em>${k}</em></div>`).join('')}</div>`).join('')}</div>`;m.onclick=e=>{const o=e.target.closest('.po');if(o){CF.pos=o.dataset.k;m.remove();form()}else if(e.target===m)m.remove()};document.body.appendChild(m)};
  $('#go').onclick=()=>{CF.name=$('#nm').value.trim();if(!CF.name)return toast('اكتب اسم اللاعب أولاً');startSigning()}}
 function startSigning(){
+ try{CF.wage=(window.__bgWage?window.__bgWage():200)}catch(e){CF.wage=200}
  if(window.openNego){
   try{
    const look=(()=>{try{return window.AVATAR||{}}catch(e){return{}}})();
-   window.openNego({mode:'sign',club:CF.club.n,league:LG[CF.club.k].n,name:CF.name,nat:CF.nat,pos:CF.pos,wage:200,kit:col(CF.club.n),look:look,
+   window.openNego({mode:'sign',club:CF.club.n,league:LG[CF.club.k].n,name:CF.name,nat:CF.nat,pos:CF.pos,wage:(CF.wage||200),kit:col(CF.club.n),look:look,
     done:(w)=>{startCareer();try{if(typeof S!=='undefined'&&S&&w){S.wage=w;save()}}catch(e){}}});
    return;
   }catch(e){window.__signErr=String(e&&e.message||e)}
@@ -186,7 +187,7 @@ function startSigning(){
 function contract(){
  const L=LG[CF.club.k],y=2026;
  app.innerHTML=`<div class="cr"><div class="ppr"><h3>عقد لاعب محترف</h3><div style="font-size:13px;margin:8px 0">أنا اللاعب <b>${CF.name}</b> أتعهد باللعب لصالح نادي <b>${CF.club.n}</b> وفق الشروط التالية:</div>
- ${[['اللاعب',CF.name],['الدولة',natName(CF.nat)],['النادي',CF.club.n],['الدوري',L.t[2]+' - '+L.n],['المركز',posName(CF.pos)],['مدة العقد','موسم '+y+'/'+(y+1)],['قيمة الصفقة','انتقال حر'],['الراتب','$200 أسبوعياً']].map(([a,b])=>`<div class="r"><span>${a}</span><b>${b}</b></div>`).join('')}
+ ${[['اللاعب',CF.name],['الدولة',natName(CF.nat)],['النادي',CF.club.n],['الدوري',L.t[2]+' - '+L.n],['المركز',posName(CF.pos)],['مدة العقد','موسم '+y+'/'+(y+1)],['قيمة الصفقة','انتقال حر'],['الراتب','$'+(CF.wage||200)+' أسبوعياً']].map(([a,b])=>`<div class="r"><span>${a}</span><b>${b}</b></div>`).join('')}
  <div style="margin-top:10px;font-size:12px">التوقيع</div><div class="sig" id="sg"><svg viewBox="0 0 300 90"><path d="M10 60 C 40 10, 60 90, 90 40 S 130 20, 150 60 S 190 80, 215 35 S 260 40, 290 20"/></svg></div></div>
  <div class="bt" style="max-width:640px;margin:10px auto"><button class="org" id="sn" style="flex:1">وقّع العقد ✍</button><button class="dk" id="cx">إلغاء</button></div></div>`;
  $('#cx').onclick=form;
@@ -198,8 +199,18 @@ function startCareer(){
  const L=LG[CF.club.k];const idx=L.c[2].indexOf(CF.club.n);
  S.clubs.forEach(c=>{if(c.tier===2)c.str=ovrOfName(c.name)});
  S.club=16+idx;S.clubs[S.club].kit=col(CF.club.n);startSeason();
- S.log.push('['+S.year+'] '+CF.name+' ('+CF.nat+') يوقع مع '+CF.club.n+' في '+L.t[2]);save();
- pressScene({q:'مؤتمر صحفي • ما شعورك بعد التوقيع مع '+CF.club.n+'؟',a:[['سعيد جداً وسأقدم كل ما عندي',{m:6,f:1}],['جئت لأكون النجم الأول هنا',{m:-2,f:4}],['سأحترم المدرب وأتعلم من زملائي',{m:5,f:1}]]},()=>{S.tab='hub';render()});
+ try{if(window.__bgEffect)window.__bgEffect(S)}catch(e){}
+ S.log.push('['+S.year+'] '+CF.name+' ('+CF.nat+') يوقع مع '+CF.club.n+' في '+L.t[2]+(S.bg?(' — الخلفية: '+(window.__bgOf?window.__bgOf(S.bg)[1]:'')):''));save();
+ const bgQ={academy:'مؤتمر صحفي • طالع من أكاديمية '+CF.club.n+' نفسها — إيه اللي هتضيفه للفريق الأول؟',
+  street:'مؤتمر صحفي • جاي من شوارع الحي — إيه اللي هيخليك تستحمل الاحتراف؟',
+  family:'مؤتمر صحفي • ابن لاعب معروف — الضغط عليك أكتر من أي ناشئ، هتتعامل معاه إزاي؟',
+  abroad:'مؤتمر صحفي • راجع من برّه بدري — ليه اخترت الدوري ده بالتحديد؟'}[S.bg]||('مؤتمر صحفي • ما شعورك بعد التوقيع مع '+CF.club.n+'؟');
+ const toHub=()=>pressScene({q:bgQ,a:[['سعيد جداً وسأقدم كل ما عندي',{m:6,f:1}],['جئت لأكون النجم الأول هنا',{m:-2,f:4}],['سأحترم المدرب وأتعلم من زملائي',{m:5,f:1}]]},()=>{S.tab='hub';render()});
+ try{
+  if(window.playCine)window.playCine({name:CF.name,club:CF.club.n,pos:(typeof posName==='function'?posName(CF.pos):CF.pos),
+   bgText:(window.__bgText?window.__bgText():'')},toHub);
+  else toHub();
+ }catch(e){toHub()}
 }
 
 window.__cc={CF:function(){return CF},form:form,contract:contract,startCareer:startCareer,startSigning:startSigning};
