@@ -1,10 +1,9 @@
 {
-  "versionCode": 13,
-  "versionName": "1.3.0",
-  "url": "https://github.com/alialaakhader-pixel/football-career/raw/main/apk/bealegend-1.2.2.apk",
-  "file": "bealegend-1.2.2.apk",
-  "size": 50774509,
-  "v": 1796745600,
-  "version": "1.3.0",
+  "versionCode": 18,
+  "versionName": "1.4.0",
+  "url": "https://github.com/alialaakhader-pixel/football-career/releases/download/el6-content-latest/EL6-Android.apk",
+  "file": "EL6-Android.apk",
+  "v": 1796684805379,
+  "version": "1.4.0",
   "name": "EL6"
 }
