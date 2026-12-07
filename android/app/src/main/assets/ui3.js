@@ -163,7 +163,7 @@ function form(){
   $('#go').insertAdjacentHTML('beforebegin',`<div style="border:1px solid #2a3f8a;border-radius:12px;padding:10px;margin:10px 0;background:#0c1840"><b>🧍 شكل لاعبك (يظهر في المباراة)</b>
   <label>لون البشرة</label><div class="chips" id="cksk">${sw('',SKINS,'skin')}</div>
   <label>لون الشعر</label><div class="chips" id="ckhr">${sw('',HAIRS,'hair')}</div>
-  <label>الشعر</label><div class="chips" id="ckst">${['شعر عادي','شعر داكن','حليق'].map((n,i)=>`<div class="chip ${i===A.style?'on':''}" data-k="${i}">${n}</div>`).join('')}</div>
+  <label>قصة الشعر</label><div class="chips" id="ckst">${['كلاسيك','تدريج قصير','حليق','أفرو','موهوك','طويل','كيرلي'].map((n,i)=>`<div class="chip ${i===A.style?'on':''}" data-k="${i}">${n}</div>`).join('')}</div>
   <label>الطول <span id="ckhv">${A.h}</span></label><input type="range" id="ckh" min=".85" max="1.15" step=".01" value="${A.h}" style="width:100%">
   <label>البنية <span id="ckbv">${A.b}</span></label><input type="range" id="ckb" min=".8" max="1.15" step=".01" value="${A.b}" style="width:100%"></div>`);
   const pick=(id,key,num)=>$(id).onclick=e=>{const c=e.target.closest('[data-k]');if(!c)return;A[key]=num?+c.dataset.k:c.dataset.k;$(id).querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===c));sv()};

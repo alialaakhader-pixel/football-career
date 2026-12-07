@@ -1,7 +1,7 @@
 {
-  "name": "كن أسطورة — Be a Legend",
-  "short_name": "كن أسطورة",
-  "description": "لعبة كرة قدم عربية: ابدأ من الأكاديمية وارتقِ لتصبح أسطورة.",
+  "name": "EL6 — Be a Legend",
+  "short_name": "EL6",
+  "description": "EL6: مسيرة لاعب كرة قدم وحياة يومية ثلاثية الأبعاد ومهمات.",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./index.html",
@@ -11,6 +11,7 @@
   "background_color": "#06101f",
   "theme_color": "#06101f",
   "icons": [
+    { "src": "assets/el6-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" },
     { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }

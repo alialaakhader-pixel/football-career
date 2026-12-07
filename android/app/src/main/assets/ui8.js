@@ -200,6 +200,19 @@ function build(){
   addEventListener('resize',resize);
  }).catch(e=>{window.__cp8Err=String(e&&e.message||e);const d=host&&host.querySelector('#cp8ld');if(d)d.textContent='تعذّر تحميل المجسم'});
 }
+function applyHairCut(mesh,style){
+ if(!mesh||!mesh.geometry)return;
+ style=Math.max(0,Math.min(6,Math.round(+style||0)));
+ const u=mesh.userData||(mesh.userData={});
+ if(u.__hairStyle===style)return;
+ if(!u.__hairBase)u.__hairBase=mesh.geometry.clone();
+ const g=u.__hairBase.clone(),p=g.attributes.position;
+ g.computeBoundingBox();const b=g.boundingBox;
+ const cx=(b.min.x+b.max.x)/2,cy=(b.min.y+b.max.y)/2,cz=(b.min.z+b.max.z)/2;
+ const scales=[ [1,1,1],[.96,.70,.96],[1,1,1],[1.24,1.12,1.24],[.48,1.30,.95],[1.08,1.55,1.08],[1.16,1.15,1.16] ][style];
+ for(let i=0;i<p.count;i++){const x=p.getX(i)-cx,y=p.getY(i)-cy,z=p.getZ(i)-cz;p.setXYZ(i,cx+x*scales[0],cy+y*scales[1],cz+z*scales[2])}
+ p.needsUpdate=true;g.computeVertexNormals();mesh.geometry=g;mesh.visible=style!==2;u.__hairStyle=style;
+}
 function tint(){
  if(!R)return;
  try{
@@ -222,7 +235,7 @@ function tint(){
   const hc=new THREE.Color(a.hair||'#ffffff');
   if(R.parts.hair)R.parts.hair.material.color.copy(hc);
   if(R.parts.lash)R.parts.lash.material.color.copy(new THREE.Color(a.brow||a.hair||'#2a1a10'));
-  if(R.parts.hair)R.parts.hair.visible=(a.style!==2);
+  if(R.parts.hair)applyHairCut(R.parts.hair,a.style);
   frame();
  }catch(e){window.__cp8Err=String(e&&e.message||e)}
 }
@@ -300,7 +313,7 @@ function hairSlider(){
  if(document.getElementById('ckhl'))return;
  const ckb=document.getElementById('ckb');if(!ckb)return;
  const A=av();const v=(typeof A.hl==='number'?A.hl:1);
- ckb.insertAdjacentHTML('afterend','<label>طول الشعر <b id="ckhlv">'+v.toFixed(2)+'</b></label><input type="range" id="ckhl" min="0.6" max="1.35" step="0.05" value="'+v+'" style="width:100%"><div class="mut" style="font-size:11px">المجسم فيه شعر واحد، فالطول بيتغيّر بالحجم — مفيش قصّات مختلفة.</div>');
+ ckb.insertAdjacentHTML('afterend','<label>طول الشعر <b id="ckhlv">'+v.toFixed(2)+'</b></label><input type="range" id="ckhl" min="0.6" max="1.35" step="0.05" value="'+v+'" style="width:100%"><div class="mut" style="font-size:11px">اختار قصة الشعر من القائمة، وبعدها اضبط طولها هنا.</div>');
  const el=document.getElementById('ckhl');
  el.oninput=e=>{try{const a=window.AVATAR;a.hl=+e.target.value;localStorage.setItem(window.AVK||'legend_av',JSON.stringify(a))}catch(_){};const l=document.getElementById('ckhlv');if(l)l.textContent=(+e.target.value).toFixed(2);tint()};
 }
@@ -321,6 +334,7 @@ function summary(){
  const trN=X.traits.map(k=>{const t=TR.find(x=>x[0]===k);return t?t[1]:k}).join(' • ');
  const st=STY.find(x=>x[0]===X.style);const bg=BGS.find(x=>x[0]===X.bg);
  const sk=(SKIN[skinIdx()]||SKIN[0])[1],hr=(HAIR[hairIdx()]||HAIR[0])[1];
+ const cut=['كلاسيك','تدريج قصير','حليق','أفرو','موهوك','طويل','كيرلي'][Math.max(0,Math.min(6,Math.round(+A.style||0)))];
  const row=(a,b)=>'<div class="s8r"><span>'+a+'</span><b>'+b+'</b></div>';
  const m=document.createElement('div');m.className='s8m';m.id='cp8sum';
  m.innerHTML='<div class="s8c"><h3>ملخص اللاعب — راجعه قبل ما تبدأ</h3>'+
@@ -329,7 +343,7 @@ function summary(){
   row('المركز',posNameOf(mp)||'—')+row('مراكز ثانية',X.pos2.length?X.pos2.map(posNameOf).join(' • '):'بدون')+
   row('القدم المفضلة',X.foot==='L'?'شمال':'يمين')+
   row('الطول',Math.round(180*(A.h||1))+' سم')+row('الوزن',X.weight+' كجم')+
-  row('البشرة',sk)+row('الشعر',hr+(A.style===2?' • حليق':''))+
+  row('البشرة',sk)+row('الشعر',hr+' • '+cut)+
   row('الصفات',trN)+row('أسلوب اللعب',st?st[1]:'—')+row('الخلفية',bg?bg[1]:'—')+
   (bg?'<div class="s8bg">'+bg[2]+'</div>':'')+
   '<div class="bt8"><button class="ed" id="s8ed">تعديل</button><button class="ok" id="s8ok">تأكيد وابدأ المسيرة ▶</button></div></div>';
