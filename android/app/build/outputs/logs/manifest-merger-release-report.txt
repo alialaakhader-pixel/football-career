@@ -40,11 +40,11 @@ MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /home/sandb
 	android:supportsRtl
 		ADDED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml:10:9-35
 	android:label
-		ADDED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml:6:9-34
+		ADDED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml:6:9-28
 	android:hardwareAccelerated
 		ADDED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml:8:9-43
 	android:icon
-		ADDED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml:7:9-43
+		ADDED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml:7:9-40
 	android:theme
 		ADDED from /home/sandbox/fc/android/app/src/main/AndroidManifest.xml:11:9-67
 	android:usesCleartextTraffic

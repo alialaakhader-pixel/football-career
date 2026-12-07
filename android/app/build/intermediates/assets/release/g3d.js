@@ -76,6 +76,19 @@ async function loadReal(){
   if(k==='IdleHold'){cl.tracks.forEach(t=>{const n=t.getValueSize();const v=t.values.slice(0,n);const nv=new Float32Array(n*2);nv.set(v,0);nv.set(v,n);t.times=new Float32Array([0,1]);t.values=nv});cl.duration=1;cl.resetDuration&&cl.resetDuration()}
   clips[k]=cl}
  G.rp={scene:gl.scene,clips}}
+function styleHairMesh(mesh,style){
+ if(!mesh||!mesh.geometry)return;
+ style=Math.max(0,Math.min(6,Math.round(+style||0)));
+ const u=mesh.userData||(mesh.userData={});
+ if(u.__legendHairStyle===style)return;
+ if(!u.__legendHairBase)u.__legendHairBase=mesh.geometry.clone();
+ const g=u.__legendHairBase.clone(),p=g.attributes.position;
+ g.computeBoundingBox();const b=g.boundingBox;
+ const cx=(b.min.x+b.max.x)/2,cy=(b.min.y+b.max.y)/2,cz=(b.min.z+b.max.z)/2;
+ const scales=[[1,1,1],[.96,.70,.96],[1,1,1],[1.24,1.12,1.24],[.48,1.30,.95],[1.08,1.55,1.08],[1.16,1.15,1.16]][style];
+ for(let i=0;i<p.count;i++){const x=p.getX(i)-cx,y=p.getY(i)-cy,z=p.getZ(i)-cz;p.setXYZ(i,cx+x*scales[0],cy+y*scales[1],cz+z*scales[2])}
+ p.needsUpdate=true;g.computeVertexNormals();mesh.geometry=g;mesh.visible=style!==2;u.__legendHairStyle=style;
+}
 function makeR(hex,av){
  const o=SU.clone(G.rp.scene);const kit=new THREE.Color(hex);const L=kit.r*.3+kit.g*.59+kit.b*.11;
  const kN=(G._n=(G._n||0)+1);const boot=['#111','#e8e8e8','#ff5a1f','#19c3ff','#c6ff3d'][kN%5];
@@ -83,7 +96,7 @@ function makeR(hex,av){
  const tone=av?new THREE.Color(av.skin):null;
  o.traverse(n=>{if(!n.isMesh)return;n.frustumCulled=false;n.castShadow=QL>=1;const RN={Object_8:'Body',Object_10:'Lash',Object_12:'Hair',Object_14:'Shirt',Object_16:'Shoes',Object_18:'Shorts',Object_20:'Socks'};const own=RN[n.name]||n.name;
   if(/Shirt/.test(own))n.material=flat(kit);else if(/Shorts/.test(own))n.material=flat(L>.4?'#16203a':'#f4f4f4');else if(/Socks/.test(own))n.material=flat(kit);else if(/Shoes/.test(own))n.material=flat(boot,.45);
-  else{n.material=n.material.clone();if(/Body/.test(own)&&tone)n.material.color.copy(tone).lerp(new THREE.Color(1,1,1),.55);if(/Hair/.test(own)&&av){n.material.color.set(av.hair)}}});
+  else{n.material=n.material.clone();if(/Body/.test(own)&&tone)n.material.color.copy(tone).lerp(new THREE.Color(1,1,1),.55);if(/Hair/.test(own)&&av){n.material.color.set(av.hair);styleHairMesh(n,av.style)}}});
  if(G.rpFoot===undefined){const tm=new THREE.AnimationMixer(o);const R=tm.clipAction(G.rp.clips.Run);R.play();o.position.set(0,0,0);o.scale.set(1,1,1);o.updateMatrixWorld(true);const v=new THREE.Vector3();let sum=0,cnt=0,lo=1e9,ksum=0;const sk=[];const fb=[];o.traverse(n=>{if(n.isBone&&/(Left|Right)(Foot|ToeBase)_/.test(n.name))fb.push(n)});o.traverse(n=>{if(n.isSkinnedMesh&&n.name==='Object_16')sk.push(n)});
   const d=G.rp.clips.Run.duration;for(let i=0;i<8;i++){tm.setTime(d*i/8);o.updateMatrixWorld(true);let mn=1e9;sk.forEach(n=>{n.skeleton.update();const pa=n.geometry.attributes.position;for(let k=0;k<pa.count;k+=2){n.getVertexPosition(k,v);v.applyMatrix4(n.matrixWorld);if(v.y<mn)mn=v.y}});let by=1e9;fb.forEach(b=>{b.getWorldPosition(v);by=Math.min(by,v.y)});if(mn<1e8){ksum+=mn-by;sum+=mn;cnt++;lo=Math.min(lo,mn);G._fr=(G._fr||[]);G._fr.push(+mn.toFixed(3))}}
   G.rpFoot=cnt?lo:-1.04;G.rpK=cnt?ksum/cnt:-.05;tm.stopAllAction();tm.uncacheRoot(o);}

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.legend.bealegend"
-    android:versionCode="6"
-    android:versionName="1.1.4" >
+    android:versionCode="9"
+    android:versionName="1.2.1" >
 
     <uses-sdk
         android:minSdkVersion="21"
@@ -21,8 +21,8 @@
         android:appComponentFactory="androidx.core.app.CoreComponentFactory"
         android:extractNativeLibs="true"
         android:hardwareAccelerated="true"
-        android:icon="@mipmap/ic_launcher"
-        android:label="كن أسطورة"
+        android:icon="@drawable/ic_el6"
+        android:label="EL6"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
         android:usesCleartextTraffic="true" >

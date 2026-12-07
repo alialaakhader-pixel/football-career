@@ -89,6 +89,20 @@ function suitLookTex(TX,tex,o){
   __suitTexCache[key]=t;return t;
  }catch(e){window.__suitTintErr=String(e&&e.message||e);return tex}
 }
+function addRoomHair(THREE,head,look){
+ if(!head||look.style==null)return;
+ const style=Math.max(0,Math.min(6,Math.round(+look.style||0)));
+ if(style===2)return;
+ const mat=new THREE.MeshStandardMaterial({color:look.hair||'#2a1a10',roughness:.94});
+ const add=(geo,pos,scale)=>{const m=new THREE.Mesh(geo,mat);m.name='BeALegendHairStyle';m.position.set(pos[0],pos[1],pos[2]);m.scale.set(scale[0],scale[1],scale[2]);m.castShadow=true;head.add(m)};
+ const sp=new THREE.SphereGeometry(1,16,12);
+ if(style===0)add(sp,[0,.105,0],[.145,.075,.145]);
+ if(style===1)add(sp,[0,.095,0],[.132,.050,.132]);
+ if(style===3)add(sp,[0,.115,0],[.175,.145,.17]);
+ if(style===4)add(new THREE.BoxGeometry(1,1,1),[0,.15,0],[.060,.20,.22]);
+ if(style===5){add(sp,[0,.10,0],[.15,.08,.15]);add(sp,[-.105,-.015,0],[.052,.15,.07]);add(sp,[.105,-.015,0],[.052,.15,.07]);}
+ if(style===6){add(sp,[0,.105,0],[.15,.09,.15]);for(let j=0;j<7;j++){const a=j*Math.PI*2/7;add(new THREE.SphereGeometry(.045,10,8),[Math.cos(a)*.115,.12,Math.sin(a)*.115],[1,1,1]);}}
+}
 function start(opts){
  if(busy)return;busy=true;
  const s=QS();
@@ -162,11 +176,12 @@ function start(opts){
    const o=SU.clone(suit.scene);
    o.traverse(n=>{if(!n.isMesh)return;n.frustumCulled=false;n.castShadow=true;n.material=n.material.clone();
     if(n.material.color&&opt.tint)n.material.color.lerp(new THREE.Color(opt.tint),opt.tintAmt||.22);
-    if((opt.skin||opt.hair||opt.suit||opt.shirt)&&n.material.map)n.material.map=suitLookTex(THREE,n.material.map,opt)
+    if((opt.skin||opt.hair||opt.suit||opt.shirt)&&n.material.map)n.material.map=suitLookTex(THREE,n.material.map,Object.assign({},opt,{hair:(+opt.style===2?(opt.skin||'#c98a63'):(opt.hair||'#2a1a10'))}))
     n.material.roughness=.8;n.material.metalness=.03});
    const sc=(1.80*(opt.h||1))/sh0;const bw=1+(((opt.b||1)-1)*0.55);o.scale.set(sc*bw,sc,sc*bw);
    o.position.set(x,0,z);o.rotation.y=rot;scene.add(o);
    const B={};o.updateMatrixWorld(true);o.traverse(n=>{if(n.isBone)B[n.name]=n});
+   addRoomHair(THREE,B.Head,opt);
    const X=new THREE.Vector3(1,0,0),Y=new THREE.Vector3(0,1,0),Z=new THREE.Vector3(0,0,1);
    const rot8=(nm,ax,an)=>{const b=B[nm];if(b)b.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(ax,an))};
    if(opt.headS&&B.Head)B.Head.scale.setScalar(opt.headS);
@@ -275,7 +290,7 @@ function start(opts){
   let playerHead=null;
   try{
    const look=(opts&&opts.look)||(s&&s.look)||{};
-   const pl=mkPerson(0.00,0.66,Math.PI,{h:look.h||1,b:look.b||1,skin:look.skin||'#c98a63',hair:look.hair||'#2a1a10',suit:'#1b2029',shirt:'#f2f4f7',
+   const pl=mkPerson(0.00,0.66,Math.PI,{h:look.h||1,b:look.b||1,skin:look.skin||'#c98a63',hair:look.hair||'#2a1a10',style:(look.style||0),suit:'#1b2029',shirt:'#f2f4f7',
      lean:.12,armZ:.15,armX:0.30,faA:-0.40,turn:0});
    playerHead=pl.head;
    const Bs={};pl.o.traverse(n=>{if(n.isBone)Bs[n.name]=n});

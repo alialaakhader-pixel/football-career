@@ -83,6 +83,7 @@ function start(opts){
  root.innerHTML='<div class="cv7"></div><div class="vig7"></div><div class="ov7"></div><div class="ld7">جاري تجهيز غرفة التفاوض...</div>';
  document.body.appendChild(root);
  let renderer,scene,cam,raf,shot=0,idx=0,signCam=null;const heads=[];
+ let sigTex=null,sigSrc=null,sigProg=0,sigOn=false;
  const total={wage:1,rel:0,xp:0,rep:0};
  Promise.all([
   import('three'),
@@ -242,8 +243,21 @@ function start(opts){
     const o=SU.clone(sg.scene);
     o.traverse(n=>{if(!n.isMesh)return;n.frustumCulled=false;n.castShadow=true;
      n.material=n.material.clone();
-     if(n.material.map&&typeof window.__suitLookTex==='function'){try{n.material.map=window.__suitLookTex(THREE,n.material.map,look)}catch(e){}}
+     if(n.material.map&&typeof window.__suitLookTex==='function'){try{const tl=Object.assign({},look,{hair:(+look.style===2?(look.skin||'#c98a63'):(look.hair||'#2a1a10'))});n.material.map=window.__suitLookTex(THREE,n.material.map,tl)}catch(e){}}
      n.material.roughness=.78;n.material.metalness=.04});
+    const style=Math.max(0,Math.min(6,Math.round(+look.style||0)));
+    const head=o.getObjectByName('Head')||o.getObjectByName('head');
+    if(head&&look.style!=null&&style!==2){
+     const mat=new THREE.MeshStandardMaterial({color:look.hair||'#2a1a10',roughness:.94});
+     const add=(geo,pos,scale)=>{const m=new THREE.Mesh(geo,mat);m.name='BeALegendHairStyle';m.position.set(pos[0],pos[1],pos[2]);m.scale.set(scale[0],scale[1],scale[2]);m.castShadow=true;head.add(m)};
+     const sp=new THREE.SphereGeometry(1,16,12);
+     if(style===0)add(sp,[0,.105,0],[.145,.075,.145]);
+     if(style===1)add(sp,[0,.095,0],[.132,.050,.132]);
+     if(style===3)add(sp,[0,.115,0],[.175,.145,.17]);
+     if(style===4)add(new THREE.BoxGeometry(1,1,1),[0,.15,0],[.060,.20,.22]);
+     if(style===5){add(sp,[0,.10,0],[.15,.08,.15]);add(sp,[-.105,-.015,0],[.052,.15,.07]);add(sp,[.105,-.015,0],[.052,.15,.07]);}
+     if(style===6){add(sp,[0,.105,0],[.15,.09,.15]);for(let j=0;j<7;j++){const a=j*Math.PI*2/7;add(new THREE.SphereGeometry(.045,10,8),[Math.cos(a)*.115,.12,Math.sin(a)*.115],[1,1,1]);}}
+    }
     const sc=sBase*(opt.h||1);o.scale.setScalar(sc);
     o.position.set(x,-sbox.min.y*sc+opt.seatY,z);o.rotation.y=rot;
     scene.add(o);
@@ -251,22 +265,22 @@ function start(opts){
     return o};
    const tz=size.z/2;const seatY=0;
    window.__ngRoom={x:size.x,y:size.y,z:size.z,tz};
-   mk(-0.85,-0.91,0.45,{suit:'#59616f',h:1.0,seatY,ph:0,turn:0.10,armZ:.15,armX:0.30,faA:-0.40});
+   mk(-0.85,-0.91,0.62,{suit:'#59616f',h:1.0,seatY,ph:0,turn:0.0,headUp:0.0,armZ:.15,armX:0.30,faA:-0.40,lean:0.15});
    {const lookP=(SIGN?(opts.look||{}):(S.look||{}))||{};
     // the created player sits on the same suit rig as the club man, wearing his own skin,
     // hair, height and build instead of the low-poly kit model
     const pl=mkLook(-0.82,0.80,Math.PI-0.45,
-      {skin:lookP.skin||'#c98a63',hair:lookP.hair||'#2a1a10',suit:'#1b2029',shirt:'#f2f4f7'},
-      {h:lookP.h||1,seatY,ph:.7,lean:1,armZ:.15,armX:0.30,faA:-0.40,turn:-.12,headUp:.10});
+      {skin:lookP.skin||'#c98a63',hair:lookP.hair||'#2a1a10',style:(lookP.style||0),suit:'#1b2029',shirt:'#f2f4f7'},
+      {h:lookP.h||1,seatY,ph:.7,lean:0.15,armZ:.15,armX:0.30,faA:-0.40,turn:0.16,headUp:-0.24});
     try{window.__ngPlayer=pl}catch(e){}
    }
-   if(SIGN){mkSuit(-0.85,-0.90,0.0,{suit:'#3a3f4a',h:1.035,seatY,ph:1.3,turn:0.14,armZ:.35,armX:.95,faA:-.90,headUp:.16});}
-   else{mkSuit(2.40,0.04,-Math.PI/2,{suit:'#3a3f4a',h:1.035,seatY,ph:1.3,turn:0.20,armZ:.35,armX:.95,faA:-.90});}
+   // (the club official is the mk() figure above; a second body here doubled his head)
+   if(!SIGN){mkSuit(2.40,0.04,-Math.PI/2,{suit:'#3a3f4a',h:1.035,seatY,ph:1.3,turn:0.20,armZ:.35,armX:.95,faA:-.90});}
    const t=new THREE.Mesh(new THREE.BoxGeometry(.34,.012,.24),new THREE.MeshStandardMaterial({color:0xf2efe6,roughness:.9}));
    t.position.set(SIGN?-.85:-.05,.747,SIGN?-.50:-.10);t.rotation.y=.18;t.castShadow=true;scene.add(t);
   if(SIGN){const t2=t.clone();t2.position.set(-.66,.747,.36);t2.rotation.y=-.10;scene.add(t2);}
    const pen=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.16,10),new THREE.MeshStandardMaterial({color:0x14161a,roughness:.35,metalness:.4}));
-   pen.position.set(SIGN?-.50:.10,.762,SIGN?.42:-.02);pen.rotation.z=Math.PI/2;pen.rotation.y=.5;scene.add(pen);
+   pen.position.set(SIGN?-0.46:.10,.7615,SIGN?.62:-.02);pen.rotation.z=Math.PI/2;pen.rotation.y=.5;scene.add(pen);
   if(SIGN){
    const cre=document.createElement('canvas');cre.width=1024;cre.height=512;const cx2=cre.getContext('2d');
    const gg=cx2.createLinearGradient(0,0,0,512);gg.addColorStop(0,'#0d1a33');gg.addColorStop(1,'#050a14');
@@ -281,10 +295,37 @@ function start(opts){
    ban.position.set(-2.58,1.62,-0.30);ban.rotation.y=Math.PI/2;scene.add(ban);
    const rug=new THREE.Mesh(new THREE.BoxGeometry(3.4,.02,2.8),new THREE.MeshStandardMaterial({color:0x1d2430,roughness:1}));
    rug.position.set(-0.8,.012,0);scene.add(rug);
-   const fol=new THREE.Mesh(new THREE.BoxGeometry(.42,.022,.30),new THREE.MeshStandardMaterial({color:0x142033,roughness:.72}));
-   fol.position.set(-0.78,.757,-0.06);fol.rotation.y=.12;fol.castShadow=true;scene.add(fol);
-   const ppr=new THREE.Mesh(new THREE.BoxGeometry(.36,.006,.26),new THREE.MeshStandardMaterial({color:0xf4f1e6,roughness:.95}));
-   ppr.position.set(-0.78,.770,-0.06);ppr.rotation.y=.12;scene.add(ppr);
+   {const catchl=new THREE.PointLight(0xfff6e8,0.9,4.5,2);catchl.position.set(1.35,1.55,0.55);scene.add(catchl);
+    const fill=new THREE.DirectionalLight(0xe6efff,0.85);fill.position.set(3.0,1.9,1.6);scene.add(fill);
+    const fill2=new THREE.DirectionalLight(0xfff0d8,0.45);fill2.position.set(2.2,1.2,-2.2);scene.add(fill2);}
+   // العقد مفتوح على الطاولة بين اللاعب ورئيس النادي، ومقروء من ناحية اللاعب
+   {const cc=document.createElement('canvas');cc.width=1000;cc.height=760;const cg=cc.getContext('2d');
+    cg.fillStyle='#f7f3e7';cg.fillRect(0,0,1000,760);
+    cg.strokeStyle='#d9d2bf';cg.lineWidth=3;cg.beginPath();cg.moveTo(500,20);cg.lineTo(500,740);cg.stroke();
+    cg.direction='rtl';cg.textAlign='right';
+    cg.fillStyle='#141c28';cg.font='bold 52px serif';cg.fillText('عقد لاعب محترف',950,96);
+    cg.font='24px sans-serif';cg.fillStyle='#4a5768';cg.fillText('بين النادي واللاعب',950,144);
+    cg.fillStyle='#2a3442';cg.font='23px sans-serif';
+    const lines=['مدة العقد: ثلاثة مواسم','الراتب الأسبوعي: حسب الاتفاق','بدل التوقيع: يُدفع عند التوقيع','شرط الجزاء: يُحدد بالاتفاق','حق البيع: للنادي مع إشعار اللاعب','الالتزامات: التدريب والمباريات','الحقوق: الرعاية والتأمين الطبي'];
+    lines.forEach((t,i)=>{cg.fillText('• '+t,950,224+i*56)});
+    cg.strokeStyle='#8a93a3';cg.lineWidth=2.5;
+    cg.beginPath();cg.moveTo(620,650);cg.lineTo(880,650);cg.stroke();
+    cg.beginPath();cg.moveTo(120,650);cg.lineTo(380,650);cg.stroke();
+    cg.fillStyle='#6b7686';cg.font='20px sans-serif';
+    cg.fillText('توقيع اللاعب',880,688);cg.fillText('توقيع النادي',380,688);
+    const ctex=new THREE.CanvasTexture(cc);ctex.colorSpace=THREE.SRGBColorSpace;ctex.anisotropy=8;
+    const doc=new THREE.Group();doc.position.set(-0.02,.757,0.24);doc.rotation.y=-0.30;scene.add(doc);
+    const fol=new THREE.Mesh(new THREE.BoxGeometry(.56,.016,.44),new THREE.MeshStandardMaterial({color:0x16202c,roughness:.85}));
+    fol.position.y=.008;doc.add(fol);
+    const sheet=new THREE.Mesh(new THREE.PlaneGeometry(.50,.38),
+     new THREE.MeshStandardMaterial({map:ctex,roughness:.96}));
+    sheet.rotation.x=-Math.PI/2;sheet.rotation.z=Math.PI/2;sheet.position.y=.0208;doc.add(sheet);
+    // توقيع اللاعب بخط اليد، ماشي على سطر توقيعه
+    {const c=document.createElement('canvas');c.width=640;c.height=200;sigSrc=c;
+     const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;sigTex=t;
+     const sp=new THREE.Mesh(new THREE.PlaneGeometry(.20,.062),
+      new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false}));
+     sp.rotation.x=-Math.PI/2;sp.rotation.z=Math.PI/2;sp.position.set(.120,.0225,-.112);doc.add(sp);}}
   }
   }catch(e){window.__ngCharErr=String(e&&e.message||e)}
   const wide=[
@@ -303,7 +344,7 @@ function start(opts){
   for(let i=0;i<faces.length;i++){shots.push(faces[i]);if(wide[i+1])shots.push(wide[i+1])}
   if(shots.length<2)shots.push(...wide.slice(1));
   window.__ng7Shot=i=>{shot=i;shotT=0};
-  window.__ngCam=(p,l)=>{signCam={p:p,l:l};shotT=0};
+  window.__ngCam=(p,l,f)=>{signCam={p:p,l:l,fov:f||null};shotT=0};
   function place(){const s=shots[shot%shots.length];cam.position.set(s.p[0],s.p[1],s.p[2]);cam.lookAt(s.l[0],s.l[1],s.l[2]);if(s.fov&&cam.fov!==s.fov){cam.fov=s.fov;cam.updateProjectionMatrix()}}
   place();
   let last=performance.now();
@@ -314,6 +355,7 @@ function start(opts){
     for(const sv of st.sway){const e=new THREE.Euler(.018*Math.sin(t*.9)*st.lean,0,.012*Math.sin(t*.55),'XYZ');
      sv.b.quaternion.copy(sv.q).multiply(new THREE.Quaternion().setFromEuler(e))}
    }
+   if(sigOn){sigProg=Math.min(1,sigProg+dt*0.62);sigPaint(sigProg);if(sigProg>=1)sigOn=false}
    if(signCam){
     if(signCam.fov&&cam.fov!==signCam.fov){cam.fov=signCam.fov;cam.updateProjectionMatrix()}
     const k2=Math.min(1,shotT*.14)*0.35;   // only a slight push-in, so the framing stays as set
@@ -346,16 +388,53 @@ function start(opts){
    if(idx<R.length)ui();else sign();
   });
  }
+ function sigPaint(p){
+  try{
+   if(!sigSrc)return;
+   const g=sigSrc.getContext('2d');const W=sigSrc.width,H=sigSrc.height;
+   g.clearRect(0,0,W,H);
+   const nm=String((opts&&opts.name)||'').trim()||'اللاعب';
+   let h=0;for(let i=0;i<nm.length;i++)h=(h*31+nm.charCodeAt(i))|0;
+   const rnd=()=>{h=(h*1103515245+12345)&0x7fffffff;return (h>>>8)/16777216};
+   // الاسم بخط اليد ماشي على السطر من اليمين للشمال
+   g.save();g.translate(612,118);g.rotate(-0.06);
+   g.fillStyle='#16202c';g.textAlign='right';g.direction='rtl';
+   g.font='italic 700 74px "Noto Naskh Arabic","Segoe UI",Arial,serif';
+   g.fillText(nm,0,0);g.restore();
+   // خط واحد متصل تحت الاسم مع ذيل سريع
+   g.strokeStyle='#16202c';g.lineCap='round';g.lineJoin='round';
+   g.beginPath();g.lineWidth=5;
+   const y0=152;g.moveTo(600,y0);
+   for(let i=1;i<=11;i++){const x=600-i*48;g.lineTo(x,y0+Math.sin(i*1.35+(rnd()*2-1))*7)}
+   g.stroke();
+   g.beginPath();g.lineWidth=3.5;g.moveTo(72,y0+4);g.quadraticCurveTo(46,y0-22,24,y0+6);g.stroke();
+   g.beginPath();g.lineWidth=2.5;g.moveTo(560,y0-46);g.quadraticCurveTo(300,y0-64,60,y0-30);g.stroke();
+   if(p!=null&&p<1){ // مسح من اليمين للشمال: القلم بيكتب
+    const cw=Math.round(W*p);
+    const img=g.getImageData(0,0,W,H);
+    g.clearRect(0,0,W,H);
+    g.putImageData(img,0,0);
+    if(cw<W){g.clearRect(0,0,W-cw,H)}
+   }
+   if(sigTex)sigTex.needsUpdate=true;
+  }catch(e){window.__sigErr=String(e&&e.message||e)}
+ }
+ function startSig(){sigOn=true;sigProg=0;sigPaint(0);}
+ window.__sigDbg=()=>({png:(sigSrc?sigSrc.toDataURL():null),prog:sigProg,on:sigOn});
+window.__sigFull=()=>{try{sigOn=false;sigProg=1;sigPaint(1);return 'ok'}catch(e){return 'err'}};
+window.__ngSignBeat=()=>{try{idx=R.length;sign();return 'ok'}catch(e){window.__sigErr2=String(e&&e.message);return 'err'}};
  function sign(){
   if(SIGN){
    const wageNow=Math.round(baseWage*total.wage);
-   signCam={p:[0.95,1.22,0.80],l:[0.02,0.74,-0.10]};
+   signCam={p:[0.86,1.74,0.70],l:[-0.02,0.775,0.27],fov:29};
+   startSig();
    root.querySelector('.ov7').innerHTML='<div class="bar7"><div>التوقيع — '+esc(club)+'</div></div>'+
-    '<div class="end7" style="background:linear-gradient(#0000,#000c 62%)"><b>تم الاتفاق</b>'+
+    '<div class="end7" id="end7" style="background:linear-gradient(#0000,#000c 62%);opacity:0;transition:opacity .55s ease"><b>تم الاتفاق</b>'+
     '<div style="font-size:14px">'+esc(opts.name||'')+' • '+esc(club)+' • '+((typeof fmtMoney==='function')?fmtMoney(wageNow):'$'+wageNow.toLocaleString('en-US'))+' في الأسبوع</div>'+
     '<svg class="sg7w" viewBox="0 0 300 80"><path d="M10 55 C 40 8, 62 82, 92 36 S 132 16, 152 56 S 192 76, 216 30 S 262 36, 292 16" stroke="#0b2a8a" stroke-width="3" fill="none" stroke-dasharray="600" stroke-dashoffset="600" style="animation:dr7 1.3s .3s forwards"/></svg>'+
     '<div style="font-size:13px;color:#9fe0b4">XP +'+total.xp+' • علاقة الإدارة '+(total.rel>=0?'+':'')+total.rel+' • سمعة +'+total.rep+'</div>'+
     '<button class="o7" id="ok7" style="margin-top:10px">ابدأ مسيرتي ▶</button></div>';
+   setTimeout(()=>{const e=root.querySelector('#end7');if(e)e.style.opacity=1},1500);
    root.querySelector('#ok7').onclick=()=>{if(raf)cancelAnimationFrame(raf);root.remove();try{opts.done&&opts.done(wageNow)}catch(e){}};
    return;
   }

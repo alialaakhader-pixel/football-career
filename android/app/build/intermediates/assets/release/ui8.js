@@ -39,7 +39,25 @@ const STY=[['speed','سريع','بتسبق الدفاع بالكرة ومن غي
 ['engine','ماكينة الوسط','بتبذل أكتر من الكل وبتضغط من أول دقيقة لآخرها'],
 ['wall','مدافع صلب','بتقطع الهجمات وبتقرا تحركات المهاجم قبل ما تبدأ']];
 const POSL=[['GK','حارس مرمى'],['CB','قلب دفاع'],['RB','ظهير أيمن'],['LB','ظهير أيسر'],['DM','ارتكاز'],['CM','محور'],['CAM','صانع ألعاب'],['RW','جناح أيمن'],['LW','جناح أيسر'],['ST','رأس حربة']];
-const BGS=[['academy','أكاديمية الناشئين'],['street','شوارع الحي'],['family','عيلة رياضية'],['abroad','احتراف مبكر']];
+const BGS=[['academy','أكاديمية الناشئين','طلعت من أكاديمية النادي: منضبط تكتيكياً وجاهز بدنياً، والنادي عارفك من صغير — بس اسمك لسه مش معروف برّه.'],
+ ['street','شوارع الحي','كبرت في شوارع الحي: مرواغة ومهارة من غير مدرب، بس الانضباط هو اللي هيتحاسب عليه أول ما تدخل الاحتراف.'],
+ ['family','عيلة رياضية','أبوك كان لاعب: دخلت الاحتراف بدري وعندك خبرة البيت، والجمهور مستني منك أكتر من أي ناشئ تاني.'],
+ ['abroad','احتراف مبكر','سافرت برّه بدري: خبرة وعلاقات أوسع وفلوس أكتر، بس الغربة هتحسب على مزاجك في أول موسم.']];
+// ما تعنيه كل خلفية في المسيرة: راتب أول عقد، فلوس البداية، الشهرة، والمزاج
+const BGX={academy:{wage:200,money:0,fame:2,morale:6},
+ street:{wage:170,money:-500,fame:0,morale:-2},
+ family:{wage:230,money:1500,fame:7,morale:2},
+ abroad:{wage:300,money:2500,fame:11,morale:-5}};
+window.__bgOf=(k)=>BGS.find(b=>b[0]===k)||BGS[0];
+window.__bgWage=()=>{const e=BGX[X.bg];return e?e.wage:200};
+window.__bgText=()=>{const b=window.__bgOf(X.bg);return b?b[2]:''};
+window.__bgEffect=(S0)=>{try{const e=BGX[X.bg]||BGX.academy;
+ S0.bg=X.bg;S0.bgWage=e.wage;
+ S0.money=Math.max(0,(S0.money||0)+e.money);
+ S0.fame=Math.max(0,(S0.fame||0)+e.fame);
+ S0.morale=Math.max(0,Math.min(100,(S0.morale||60)+e.morale));
+ S0.wage=e.wage;
+ return e}catch(e){return null}};
 const MAXT=3;
 let R=null,raf=null,faceMode=false,drag=null,spinT=0,THREE=null,host=null;
 const X={traits:[],style:'finish',bg:'academy',age:18,foot:'R',pos2:[],weight:72};
@@ -182,6 +200,19 @@ function build(){
   addEventListener('resize',resize);
  }).catch(e=>{window.__cp8Err=String(e&&e.message||e);const d=host&&host.querySelector('#cp8ld');if(d)d.textContent='تعذّر تحميل المجسم'});
 }
+function applyHairCut(mesh,style){
+ if(!mesh||!mesh.geometry)return;
+ style=Math.max(0,Math.min(6,Math.round(+style||0)));
+ const u=mesh.userData||(mesh.userData={});
+ if(u.__hairStyle===style)return;
+ if(!u.__hairBase)u.__hairBase=mesh.geometry.clone();
+ const g=u.__hairBase.clone(),p=g.attributes.position;
+ g.computeBoundingBox();const b=g.boundingBox;
+ const cx=(b.min.x+b.max.x)/2,cy=(b.min.y+b.max.y)/2,cz=(b.min.z+b.max.z)/2;
+ const scales=[ [1,1,1],[.96,.70,.96],[1,1,1],[1.24,1.12,1.24],[.48,1.30,.95],[1.08,1.55,1.08],[1.16,1.15,1.16] ][style];
+ for(let i=0;i<p.count;i++){const x=p.getX(i)-cx,y=p.getY(i)-cy,z=p.getZ(i)-cz;p.setXYZ(i,cx+x*scales[0],cy+y*scales[1],cz+z*scales[2])}
+ p.needsUpdate=true;g.computeVertexNormals();mesh.geometry=g;mesh.visible=style!==2;u.__hairStyle=style;
+}
 function tint(){
  if(!R)return;
  try{
@@ -204,7 +235,7 @@ function tint(){
   const hc=new THREE.Color(a.hair||'#ffffff');
   if(R.parts.hair)R.parts.hair.material.color.copy(hc);
   if(R.parts.lash)R.parts.lash.material.color.copy(new THREE.Color(a.brow||a.hair||'#2a1a10'));
-  if(R.parts.hair)R.parts.hair.visible=(a.style!==2);
+  if(R.parts.hair)applyHairCut(R.parts.hair,a.style);
   frame();
  }catch(e){window.__cp8Err=String(e&&e.message||e)}
 }
@@ -224,7 +255,7 @@ function extra(){
  const d=document.createElement('div');d.id='cp8extra';d.className='cp8box';
  d.innerHTML='<h4>🧠 شخصية اللاعب</h4><div class="c8cnt" id="cp8cnt"></div>'+TR.map(([k,n,s])=>'<div class="c8t" data-t="'+k+'"><div><b>'+n+'</b><small>'+s+'</small></div></div>').join('')+
   '<h4 style="margin-top:10px">⚽ أسلوب اللعب</h4>'+STY.map(([k,n,d])=>'<div class="c8t" data-s="'+k+'"><div><b>'+n+'</b><small>'+d+'</small></div></div>').join('')+
-  '<h4 style="margin-top:10px">🏠 الخلفية</h4>'+BGS.map(([k,n])=>'<div class="c8t" data-b="'+k+'"><div><b>'+n+'</b></div></div>').join('');
+  '<h4 style="margin-top:10px">🏠 الخلفية — قصتك منين؟</h4>'+BGS.map(([k,n,d])=>'<div class="c8t" data-b="'+k+'"><div><b>'+n+'</b><small>'+d+'</small></div></div>').join('');
   go.parentNode.insertBefore(d,go);
   d.addEventListener('click',e=>{
    const br=e.target.closest('[data-brow]');
@@ -282,7 +313,7 @@ function hairSlider(){
  if(document.getElementById('ckhl'))return;
  const ckb=document.getElementById('ckb');if(!ckb)return;
  const A=av();const v=(typeof A.hl==='number'?A.hl:1);
- ckb.insertAdjacentHTML('afterend','<label>طول الشعر <b id="ckhlv">'+v.toFixed(2)+'</b></label><input type="range" id="ckhl" min="0.6" max="1.35" step="0.05" value="'+v+'" style="width:100%"><div class="mut" style="font-size:11px">المجسم فيه شعر واحد، فالطول بيتغيّر بالحجم — مفيش قصّات مختلفة.</div>');
+ ckb.insertAdjacentHTML('afterend','<label>طول الشعر <b id="ckhlv">'+v.toFixed(2)+'</b></label><input type="range" id="ckhl" min="0.6" max="1.35" step="0.05" value="'+v+'" style="width:100%"><div class="mut" style="font-size:11px">اختار قصة الشعر من القائمة، وبعدها اضبط طولها هنا.</div>');
  const el=document.getElementById('ckhl');
  el.oninput=e=>{try{const a=window.AVATAR;a.hl=+e.target.value;localStorage.setItem(window.AVK||'legend_av',JSON.stringify(a))}catch(_){};const l=document.getElementById('ckhlv');if(l)l.textContent=(+e.target.value).toFixed(2);tint()};
 }
@@ -303,6 +334,7 @@ function summary(){
  const trN=X.traits.map(k=>{const t=TR.find(x=>x[0]===k);return t?t[1]:k}).join(' • ');
  const st=STY.find(x=>x[0]===X.style);const bg=BGS.find(x=>x[0]===X.bg);
  const sk=(SKIN[skinIdx()]||SKIN[0])[1],hr=(HAIR[hairIdx()]||HAIR[0])[1];
+ const cut=['كلاسيك','تدريج قصير','حليق','أفرو','موهوك','طويل','كيرلي'][Math.max(0,Math.min(6,Math.round(+A.style||0)))];
  const row=(a,b)=>'<div class="s8r"><span>'+a+'</span><b>'+b+'</b></div>';
  const m=document.createElement('div');m.className='s8m';m.id='cp8sum';
  m.innerHTML='<div class="s8c"><h3>ملخص اللاعب — راجعه قبل ما تبدأ</h3>'+
@@ -311,8 +343,9 @@ function summary(){
   row('المركز',posNameOf(mp)||'—')+row('مراكز ثانية',X.pos2.length?X.pos2.map(posNameOf).join(' • '):'بدون')+
   row('القدم المفضلة',X.foot==='L'?'شمال':'يمين')+
   row('الطول',Math.round(180*(A.h||1))+' سم')+row('الوزن',X.weight+' كجم')+
-  row('البشرة',sk)+row('الشعر',hr+(A.style===2?' • حليق':''))+
+  row('البشرة',sk)+row('الشعر',hr+' • '+cut)+
   row('الصفات',trN)+row('أسلوب اللعب',st?st[1]:'—')+row('الخلفية',bg?bg[1]:'—')+
+  (bg?'<div class="s8bg">'+bg[2]+'</div>':'')+
   '<div class="bt8"><button class="ed" id="s8ed">تعديل</button><button class="ok" id="s8ok">تأكيد وابدأ المسيرة ▶</button></div></div>';
  document.body.appendChild(m);
  m.querySelector('#s8ed').onclick=()=>m.remove();
