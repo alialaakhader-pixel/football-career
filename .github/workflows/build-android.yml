@@ -40,7 +40,7 @@ jobs:
 
       - name: Check updated JavaScript syntax
         run: |
-          for f in ui3.js ui8.js g3d.js ui7.js cp11.js; do node --check "$f"; done
+          for f in ui3.js ui8.js g3d.js ui7.js cp11.js life-mode.js; do node --check "$f"; done
 
       - name: Build APK
         run: gradle --no-daemon -p android assembleRelease
@@ -48,7 +48,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: BeALegend-Android-1.1.5
+          name: EL6-Android-1.2.0
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
