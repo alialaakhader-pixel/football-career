@@ -44,6 +44,7 @@ let busy=false;
    same atlas as the fabric. These masks re-tone only the skin and hair pixels, keeping the painted
    shading, so the man in the chair has his own skin and hair instead of a stranger's. */
 const __suitTexCache={};
+try{window.__suitLookTex=suitLookTex}catch(e){}
 /* One suit asset, several different men. The whole look is painted into a single atlas, so this
    rebuilds that atlas per person: skin tone, hair and beard colour, shirt colour and suit colour,
    each keeping the painted shading. Same mesh, visibly different people. */
@@ -140,6 +141,7 @@ function start(opts){
    const g2=x.createLinearGradient(0,0,0,768);g2.addColorStop(0,'#0c1a34');g2.addColorStop(1,'#050a14');x.fillStyle=g2;x.fillRect(0,0,1536,768);
    x.fillStyle=kitCol();x.fillRect(0,748,1536,20);
    for(let i=0;i<11;i++){x.fillStyle='#ffffff0d';x.fillRect(70+i*130,470,84,84)}
+   x.save();x.translate(768,384);x.scale(.70,.70);x.translate(-768,-384);x.translate(40,0);   // pull the mark in so the frame never clips it
    x.fillStyle='#ffd23f';x.font='bold 46px serif';x.textAlign='center';x.fillText('كن أسطورة',500,250);x.fillText('كن أسطورة',1036,250);
    x.fillStyle='#ffffffb8';x.font='bold 27px serif';x.fillText(clubName()+' — مؤتمر صحفي',500,302);x.fillText(clubName()+' — مؤتمر صحفي',1036,302);
    x.fillStyle='#ffffff22';x.fillRect(300,415,936,3);
@@ -147,6 +149,7 @@ function start(opts){
    drawCrown(x,768,150,1.15);
    x.fillStyle='#e6e9ee';x.font='italic 900 132px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('EL 6',768,268);
    x.fillStyle='#d9aa3e';x.font='bold 26px Arial';x.fillText('B E   A   L E G E N D',768,352);
+   x.restore();   // end wordmark scale
    const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;
    const wall=new THREE.Mesh(new THREE.PlaneGeometry(5.4,2.7),new THREE.MeshBasicMaterial({map:tx}));
    wall.position.set(-0.1,1.62,size.z/2-0.06);wall.rotation.y=Math.PI;scene.add(wall);}
@@ -262,7 +265,7 @@ function start(opts){
   window.__pcJ=ppl.map((p,i)=>{const v=new THREE.Vector3();p.o.getWorldPosition(v);const h=new THREE.Vector3();if(p.head)h.copy(p.head);return {i,pos:[+v.x.toFixed(2),+v.y.toFixed(2),+v.z.toFixed(2)],head:[+h.x.toFixed(2),+h.y.toFixed(2),+h.z.toFixed(2)]}});
   /* cinematic director: four press-room angles, auto-cutting, drag to look, press flashes */
   const VIEWS=[
-   {p:[0.60,2.22,-1.72],l:[-0.28,1.26,0.80],fov:56},   // wide over the press row
+   {p:[0.60,2.00,-1.72],l:[-0.26,1.24,0.80],fov:56},   // wide over the press row
    {p:[1.66,2.10,-1.80],l:[0.02,1.00,0.84],fov:54}    // higher, tighter over the press row
   ];
   let viewI=0,viewT=0,auto=true,dragX=0,dragY=0,lookV=new THREE.Vector3(VIEWS[0].l[0],VIEWS[0].l[1],VIEWS[0].l[2]);
