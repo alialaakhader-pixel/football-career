@@ -243,8 +243,21 @@ function start(opts){
     const o=SU.clone(sg.scene);
     o.traverse(n=>{if(!n.isMesh)return;n.frustumCulled=false;n.castShadow=true;
      n.material=n.material.clone();
-     if(n.material.map&&typeof window.__suitLookTex==='function'){try{n.material.map=window.__suitLookTex(THREE,n.material.map,look)}catch(e){}}
+     if(n.material.map&&typeof window.__suitLookTex==='function'){try{const tl=Object.assign({},look,{hair:(+look.style===2?(look.skin||'#c98a63'):(look.hair||'#2a1a10'))});n.material.map=window.__suitLookTex(THREE,n.material.map,tl)}catch(e){}}
      n.material.roughness=.78;n.material.metalness=.04});
+    const style=Math.max(0,Math.min(6,Math.round(+look.style||0)));
+    const head=o.getObjectByName('Head')||o.getObjectByName('head');
+    if(head&&look.style!=null&&style!==2){
+     const mat=new THREE.MeshStandardMaterial({color:look.hair||'#2a1a10',roughness:.94});
+     const add=(geo,pos,scale)=>{const m=new THREE.Mesh(geo,mat);m.name='BeALegendHairStyle';m.position.set(pos[0],pos[1],pos[2]);m.scale.set(scale[0],scale[1],scale[2]);m.castShadow=true;head.add(m)};
+     const sp=new THREE.SphereGeometry(1,16,12);
+     if(style===0)add(sp,[0,.105,0],[.145,.075,.145]);
+     if(style===1)add(sp,[0,.095,0],[.132,.050,.132]);
+     if(style===3)add(sp,[0,.115,0],[.175,.145,.17]);
+     if(style===4)add(new THREE.BoxGeometry(1,1,1),[0,.15,0],[.060,.20,.22]);
+     if(style===5){add(sp,[0,.10,0],[.15,.08,.15]);add(sp,[-.105,-.015,0],[.052,.15,.07]);add(sp,[.105,-.015,0],[.052,.15,.07]);}
+     if(style===6){add(sp,[0,.105,0],[.15,.09,.15]);for(let j=0;j<7;j++){const a=j*Math.PI*2/7;add(new THREE.SphereGeometry(.045,10,8),[Math.cos(a)*.115,.12,Math.sin(a)*.115],[1,1,1]);}}
+    }
     const sc=sBase*(opt.h||1);o.scale.setScalar(sc);
     o.position.set(x,-sbox.min.y*sc+opt.seatY,z);o.rotation.y=rot;
     scene.add(o);
@@ -257,7 +270,7 @@ function start(opts){
     // the created player sits on the same suit rig as the club man, wearing his own skin,
     // hair, height and build instead of the low-poly kit model
     const pl=mkLook(-0.82,0.80,Math.PI-0.45,
-      {skin:lookP.skin||'#c98a63',hair:lookP.hair||'#2a1a10',suit:'#1b2029',shirt:'#f2f4f7'},
+      {skin:lookP.skin||'#c98a63',hair:lookP.hair||'#2a1a10',style:(lookP.style||0),suit:'#1b2029',shirt:'#f2f4f7'},
       {h:lookP.h||1,seatY,ph:.7,lean:0.15,armZ:.15,armX:0.30,faA:-0.40,turn:0.16,headUp:-0.24});
     try{window.__ngPlayer=pl}catch(e){}
    }
