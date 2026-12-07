@@ -22,16 +22,22 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.5'
 
+      - name: Install Android SDK packages
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+
       - name: Configure Android SDK path
         run: echo "sdk.dir=$ANDROID_HOME" > android/local.properties
+
+      - name: Check updated JavaScript syntax
+        run: |
+          for f in ui3.js ui8.js g3d.js ui7.js cp11.js; do node --check "$f"; done
 
       - name: Build APK
         run: gradle --no-daemon -p android assembleRelease
