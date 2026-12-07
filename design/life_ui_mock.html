@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>حياتي — تصميم مقترح</title>
+<script src="../life.js"></script>
+<style>
+:root{--bg:#07111c;--card:#0e1c2b;--line:#1d3145;--gold:#ffd873;--gold2:#c9922f;--txt:#eef4fb;--dim:#8fa6bd;--good:#3ddc84;--bad:#ff6b5e}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#04090f;color:var(--txt);font-family:"Noto Kufi Arabic",Tahoma,system-ui,sans-serif}
+.screen{width:420px;min-height:860px;margin:0 auto;background:
+  radial-gradient(120% 60% at 50% 0%,#12253a 0%,var(--bg) 55%);padding:14px 14px 22px;position:relative;overflow:hidden}
+.topbar{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--dim)}
+.topbar b{color:var(--gold);font-size:13px}
+.pcard{display:flex;gap:12px;align-items:center;margin-top:10px;padding:12px;border-radius:18px;
+  background:linear-gradient(135deg,#152a42,#0a1725);border:1px solid var(--line);box-shadow:0 10px 30px #0008}
+.ava{width:56px;height:56px;border-radius:50%;background:linear-gradient(140deg,var(--gold),#8a5f13);display:grid;place-items:center;font-weight:900;color:#1a1204;font-size:19px}
+.who{flex:1}.who h1{margin:0;font-size:16px}.who span{font-size:11.5px;color:var(--dim)}
+.money{text-align:left;font-size:11.5px;color:var(--gold);font-weight:800;line-height:1.5}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:12px}
+.stat{background:#0b1a28;border:1px solid var(--line);border-radius:12px;padding:7px 9px}
+.stat .row{display:flex;justify-content:space-between;font-size:11px;color:var(--dim)}
+.stat b{color:var(--txt);font-size:11.5px}
+.bar{height:5px;border-radius:4px;background:#18293b;margin-top:5px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--good),#1f9e5f)}
+.stat.bad .bar i{background:linear-gradient(90deg,#ff8a7a,#c0392b)}
+.tabs{display:flex;gap:8px;margin:14px 0 10px}
+.tab{flex:1;text-align:center;padding:9px 0;border-radius:12px;font-size:12.5px;font-weight:800;color:var(--dim);background:#0b1a28;border:1px solid var(--line)}
+.tab.on{color:#1a1204;background:linear-gradient(140deg,var(--gold),var(--gold2));border-color:transparent}
+.cats{display:flex;gap:7px;margin-bottom:9px}
+.cat{padding:6px 11px;border-radius:20px;font-size:11.5px;color:var(--dim);background:#0b1a28;border:1px solid var(--line)}
+.cat.on{color:var(--gold);border-color:var(--gold2);background:#14243a}
+.act{display:flex;gap:10px;align-items:flex-start;padding:11px;border-radius:15px;background:var(--card);border:1px solid var(--line);margin-bottom:8px}
+.act .ic{width:38px;height:38px;border-radius:12px;background:linear-gradient(140deg,#1b3350,#0d1c2b);border:1px solid #26466a;display:grid;place-items:center;font-size:16px;font-weight:900;color:var(--gold);flex:0 0 auto}
+.act .body{flex:1;min-width:0}
+.act h3{margin:0 0 3px;font-size:13px}
+.act .meta{font-size:10.5px;color:var(--dim)}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.chip{font-size:10px;padding:3px 7px;border-radius:8px;background:#132639;color:#bcd3e8;border:1px solid #1e3346}
+.chip.g{color:var(--good);border-color:#1d5b3a;background:#0e2a1c}
+.chip.b{color:var(--bad);border-color:#5c2a24;background:#2a1410}
+.chip.m{color:var(--gold);border-color:#5b4620;background:#241c0c}
+.go{flex:0 0 auto;align-self:center;border:0;border-radius:12px;padding:9px 12px;font:800 11.5px inherit;color:#1a1204;background:linear-gradient(140deg,var(--gold),var(--gold2))}
+.foot{margin-top:10px;display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:11px;color:var(--dim)}
+.foot b{color:var(--gold)}
+</style>
+</head>
+<body>
+<div class="screen">
+  <div class="topbar"><span>الموسم الأول • الأسبوع <b>3</b></span><span>الوقت المتاح اليوم <b>6</b> ساعات</span></div>
+
+  <div class="pcard">
+    <div class="ava">كع</div>
+    <div class="who"><h1>كريم عبد الله</h1><span>الاتحاد • رأس حربة • المستوى 7</span></div>
+    <div class="money">💰 25,000<br><span style="color:#8fa6bd">👥 12.4K متابع</span></div>
+  </div>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="tabs"><div class="tab on">الأنشطة</div><div class="tab">مهام الأسبوع</div><div class="tab">السوشيال</div></div>
+  <div class="cats"><div class="cat on">الكل</div><div class="cat">جماهيري</div><div class="cat">شخصي</div><div class="cat">احترافي</div></div>
+
+  <div id="list"></div>
+
+  <div class="foot"><span>عرض <b id="cnt"></b> نشاط</span><span>كل نشاط يستهلك وقتاً ويغيّر حالتك</span></div>
+</div>
+
+<script>
+(function(){
+  var L=window.LIFE, st=L.state();
+  var order=['fitness','sharpness','fatigue','morale','popularity','fanRel','mediaRel'];
+  document.getElementById('stats').innerHTML=order.map(function(k){
+    var v=st.stats[k], bad=(k==='fatigue');
+    return '<div class="stat'+(bad?' bad':'')+'"><div class="row"><span>'+L.STATS[k].name+'</span><b>'+v+'</b></div><div class="bar"><i style="width:'+v+'%"></i></div></div>';
+  }).join('');
+
+  function chips(a){
+    var out=[];
+    Object.keys(a.eff).forEach(function(k){
+      var v=a.eff[k]; if(!v) return;
+      if(k==='money'){out.push('<span class="chip m">'+(v>0?'+':'')+v+' ج.م</span>');return}
+      var nm=L.STATS[k]?L.STATS[k].name:k;
+      out.push('<span class="chip '+(v>0?(k==='fatigue'?'b':'g'):(k==='fatigue'?'g':'b'))+'">'+nm+' '+(v>0?'+':'')+v+'</span>');
+    });
+    return out.join('');
+  }
+  var acts=L.ACTIVITIES.slice(0,8);
+  document.getElementById('list').innerHTML=acts.map(function(a){
+    return '<div class="act"><div class="ic">'+a.name.trim().slice(0,1)+'</div><div class="body"><h3>'+a.name+'</h3>'+
+      '<div class="meta">'+a.hours+' ساعات'+(a.money?' • '+a.money+' ج.م':'')+' • +'+a.xp+' XP</div>'+
+      '<div class="chips">'+chips(a)+'</div></div><button class="go">ابدأ</button></div>';
+  }).join('');
+  document.getElementById('cnt').textContent=L.ACTIVITIES.length;
+})();
+</script>
+</body>
+</html>
