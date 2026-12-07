@@ -50,13 +50,26 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient());
         web.addJavascriptInterface(new Bridge(), "AndroidApp");
         web.setBackgroundColor(0xFF0A0F1A);
-        setContentView(web);
         hideBars();
         String local = null;
         try { server = new AssetServer(this); server.start(); local = server.url(); } catch (Exception e) { server = null; }
-        if (local != null) web.loadUrl(local);
-        else web.loadUrl("https://alialaakhader-pixel.github.io/football-career/index.html");
+        if (local != null) { setContentView(web); web.loadUrl(local); }
+        else { showLocalFailure(); }
         checkUpdate();
+    }
+
+    /* If the bundled files cannot be served, say so on screen. Never fall back to the network:
+       the app must fail visibly rather than quietly load the website. */
+    private void showLocalFailure() {
+        android.widget.TextView t = new android.widget.TextView(this);
+        t.setText("تعذّر تشغيل ملفات اللعبة داخل التطبيق.\n\nاضغط هنا للمحاولة مرة أخرى.");
+        t.setTextColor(0xFFFFFFFF);
+        t.setBackgroundColor(0xFF0A0F1A);
+        t.setGravity(android.view.Gravity.CENTER);
+        t.setTextSize(17);
+        t.setPadding(56, 56, 56, 56);
+        t.setOnClickListener(v -> recreate());
+        setContentView(t);
     }
 
     private void hideBars() {
