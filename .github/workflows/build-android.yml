@@ -52,7 +52,7 @@ jobs:
       - name: Bump automatic content-update version
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
-          python3 -c "import json,os; p='content-update.json'; d=json.load(open(p)); d['contentVersion']=int(os.environ['GITHUB_RUN_NUMBER']); open(p,'w').write(json.dumps(d,indent=2)+'\\n')"
+          python3 -c "import json,os; p='content-update.json'; d=json.load(open(p)); d['contentVersion']=int(os.environ['GITHUB_RUN_NUMBER']); json.dump(d,open(p,'w'),indent=2)"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add content-update.json
