@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 (() => {
   'use strict';
@@ -30,7 +32,7 @@ import * as THREE from 'three';
   document.head.appendChild(style);
   /* This mode was never requested. The code stays, the HUD entry point does not:
      flip LIFE_ENTRY_ON to true if he ever asks for it. */
-  const LIFE_ENTRY_ON=false;
+  const LIFE_ENTRY_ON=true;
   const launch=document.createElement('button');launch.id='el6LifeBtn';launch.textContent='🌆 حياة اللاعب 3D';
   if(LIFE_ENTRY_ON)document.body.appendChild(launch);
   const root=document.createElement('section');root.id='el6Life';root.innerHTML=`
@@ -42,7 +44,7 @@ import * as THREE from 'three';
     <button id="el6Action">تفاعل</button><div id="el6Toast"></div>`;
   document.body.appendChild(root);
   const $=id=>document.getElementById(id),canvas=$('el6World');
-  let renderer,scene,camera,player,clock,raf=0,active=false,near=null,toastTimer=0;
+  let renderer,scene,camera,player,clock,raf=0,active=false,near=null,toastTimer=0,lifeAssets={},playerMixer=null,playerActions={},photoBusy=false,photoCount=0;
   const keys={forward:false,back:false,left:false,right:false},vel=new THREE.Vector3(),look=new THREE.Vector3();
   const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
   function box(parent,x,y,z,w,h,d,material){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
@@ -73,6 +75,26 @@ import * as THREE from 'three';
     }
     g.userData.limbs=limbs;g.userData.torso=torso;return g;
   }
+  async function loadLifeAssets(){
+    const loader=new GLTFLoader();
+    const load=url=>new Promise((resolve,reject)=>loader.load(url,resolve,undefined,reject));
+    await Promise.all([
+      load('assets/models/life/city.gltf').then(g=>lifeAssets.city=g).catch(e=>console.warn('city asset',e)),
+      load('assets/models/life/people.gltf').then(g=>lifeAssets.people=g).catch(e=>console.warn('people asset',e))
+    ]);
+    try{
+      const rp=window.G3D&&window.G3D.rp;
+      if(rp&&rp.scene){
+        const model=SkeletonUtils.clone(rp.scene);
+        model.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true}});
+        const b=new THREE.Box3().setFromObject(model),sz=b.getSize(new THREE.Vector3()),s=2.05/Math.max(.001,sz.y);
+        model.scale.setScalar(s);model.position.y=-b.min.y*s;
+        playerMixer=new THREE.AnimationMixer(model);
+        ['Idle','Walk','Run'].forEach(k=>{const clip=rp.clips&&rp.clips[k];if(clip){const a=playerMixer.clipAction(clip);a.play();a.setEffectiveWeight(k==='Idle'?1:0);playerActions[k]=a}});
+        lifeAssets.player=model;
+      }
+    }catch(e){console.warn('player rig unavailable',e)}
+  }
   function buildWorld(){
     scene=new THREE.Scene();scene.background=new THREE.Color(0x91b7cf);scene.fog=new THREE.Fog(0x91b7cf,45,155);
     scene.add(new THREE.HemisphereLight(0xcde6ff,0x4b4939,2));
@@ -80,19 +102,34 @@ import * as THREE from 'three';
     const ground=box(scene,0,-.4,0,150,.7,150,mat(0x9b9b83));ground.receiveShadow=true;
     box(scene,0,-.02,0,13,.08,150,mat(0x303a43));box(scene,0,.03,0,.22,.02,150,mat(0xe7d28d));
     box(scene,-12,.02,0,10,.12,150,mat(0xc0b7a2));box(scene,12,.02,0,10,.12,150,mat(0xc0b7a2));
-    for(let z=-65;z<=65;z+=20){building(-27,z,15,16,9+(z%3)*.4,0xc6bba5,z%40===0);building(27,z,15,16,11,0x9daec0,z%40!==0);tree(-15,z+6);tree(15,z-6);lamp(-8,z);lamp(8,z+9)}
+    if(lifeAssets.city){
+      const city=SkeletonUtils.clone(lifeAssets.city.scene),cb=new THREE.Box3().setFromObject(city),cs=cb.getSize(new THREE.Vector3());
+      const scale=125/Math.max(cs.x,cs.z,1);city.scale.setScalar(scale);city.position.set(0,-cb.min.y*scale,0);
+      city.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true}});scene.add(city);
+    }else{
+      for(let z=-65;z<=65;z+=20){building(-27,z,15,16,9+(z%3)*.4,0xc6bba5,z%40===0);building(27,z,15,16,11,0x9daec0,z%40!==0)}
+    }
+    for(let z=-65;z<=65;z+=20){tree(-15,z+6);tree(15,z-6);lamp(-8,z);lamp(8,z+9)}
     building(-42,-34,14,18,8,0xc9b08a,true);building(42,37,17,18,13,0xa5b5c4,false);
     // small training pitch and neighborhood park
     box(scene,31,.12,8,23,.2,32,mat(0x28794a));for(let z=-6;z<23;z+=3)box(scene,31,.23,z,22,.025,.035,mat(0xe8f1d9));
     box(scene,0,.12,-34,28,.2,22,mat(0x477b50));for(let i=0;i<7;i++)tree(-11+i*3.6,-40+(i%2)*9);
-    for(let i=0;i<6;i++){const npc=makePerson([0x2867a8,0x9a4a42,0x5b6b37,0x6d54a2][i%4]);npc.position.set(-5+i*2,0,-10-(i%3)*3);scene.add(npc);npc.userData.phase=i*.8;npc.userData.npc=true}
+    const people=lifeAssets.people&&lifeAssets.people.scene.children.filter(n=>n.isObject3D)||[];
+    for(let i=0;i<8;i++){
+      let npc;
+      if(people.length){npc=SkeletonUtils.clone(people[i%people.length]);const bb=new THREE.Box3().setFromObject(npc),ss=bb.getSize(new THREE.Vector3()),sc=1.75/Math.max(ss.y,.01);npc.scale.setScalar(sc);npc.position.y=-bb.min.y*sc}
+      else npc=makePerson([0x2867a8,0x9a4a42,0x5b6b37,0x6d54a2][i%4]);
+      npc.position.set(-8+(i%4)*5,0,-12-Math.floor(i/4)*5);scene.add(npc);npc.userData.phase=i*.8;npc.userData.npc=true;npc.userData.fan=true;
+    }
     // parked cars
     for(const [x,z,c] of [[-6,-19,0x315f91],[6,29,0x9e3434],[-7,48,0xd7d9dc]]){
       const car=new THREE.Group();box(car,0,.7,0,2.1,.8,4,mat(c,.4,.2));box(car,0,1.25,-.25,1.65,.55,1.8,mat(0x8fb9ca,.2,.2));
       for(const wx of [-.9,.9])for(const wz of [-1.25,1.25]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.18,14),mat(0x11151a));wheel.rotation.z=Math.PI/2;wheel.position.set(wx,.35,wz);car.add(wheel)}
       car.position.set(x,0,z);scene.add(car);
     }
-    player=makePerson(0x172d52);player.scale.set(1.08,1.08,1.08);player.position.set(0,0,55);scene.add(player);
+    player=lifeAssets.player||makePerson(0x172d52);
+    if(!lifeAssets.player)player.scale.set(1.08,1.08,1.08);
+    player.position.set(0,0,55);scene.add(player);
     camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,220);camera.position.set(0,5,64);clock=new THREE.Clock();
     missions.forEach(m=>{if(state.done.includes(m.id))return;const p=new THREE.Group();const ring=new THREE.Mesh(new THREE.TorusGeometry(1.25,.13,8,24),mat(m.color,.4,.2));ring.rotation.x=Math.PI/2;ring.position.y=.16;p.add(ring);const beam=new THREE.Mesh(new THREE.CylinderGeometry(.05,.18,2.6,10),new THREE.MeshBasicMaterial({color:m.color,transparent:true,opacity:.42}));beam.position.y=1.4;p.add(beam);p.position.set(m.x,0,m.z);scene.add(p);m.marker=p});
   }
@@ -104,14 +141,25 @@ import * as THREE from 'three';
   function save(){localStorage.setItem(STORE,JSON.stringify(state));drawMissions()}
   function showToast(s){const t=$('el6Toast');t.textContent=s;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2400)}
   function resize(){if(!renderer||!camera)return;renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
-  function start(){
+  async function start(){
     if(active)return;active=true;root.classList.add('open');
-    try{renderer=new THREE.WebGLRenderer({canvas,antialias:innerWidth>700,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;buildWorld();resize();drawMissions();$('el6Mission').style.display='block';loop()}
+    try{renderer=new THREE.WebGLRenderer({canvas,antialias:innerWidth>700,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;await loadLifeAssets();buildWorld();resize();drawMissions();$('el6Mission').style.display='block';loop()}
     catch(e){showToast('تعذر تشغيل عالم 3D على هذا الجهاز');console.error(e)}
   }
   function stop(){active=false;root.classList.remove('open');cancelAnimationFrame(raf);if(renderer){renderer.dispose();renderer=null}}
+  function openFanPhoto(){
+    if(photoBusy)return;photoBusy=true;
+    const panel=document.createElement('div');panel.style.cssText='position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:#020812d9;padding:18px;direction:rtl';
+    panel.innerHTML='<div style="width:min(420px,94vw);padding:20px;border:1px solid #d9b75f;border-radius:20px;background:linear-gradient(145deg,#172b40,#08121e);text-align:center"><div style="font-size:38px">📱</div><h3 style="color:#ffe08a">مشجع طلب صورة معاك!</h3><p style="color:#d5e1ed;line-height:1.7">المشجع بيمد لك موبايله. خد الموبايل والتقطوا صورة سوا.</p><div id="el6PhoneAnim" style="font-size:42px;margin:12px">🤳</div><button id="el6TakePhoto" style="border:0;border-radius:12px;padding:12px 20px;background:#e8bd59;color:#211707;font-weight:900;margin:5px">📸 التقط الصورة</button><button id="el6ReturnPhone" style="border:1px solid #7890a8;border-radius:12px;padding:12px 20px;background:#13263a;color:white;font-weight:800;margin:5px" disabled>إرجاع الموبايل</button></div>';
+    root.appendChild(panel);
+    const take=panel.querySelector('#el6TakePhoto'),back=panel.querySelector('#el6ReturnPhone'),anim=panel.querySelector('#el6PhoneAnim');
+    take.onclick=()=>{take.disabled=true;anim.textContent='📱 🤳 📸';anim.animate([{transform:'translateY(0)'},{transform:'translateY(-18px) rotate(-12deg)'},{transform:'translateY(0)'}],{duration:850,easing:'ease-in-out'});back.disabled=false;showToast('اتصورت مع المشجع!')};
+    back.onclick=()=>{photoCount++;state.xp+=35;state.cash+=20;save();panel.remove();photoBusy=false;showToast('رجّعت الموبايل للمشجع • +35 XP • الصور: '+photoCount)};
+  }
   function interact(){
-    if(!near){showToast('اقترب من علامة المهمة الذهبية أولاً');return}
+    const fan=window.__el6NearestFan;
+    if(fan&&fan.distance<5){openFanPhoto();return}
+    if(!near){showToast('اقترب من مشجع لطلب صورة أو من علامة مهمة');return}
     if(state.done.includes(near.id)){showToast('أنجزت هذه المهمة بالفعل');return}
     state.done.push(near.id);state.xp+=near.reward;state.cash+=Math.round(near.reward/8);
     const next=Math.floor(state.xp/250)+1;if(next>state.level){state.level=next;showToast('🎉 مستوى جديد! وصلت للمستوى '+next)}else showToast('تمت المهمة: '+near.name+' • +'+near.reward+' XP');
@@ -121,11 +169,19 @@ import * as THREE from 'three';
     if(!active||!renderer)return;raf=requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.04),speed=keys.forward||keys.back||keys.left||keys.right?8:0;
     let dx=(keys.right?1:0)-(keys.left?1:0),dz=(keys.back?1:0)-(keys.forward?1:0);const moving=!!(dx||dz);
     if(moving){const l=Math.hypot(dx,dz);dx/=l;dz/=l;player.position.x+=dx*speed*dt;player.position.z+=dz*speed*dt;player.position.x=THREE.MathUtils.clamp(player.position.x,-55,55);player.position.z=THREE.MathUtils.clamp(player.position.z,-67,67);player.rotation.y=Math.atan2(dx,dz)}
-    player.userData.limbs.forEach((limb,i)=>{limb.rotation.x=moving?Math.sin(performance.now()*.009+i*Math.PI)*.65:0});
+    if(playerMixer){
+      playerMixer.update(dt);
+      const target=moving?(speed>5?'Run':'Walk'):'Idle';
+      Object.keys(playerActions).forEach(k=>playerActions[k].setEffectiveWeight(k===target?1:0));
+      if(playerActions[target])playerActions[target].timeScale=target==='Run'?1.08:target==='Walk'?.82:.7;
+    }else if(player.userData.limbs)player.userData.limbs.forEach((limb,i)=>{limb.rotation.x=moving?Math.sin(performance.now()*.009+i*Math.PI)*.65:0});
     scene.traverse(o=>{if(o.userData.npc){o.position.x+=Math.sin(performance.now()*.0003+o.userData.phase)*dt*.5;o.rotation.y=Math.sin(performance.now()*.0004+o.userData.phase)*.4}});
     const target=new THREE.Vector3(player.position.x,2.1,player.position.z);const desired=new THREE.Vector3(player.position.x,5.1,player.position.z+8.5);camera.position.lerp(desired,1-Math.exp(-5*dt));camera.lookAt(target);
     near=null;let best=1e9;for(const m of missions){if(state.done.includes(m.id))continue;const d=Math.hypot(player.position.x-m.x,player.position.z-m.z);if(d<best){best=d;near=m}}
-    $('el6Action').style.opacity=near&&best<4.5?'1':'.55';$('el6Action').textContent=near&&best<4.5?'ابدأ المهمة':'تفاعل';
+    let fan=null,fd=1e9;scene.traverse(o=>{if(o.userData&&o.userData.fan){const d=o.position.distanceTo(player.position);if(d<fd){fd=d;fan=o}}});
+    window.__el6NearestFan=fan?{npc:fan,distance:fd}:null;
+    $('el6Action').style.opacity=(fd<5||near&&best<4.5)?'1':'.55';
+    $('el6Action').textContent=fd<5?'📸 اتصور مع المشجع':near&&best<4.5?'ابدأ المهمة':'تفاعل';
     renderer.render(scene,camera);
   }
   document.addEventListener('keydown',e=>{if(!active)return;const map={w:'forward',ArrowUp:'forward',s:'back',ArrowDown:'back',a:'left',ArrowLeft:'left',d:'right',ArrowRight:'right'};if(map[e.key]){keys[map[e.key]]=true;e.preventDefault()}});
