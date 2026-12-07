@@ -182,6 +182,7 @@ function start(opts){
    rot8('LeftForeArm',X,faA);rot8('RightForeArm',X,faA);
    if(opt.turn){rot8('Head',Y,opt.turn);rot8('neck',Y,opt.turn*.3)}
    // palms down on the table, fingers softly curled
+   if(opt.froll){rot8('LeftForeArm',Y,opt.froll);rot8('RightForeArm',Y,opt.froll)}
    if(opt.roll){rot8('LeftHand',Y,opt.roll);rot8('RightHand',Y,-opt.roll)}
    // fingers: relaxed instead of splayed
    ['LeftHand','RightHand'].forEach(hn=>{
@@ -194,8 +195,8 @@ function start(opts){
    const head=B.Head;const hv=new THREE.Vector3();if(head)head.getWorldPosition(hv);
    return {o,sway,head:hv};
   };
-  window.__pcHandAxes=(ax,fa,az,roll)=>{try{
-   const p=mkPerson(-0.85,0.66,Math.PI,{h:1.02,skin:'#d29b6e',hair:'#2b1a10',suit:'#232a38',shirt:'#e9eef4',b:1.02,headS:1.03,lean:.18,armZ:az,armX:ax,faA:fa,roll:roll,turn:-.20});
+  window.__pcHandAxes=(ax,fa,az,roll,froll)=>{try{
+   const p=mkPerson(-0.85,0.66,Math.PI,{h:1.02,skin:'#d29b6e',hair:'#2b1a10',suit:'#232a38',shirt:'#e9eef4',b:1.02,headS:1.03,lean:.18,armZ:az,armX:ax,faA:fa,roll:roll,froll:froll,turn:-.20});
    const B={};p.o.updateMatrixWorld(true);p.o.traverse(n=>{if(n.isBone)B[n.name]=n});
    const axs=(nm)=>{const b=B[nm];if(!b)return null;b.updateWorldMatrix(true,false);
     const out={};for(const k of ['x','y','z']){const v=new THREE.Vector3(k==='x'?1:0,k==='y'?1:0,k==='z'?1:0);
@@ -223,8 +224,8 @@ function start(opts){
    ppl.push(p);
   }
   // club side of the table: an official and the coach beside the player, so no chair in frame is empty
-  ppl.push(mkPerson(-0.85,0.66,Math.PI,{h:1.02,skin:'#d29b6e',hair:'#2b1a10',suit:'#232a38',shirt:'#e9eef4',b:1.02,headS:1.03,lean:.18,armZ:.30,armX:-0.20,faA:-1.00,roll:-1.60,turn:-.20}));
-  ppl.push(mkPerson(0.70,0.66,Math.PI,{h:.99,skin:'#a9714b',hair:'#241407',suit:'#2b2f3a',shirt:'#f4f0e6',b:1.0,headS:.97,shoulderS:1.06,lean:.16,armZ:.30,armX:-0.20,faA:-1.00,roll:-1.60,turn:.16}));
+  ppl.push(mkPerson(-0.85,0.66,Math.PI,{h:1.02,skin:'#d29b6e',hair:'#2b1a10',suit:'#232a38',shirt:'#e9eef4',b:1.02,headS:1.03,lean:.18,armZ:.80,armX:-0.20,faA:-1.00,froll:-1.00,turn:-.20}));
+  ppl.push(mkPerson(0.70,0.66,Math.PI,{h:.99,skin:'#a9714b',hair:'#241407',suit:'#2b2f3a',shirt:'#f4f0e6',b:1.0,headS:.97,shoulderS:1.06,lean:.16,armZ:.80,armX:-0.20,faA:-1.00,froll:-1.00,turn:.16}));
   // mics + pads + cameras
   const micMat=new THREE.MeshStandardMaterial({color:0x1a1c22,roughness:.45,metalness:.55});
   const foam=new THREE.MeshStandardMaterial({color:0x2a2f38,roughness:.95});
@@ -246,8 +247,8 @@ function start(opts){
   const bottle=(x,z)=>{const b=new THREE.Mesh(new THREE.CylinderGeometry(.032,.036,.20,14),waterMat);b.position.set(x,.845,z);scene.add(b);
    const cap=new THREE.Mesh(new THREE.CylinderGeometry(.016,.016,.026,12),capMat);cap.position.set(x,.958,z);scene.add(cap);
    const glass=new THREE.Mesh(new THREE.CylinderGeometry(.034,.028,.085,16,1,true),glassMat);glass.position.set(x+.13,.787,z+.06);scene.add(glass)};
-  bottle(-1.12,.28);bottle(0.30,.30);bottle(1.20,.26);
-  [[-0.55,.34,.18],[-0.20,.30,-.12],[0.55,.33,.1],[1.02,.30,-.08]].forEach(([x,z,rot])=>{
+  bottle(-1.30,.26);bottle(-0.84,.27);bottle(0.30,.30);bottle(1.20,.26);
+  [[-1.02,.33,.22],[-0.62,.30,-.16],[-0.20,.30,-.12],[0.55,.33,.1],[1.02,.30,-.08]].forEach(([x,z,rot])=>{
    const pp=new THREE.Mesh(new THREE.BoxGeometry(.21,.004,.29),paperMat);pp.position.set(x,.752,z);pp.rotation.y=rot;scene.add(pp)});
   {const plate=new THREE.Mesh(new THREE.BoxGeometry(.34,.055,.11),new THREE.MeshStandardMaterial({color:0x14181f,roughness:.55,metalness:.2}));
    plate.position.set(0,.778,0.30);scene.add(plate);
@@ -271,7 +272,7 @@ function start(opts){
   try{
    const look=(opts&&opts.look)||(s&&s.look)||{};
    const pl=mkPerson(0.00,0.66,Math.PI,{h:look.h||1,b:look.b||1,skin:look.skin||'#c98a63',hair:look.hair||'#2a1a10',suit:'#1b2029',shirt:'#f2f4f7',
-     lean:.12,armZ:.30,armX:-0.20,faA:-1.00,roll:-1.60,turn:0});
+     lean:.12,armZ:.80,armX:-0.20,faA:-1.00,froll:-1.00,turn:0});
    playerHead=pl.head;
    const Bs={};pl.o.traverse(n=>{if(n.isBone)Bs[n.name]=n});
    const base={};['Head','neck','Spine','Spine01','Spine02'].forEach(k=>{if(Bs[k])base[k]=Bs[k].quaternion.clone()});

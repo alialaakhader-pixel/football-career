@@ -198,8 +198,8 @@ function start(opts){
     rot('LeftArm',Z,aZ);rot('RightArm',Z,-aZ);
     rot('LeftArm',X,aX);rot('RightArm',X,aX);
     rot('LeftForeArm',X,faA);rot('RightForeArm',X,faA);
-    rot('LeftHand',Y,-1.60);rot('RightHand',Y,1.60);
-    rot('LeftForeArm',Y,.15);rot('RightForeArm',Y,-.15);
+    if(opt.froll){rot('LeftForeArm',Y,opt.froll);rot('RightForeArm',Y,opt.froll)}
+    if(!opt.froll){rot('LeftForeArm',Y,.15);rot('RightForeArm',Y,-.15)}
     if(opt.turn){rot('Head',Y,opt.turn);rot('neck',Y,opt.turn*.3)}
     if(opt.headUp){rot('Head',X,-opt.headUp);rot('neck',X,-opt.headUp*.5)}
     root.updateMatrixWorld(true);
@@ -251,13 +251,13 @@ function start(opts){
     return o};
    const tz=size.z/2;const seatY=0;
    window.__ngRoom={x:size.x,y:size.y,z:size.z,tz};
-   mk(-0.85,-0.91,0.45,{suit:'#59616f',h:1.0,seatY,ph:0,turn:0.10,armZ:.30,armX:-0.20,faA:-1.00});
+   mk(-0.85,-0.91,0.45,{suit:'#59616f',h:1.0,seatY,ph:0,turn:0.10,armZ:.80,armX:-0.20,faA:-1.00,froll:-1.00});
    {const lookP=(SIGN?(opts.look||{}):(S.look||{}))||{};
     // the created player sits on the same suit rig as the club man, wearing his own skin,
     // hair, height and build instead of the low-poly kit model
     const pl=mkLook(-0.82,0.80,Math.PI-0.45,
       {skin:lookP.skin||'#c98a63',hair:lookP.hair||'#2a1a10',suit:'#1b2029',shirt:'#f2f4f7'},
-      {h:lookP.h||1,seatY,ph:.7,lean:1,armZ:.30,armX:-.20,faA:-1.00,turn:-.12,headUp:.10});
+      {h:lookP.h||1,seatY,ph:.7,lean:1,armZ:.80,armX:-.20,faA:-1.00,froll:-1.00,turn:-.12,headUp:.10});
     try{window.__ngPlayer=pl}catch(e){}
    }
    if(SIGN){mkSuit(-0.85,-0.90,0.0,{suit:'#3a3f4a',h:1.035,seatY,ph:1.3,turn:0.14,armZ:.35,armX:.95,faA:-.90,headUp:.16});}
