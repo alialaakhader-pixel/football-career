@@ -142,13 +142,13 @@ function start(opts){
    x.fillStyle=kitCol();x.fillRect(0,748,1536,20);
    for(let i=0;i<11;i++){x.fillStyle='#ffffff0d';x.fillRect(70+i*130,470,84,84)}
    x.save();x.translate(768,384);x.scale(.70,.70);x.translate(-768,-384);x.translate(40,0);   // pull the mark in so the frame never clips it
-   x.fillStyle='#ffd23f';x.font='bold 46px serif';x.textAlign='center';x.fillText('كن أسطورة',500,250);x.fillText('كن أسطورة',1036,250);
-   x.fillStyle='#ffffffb8';x.font='bold 27px serif';x.fillText(clubName()+' — مؤتمر صحفي',500,302);x.fillText(clubName()+' — مؤتمر صحفي',1036,302);
+   x.fillStyle='#ffd23f';x.font='bold 46px serif';x.textAlign='center';x.fillText('كن أسطورة',768,180);
+   x.fillStyle='#ffffffb8';x.font='bold 27px serif';x.fillText(clubName()+' — مؤتمر صحفي',768,236);
    x.fillStyle='#ffffff22';x.fillRect(300,415,936,3);
    drawCrest(x,150,300,1.25);drawCrest(x,1386,300,1.25);
-   drawCrown(x,768,150,1.15);
-   x.fillStyle='#e6e9ee';x.font='italic 900 132px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('EL 6',768,268);
-   x.fillStyle='#d9aa3e';x.font='bold 26px Arial';x.fillText('B E   A   L E G E N D',768,352);
+   drawCrown(x,768,96,1.10);
+   x.fillStyle='#e6e9ee';x.font='italic 900 132px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('EL 6',768,330);
+   x.fillStyle='#d9aa3e';x.font='bold 26px Arial';x.fillText('B E   A   L E G E N D',768,404);
    x.restore();   // end wordmark scale
    const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;
    const wall=new THREE.Mesh(new THREE.PlaneGeometry(5.4,2.7),new THREE.MeshBasicMaterial({map:tx}));
@@ -195,6 +195,10 @@ function start(opts){
    const head=B.Head;const hv=new THREE.Vector3();if(head)head.getWorldPosition(hv);
    return {o,sway,head:hv};
   };
+  window.__pcNear=(px,py,pz,r)=>{const out=[];const v=new THREE.Vector3();scene.traverse(n=>{if(!n.isMesh)return;
+   try{n.getWorldPosition(v)}catch(e){return}
+   const d=Math.hypot(v.x-px,v.y-py,v.z-pz);if(d>r)return;
+   out.push((n.name||n.type)+' '+v.x.toFixed(2)+','+v.y.toFixed(2)+','+v.z.toFixed(2)+' d'+d.toFixed(2)+' '+(n.geometry?n.geometry.type:''))});return out.slice(0,20)};
   window.__pcHandAxes=(ax,fa,az,roll,froll)=>{try{
    const p=mkPerson(-0.85,0.66,Math.PI,{h:1.02,skin:'#d29b6e',hair:'#2b1a10',suit:'#232a38',shirt:'#e9eef4',b:1.02,headS:1.03,lean:.18,armZ:az,armX:ax,faA:fa,roll:roll,froll:froll,turn:-.20});
    const B={};p.o.updateMatrixWorld(true);p.o.traverse(n=>{if(n.isBone)B[n.name]=n});
@@ -224,8 +228,8 @@ function start(opts){
    ppl.push(p);
   }
   // club side of the table: an official and the coach beside the player, so no chair in frame is empty
-  ppl.push(mkPerson(-0.85,0.66,Math.PI,{h:1.02,skin:'#d29b6e',hair:'#2b1a10',suit:'#232a38',shirt:'#e9eef4',b:1.02,headS:1.03,lean:.18,armZ:.80,armX:-0.20,faA:-1.00,froll:-1.00,turn:-.20}));
-  ppl.push(mkPerson(0.70,0.66,Math.PI,{h:.99,skin:'#a9714b',hair:'#241407',suit:'#2b2f3a',shirt:'#f4f0e6',b:1.0,headS:.97,shoulderS:1.06,lean:.16,armZ:.80,armX:-0.20,faA:-1.00,froll:-1.00,turn:.16}));
+  ppl.push(mkPerson(-0.85,0.66,Math.PI,{h:1.02,skin:'#d29b6e',hair:'#2b1a10',suit:'#232a38',shirt:'#e9eef4',b:1.02,headS:1.03,lean:.18,armZ:.15,armX:0.30,faA:-0.40,turn:-.20}));
+  ppl.push(mkPerson(0.70,0.66,Math.PI,{h:.99,skin:'#a9714b',hair:'#241407',suit:'#2b2f3a',shirt:'#f4f0e6',b:1.0,headS:.97,shoulderS:1.06,lean:.16,armZ:.15,armX:0.30,faA:-0.40,turn:.16}));
   // mics + pads + cameras
   const micMat=new THREE.MeshStandardMaterial({color:0x1a1c22,roughness:.45,metalness:.55});
   const foam=new THREE.MeshStandardMaterial({color:0x2a2f38,roughness:.95});
@@ -246,9 +250,9 @@ function start(opts){
   const capMat=new THREE.MeshStandardMaterial({color:0x2a6fb0,roughness:.5});
   const bottle=(x,z)=>{const b=new THREE.Mesh(new THREE.CylinderGeometry(.032,.036,.20,14),waterMat);b.position.set(x,.845,z);scene.add(b);
    const cap=new THREE.Mesh(new THREE.CylinderGeometry(.016,.016,.026,12),capMat);cap.position.set(x,.958,z);scene.add(cap);
-   const glass=new THREE.Mesh(new THREE.CylinderGeometry(.034,.028,.085,16,1,true),glassMat);glass.position.set(x+.13,.787,z+.06);scene.add(glass)};
+};
   bottle(-1.30,.26);bottle(-0.84,.27);bottle(0.30,.30);bottle(1.20,.26);
-  [[-1.02,.33,.22],[-0.62,.30,-.16],[-0.20,.30,-.12],[0.55,.33,.1],[1.02,.30,-.08]].forEach(([x,z,rot])=>{
+  [].forEach(([x,z,rot])=>{
    const pp=new THREE.Mesh(new THREE.BoxGeometry(.21,.004,.29),paperMat);pp.position.set(x,.752,z);pp.rotation.y=rot;scene.add(pp)});
   {const plate=new THREE.Mesh(new THREE.BoxGeometry(.34,.055,.11),new THREE.MeshStandardMaterial({color:0x14181f,roughness:.55,metalness:.2}));
    plate.position.set(0,.778,0.30);scene.add(plate);
@@ -272,7 +276,7 @@ function start(opts){
   try{
    const look=(opts&&opts.look)||(s&&s.look)||{};
    const pl=mkPerson(0.00,0.66,Math.PI,{h:look.h||1,b:look.b||1,skin:look.skin||'#c98a63',hair:look.hair||'#2a1a10',suit:'#1b2029',shirt:'#f2f4f7',
-     lean:.12,armZ:.80,armX:-0.20,faA:-1.00,froll:-1.00,turn:0});
+     lean:.12,armZ:.15,armX:0.30,faA:-0.40,turn:0});
    playerHead=pl.head;
    const Bs={};pl.o.traverse(n=>{if(n.isBone)Bs[n.name]=n});
    const base={};['Head','neck','Spine','Spine01','Spine02'].forEach(k=>{if(Bs[k])base[k]=Bs[k].quaternion.clone()});
@@ -283,7 +287,7 @@ function start(opts){
   window.__pcJ=ppl.map((p,i)=>{const v=new THREE.Vector3();p.o.getWorldPosition(v);const h=new THREE.Vector3();if(p.head)h.copy(p.head);return {i,pos:[+v.x.toFixed(2),+v.y.toFixed(2),+v.z.toFixed(2)],head:[+h.x.toFixed(2),+h.y.toFixed(2),+h.z.toFixed(2)]}});
   /* cinematic director: four press-room angles, auto-cutting, drag to look, press flashes */
   const VIEWS=[
-   {p:[0.60,2.25,-1.75],l:[-0.26,1.40,0.80],fov:54},   // wide over the press row
+   {p:[0.60,2.15,-1.72],l:[-0.18,1.60,0.72],fov:58},   // over the press row, table as a band
    {p:[1.66,2.10,-1.80],l:[0.02,1.00,0.84],fov:54}    // higher, tighter over the press row
   ];
   let viewI=0,viewT=0,auto=true,dragX=0,dragY=0,lookV=new THREE.Vector3(VIEWS[0].l[0],VIEWS[0].l[1],VIEWS[0].l[2]);
