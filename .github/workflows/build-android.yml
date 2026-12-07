@@ -13,7 +13,6 @@ on:
 permissions:
   contents: write
 
-# Serialize Android builds so the OTA manifest commit cannot race another build.
 concurrency:
   group: el6-android-${{ github.ref }}
   cancel-in-progress: true
@@ -24,39 +23,30 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.5'
-
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
         with:
           packages: 'platform-tools'
-
       - name: Install required Android platform
         run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
-
       - name: Configure Android SDK path
         run: echo "sdk.dir=$ANDROID_HOME" > android/local.properties
-
       - name: Check updated JavaScript syntax
         run: |
           for f in ui3.js ui8.js g3d.js ui7.js cp11.js life-mode.js; do node --check "$f"; done
-
       - name: Stamp bundled content version
         run: echo "$GITHUB_RUN_NUMBER" > android/app/src/main/assets/content-version.txt
-
       - name: Build APK
         run: gradle --no-daemon -p android assembleRelease
-
       - name: Validate APK archive, alignment, and signature
         run: |
           APK="android/app/build/outputs/apk/release/app-release.apk"
@@ -64,10 +54,8 @@ jobs:
           unzip -t "$APK"
           "$ANDROID_HOME/build-tools/34.0.0/zipalign" -c -v 4 "$APK"
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs "$APK"
-
       - name: Preserve APK before Git manifest update
         run: cp android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/EL6-Android.apk"
-
       - name: Bump automatic content-update version
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
@@ -80,13 +68,11 @@ jobs:
           git pull --rebase origin main
           git push
           echo "$GITHUB_RUN_NUMBER" > android/app/src/main/assets/content-version.txt
-
       - name: Package offline game content for OTA updates
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           cd android/app/src/main/assets
           zip -qr "$GITHUB_WORKSPACE/el6-content.zip" .
-
       - name: Publish latest EL6 content package
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
@@ -100,11 +86,10 @@ jobs:
             el6-content.zip
             ${{ runner.temp }}/EL6-Android.apk
           overwrite_files: true
-
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: EL6-Android-1.2.4
+          name: EL6-Android-1.2.5
           path: ${{ runner.temp }}/EL6-Android.apk
           if-no-files-found: error
           retention-days: 14
