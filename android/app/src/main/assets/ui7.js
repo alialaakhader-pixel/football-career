@@ -198,7 +198,7 @@ function start(opts){
     rot('LeftArm',Z,aZ);rot('RightArm',Z,-aZ);
     rot('LeftArm',X,aX);rot('RightArm',X,aX);
     rot('LeftForeArm',X,faA);rot('RightForeArm',X,faA);
-    rot('LeftHand',Y,-1.45);rot('RightHand',Y,1.45);
+    rot('LeftHand',Y,-1.60);rot('RightHand',Y,1.60);
     rot('LeftForeArm',Y,.15);rot('RightForeArm',Y,-.15);
     if(opt.turn){rot('Head',Y,opt.turn);rot('neck',Y,opt.turn*.3)}
     if(opt.headUp){rot('Head',X,-opt.headUp);rot('neck',X,-opt.headUp*.5)}
@@ -298,7 +298,7 @@ function start(opts){
    const c=h.hv.clone().addScaledVector(fw,.92).addScaledVector(side,fi%2?-.22:.22);c.y=h.hv.y+.10;
    return{p:[c.x,c.y,c.z],l:[h.hv.x,h.hv.y+.01,h.hv.z]}});
   let signWide=null;
-  if(SIGN){signWide={p:[2.62,1.24,-0.06],l:[-0.84,1.12,-0.06],fov:58};window.__signWide=signWide;}
+  if(SIGN){signWide={p:[1.95,1.15,-0.06],l:[-0.84,0.98,-0.06],fov:62};window.__signWide=signWide;}
   const shots=[signWide||wide[0]];
   for(let i=0;i<faces.length;i++){shots.push(faces[i]);if(wide[i+1])shots.push(wide[i+1])}
   if(shots.length<2)shots.push(...wide.slice(1));

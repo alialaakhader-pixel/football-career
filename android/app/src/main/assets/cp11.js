@@ -182,7 +182,7 @@ function start(opts){
    rot8('LeftForeArm',X,faA);rot8('RightForeArm',X,faA);
    if(opt.turn){rot8('Head',Y,opt.turn);rot8('neck',Y,opt.turn*.3)}
    // palms down on the table, fingers softly curled
-   rot8('LeftHand',Y,-1.45);rot8('RightHand',Y,1.45);
+   if(opt.roll){rot8('LeftHand',Y,opt.roll);rot8('RightHand',Y,-opt.roll)}
    // fingers: relaxed instead of splayed
    ['LeftHand','RightHand'].forEach(hn=>{
     Object.keys(B).filter(k=>/^(Left|Right)(Hand)?(Index|Middle|Ring|Little|Thumb)/.test(k)||/^(Left|Right)(Index|Middle|Ring|Little|Thumb)/.test(k)).forEach(k=>{
@@ -194,6 +194,15 @@ function start(opts){
    const head=B.Head;const hv=new THREE.Vector3();if(head)head.getWorldPosition(hv);
    return {o,sway,head:hv};
   };
+  window.__pcHandAxes=(ax,fa,az,roll)=>{try{
+   const p=mkPerson(-0.85,0.66,Math.PI,{h:1.02,skin:'#d29b6e',hair:'#2b1a10',suit:'#232a38',shirt:'#e9eef4',b:1.02,headS:1.03,lean:.18,armZ:az,armX:ax,faA:fa,roll:roll,turn:-.20});
+   const B={};p.o.updateMatrixWorld(true);p.o.traverse(n=>{if(n.isBone)B[n.name]=n});
+   const axs=(nm)=>{const b=B[nm];if(!b)return null;b.updateWorldMatrix(true,false);
+    const out={};for(const k of ['x','y','z']){const v=new THREE.Vector3(k==='x'?1:0,k==='y'?1:0,k==='z'?1:0);
+     v.transformDirection(b.matrixWorld);out[k]=[+v.x.toFixed(2),+v.y.toFixed(2),+v.z.toFixed(2)]}
+    const w=new THREE.Vector3();b.getWorldPosition(w);out.p=[+w.x.toFixed(2),+w.y.toFixed(2),+w.z.toFixed(2)];return out};
+   const out={L:axs('LeftHand'),R:axs('RightHand')};
+   scene.remove(p.o);return out}catch(e){return {err:String(e&&e.message)}}};
   window.__pcTryArms=(ax,fa,az)=>{try{
    const p=mkPerson(-0.85,0.66,Math.PI,{h:1.02,skin:'#d29b6e',hair:'#2b1a10',suit:'#232a38',shirt:'#e9eef4',b:1.02,headS:1.03,lean:.18,armZ:az,armX:ax,faA:fa,turn:-.20});
    const B={};p.o.updateMatrixWorld(true);p.o.traverse(n=>{if(n.isBone)B[n.name]=n});
@@ -214,8 +223,8 @@ function start(opts){
    ppl.push(p);
   }
   // club side of the table: an official and the coach beside the player, so no chair in frame is empty
-  ppl.push(mkPerson(-0.85,0.66,Math.PI,{h:1.02,skin:'#d29b6e',hair:'#2b1a10',suit:'#232a38',shirt:'#e9eef4',b:1.02,headS:1.03,lean:.18,armZ:.30,armX:-0.20,faA:-1.00,turn:-.20}));
-  ppl.push(mkPerson(0.70,0.66,Math.PI,{h:.99,skin:'#a9714b',hair:'#241407',suit:'#2b2f3a',shirt:'#f4f0e6',b:1.0,headS:.97,shoulderS:1.06,lean:.16,armZ:.30,armX:-0.20,faA:-1.00,turn:.16}));
+  ppl.push(mkPerson(-0.85,0.66,Math.PI,{h:1.02,skin:'#d29b6e',hair:'#2b1a10',suit:'#232a38',shirt:'#e9eef4',b:1.02,headS:1.03,lean:.18,armZ:.30,armX:-0.20,faA:-1.00,roll:-1.60,turn:-.20}));
+  ppl.push(mkPerson(0.70,0.66,Math.PI,{h:.99,skin:'#a9714b',hair:'#241407',suit:'#2b2f3a',shirt:'#f4f0e6',b:1.0,headS:.97,shoulderS:1.06,lean:.16,armZ:.30,armX:-0.20,faA:-1.00,roll:-1.60,turn:.16}));
   // mics + pads + cameras
   const micMat=new THREE.MeshStandardMaterial({color:0x1a1c22,roughness:.45,metalness:.55});
   const foam=new THREE.MeshStandardMaterial({color:0x2a2f38,roughness:.95});
@@ -262,7 +271,7 @@ function start(opts){
   try{
    const look=(opts&&opts.look)||(s&&s.look)||{};
    const pl=mkPerson(0.00,0.66,Math.PI,{h:look.h||1,b:look.b||1,skin:look.skin||'#c98a63',hair:look.hair||'#2a1a10',suit:'#1b2029',shirt:'#f2f4f7',
-     lean:.12,armZ:.30,armX:-0.20,faA:-1.00,turn:0});
+     lean:.12,armZ:.30,armX:-0.20,faA:-1.00,roll:-1.60,turn:0});
    playerHead=pl.head;
    const Bs={};pl.o.traverse(n=>{if(n.isBone)Bs[n.name]=n});
    const base={};['Head','neck','Spine','Spine01','Spine02'].forEach(k=>{if(Bs[k])base[k]=Bs[k].quaternion.clone()});
