@@ -57,6 +57,14 @@ jobs:
       - name: Build APK
         run: gradle --no-daemon -p android assembleRelease
 
+      - name: Validate APK archive, alignment, and signature
+        run: |
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          unzip -t "$APK"
+          "$ANDROID_HOME/build-tools/34.0.0/zipalign" -c -v 4 "$APK"
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs "$APK"
+
       - name: Preserve APK before Git manifest update
         run: cp android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/EL6-Android.apk"
 
@@ -68,11 +76,9 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add content-update.json
           git commit -m "chore: bump EL6 OTA content version [skip ci]" || true
-          # Android build creates local files; stash them so rebase can update the manifest cleanly.
           git stash push --include-untracked -m "temporary Android build outputs"
           git pull --rebase origin main
           git push
-          # Restore the generated stamp after the build outputs were stashed.
           echo "$GITHUB_RUN_NUMBER" > android/app/src/main/assets/content-version.txt
 
       - name: Package offline game content for OTA updates
