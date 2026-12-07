@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   android:
@@ -48,6 +48,24 @@ jobs:
 
       - name: Build APK
         run: gradle --no-daemon -p android assembleRelease
+
+      - name: Package offline game content for OTA updates
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          cd android/app/src/main/assets
+          zip -qr "$GITHUB_WORKSPACE/el6-content.zip" .
+
+      - name: Publish latest EL6 content package
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: el6-content-latest
+          name: EL6 Content Update
+          body: Automatically generated offline game-content package for in-app updates.
+          prerelease: true
+          make_latest: false
+          files: el6-content.zip
+          overwrite_files: true
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
