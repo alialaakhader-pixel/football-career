@@ -1,60 +1,74 @@
-/* cine.js — short career-opening cinematic after the player is created.
-   Plays over the career screen: name, club, position, story background, then the season. */
+/* EL6 cinematic intro — stadium atmosphere, player reveal and Arabic career title */
 (function(){
  if(window.playCine)return;
  const CSS=`
- #cine{position:fixed;inset:0;z-index:99990;background:#05070c;overflow:hidden;opacity:1;transition:opacity .7s ease;direction:rtl}
+ #cine{position:fixed;inset:0;z-index:99990;background:#03060c;overflow:hidden;opacity:1;transition:opacity .85s ease;direction:rtl;color:#fff}
  #cine.out{opacity:0}
  #cine canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
- #cine .cv{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 42%,rgba(0,0,0,0) 30%,rgba(0,0,0,.55) 78%,rgba(0,0,0,.92) 100%)}
- #cine .wrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 22px}
- #cine .top{font-size:12px;letter-spacing:.42em;color:#c9a24a;opacity:0;transform:translateY(-8px);transition:all .8s ease}
- #cine .nm{font-size:clamp(30px,9vw,58px);font-weight:900;color:#fff;margin:14px 0 0;letter-spacing:.01em;opacity:0;transform:translateY(14px);transition:all .9s cubic-bezier(.2,.8,.2,1);text-shadow:0 6px 40px rgba(0,0,0,.8)}
- #cine .bar{width:0;height:3px;background:linear-gradient(90deg,#c9a24a,#f2d98a,#c9a24a);margin:16px auto 0;border-radius:2px;transition:width .9s ease .25s}
- #cine .l1{margin-top:14px;font-size:15px;color:#dfe6f2;opacity:0;transform:translateY(10px);transition:all .8s ease}
- #cine .l2{margin-top:12px;font-size:13.5px;line-height:1.75;color:#9fb0c9;max-width:520px;opacity:0;transform:translateY(10px);transition:all .8s ease}
- #cine .st{margin-top:26px;font-size:12px;letter-spacing:.3em;color:#8b98ad;opacity:0;transition:opacity .9s ease}
- #cine.on .top{opacity:1;transform:none}
- #cine.on .nm{opacity:1;transform:none}
- #cine.on .bar{width:118px}
- #cine.s1 .l1{opacity:1;transform:none}
- #cine.s2 .l2{opacity:1;transform:none}
- #cine.s3 .st{opacity:1}
- #cine .skip{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);color:#cdd6e4;font:inherit;font-size:12px;padding:8px 18px;border-radius:20px;cursor:pointer;opacity:0;transition:opacity .5s}
+ #cine .shade{position:absolute;inset:0;background:linear-gradient(180deg,#02040b99 0%,transparent 32%,#02040b55 58%,#02040bf2 100%),radial-gradient(ellipse at 50% 42%,transparent 25%,#000b 100%);pointer-events:none}
+ #cine .wrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;text-align:center;padding:0 20px max(11vh,52px)}
+ #cine .eyebrow{font-size:11px;letter-spacing:.42em;color:#e5c46e;opacity:0;transform:translateY(-8px);transition:all .8s ease;text-shadow:0 2px 18px #000}
+ #cine .nm{font-size:clamp(34px,8vw,66px);font-weight:1000;color:#fff;margin:8px 0 0;letter-spacing:.01em;opacity:0;transform:translateY(18px);transition:all .9s cubic-bezier(.2,.8,.2,1);text-shadow:0 8px 38px #000}
+ #cine .bar{width:0;height:3px;background:linear-gradient(90deg,transparent,#c9a24a,#fff0b1,#c9a24a,transparent);margin:13px auto 0;transition:width 1s ease .2s;box-shadow:0 0 18px #d6ae55}
+ #cine .l1{margin-top:13px;font-size:15px;color:#f0d99d;opacity:0;transform:translateY(12px);transition:all .8s ease}
+ #cine .l2{margin-top:9px;font-size:13px;line-height:1.8;color:#c4cede;max-width:560px;opacity:0;transform:translateY(12px);transition:all .8s ease}
+ #cine .season{margin-top:18px;font-size:10px;letter-spacing:.35em;color:#aebbd0;opacity:0;transition:opacity .8s}
+ #cine.on .eyebrow,#cine.on .nm{opacity:1;transform:none}
+ #cine.on .bar{width:min(190px,42vw)}
+ #cine.s1 .l1,#cine.s2 .l2{opacity:1;transform:none}
+ #cine.s3 .season{opacity:1}
+ #cine .skip{position:absolute;bottom:17px;left:50%;transform:translateX(-50%);background:#ffffff12;border:1px solid #ffffff42;color:#e8edf6;font:inherit;font-size:12px;padding:9px 20px;border-radius:24px;cursor:pointer;backdrop-filter:blur(8px);opacity:0;transition:opacity .5s}
  #cine.on .skip{opacity:1}
+ @media(max-height:520px){#cine .wrap{padding-bottom:7vh}#cine .l2{margin-top:5px}#cine .season{margin-top:8px}}
  `;
  function style(){if(document.getElementById('cinecss'))return;const s=document.createElement('style');s.id='cinecss';s.textContent=CSS;document.head.appendChild(s)}
  function crowd(cv){
-  const g=cv.getContext('2d');let raf=0,t0=performance.now();
-  const dots=[];const W=()=>cv.width,H=()=>cv.height;
-  function fit(){const d=Math.min(devicePixelRatio||1,2);cv.width=innerWidth*d;cv.height=innerHeight*d}
+  const g=cv.getContext('2d',{alpha:false});let raf=0,t0=performance.now(),w=1,h=1,dpr=1;
+  const fans=[];for(let i=0;i<920;i++)fans.push({x:Math.random(),y:.34+Math.random()*.34,r:.45+Math.random()*1.8,c:['#d9e0ea','#d4b15d','#3f78a9','#a84945','#718b72','#eee'][i%6],a:.18+Math.random()*.55,p:Math.random()*7});
+  function fit(){dpr=Math.min(devicePixelRatio||1,1.5);w=innerWidth;h=innerHeight;cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);g.setTransform(dpr,0,0,dpr,0,0)}
   fit();addEventListener('resize',fit);
-  for(let i=0;i<520;i++)dots.push({x:Math.random(),y:.58+Math.random()*.42,r:.6+Math.random()*1.8,c:Math.random()<.5?'#2b3a52':'#3a2f26',a:.15+Math.random()*.5,v:.2+Math.random()*.5});
+  function poly(points,fill){g.beginPath();points.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fillStyle=fill;g.fill()}
   function frame(t){
-   const k=(t-t0)/1000;const w=W(),h=H();
-   g.clearRect(0,0,w,h);
-   // pitch glow
-   const gr=g.createRadialGradient(w*.5,h*.62,0,w*.5,h*.62,h*.75);
-   gr.addColorStop(0,'rgba(24,52,88,.55)');gr.addColorStop(.55,'rgba(9,16,28,.5)');gr.addColorStop(1,'rgba(3,5,9,1)');
-   g.fillStyle=gr;g.fillRect(0,0,w,h);
-   // crowd
-   for(const d of dots){
-    const y=d.y*h+Math.sin(k*d.v+d.x*9)*1.5;
-    g.globalAlpha=d.a;g.fillStyle=d.c;g.beginPath();g.arc(d.x*w,y,d.r*(w/420),0,6.283);g.fill();
-   }
-   g.globalAlpha=1;
-   // light beams from the roof
-   for(let i=0;i<3;i++){
-    const cx=w*(0.18+i*0.32)+Math.sin(k*0.28+i*2.1)*w*0.03;
-    const tx=w*(0.5+(i-1)*0.30);
-    const bg=g.createLinearGradient(cx,0,tx,h*0.78);
-    bg.addColorStop(0,'rgba(255,244,214,.13)');bg.addColorStop(.6,'rgba(255,244,214,.05)');bg.addColorStop(1,'rgba(255,244,214,0)');
-    g.fillStyle=bg;g.beginPath();g.moveTo(cx-w*0.012,0);g.lineTo(cx+w*0.012,0);g.lineTo(tx+w*0.10,h*0.78);g.lineTo(tx-w*0.10,h*0.78);g.closePath();g.fill();
-   }
-   // floor pool under the name
-   const fp=g.createRadialGradient(w*0.5,h*0.66,0,w*0.5,h*0.66,w*0.55);
-   fp.addColorStop(0,'rgba(120,170,255,.10)');fp.addColorStop(1,'rgba(120,170,255,0)');
-   g.fillStyle=fp;g.fillRect(0,0,w,h);
+   const k=(t-t0)/1000;g.clearRect(0,0,w,h);
+   const sky=g.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#070e1c');sky.addColorStop(.48,'#15233a');sky.addColorStop(1,'#08100e');g.fillStyle=sky;g.fillRect(0,0,w,h);
+   // roof and upper tiers
+   poly([[0,0],[w*.16,h*.07],[w*.84,h*.07],[w,0],[w,h*.31],[w*.78,h*.23],[w*.22,h*.23],[0,h*.31]],'#101b2a');
+   poly([[0,h*.23],[w*.5,h*.34],[w,h*.23],[w,h*.54],[w*.5,h*.48],[0,h*.54]],'#263448');
+   poly([[0,h*.48],[w*.5,h*.56],[w,h*.48],[w,h*.68],[w*.5,h*.62],[0,h*.68]],'#121e2a');
+   // tiers and luminous fascia
+   for(let tier=0;tier<3;tier++){const y=h*(.31+tier*.105);g.strokeStyle=tier===1?'#d4b15d88':'#7d91a955';g.lineWidth=2;g.beginPath();g.moveTo(0,y);g.lineTo(w*.5,h*(.39+tier*.075));g.lineTo(w,y);g.stroke()}
+   // crowd dots, with subtle waving light
+   for(const f of fans){const yy=f.y*h+Math.sin(k*1.4+f.p)*2;g.globalAlpha=f.a*(.7+.3*Math.sin(k*2+f.p));g.fillStyle=f.c;g.beginPath();g.arc(f.x*w,yy,f.r*Math.max(.7,w/900),0,Math.PI*2);g.fill()}g.globalAlpha=1;
+   // floodlight towers and beams
+   for(let i=0;i<4;i++){const x=w*(.08+i*.28),tx=x+(w*.06*Math.sin(k*.22+i));const grad=g.createLinearGradient(x,h*.06,tx,h*.82);grad.addColorStop(0,'rgba(255,244,211,.20)');grad.addColorStop(.55,'rgba(255,244,211,.055)');grad.addColorStop(1,'rgba(255,244,211,0)');poly([[x-5,0],[x+5,0],[tx+w*.12,h*.8],[tx-w*.12,h*.8]],grad);g.fillStyle='#fff4d2';g.shadowBlur=24;g.shadowColor='#ffe7b1';g.fillRect(x-5,h*.07,10,5);g.shadowBlur=0}
+   // pitch perspective
+   const top=h*.57,bottom=h*1.12,left=w*.16,right=w*.84;
+   poly([[left,top],[right,top],[w*1.1,bottom],[w*-.1,bottom]],'#174b31');
+   for(let i=0;i<8;i++){const y=top+(bottom-top)*i/8;g.strokeStyle=i%2?'#ffffff08':'#b9e5b408';g.lineWidth=2;g.beginPath();g.moveTo(left-(left-w*.0)*i/8,y);g.lineTo(right+(w-right)*i/8,y);g.stroke()}
+   g.strokeStyle='#e8f3e8aa';g.lineWidth=2;g.beginPath();g.moveTo(left,top);g.lineTo(w*.0,bottom);g.moveTo(right,top);g.lineTo(w,bottom);g.moveTo(left,top);g.lineTo(right,top);g.stroke();
+   g.beginPath();g.ellipse(w*.5,h*.77,w*.105,h*.055,0,0,Math.PI*2);g.stroke();g.beginPath();g.moveTo(w*.5,top);g.lineTo(w*.5,bottom);g.stroke();
+   // goal silhouette
+   g.strokeStyle='#ffffffaa';g.lineWidth=3;g.strokeRect(w*.43,h*.545,w*.14,h*.075);
+   // foreground player silhouette, slowly revealed
+   const reveal=Math.min(1,Math.max(0,(k-1.3)/1.6)),px=w*.5,base=h*.94,sc=Math.min(w,h)*.001;
+   g.save();g.translate(px,base);g.scale(sc*(.9+reveal*.1),sc*(.9+reveal*.1));
+   g.shadowColor='#000';g.shadowBlur=28;g.fillStyle='#080d16';
+   // legs and torso
+   poly([[-34,-8],[-7,-8],[-14,112],[-43,112]],'#090d14');poly([[5,-8],[34,-8],[48,112],[17,112]],'#090d14');
+   poly([[-48,-150],[48,-150],[63,-25],[-63,-25]],'#101d32');
+   // shirt panel and shoulder lines
+   poly([[-45,-145],[45,-145],[36,-42],[-36,-42]],'#b08b43');
+   g.fillStyle='#e4ca82';g.font='bold 40px sans-serif';g.textAlign='center';g.fillText('6',0,-82);
+   // neck and head
+   g.fillStyle='#11151c';g.fillRect(-13,-178,26,32);g.beginPath();g.arc(0,-204,29,0,Math.PI*2);g.fill();
+   // arms
+   poly([[-49,-142],[-72,-128],[-88,-42],[-67,-36],[-40,-112]],'#101d32');
+   poly([[49,-142],[72,-128],[88,-42],[67,-36],[40,-112]],'#101d32');
+   g.restore();
+   // subtle gold particles
+   for(let i=0;i<48;i++){const x=((i*83+k*13)%w),y=h*(.35+((i*37)%55)/100);g.globalAlpha=.12+.18*Math.sin(k*2+i);g.fillStyle='#e5c46e';g.fillRect(x,y,2,2)}g.globalAlpha=1;
+   // cinematic vignette
+   const vign=g.createRadialGradient(w*.5,h*.46,h*.1,w*.5,h*.46,h*.78);vign.addColorStop(0,'transparent');vign.addColorStop(1,'rgba(0,0,0,.58)');g.fillStyle=vign;g.fillRect(0,0,w,h);
    raf=requestAnimationFrame(frame);
   }
   raf=requestAnimationFrame(frame);
@@ -62,34 +76,17 @@
  }
  function playCine(o,done){
   try{
-   if(document.getElementById('cine')){return}
-   style();
-   const d=document.createElement('div');d.id='cine';
-   const bg=o&&o.bgText?o.bgText:'';
-   d.innerHTML='<canvas></canvas><div class="cv"></div><div class="wrap">'+
-    '<div class="top">كن أسطورة</div>'+
-    '<h1 class="nm"></h1><div class="bar"></div>'+
-    '<div class="l1"></div><div class="l2"></div>'+
-    '<div class="st">الموسم الأول</div></div>'+
-    '<button class="skip">تخطي ✕</button>';
-   document.body.appendChild(d);
-   d.querySelector('.nm').textContent=(o&&o.name)||'';
+   if(document.getElementById('cine'))return;
+   style();const d=document.createElement('div');d.id='cine';
+   d.innerHTML='<canvas></canvas><div class="shade"></div><div class="wrap"><div class="eyebrow">EL6 • كن أسطورة</div><h1 class="nm"></h1><div class="bar"></div><div class="l1"></div><div class="l2"></div><div class="season">رحلتك تبدأ من هنا • الموسم الأول</div></div><button class="skip">تخطي المشهد ✕</button>';
+   document.body.appendChild(d);d.querySelector('.nm').textContent=(o&&o.name)||'';
    d.querySelector('.l1').textContent=[o&&o.club,o&&o.pos].filter(Boolean).join(' • ');
-   d.querySelector('.l2').textContent=bg;
-   const stop=crowd(d.querySelector('canvas'));
-   let finished=false;
-   const end=()=>{
-    if(finished)return;finished=true;
-    d.classList.add('out');
-    setTimeout(()=>{try{stop();d.remove()}catch(e){};try{done&&done()}catch(e){}},720);
-   };
-   d.querySelector('.skip').onclick=e=>{e.stopPropagation();end()};
-   d.onclick=()=>end();
-   requestAnimationFrame(()=>d.classList.add('on'));
-   setTimeout(()=>d.classList.add('s1'),1250);
-   setTimeout(()=>d.classList.add('s2'),2000);
-   setTimeout(()=>d.classList.add('s3'),3450);
-   setTimeout(end,5600);
+   d.querySelector('.l2').textContent=(o&&o.bgText)||'من أول خطوة في الملعب… تبدأ حكاية لاعب يسعى ليصنع اسمه ويكتب تاريخه';
+   const stop=crowd(d.querySelector('canvas'));let finished=false,timers=[];
+   const later=(fn,ms)=>timers.push(setTimeout(fn,ms));
+   const end=()=>{if(finished)return;finished=true;timers.forEach(clearTimeout);d.classList.add('out');setTimeout(()=>{try{stop();d.remove()}catch(e){}try{done&&done()}catch(e){}},850)};
+   d.querySelector('.skip').onclick=e=>{e.stopPropagation();end()};d.onclick=e=>{if(e.target===d||e.target.tagName==='CANVAS')end()};
+   requestAnimationFrame(()=>d.classList.add('on'));later(()=>d.classList.add('s1'),1500);later(()=>d.classList.add('s2'),2350);later(()=>d.classList.add('s3'),3650);later(end,7600);
   }catch(e){try{done&&done()}catch(_){}}
  }
  window.playCine=playCine;
