@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - feature/be-a-legend-offline-hairstyles
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
