@@ -43,11 +43,34 @@ jobs:
       - name: Check updated JavaScript syntax
         run: |
           for f in ui3.js ui8.js g3d.js ui7.js cp11.js life-mode.js; do node --check "$f"; done
+      - name: Check inline game scripts
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          class Scripts(HTMLParser):
+              def __init__(self):
+                  super().__init__(); self.active=False; self.skip=False; self.buf=[]; self.items=[]
+              def handle_starttag(self, tag, attrs):
+                  if tag == "script":
+                      a=dict(attrs); self.active=True; self.skip=bool(a.get("src")) or a.get("type")=="importmap"; self.buf=[]
+              def handle_data(self, data):
+                  if self.active and not self.skip: self.buf.append(data)
+              def handle_endtag(self, tag):
+                  if tag=="script" and self.active:
+                      if not self.skip and "".join(self.buf).strip(): self.items.append("".join(self.buf))
+                      self.active=False
+          p=Scripts(); p.feed(Path("index.html").read_text())
+          for i,code in enumerate(p.items):
+              Path(f"/tmp/el6-inline-{i}.js").write_text(code)
+          print(f"Extracted {len(p.items)} inline scripts for syntax validation")
+          PY
+          for f in /tmp/el6-inline-*.js; do node --check "$f"; done
       - name: Stamp bundled content version
         run: echo "$GITHUB_RUN_NUMBER" > android/app/src/main/assets/content-version.txt
       - name: Bump Android package version
         run: |
-          sed -i 's/versionCode 12/versionCode 14/; s/versionName "1.2.4"/versionName "1.2.7"/' android/app/build.gradle
+          sed -i 's/versionCode 14/versionCode 15/; s/versionName "1.2.7"/versionName "1.2.8"/' android/app/build.gradle
       - name: Build APK
         run: gradle --no-daemon -p android assembleRelease
       - name: Validate APK archive, alignment, and signature
@@ -92,7 +115,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: EL6-Android-1.2.7
+          name: EL6-Android-1.2.8
           path: ${{ runner.temp }}/EL6-Android.apk
           if-no-files-found: error
           retention-days: 14
