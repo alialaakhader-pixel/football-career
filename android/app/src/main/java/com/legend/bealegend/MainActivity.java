@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.net.Uri;
 import android.os.Build;
+import android.provider.Settings;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
@@ -60,6 +61,7 @@ public class MainActivity extends Activity {
         /* Check for a content-only update in the background. The installed APK remains usable offline;
            updated files are staged and switched atomically after a successful download. */
         if (CONTENT_UPDATES_ENABLED) checkContentUpdate();
+        checkApkUpdate();
     }
 
     /* If the bundled files cannot be served, say so on screen. Never fall back to the network:
@@ -92,6 +94,89 @@ public class MainActivity extends Activity {
             if (Build.VERSION.SDK_INT >= 28) return pi.getLongVersionCode();
             return pi.versionCode;
         } catch (Exception e) { return -1; }
+    }
+
+    private volatile boolean apkUpdateDownloading = false;
+    private File pendingApkInstall;
+
+    private void checkApkUpdate() {
+        new Thread(() -> {
+            HttpURLConnection c = null;
+            try {
+                c = (HttpURLConnection) new URL(VERSION_URL + "?t=" + System.currentTimeMillis()).openConnection();
+                c.setConnectTimeout(10000); c.setReadTimeout(15000);
+                c.setRequestProperty("Cache-Control", "no-cache");
+                if (c.getResponseCode() != HttpURLConnection.HTTP_OK) return;
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                try (InputStream in = c.getInputStream()) {
+                    byte[] b = new byte[4096]; int n;
+                    while ((n = in.read(b)) > 0) out.write(b, 0, n);
+                }
+                String json = out.toString("UTF-8");
+                int latest = num(json, "versionCode");
+                String link = str(json, "url");
+                if (latest > installedCode() && link != null && link.startsWith("https://")) {
+                    offerUpdate(latest, link);
+                }
+            } catch (Exception e) {
+                android.util.Log.i("EL6Update", "APK update check failed", e);
+            } finally { if (c != null) c.disconnect(); }
+        }).start();
+    }
+
+    private void downloadAndInstallUpdate(String link) {
+        if (apkUpdateDownloading || link == null || !link.startsWith("https://")) return;
+        apkUpdateDownloading = true;
+        runOnUiThread(() -> Toast.makeText(this, "جاري تنزيل تحديث EL6...", Toast.LENGTH_LONG).show());
+        new Thread(() -> {
+            HttpURLConnection c = null;
+            try {
+                File dir = new File(getExternalFilesDir(null), "updates");
+                if (!dir.exists() && !dir.mkdirs()) throw new Exception("Cannot create update folder");
+                File apk = new File(dir, "EL6-update.apk");
+                c = (HttpURLConnection) new URL(link).openConnection();
+                c.setConnectTimeout(15000); c.setReadTimeout(120000); c.setInstanceFollowRedirects(true);
+                int status = c.getResponseCode();
+                if (status != HttpURLConnection.HTTP_OK) throw new Exception("Download failed: HTTP " + status);
+                try (InputStream in = c.getInputStream(); FileOutputStream out = new FileOutputStream(apk)) {
+                    byte[] b = new byte[65536]; int n;
+                    while ((n = in.read(b)) > 0) out.write(b, 0, n);
+                }
+                if (!apk.isFile() || apk.length() < 1024 * 1024) throw new Exception("Downloaded APK is incomplete");
+                pendingApkInstall = apk;
+                runOnUiThread(() -> {
+                    apkUpdateDownloading = false;
+                    Toast.makeText(this, "اكتمل التنزيل. أكّد تثبيت التحديث في الشاشة التالية.", Toast.LENGTH_LONG).show();
+                    launchApkInstaller();
+                });
+            } catch (Exception e) {
+                apkUpdateDownloading = false;
+                android.util.Log.e("EL6Update", "APK download failed", e);
+                runOnUiThread(() -> Toast.makeText(this, "تعذر تنزيل التحديث. جرّب لاحقاً.", Toast.LENGTH_LONG).show());
+            } finally { if (c != null) c.disconnect(); }
+        }).start();
+    }
+
+    private void launchApkInstaller() {
+        try {
+            if (pendingApkInstall == null || !pendingApkInstall.isFile()) return;
+            if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                Intent settings = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:" + getPackageName()));
+                startActivity(settings);
+                Toast.makeText(this, "اسمح للتطبيق بتثبيت التحديثات، ثم ارجع إلى EL6.", Toast.LENGTH_LONG).show();
+                return;
+            }
+            Uri uri = FileProvider.getUriForFile(this,
+                    "com.legend.bealegend.fileprovider", pendingApkInstall);
+            Intent install = new Intent(Intent.ACTION_VIEW);
+            install.setDataAndType(uri, "application/vnd.android.package-archive");
+            install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(install);
+        } catch (Exception e) {
+            android.util.Log.e("EL6Update", "Could not launch APK installer", e);
+            Toast.makeText(this, "تعذر فتح شاشة تثبيت التحديث.", Toast.LENGTH_LONG).show();
+        }
     }
 
     private static final boolean CONTENT_UPDATES_ENABLED = true;
@@ -234,7 +319,7 @@ public class MainActivity extends Activity {
     }
 
     private class Bridge {
-        @JavascriptInterface public void installUpdate(String link) { runOnUiThread(() -> Toast.makeText(MainActivity.this, "التحديثات تُطبّق تلقائياً من داخل اللعبة", Toast.LENGTH_SHORT).show()); }
+        @JavascriptInterface public void installUpdate(String link) { downloadAndInstallUpdate(link); }
     }
 
     @Override public void onBackPressed() {
