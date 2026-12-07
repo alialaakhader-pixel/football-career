@@ -23,6 +23,8 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 import java.net.HttpURLConnection;
 import java.net.InetAddress;
 import java.net.ServerSocket;
@@ -55,7 +57,7 @@ public class MainActivity extends Activity {
         try { server = new AssetServer(this); server.start(); local = server.url(); } catch (Exception e) { server = null; }
         if (local != null) { setContentView(web); web.loadUrl(local); }
         else { showLocalFailure(); }
-        // The game is fully bundled; no website or remote update check is required.
+        checkContentUpdate();
     }
 
     /* If the bundled files cannot be served, say so on screen. Never fall back to the network:
@@ -90,27 +92,98 @@ public class MainActivity extends Activity {
         } catch (Exception e) { return -1; }
     }
 
-    private void checkUpdate() {
+    private static final String CONTENT_UPDATE_URL = "https://raw.githubusercontent.com/alialaakhader-pixel/football-career/main/content-update.json";
+
+    private void checkContentUpdate() {
         new Thread(() -> {
             try {
-                HttpURLConnection c = (HttpURLConnection) new URL(VERSION_URL).openConnection();
-                c.setConnectTimeout(8000); c.setReadTimeout(8000);
+                HttpURLConnection c = (HttpURLConnection) new URL(CONTENT_UPDATE_URL + "?t=" + System.currentTimeMillis()).openConnection();
+                c.setConnectTimeout(10000); c.setReadTimeout(15000);
+                c.setRequestProperty("Cache-Control", "no-cache");
                 InputStream in = c.getInputStream();
                 ByteArrayOutputStream bo = new ByteArrayOutputStream();
                 byte[] buf = new byte[4096]; int n;
                 while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
-                in.close();
+                in.close(); c.disconnect();
                 String json = bo.toString("UTF-8");
-                int code = num(json, "versionCode");
-                String link = str(json, "url");
-                String name = str(json, "versionName");
-                long have = installedCode();
-                if (code > 0 && have > 0 && code > have && link != null && link.startsWith("http")) {
-                    final int fc = code; final String fl = link;
-                    runOnUiThread(() -> offerUpdate(fc, fl));
+                int latest = num(json, "contentVersion");
+                String link = str(json, "contentUrl");
+                int installed = getPreferences(MODE_PRIVATE).getInt("content_version", 1);
+                if (latest > installed && link != null && link.startsWith("https://")) {
+                    downloadContentUpdate(link, latest);
                 }
-            } catch (Exception e) { /* offline: no update prompt, the game still runs */ }
+            } catch (Exception e) { android.util.Log.i("EL6Update", "Offline or update check failed", e); }
         }).start();
+    }
+
+    private void downloadContentUpdate(String link, int version) {
+        runOnUiThread(() -> Toast.makeText(this, "EL6: يتم تنزيل تحديث اللعبة تلقائياً...", Toast.LENGTH_LONG).show());
+        new Thread(() -> {
+            File tempZip = new File(getCacheDir(), "el6-content-update.zip");
+            File stage = new File(getFilesDir(), "game-content-stage");
+            File live = new File(getFilesDir(), "game-content");
+            File backup = new File(getFilesDir(), "game-content-backup");
+            try {
+                HttpURLConnection c = (HttpURLConnection) new URL(link).openConnection();
+                c.setConnectTimeout(15000); c.setReadTimeout(60000); c.setInstanceFollowRedirects(true);
+                try (InputStream in = c.getInputStream(); FileOutputStream out = new FileOutputStream(tempZip)) {
+                    byte[] buf = new byte[65536]; int n;
+                    while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                } finally { c.disconnect(); }
+                deleteTree(stage);
+                if (!stage.mkdirs() && !stage.isDirectory()) throw new Exception("Cannot create staging directory");
+                unzipSafely(tempZip, stage);
+                if (!new File(stage, "index.html").isFile()) throw new Exception("Update package is missing index.html");
+                deleteTree(backup);
+                if (live.exists() && !live.renameTo(backup)) throw new Exception("Cannot preserve current game files");
+                if (!stage.renameTo(live)) {
+                    if (backup.exists()) backup.renameTo(live);
+                    throw new Exception("Cannot activate new game files");
+                }
+                deleteTree(backup);
+                getPreferences(MODE_PRIVATE).edit().putInt("content_version", version).apply();
+                runOnUiThread(() -> {
+                    Toast.makeText(this, "تم تحديث EL6 بنجاح! جاري إعادة تشغيل اللعبة...", Toast.LENGTH_LONG).show();
+                    if (web != null) { web.clearCache(true); web.reload(); }
+                });
+            } catch (Exception e) {
+                deleteTree(stage);
+                runOnUiThread(() -> Toast.makeText(this, "تعذر تطبيق التحديث؛ ستستمر اللعبة بالنسخة الحالية", Toast.LENGTH_LONG).show());
+                android.util.Log.e("EL6Update", "Content update failed", e);
+            } finally { try { tempZip.delete(); } catch (Exception ignored) { } }
+        }).start();
+    }
+
+    private void unzipSafely(File zipFile, File destination) throws Exception {
+        String root = destination.getCanonicalPath() + File.separator;
+        try (ZipInputStream zis = new ZipInputStream(new java.io.FileInputStream(zipFile))) {
+            ZipEntry entry;
+            byte[] buffer = new byte[65536];
+            while ((entry = zis.getNextEntry()) != null) {
+                File target = new File(destination, entry.getName());
+                String canonical = target.getCanonicalPath();
+                if (!canonical.startsWith(root)) throw new Exception("Unsafe update archive path");
+                if (entry.isDirectory()) {
+                    if (!target.mkdirs() && !target.isDirectory()) throw new Exception("Cannot create update folder");
+                } else {
+                    File parent = target.getParentFile();
+                    if (parent != null && !parent.exists() && !parent.mkdirs()) throw new Exception("Cannot create update folder");
+                    try (FileOutputStream out = new FileOutputStream(target)) {
+                        int n; while ((n = zis.read(buffer)) > 0) out.write(buffer, 0, n);
+                    }
+                }
+                zis.closeEntry();
+            }
+        }
+    }
+
+    private void deleteTree(File file) {
+        if (file == null || !file.exists()) return;
+        if (file.isDirectory()) {
+            File[] children = file.listFiles();
+            if (children != null) for (File child : children) deleteTree(child);
+        }
+        try { file.delete(); } catch (Exception ignored) { }
     }
 
     private static int num(String json, String key) {
@@ -151,40 +224,7 @@ public class MainActivity extends Activity {
     }
 
     private class Bridge {
-        @JavascriptInterface public void installUpdate(String link) { runOnUiThread(() -> download(link)); }
-    }
-
-    private void download(String link) {
-        Toast.makeText(this, "جاري تحميل التحديث...", Toast.LENGTH_SHORT).show();
-        new Thread(() -> {
-            try {
-                File dir = new File(getExternalFilesDir(null), "updates");
-                if (!dir.exists()) dir.mkdirs();
-                File out = new File(dir, "legend-update.apk");
-                HttpURLConnection c = (HttpURLConnection) new URL(link).openConnection();
-                c.setConnectTimeout(15000); c.setReadTimeout(20000); c.setInstanceFollowRedirects(true);
-                InputStream in = c.getInputStream();
-                FileOutputStream fo = new FileOutputStream(out);
-                byte[] buf = new byte[8192]; int n;
-                while ((n = in.read(buf)) > 0) fo.write(buf, 0, n);
-                fo.close(); in.close();
-                runOnUiThread(() -> install(out));
-            } catch (Exception e) {
-                runOnUiThread(() -> Toast.makeText(MainActivity.this, "تعذّر تحميل التحديث", Toast.LENGTH_SHORT).show());
-            }
-        }).start();
-    }
-
-    private void install(File apk) {
-        try {
-            Uri u = FileProvider.getUriForFile(this, "com.legend.bealegend.fileprovider", apk);
-            Intent i = new Intent(Intent.ACTION_VIEW);
-            i.setDataAndType(u, "application/vnd.android.package-archive");
-            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-            startActivity(i);
-        } catch (Exception e) {
-            Toast.makeText(this, "افتح الإعدادات واسمح بتثبيت التطبيقات لهذا التطبيق", Toast.LENGTH_LONG).show();
-        }
+        @JavascriptInterface public void installUpdate(String link) { runOnUiThread(() -> Toast.makeText(MainActivity.this, "التحديثات تُطبّق تلقائياً من داخل اللعبة", Toast.LENGTH_SHORT).show()); }
     }
 
     @Override public void onBackPressed() {
@@ -276,7 +316,7 @@ class AssetServer {
     }
 
     private byte[] readAsset(String path) throws Exception {
-        InputStream is = app.getAssets().open(path);
+        File updated = new File(app.getFilesDir(), "game-content/" + path);\n        if (updated.isFile()) {\n            try (InputStream override = new java.io.FileInputStream(updated); ByteArrayOutputStream out = new ByteArrayOutputStream()) {\n                byte[] b = new byte[65536]; int n; while ((n = override.read(b)) > 0) out.write(b, 0, n); return out.toByteArray();\n            }\n        }\n        InputStream is = app.getAssets().open(path);
         try {
             ByteArrayOutputStream bo = new ByteArrayOutputStream(Math.max(4096, is.available()));
             byte[] buf = new byte[65536];
