@@ -56,7 +56,7 @@ if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(funct
  window.__viewSize=function(){return ROT?{w:window.innerHeight,h:window.innerWidth}:{w:window.innerWidth,h:window.innerHeight}};
 })();
 </script>
-<script>window.__V='1796628082';
+<script>window.__V='1796628319';
 (function(){
 function chk(){
  fetch('version.json?'+Date.now(),{cache:'no-store'})
@@ -990,7 +990,7 @@ function mShoot(title,col,done){
     let sv=gkReach&&!(corner&&pw>=lo&&pw<=hi);
     if(pw<lo-.12&&gkReach)sv=true;
     if(ok&&!sv)res2=1;else res2=ok?.3:0;
-    t0=0;msgBig(res2>=1?'⚽ جوووول!':res2>0?'🧤 تصدى الحارس':'❌ خارج المرمى',res2>=1)}
+    t0=0;msgBig(res2>=1?'⚽ جوووول!':res2>0?'🧤 تصدى الحارس':'❌ خارج المرمى',res2>=1);try{window.COMM&&COMM.emit(res2>=1?'goal':res2>0?'save':'miss')}catch(e){}}
    if(fin){t0+=dt;if(t0>1.1){return false}}
   }
   if(stage<2&&TAP){TAP=null;if(stage===0){stage=1}else{stage=2;gk=aimX+R(-70,70);gk=Math.abs(gk-aimX)<16?gk:aimX+(Math.random()<.5?R(-20,20):R(-70,70));gk=cl(gk,goalL+14,goalR-14)}}
@@ -1124,12 +1124,12 @@ function liveStep0(dt){
  // controlled switch
  if(!M.cfg.career){M.swT-=dt;const mine=M.P.filter(p=>p.t===0&&!p.gk);
   if(B.own&&B.own.t===0&&!B.own.gk)M.ctrl=B.own.i; else if(M.swT<=0){M.ctrl=mine.sort((a,b)=>dist(a,B)-dist(b,B))[0].i;M.swT=.35}}
- if(M.state==='kick'){M.st-=dt;if(M.st<=0)M.state='play';else{M.P.forEach(p=>{p.vx=p.vy=0});return}}
+ if(M.state==='kick'){M.st-=dt;if(M.st<=0){M.state='play';if(!M.__ko){M.__ko=1;try{window.COMM&&COMM.emit('kickoff')}catch(e){}}}else{M.P.forEach(p=>{p.vx=p.vy=0});return}}
  if(M.state==='goal'){M.st-=dt;if(M.st<=0){resetKick(M.concede)}return}
  if(M.state==='half'){M.st-=dt;if(M.st<=0){M.state='play';resetKick(1)}return}
  M.t+=dt;pwTick(dt);
  const total=M.dur,halfT=total/2;
- if(M.half===1&&M.t>=halfT){M.half=2;M.state='half';M.st=1.6;flash('نهاية الشوط الأول');return}
+ if(M.half===1&&M.t>=halfT){M.half=2;M.state='half';M.st=1.6;flash('نهاية الشوط الأول');try{window.COMM&&COMM.emit('half')}catch(e){};return}
  if(M.t>=total){return endLive()}
  // players
  M.P.forEach(p=>{if(p.park){p.vx=p.vy=0;return}p.skT=(p.skT||0)-dt;p.skCd=(p.skCd||0)-dt;p.cel=(p.cel||0)-dt;p.sad=(p.sad||0)-dt;p.hit=(p.hit||0)-dt;p.cd-=dt;p.tcd-=dt;p.dec-=dt;p.lunge-=dt;
@@ -1339,7 +1339,7 @@ function flash(t,big){LM.fl=t;LM.flT=big?2:1.2}
 function endLive(){
  const M=LM;M.over=true;cancelAnimationFrame(LRAF);
  const res={tg:M.sc[0],og:M.sc[1],stats:M.stats,drill:M.drill};
- setTimeout(()=>{$('#mo').classList.remove('show');const cb=M.cb;LM=null;cb(res)},900);flash('صافرة النهاية',true)}
+ setTimeout(()=>{$('#mo').classList.remove('show');const cb=M.cb;LM=null;cb(res)},900);flash('صافرة النهاية',true);try{window.COMM&&COMM.emit('full')}catch(e){}}
 function liveDraw(){
  const M=LM,B=M.ball,c=mx;
  if(window.G3D&&G3D.ready&&!G3D.off){$('#mc').style.display='none';$('#m3').style.display='block';G3D.render(M);if(M.flT>0){$('#msg3').textContent=M.fl}else $('#msg3').textContent='';$('#mh0').textContent=M.cfg.drill&&window.DRL?DRL.hud(M):`${M.sc[0]} - ${M.sc[1]}  •  ${Math.min(90,Math.floor(M.t/M.dur*90))}'`;return}
@@ -1745,7 +1745,7 @@ if(!U){try{localStorage.setItem(UK+'_bak',localStorage.getItem(UK))}catch(_){}lo
 homeScreen();
 if('serviceWorker' in navigator){}
 /* ===== settings, themes, fx ===== */
-const ST=Object.assign({theme:0,fps:60,res:1,sh:1,master:.8,crowd:.6,sfx:1,cam:0,joy:1,assist:1,ai:1,offside:0,half:0,fx:1},JSON.parse(localStorage.getItem('legend_set')||'{}'));
+const ST=Object.assign({theme:0,fps:60,res:1,sh:1,master:.8,crowd:.6,sfx:1,cam:0,joy:1,assist:1,ai:1,offside:0,half:0,fx:1,comm:1},JSON.parse(localStorage.getItem('legend_set')||'{}'));
 window.ST=ST;
 const THC=[{n:'زمردي',c:'#35d06a',p:{}},{n:'نيون منتصف الليل',c:'#19e3ff',p:{'--bg':'#050818','--card':'#0b1030','--card2':'#121a48','--line':'#2a3a8a','--g':'#19e3ff','--o':'#ff3df0','--gold':'#ffe14a'}},{n:'غروب ذهبي',c:'#ffb347',p:{'--bg':'#1c0f08','--card':'#2b170c','--card2':'#3a2010','--line':'#7a4a22','--g':'#ffb347','--o':'#ff6a3d','--gold':'#ffd86b'}},{n:'تكتيكي داكن',c:'#9aa8b0',p:{'--bg':'#0a0c0e','--card':'#13181c','--card2':'#1b2228','--line':'#2f3a42','--g':'#7fe0a0','--o':'#9ab8c8','--gold':'#e8d070'}}];
 const AIL=['هاوي','نصف محترف','عالمي','أسطوري'],AIK=[.82,1,1.12,1.25];
@@ -1756,6 +1756,7 @@ function applySet(){
  const t=THC[ST.theme]||THC[0];st.textContent=Object.keys(t.p).length?':root{'+Object.entries(t.p).map(([k,v])=>k+':'+v).join(';')+'}body{background:var(--bg)}':'';
  const G=window.G3D;if(G){G.fx=!!ST.fx;if(G.setTheme)G.setTheme(ST.theme);G.rs=ST.res;G.noSh=!ST.sh;if(G.ready&&G.setCam)G.setCam(ST.cam);if(G.ready&&G.setQuality&&G.noAuto!==undefined&&ST.q!==undefined){}}
  document.documentElement.style.setProperty('--fx',ST.fx?'1':'0');document.body.classList.toggle('nofx',!ST.fx);
+ try{if(window.COMM)COMM.setEnabled(!!ST.comm)}catch(e){}
  svS()}
 const _beep=beep;beep=function(f,d,type){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.value=f;g.gain.value=.1*ST.master*ST.sfx;o.connect(g);g.connect(AC.destination);o.start();g.gain.exponentialRampToValueAtTime(.0005,AC.currentTime+d);o.stop(AC.currentTime+d)}catch(e){}};
 /* crowd ambience */
@@ -1763,18 +1764,18 @@ let CR=null;
 function crowdTick(){const on=document.getElementById('mo').classList.contains('show')&&!window.__pause&&AC&&ST.crowd>0;
  if(on&&!CR){try{const b=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const s=AC.createBufferSource();s.buffer=b;s.loop=true;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=700;const g=AC.createGain();g.gain.value=0;s.connect(f);f.connect(g);g.connect(AC.destination);s.start();CR={s,g}}catch(e){}}
  if(!on&&CR){try{CR.s.stop()}catch(e){}CR=null}
- if(CR){const base=.05*ST.crowd*ST.master*(1+.4*Math.sin(performance.now()/2500));CR.g.gain.value=Math.max(CR.g.gain.value*.9,base)}}
+ if(CR){const base=.05*ST.crowd*ST.master*(1+.4*Math.sin(performance.now()/2500))*(window.__commDuck?.22:1);CR.g.gain.value=Math.max(CR.g.gain.value*(window.__commDuck?.6:.9),base)}}
 setInterval(crowdTick,200);
 function swell(){if(CR)CR.g.gain.value=.25*ST.crowd*ST.master}
 function shake(ms){if(!ST.fx)return;['m3','mc'].forEach(i=>{const e=document.getElementById(i);e.classList.remove('shk');void e.offsetWidth;e.classList.add('shk')});setTimeout(()=>['m3','mc'].forEach(i=>document.getElementById(i).classList.remove('shk')),ms||450)}
-const _goal=goal;goal=function(t){_goal(t);shake(600);swell()};
+const _goal=goal;goal=function(t){_goal(t);shake(600);swell();try{window.COMM&&COMM.emit('goal')}catch(e){}};
 const _usePw=usePw;usePw=function(k){_usePw(k);if(k==='ss')shake(300)};
 const _dsh=doShoot;doShoot=function(p,...a){const M=LM;const was=M&&M.pwOn&&M.pwOn.ss>0;_dsh(p,...a);if(was&&M.pwOn.ss===0)shake(450)};
 /* offside */
 function atk(p,y){return p.t===0?PH-y:y}
 function offsideCheck(p){const M=LM,B=M.ball;if(M.cfg.drill)return false;if(!ST.offside||B.offF!==p)return false;B.offF=null;
  const opp=M.P.filter(o=>o.t!==p.t).map(o=>atk(p,o.y)).sort((a,b)=>b-a);
- M.flT=0;flash('🚩 تسلل!',true);beep(300,.4,'square');
+ M.flT=0;flash('🚩 تسلل!',true);beep(300,.4,'square');try{window.COMM&&COMM.emit('offside')}catch(e){}
  const q=M.P.filter(o=>o.t!==p.t&&!o.gk).sort((a,b)=>dist(a,p)-dist(b,p))[0];
  B.own=q;B.last=q;B.prev=null;B.vx=B.vy=0;q.x=cl(p.x,20,PW-20);q.y=cl(p.y,24,PH-24);B.x=q.x;B.y=q.y;return true}
 function markOff(p,best){const B=LM.ball;B.offF=null;if(!ST.offside)return;
@@ -1792,7 +1793,7 @@ function settingsHTML(){let h='';if(sTab==='d'&&window.SIO)return SIO.html();
   h+=rng('res',.5,1.25,.05,ST.res,'دقة الصورة (أقل = أسرع)');
   h+=`<div class="mut" style="margin-top:8px">الظلال</div>`+chips('sh',[['تشغيل',1],['إيقاف',0]],ST.sh);
   h+=`<div class="mut" style="margin-top:8px">المؤثرات (هزة الشاشة وأثر الكرة)</div>`+chips('fx',[['تشغيل',1],['إيقاف',0]],ST.fx)}
- if(sTab==='a'){h+=rng('master',0,1,.05,ST.master,'الصوت العام')+rng('crowd',0,1,.05,ST.crowd,'صوت الجمهور')+rng('sfx',0,1,.05,ST.sfx,'المؤثرات')}
+ if(sTab==='a'){h+=rng('master',0,1,.05,ST.master,'الصوت العام')+rng('crowd',0,1,.05,ST.crowd,'صوت الجمهور')+rng('sfx',0,1,.05,ST.sfx,'المؤثرات')+`<div class="mut" style="margin-top:8px">التعليق العربي</div>`+chips('comm',[['تشغيل',1],['إيقاف',0]],ST.comm)+`<div class="mut" style="font-size:11px">يشتغل عند الأحداث فقط وينزل صوت الجمهور تحته</div>`}
  if(sTab==='c'){h+=`<div class="mut">زاوية الكاميرا</div>`+chips('cam',['تلفزيون','خلف اللاعب','واسعة','جانبية'],ST.cam)+rng('joy',.6,1.8,.05,ST.joy,'حساسية الجويستيك')+`<div class="mut" style="margin-top:8px">مساعدة التمرير</div>`+chips('assist',['بدون','متوسطة','قوية'],ST.assist)}
  if(sTab==='p'){h+=`<div class="mut">صعوبة الخصم</div>`+chips('ai',AIL,ST.ai)+`<div class="mut" style="margin-top:8px">التسلل</div>`+chips('offside',[['تشغيل',1],['إيقاف',0]],ST.offside)+`<div class="mut" style="margin-top:8px">مدة الشوط (دقيقة حقيقية، 0 = الافتراضي)</div>`+chips('half',[['افتراضي',0],['2',2],['3',3],['5',5],['7',7],['10',10]],ST.half)}
  return h}
@@ -1822,12 +1823,13 @@ applySet();
 <script src="ui7.js?v=20"></script>
 <script src="ui8.js?v=5"></script>
 <script src="cp10.js?v=1"></script>
-<script src="cp11.js?v=1796628082"></script>
+<script src="cp11.js?v=1796628319"></script>
 <script src="career-pro.js?v=3"></script>
 <script src="training-pro.js?v=4"></script>
 <script type="module" src="training-3d.js?v=4"></script>
 <script defer src="drills.js?v=4"></script>
 <script src="save-io.js?v=1"></script>
+<script src="commentary.js?v=1"></script>
 <script defer src="events.js?v=2"></script>
 <script type="module" src="g3d.js?v=d22"></script>
 </body>

@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "base": "commentary/",
+  "note": "event -> clips. Each entry is {file, text}; text is shown on screen while the clip plays. Categories are fetched only when their event first fires.",
+  "events": {
+    "kickoff": [], "goal": [], "miss": [], "save": [], "foul": [],
+    "offside": [], "corner": [], "half": [], "full": []
+  }
+}
