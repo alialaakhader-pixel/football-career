@@ -40,6 +40,54 @@ const QS_TXT=[
      ['مش بسمع الكلام ده. أنا هنا وعندي هدف مع الفريق',{xp:8,media:1,fans:3,board:1,morale:2,kind:'hum'}]]}
 ];
 let busy=false;
+/* The suit is one baked mesh with one texture: his skin tone and hair colour are painted into the
+   same atlas as the fabric. These masks re-tone only the skin and hair pixels, keeping the painted
+   shading, so the man in the chair has his own skin and hair instead of a stranger's. */
+const __suitTexCache={};
+/* One suit asset, several different men. The whole look is painted into a single atlas, so this
+   rebuilds that atlas per person: skin tone, hair and beard colour, shirt colour and suit colour,
+   each keeping the painted shading. Same mesh, visibly different people. */
+function suitLookTex(TX,tex,o){
+ o=o||{};
+ const key=[o.skin,o.hair,o.suit,o.shirt].join('|');
+ if(__suitTexCache[key])return __suitTexCache[key];
+ try{
+  const hx=(h)=>{const m=/^#?([0-9a-f]{6})$/i.exec(String(h||''));if(!m)return null;const v=parseInt(m[1],16);return [(v>>16)&255,(v>>8)&255,v&255]};
+  const skin=hx(o.skin)||null, hair=hx(o.hair)||null, suit=hx(o.suit)||null, shirt=hx(o.shirt)||null;
+  if(!skin&&!hair&&!suit&&!shirt)return tex;
+  const img=tex.image;const iw=img.width||img.videoWidth,ih=img.height||img.videoHeight;
+  if(!iw||!ih)return tex;
+  const w=Math.min(512,iw),h=Math.min(512,ih);
+  const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+  const cx=cv.getContext('2d');cx.drawImage(img,0,0,w,h);
+  const id=cx.getImageData(0,0,w,h),d=id.data;
+  const isSkin=(r,g,b)=>(r>150&&r-b>38&&g>112);
+  const isHair=(r,g,b)=>(r>=50&&r<170&&r-b>20&&g<120);
+  const isShirt=(r,g,b)=>(r>200&&g>200&&b>200);
+  const isSuit=(r,g,b)=>(b>r+8&&b>42&&!isSkin(r,g,b)&&!isHair(r,g,b));
+  const L=(r,g,b)=>(0.299*r+0.587*g+0.114*b)/255;
+  const sum={skin:[0,0],hair:[0,0],suit:[0,0],shirt:[0,0]};
+  for(let i=0;i<d.length;i+=4){const r=d[i],g=d[i+1],b=d[i+2],l=L(r,g,b);
+   if(isSkin(r,g,b)){sum.skin[0]+=l;sum.skin[1]++}
+   else if(isHair(r,g,b)){sum.hair[0]+=l;sum.hair[1]++}
+   else if(isShirt(r,g,b)){sum.shirt[0]+=l;sum.shirt[1]++}
+   else if(isSuit(r,g,b)){sum.suit[0]+=l;sum.suit[1]++}}
+  const ref={};for(const k in sum)ref[k]=sum[k][1]?sum[k][0]/sum[k][1]:0.5;
+  for(let i=0;i<d.length;i+=4){const r=d[i],g=d[i+1],b=d[i+2],l=L(r,g,b);
+   let c=null,rr=null;
+   if(isSkin(r,g,b)){c=skin;rr=ref.skin}
+   else if(isHair(r,g,b)){c=hair;rr=ref.hair}
+   else if(isShirt(r,g,b)){c=shirt;rr=ref.shirt}
+   else if(isSuit(r,g,b)){c=suit;rr=ref.suit}
+   if(!c||!rr)continue;
+   const k=Math.min(1.6,l/rr);
+   d[i]=Math.min(255,c[0]*k);d[i+1]=Math.min(255,c[1]*k);d[i+2]=Math.min(255,c[2]*k)}
+  cx.putImageData(id,0,0);
+  const t=new TX.CanvasTexture(cv);t.colorSpace=TX.SRGBColorSpace;
+  t.flipY=tex.flipY;t.wrapS=tex.wrapS;t.wrapT=tex.wrapT;t.anisotropy=4;
+  __suitTexCache[key]=t;return t;
+ }catch(e){window.__suitTintErr=String(e&&e.message||e);return tex}
+}
 function start(opts){
  if(busy)return;busy=true;
  const s=QS();
@@ -99,17 +147,22 @@ function start(opts){
    wall.position.set(-0.1,1.62,size.z/2-0.06);wall.rotation.y=Math.PI;scene.add(wall);}
   const seatY=.455,SEAT=.455;
   const suit=await new Promise((res,rej)=>L.load('assets/chars/suit_real.glb',res,undefined,rej));
+  {const txs=[];suit.scene.traverse(n=>{if(n.isMesh&&n.material&&n.material.map)txs.push(n.material.map)});
+   await Promise.all(txs.map(t=>{try{return t.image&&t.image.decode?t.image.decode().catch(()=>{}):Promise.resolve()}catch(e){return Promise.resolve()}}))}
   const sbox=new THREE.Box3().setFromObject(suit.scene);const sh0=sbox.max.y-sbox.min.y||1.8;
   const mkPerson=(x,z,rot,opt)=>{
    const o=SU.clone(suit.scene);
    o.traverse(n=>{if(!n.isMesh)return;n.frustumCulled=false;n.castShadow=true;n.material=n.material.clone();
     if(n.material.color&&opt.tint)n.material.color.lerp(new THREE.Color(opt.tint),opt.tintAmt||.22);
+    if((opt.skin||opt.hair||opt.suit||opt.shirt)&&n.material.map)n.material.map=suitLookTex(THREE,n.material.map,opt)
     n.material.roughness=.8;n.material.metalness=.03});
-   const sc=(1.80*(opt.h||1))/sh0;o.scale.setScalar(sc);
+   const sc=(1.80*(opt.h||1))/sh0;const bw=1+(((opt.b||1)-1)*0.55);o.scale.set(sc*bw,sc,sc*bw);
    o.position.set(x,0,z);o.rotation.y=rot;scene.add(o);
    const B={};o.updateMatrixWorld(true);o.traverse(n=>{if(n.isBone)B[n.name]=n});
    const X=new THREE.Vector3(1,0,0),Y=new THREE.Vector3(0,1,0),Z=new THREE.Vector3(0,0,1);
    const rot8=(nm,ax,an)=>{const b=B[nm];if(b)b.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(ax,an))};
+   if(opt.headS&&B.Head)B.Head.scale.setScalar(opt.headS);
+   if(opt.shoulderS&&B.LeftShoulder&&B.RightShoulder){B.LeftShoulder.scale.setScalar(opt.shoulderS);B.RightShoulder.scale.setScalar(opt.shoulderS)}
    const lean=opt.lean==null?.10:opt.lean;
    rot8('Spine',X,-lean*.35);rot8('Spine01',X,-lean*.35);rot8('Spine02',X,-lean*.3);
    rot8('LeftUpLeg',X,-1.42);rot8('RightUpLeg',X,-1.42);
@@ -135,9 +188,9 @@ function start(opts){
   const JX=[-0.85,0.00,0.70,1.55];
   const JOPT=[
    {h:.97,tint:'#2b3446',lean:.22,armX:1.15,faA:-1.25,turn:.18},   // leaning in with a mic
-   {h:1.03,tint:'#4a3a2c',lean:.16,armX:1.30,faA:-1.45,turn:-.22}, // writing on a pad
+   {h:1.03,tint:'#4a3a2c',lean:.16,armX:1.30,faA:-1.45,turn:-.22},  // writing on a pad
    {h:.94,tint:'#1f2a3d',lean:.06,armZ:.95,armX:.55,faA:-1.05,turn:.10}, // arms crossed
-   {h:1.06,tint:'#3d3340',lean:.10,armX:1.05,faA:-1.10,turn:-.12}   // listening, mic down
+   {h:1.06,tint:'#3d3340',lean:.10,armX:1.05,faA:-1.10,turn:-.12}    // listening, mic down
   ];
   const ppl=[];
   for(let i=0;i<4;i++){
@@ -145,8 +198,8 @@ function start(opts){
    ppl.push(p);
   }
   // club side of the table: an official and the coach beside the player, so no chair in frame is empty
-  ppl.push(mkPerson(-0.85,0.90,Math.PI,{h:1.02,tint:'#262c3a',lean:.10,armX:1.05,faA:-1.15,turn:-.20}));
-  ppl.push(mkPerson(0.70,0.90,Math.PI,{h:.99,tint:'#3a3340',lean:.14,armX:1.15,faA:-1.30,turn:.16}));
+  ppl.push(mkPerson(-0.85,0.90,Math.PI,{h:1.02,tint:'#262c3a',skin:'#d29b6e',hair:'#2b1a10',b:1.02,lean:.10,armX:1.05,faA:-1.15,turn:-.20}));
+  ppl.push(mkPerson(0.70,0.90,Math.PI,{h:.99,tint:'#3a3340',skin:'#a9714b',hair:'#241407',b:1.0,lean:.14,armX:1.15,faA:-1.30,turn:.16}));
   // mics + pads + cameras
   const micMat=new THREE.MeshStandardMaterial({color:0x1a1c22,roughness:.45,metalness:.55});
   const foam=new THREE.MeshStandardMaterial({color:0x2a2f38,roughness:.95});
@@ -169,52 +222,17 @@ function start(opts){
    const post=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,1.05,8),micMat);
    post.position.set(x,.55,-1.30);scene.add(post);
   });
-  // the created player in the hot seat
+  // the created player in the hot seat: his own skin tone, hair colour, height and build, in a suit
   let playerHead=null;
   try{
-   const pg=await new Promise((res,rej)=>new G.GLTFLoader().load('assets/p/player_lo.gltf',res,undefined,rej));
-   const look=(s&&s.look)||{};const o=pg.scene;
-   let shirt=null,bodyM=null,hairM=null,lashM=null;
-   o.traverse(n=>{if(!n.isMesh)return;n.frustumCulled=false;n.castShadow=true;n.material=n.material.clone();
-    const nm=n.name||'';
-    if(/Object_8$/.test(nm))bodyM=n;else if(/Object_10$/.test(nm))lashM=n;else if(/Object_12$/.test(nm))hairM=n;else if(/Object_14$/.test(nm))shirt=n});
-   if(bodyM&&look.skin)bodyM.material.color.set(look.skin);
-   if(hairM&&look.hair)hairM.material.color.set(look.hair);
-   if(lashM&&(look.brow||look.hair))lashM.material.color.set(look.brow||look.hair);
-   if(shirt)shirt.material.color.set(kitCol());
-   o.updateMatrixWorld(true);
-   const bb=new THREE.Box3().setFromObject(o);const ph=bb.max.y-bb.min.y||1.8;
-   o.scale.setScalar(1.78*(look.h||1)/ph);
-   const Bp={};o.updateMatrixWorld(true);o.traverse(n=>{if(n.isBone)Bp[n.name.replace(/^mixamorig5:?/,'').replace(/_\d+$/,'')]=n});
-   const rp=(nm,ax,an)=>{const b=Bp[nm];if(b)b.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(ax,an))};
-   const XP=new THREE.Vector3(1,0,0),ZP=new THREE.Vector3(0,0,1);
-   rp('LeftUpLeg',XP,-1.40);rp('RightUpLeg',XP,-1.40);
-   rp('LeftLeg',XP,1.36);rp('RightLeg',XP,1.36);
-   rp('LeftFoot',XP,-.05);rp('RightFoot',XP,-.05);
-   rp('Spine',XP,-.06);rp('Spine1',XP,-.05);rp('Spine2',XP,-.04);
-   const aim=(nm,ch,dir)=>{const b=Bp[nm],c=Bp[ch];if(!b||!c)return;
-    b.updateWorldMatrix(true,false);c.updateWorldMatrix(true,false);
-    const a1=new THREE.Vector3(),d1=new THREE.Vector3();b.getWorldPosition(a1);c.getWorldPosition(d1);
-    const cur=d1.sub(a1).normalize();
-    const q=new THREE.Quaternion().setFromUnitVectors(cur,dir.clone().normalize());
-    const pq=new THREE.Quaternion();if(b.parent)b.parent.getWorldQuaternion(pq);
-    b.quaternion.premultiply(pq.clone().invert().multiply(q).multiply(pq));b.updateMatrixWorld(true)};
-   aim('LeftArm','LeftForeArm',new THREE.Vector3(-0.20,-1,0.26));
-   aim('RightArm','RightForeArm',new THREE.Vector3(0.20,-1,0.26));
-   aim('LeftForeArm','LeftHand',new THREE.Vector3(-0.08,-0.42,1));
-   aim('RightForeArm','RightHand',new THREE.Vector3(0.08,-0.42,1));
-   Object.keys(Bp).filter(k=>/^(Index|Middle|Ring|Little)[1234]_?$/.test(k)).forEach(k=>Bp[k].quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(XP,.28)));
-   o.updateMatrixWorld(true);
-   try{const g=nm=>{const b=Bp[nm];if(!b)return null;const v=new THREE.Vector3();b.getWorldPosition(v);return [+v.x.toFixed(2),+v.y.toFixed(2),+v.z.toFixed(2)]};
-    window.__pc11Bones=Object.keys(Bp).filter(k=>/Arm|Hand/.test(k)).slice(0,12);
-    window.__pc11Limbs={L:[g('LeftArm'),g('LeftForeArm'),g('LeftHand')],R:[g('RightArm'),g('RightForeArm'),g('RightHand')]}}catch(e){}
-   const pBase={};['Head','Neck','Spine','Spine1','Spine2','LeftArm','RightArm','LeftForeArm','RightForeArm'].forEach(k=>{if(Bp[k])pBase[k]=Bp[k].quaternion.clone()});
-   window.__pcIdle={B:Bp,base:pBase};
-   o.position.set(0.00,0,0.90);o.rotation.y=Math.PI;o.updateMatrixWorld(true);
-   const hip=new THREE.Vector3();if(Bp.Hips)Bp.Hips.getWorldPosition(hip);
-   o.position.y=SEAT-(Bp.Hips?hip.y:SEAT);
-   scene.add(o);
-   if(Bp.Head){const hv=new THREE.Vector3();Bp.Head.getWorldPosition(hv);playerHead=hv}
+   const look=(opts&&opts.look)||(s&&s.look)||{};
+   const pl=mkPerson(0.00,0.90,Math.PI,{h:look.h||1,b:look.b||1,skin:look.skin||'#c98a63',hair:look.hair||'#2a1a10',suit:'#1b2029',shirt:'#f2f4f7',
+     lean:.06,armZ:.30,armX:.98,faA:-1.05,turn:0});
+   playerHead=pl.head;
+   const Bs={};pl.o.traverse(n=>{if(n.isBone)Bs[n.name]=n});
+   const base={};['Head','neck','Spine','Spine01','Spine02'].forEach(k=>{if(Bs[k])base[k]=Bs[k].quaternion.clone()});
+   window.__pcIdle={B:Bs,base};
+   window.__pc11Suit={skin:look.skin||null,hair:look.hair||null,h:look.h||1,b:look.b||1};
   }catch(e){window.__pc11CharErr=String(e&&e.message||e)}
   const jHeads=ppl.map(p=>p.head.clone());
   window.__pcJ=ppl.map((p,i)=>{const v=new THREE.Vector3();p.o.getWorldPosition(v);const h=new THREE.Vector3();if(p.head)h.copy(p.head);return {i,pos:[+v.x.toFixed(2),+v.y.toFixed(2),+v.z.toFixed(2)],head:[+h.x.toFixed(2),+h.y.toFixed(2),+h.z.toFixed(2)]}});
@@ -241,6 +259,7 @@ function start(opts){
    }
   }catch(e){}
   window.__pcSetRaw=(px,py,pz,lx,ly,lz,fov)=>{cam.position.set(px,py,pz);cam.fov=fov;cam.updateProjectionMatrix();lookV.set(lx,ly,lz);cam.lookAt(lookV);dragX=0;dragY=0;auto=false};
+  window.__pcSuit=()=>{const out=[];scene.traverse(n=>{if(!n.isMesh)return;const m=n.material;out.push({n:n.name||'',mat:m&&m.type,hasMap:!!(m&&m.map),mapType:m&&m.map&&(m.map.isCanvasTexture?'canvas':'tex'),iw:m&&m.map&&m.map.image?m.map.image.width:0,col:m&&m.color?m.color.getHexString():''})});return out.filter(o=>/char|suit/i.test(o.n)||o.mapType==='canvas').slice(0,8)};
   window.__pcDiag=()=>{const out=[];scene.traverse(n=>{if(n.name&&/head/i.test(n.name)){const w=new THREE.Vector3();try{n.getWorldPosition(w)}catch(e){}out.push(n.name+'|'+(n.isBone?'bone':n.type)+'|y'+w.y.toFixed(2))}});return out};
   window.__pcHeads=()=>{const out=[];const v=new THREE.Vector3();scene.traverse(n=>{if(n.isBone&&/^Head$/i.test(n.name)){n.getWorldPosition(v);if(v.y>0.9){const q=v.clone().project(cam);if(q.z<1)out.push({x:+(q.x*.5+.5).toFixed(3),y:+(q.y*.5+.5).toFixed(3),wy:+v.y.toFixed(2),wz:+v.z.toFixed(2)})}}});return out};
   window.__pcSnap=i=>{viewI=((i%VIEWS.length)+VIEWS.length)%VIEWS.length;viewT=0;auto=false;const v=VIEWS[viewI];cam.position.set(v.p[0],v.p[1],v.p[2]);cam.fov=v.fov;cam.updateProjectionMatrix();lookV.set(v.l[0],v.l[1],v.l[2]);cam.lookAt(lookV);dragX=0;dragY=0};
