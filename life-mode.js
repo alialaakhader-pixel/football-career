@@ -21,7 +21,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
   #el6Hud{position:absolute;top:env(safe-area-inset-top,8px);right:10px;left:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
   .el6Panel{background:#071321d9;border:1px solid #d6b45b66;border-radius:13px;padding:9px 12px;backdrop-filter:blur(8px);box-shadow:0 5px 20px #0008}
   #el6Mission{position:absolute;top:75px;right:10px;width:min(280px,68vw);font-size:13px;line-height:1.6}
-  #el6Mission b{color:#ffe08a}#el6Exit{position:absolute;top:12px;left:12px;border:1px solid #ffffff55;background:#17263b;color:white;border-radius:12px;padding:10px 13px;font-weight:800}
+  #el6Mission b{color:#ffe08a}#el6View{position:absolute;top:12px;left:78px;border:1px solid #d8bd78;background:#17263b;color:#ffe08a;border-radius:12px;padding:10px 12px;font-weight:900;z-index:4}\n  #el6Exit{position:absolute;top:12px;left:12px;border:1px solid #ffffff55;background:#17263b;color:white;border-radius:12px;padding:10px 13px;font-weight:800}
   #el6Controls{position:absolute;left:14px;bottom:18px;display:grid;grid-template-columns:56px 56px 56px;grid-template-rows:56px 56px;gap:5px;touch-action:none}
   #el6Controls button{border:1px solid #ffffff55;background:#0b1b2dcc;color:white;border-radius:15px;font-size:22px;font-weight:900;touch-action:none}
   #el6Controls [data-move=forward]{grid-column:2;grid-row:1}#el6Controls [data-move=left]{grid-column:1;grid-row:2}#el6Controls [data-move=back]{grid-column:2;grid-row:2}#el6Controls [data-move=right]{grid-column:3;grid-row:2}
@@ -39,12 +39,12 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     <canvas id="el6World"></canvas>
     <div id="el6Hud"><div class="el6Panel"><b>EL6 • حياة اللاعب</b><div id="el6Stats">المستوى 1 • XP 0</div></div><div class="el6Panel" id="el6Cash">💰 250</div></div>
     <div id="el6Mission" class="el6Panel"><b>مهمات يوم الإجازة</b><div id="el6MissionList"></div><div style="opacity:.75">اقترب من العلامة الذهبية ثم اضغط تفاعل</div></div>
-    <button id="el6Exit">✕ رجوع</button>
+    <button id="el6Exit">✕ رجوع</button><button id="el6View">👁 منظور أول</button>
     <div id="el6Controls"><button data-move="forward">▲</button><button data-move="left">◀</button><button data-move="back">▼</button><button data-move="right">▶</button></div>
     <button id="el6Action">تفاعل</button><div id="el6Toast"></div>`;
   document.body.appendChild(root);
   const $=id=>document.getElementById(id),canvas=$('el6World');
-  let renderer,scene,camera,player,clock,raf=0,active=false,near=null,toastTimer=0,lifeAssets={},playerMixer=null,playerActions={},photoBusy=false,photoCount=0,phoneProp=null,phoneHand=null,phoneArm=null,armRest=null;
+  let renderer,scene,camera,player,clock,raf=0,active=false,near=null,toastTimer=0,lifeAssets={},playerMixer=null,playerActions={},photoBusy=false,photoCount=0,phoneProp=null,phoneHand=null,phoneArm=null,armRest=null,firstPerson=false,fpHands=null,viewYaw=0,viewPitch=0,lookPointer=null;
   const keys={forward:false,back:false,left:false,right:false,sprint:false},vel=new THREE.Vector3(),look=new THREE.Vector3();
   const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
   function box(parent,x,y,z,w,h,d,material){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
@@ -96,6 +96,53 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
       }
     }catch(e){console.warn('player rig unavailable',e)}
   }
+  function addStreetDetails(){
+    // A walkable Egyptian neighbourhood street: asphalt, sidewalks, curbs and crossings.
+    box(scene,0,.015,0,15,.09,150,mat(0x252b31,.96));
+    for(let z=-68;z<70;z+=8){box(scene,0,.07,z, .16,.025,3.8,mat(0xe8dfc6));}
+    for(const side of [-1,1]){
+      box(scene,side*11.4,.09,0,7,.18,150,mat(0xb9ad98));
+      box(scene,side*7.9,.13,0,.22,.22,150,mat(0x887e70));
+      for(let z=-60;z<=60;z+=15){
+        box(scene,side*11.4,.22,z,1.6,.16,1.6,mat(0x9b907e));
+        // shop awnings and lit shop signs facing the street
+        const facadeX=side*19.1;
+        box(scene,facadeX,2.45,z,1.0,.12,5.2,mat(0x293b4d));
+        box(scene,facadeX-side*.12,3.35,z, .18,.72,4.8,mat([0xc18a43,0x477d85,0x9b5145,0x486b4c][Math.abs(z/15)%4]||0x477d85));
+        box(scene,facadeX-side*.25,1.35,z, .14,2.4,2.1,mat(0x253746,.35,.15));
+        for(const wz of [-1.45,1.45])box(scene,facadeX-side*.28,2.0,z+wz,.08,1.0,.82,mat(0x83b6c8,.22,.15));
+      }
+    }
+    // Zebra crossing, manholes, benches and street bins.
+    for(let i=0;i<7;i++)box(scene,-3+i, .085,-23, .72,.035,3.4,mat(0xe8e6db));
+    const manhole=new THREE.Mesh(new THREE.CylinderGeometry(.65,.65,.035,24),mat(0x555b5e,.8,.5));manhole.rotation.x=Math.PI/2;manhole.position.set(4,.09,15);scene.add(manhole);
+    for(const [x,z] of [[-13,-8],[13,23],[-13,43]]){
+      box(scene,x,.65,z,2.1,.14,.55,mat(0x684c32));for(const dx of [-.8,.8])box(scene,x+dx,.35,z,.12,.65,.12,mat(0x30363a));
+      const bin= new THREE.Mesh(new THREE.CylinderGeometry(.32,.38,.9,12),mat(0x315b55));bin.position.set(x+(x<0?1:-1),.55,z+1.2);scene.add(bin);
+    }
+    // Distant skyline gives the street a believable city edge without expensive geometry.
+    for(let i=0;i<14;i++){const x=(i%2?1:-1)*(34+(i%3)*7),z=-62+Math.floor(i/2)*19,h=12+(i%4)*5;building(x,z,9,11,h,[0x9c9b91,0xb6a78f,0x8f9da0][i%3],i%4===0)}
+  }
+  function makeFirstPersonHands(){
+    const rig=new THREE.Group();
+    const sleeve=mat(0x172d52,.88),skin=mat(0xb98261,.9);
+    for(const side of [-1,1]){
+      const arm=new THREE.Group();
+      const fore=new THREE.Mesh(new THREE.CylinderGeometry(.105,.14,.58,10),sleeve);fore.rotation.x=-.22;fore.position.y=-.28;arm.add(fore);
+      const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.108,.108,.09,10),mat(0xd2b36b));cuff.position.y=-.02;arm.add(cuff);
+      const palm=new THREE.Mesh(new THREE.BoxGeometry(.22,.23,.105),skin);palm.position.set(0,.13,.015);arm.add(palm);
+      for(let i=0;i<4;i++){const finger=new THREE.Mesh(new THREE.CylinderGeometry(.025,.03,.13,7),skin);finger.position.set((i-1.5)*.047,.29,.02);arm.add(finger)}
+      const thumb=new THREE.Mesh(new THREE.CylinderGeometry(.03,.035,.12,7),skin);thumb.rotation.z=side*.7;thumb.position.set(side*.13,.13,.015);arm.add(thumb);
+      arm.position.set(side*.39,-.47,-.72);arm.rotation.z=side*-.16;rig.add(arm);arm.userData.baseY=arm.position.y;arm.userData.side=side;
+    }
+    camera.add(rig);return rig;
+  }
+  function setPerspective(){
+    firstPerson=!firstPerson;$('el6View').textContent=firstPerson?'🎥 منظور ثالث':'👁 منظور أول';
+    if(player)player.visible=!firstPerson;
+    if(firstPerson){camera.position.set(0,1.62,0);camera.rotation.order='YXZ';camera.rotation.set(viewPitch,viewYaw,0);if(!fpHands)fpHands=makeFirstPersonHands();fpHands.visible=true;}
+    else{if(fpHands)fpHands.visible=false;camera.rotation.set(0,0,0);}
+  }
   function buildWorld(){
     scene=new THREE.Scene();scene.background=new THREE.Color(0x91b7cf);scene.fog=new THREE.Fog(0x91b7cf,45,155);
     scene.add(new THREE.HemisphereLight(0xcde6ff,0x4b4939,2));
@@ -128,10 +175,10 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
       for(const wx of [-.9,.9])for(const wz of [-1.25,1.25]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.18,14),mat(0x11151a));wheel.rotation.z=Math.PI/2;wheel.position.set(wx,.35,wz);car.add(wheel)}
       car.position.set(x,0,z);scene.add(car);
     }
-    player=lifeAssets.player||makePerson(0x172d52);
+    addStreetDetails();\n    player=lifeAssets.player||makePerson(0x172d52);
     if(!lifeAssets.player)player.scale.set(1.08,1.08,1.08);
     player.position.set(0,0,55);scene.add(player);
-    camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,220);camera.position.set(0,5,64);clock=new THREE.Clock();
+    camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.08,240);camera.position.set(0,5,64);camera.rotation.order='YXZ';clock=new THREE.Clock();camera.add(new THREE.Group());
     missions.forEach(m=>{if(state.done.includes(m.id))return;const p=new THREE.Group();const ring=new THREE.Mesh(new THREE.TorusGeometry(1.25,.13,8,24),mat(m.color,.4,.2));ring.rotation.x=Math.PI/2;ring.position.y=.16;p.add(ring);const beam=new THREE.Mesh(new THREE.CylinderGeometry(.05,.18,2.6,10),new THREE.MeshBasicMaterial({color:m.color,transparent:true,opacity:.42}));beam.position.y=1.4;p.add(beam);p.position.set(m.x,0,m.z);scene.add(p);m.marker=p});
   }
   function drawMissions(){
@@ -192,7 +239,11 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
       if(playerActions[target])playerActions[target].timeScale=target==='Run'?1.12:target==='Walk'?.82:.7;
     }else if(player.userData.limbs)player.userData.limbs.forEach((limb,i)=>{limb.rotation.x=moving?Math.sin(performance.now()*.009+i*Math.PI)*.65:0});
     scene.traverse(o=>{if(o.userData.npc){o.position.x+=Math.sin(performance.now()*.0003+o.userData.phase)*dt*.5;o.rotation.y=Math.sin(performance.now()*.0004+o.userData.phase)*.4}});
-    const target=new THREE.Vector3(player.position.x,2.1,player.position.z);const desired=new THREE.Vector3(player.position.x,5.1,player.position.z+8.5);camera.position.lerp(desired,1-Math.exp(-5*dt));camera.lookAt(target);
+    if(firstPerson){
+      camera.position.set(player.position.x,1.64,player.position.z);
+      camera.rotation.set(viewPitch,viewYaw,0,'YXZ');
+      if(fpHands){const bob=Math.sin(performance.now()*.009)*Math.min(1,Math.hypot(vel.x,vel.z)/4)*.025;fpHands.children.forEach(a=>{a.position.y=a.userData.baseY+bob;a.rotation.x=Math.sin(performance.now()*.009+a.userData.side)*.025})}
+    }else{const target=new THREE.Vector3(player.position.x,2.1,player.position.z);const desired=new THREE.Vector3(player.position.x,5.1,player.position.z+8.5);camera.position.lerp(desired,1-Math.exp(-5*dt));camera.lookAt(target);}
     near=null;let best=1e9;for(const m of missions){if(state.done.includes(m.id))continue;const d=Math.hypot(player.position.x-m.x,player.position.z-m.z);if(d<best){best=d;near=m}}
     let fan=null,fd=1e9;scene.traverse(o=>{if(o.userData&&o.userData.fan){const d=o.position.distanceTo(player.position);if(d<fd){fd=d;fan=o}}});
     window.__el6NearestFan=fan?{npc:fan,distance:fd}:null;
@@ -203,7 +254,10 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
   document.addEventListener('keydown',e=>{if(!active)return;if(e.key==='Shift'){keys.sprint=true;return}const map={w:'forward',ArrowUp:'forward',s:'back',ArrowDown:'back',a:'left',ArrowLeft:'left',d:'right',ArrowRight:'right'};if(map[e.key]){keys[map[e.key]]=true;e.preventDefault()}});
   document.addEventListener('keyup',e=>{if(e.key==='Shift'){keys.sprint=false;return}const map={w:'forward',ArrowUp:'forward',s:'back',ArrowDown:'back',a:'left',ArrowLeft:'left',d:'right',ArrowRight:'right'};if(map[e.key])keys[map[e.key]]=false});
   root.querySelectorAll('[data-move]').forEach(b=>{const k=b.dataset.move;const on=e=>{e.preventDefault();keys[k]=true};const off=e=>{e.preventDefault();keys[k]=false};b.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(t=>b.addEventListener(t,off))});
-  launch.addEventListener('click',start);$('el6Exit').addEventListener('click',stop);$('el6Action').addEventListener('click',interact);addEventListener('resize',resize);
+  canvas.addEventListener('pointerdown',e=>{if(!active||!firstPerson)return;lookPointer={x:e.clientX,y:e.clientY};canvas.setPointerCapture?.(e.pointerId)});
+  canvas.addEventListener('pointermove',e=>{if(!lookPointer||!firstPerson)return;const dx=e.clientX-lookPointer.x,dy=e.clientY-lookPointer.y;lookPointer={x:e.clientX,y:e.clientY};viewYaw-=dx*.004;viewPitch=THREE.MathUtils.clamp(viewPitch-dy*.003,-1.15,1.15)});
+  canvas.addEventListener('pointerup',()=>lookPointer=null);canvas.addEventListener('pointercancel',()=>lookPointer=null);
+  launch.addEventListener('click',start);$('el6View').addEventListener('click',()=>{if(active)setPerspective()});$('el6Exit').addEventListener('click',stop);$('el6Action').addEventListener('click',interact);addEventListener('resize',resize);
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&active)stop()});
   drawMissions();
 })();
