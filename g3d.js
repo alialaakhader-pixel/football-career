@@ -62,6 +62,8 @@ function qAnim(c,p,sp,dt){const A=c.A;let w={Idle:0,Walk:0,Run:0,Victory:0,Roll:
  if(p.cel>0)w.Victory=1;else if(c.ovT>0&&!(p.sad>0||p.hit>0))w[c.ov]=1;else if(p.sad>0&&A.Defeat)w.Defeat=1;else if(p.hit>0&&A.RecieveHit)w.RecieveHit=1;else if(p.lunge>0)w.Roll=1;else if(sp<=12)w.Idle=1;else{const rw=cl2((sp-60)/90,0,1);w.Run=rw;w.Walk=1-rw}
  for(const k in w){const a=A[k];if(!a)continue;const cur=a.getEffectiveWeight();a.setEffectiveWeight(cur+(w[k]-cur)*Math.min(1,dt*10))}
  A.Run&&(A.Run.timeScale=cl2(sp/150,.6,1.5));A.Walk&&(A.Walk.timeScale=cl2(sp/70,.6,1.3));
+ // Reduce exaggerated idle sway while players are waiting; keep a subtle breathing loop.
+ if(A.Idle)A.Idle.timeScale=sp<=12?.22:1;
  c.mixer.update(dt);if(c.fbones&&c.fbones.length){c.g.updateMatrixWorld(true);let by=1e9;const v=QV;c.fbones.forEach(b=>{b.getWorldPosition(v);c.g.worldToLocal(v);if(v.y<by)by=v.y});const sole=by+G.rpK*c.sc;c.o.position.y+=(c.o.position.y-sole-c.o.position.y)*Math.min(1,dt*14)}}
 
 const RMAP={Idle:'c63fff66',Walk:'93bbfe34',Run:'8da20730',Kick:'885b149d',Pass:'c573490f',Skill:'d8b03a7a',Victory:'b6d52770',Defeat:'bac8da69',Roll:'7684ab1e',RecieveHit:'c40123a0'};
