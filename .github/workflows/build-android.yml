@@ -51,6 +51,9 @@ jobs:
         run: |
           for f in ui3.js ui8.js g3d.js ui7.js cp11.js life-mode.js; do node --check "$f"; done
 
+      - name: Stamp bundled content version
+        run: echo "$GITHUB_RUN_NUMBER" > android/app/src/main/assets/content-version.txt
+
       - name: Build APK
         run: gradle --no-daemon -p android assembleRelease
 
@@ -69,6 +72,8 @@ jobs:
           git stash push --include-untracked -m "temporary Android build outputs"
           git pull --rebase origin main
           git push
+          # Restore the generated stamp after the build outputs were stashed.
+          echo "$GITHUB_RUN_NUMBER" > android/app/src/main/assets/content-version.txt
 
       - name: Package offline game content for OTA updates
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
