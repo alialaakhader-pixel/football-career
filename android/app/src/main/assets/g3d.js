@@ -68,9 +68,9 @@ function qAnim(c,p,sp,dt){const A=c.A;let w={Idle:0,Walk:0,Run:0,Victory:0,Roll:
  if(p.skT>0&&!c.skOn)ov('Skill',0,1.8,.9);c.skOn=p.skT>0;
  if(p.kk>.25&&!c.kkOn){if(p.kd===2)ov('Pass',.3,1.3,.7);else ov('Kick',.35,1.4,.75)}c.kkOn=p.kk>.05;
  if(c.ovT>0){c.ovT-=dt}
- if(p.cel>0)w.Victory=1;else if(c.ovT>0&&!(p.sad>0||p.hit>0))w[c.ov]=1;else if(p.sad>0&&A.Defeat)w.Defeat=1;else if(p.hit>0&&A.RecieveHit)w.RecieveHit=1;else if(p.lunge>0)w.Roll=1;else if(sp<=12)w.Idle=1;else{const rw=cl2((sp-60)/90,0,1);w.Run=rw;w.Walk=1-rw}
+ if(p.cel>0)w.Victory=1;else if(c.ovT>0&&!(p.sad>0||p.hit>0))w[c.ov]=1;else if(p.sad>0&&A.Defeat)w.Defeat=1;else if(p.hit>0&&A.RecieveHit)w.RecieveHit=1;else if(p.lunge>0)w.Roll=1;else if(sp<=12)w.Idle=1;else{const rw=cl2((sp-42)/48,0,1);w.Run=rw;w.Walk=1-rw}
  for(const k in w){const a=A[k];if(!a)continue;const cur=a.getEffectiveWeight();a.setEffectiveWeight(cur+(w[k]-cur)*Math.min(1,dt*10))}
- A.Run&&(A.Run.timeScale=cl2(sp/150,.6,1.5));A.Walk&&(A.Walk.timeScale=cl2(sp/70,.6,1.3));
+ A.Run&&(A.Run.timeScale=cl2(sp/82,.72,1.45));A.Walk&&(A.Walk.timeScale=cl2(sp/62,.7,1.4));
  c.mixer.update(dt);if(c.fbones&&c.fbones.length){c.g.updateMatrixWorld(true);let by=1e9;const v=QV;c.fbones.forEach(b=>{b.getWorldPosition(v);c.g.worldToLocal(v);if(v.y<by)by=v.y});const sole=by+G.rpK*c.sc;c.o.position.y+=(c.o.position.y-sole-c.o.position.y)*Math.min(1,dt*14)}}
 
 const RMAP={Idle:'c63fff66',Walk:'93bbfe34',Run:'8da20730',Kick:'885b149d',Pass:'c573490f',Skill:'d8b03a7a',Victory:'b6d52770',Defeat:'bac8da69',Roll:'7684ab1e',RecieveHit:'c40123a0'};
@@ -352,7 +352,7 @@ function renderCore(M){
  M.P.forEach((p,i)=>{const c=pl[i];const sp=Math.hypot(p.vx,p.vy);c.g.visible=!p.hide;if(p.hide)return;
   c.g.position.set(p.x*SC,0,p.y*SC);
   const target=Math.atan2(p.fx,p.fy);let d=target-c.ang;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;c.ang+=d*Math.min(1,dt*12);c.g.rotation.y=c.ang+(p.skT>0&&p.skty===1?(1-p.skT/.9)*Math.PI*2*(p.sd||1):0);c.g.rotation.x=0;
-  if(p.skT>0)c.ang+=dt*0;c.g.rotation.order='YXZ';const rw=cl2((sp-60)/90,0,1),ww=sp>12?1-rw:0;
+  if(p.skT>0)c.ang+=dt*0;c.g.rotation.order='YXZ';const rw=cl2((sp-42)/48,0,1),ww=sp>12?1-rw:0;
   if(c.q){qAnim(c,p,sp,dt)}else{
   c.run.setEffectiveWeight(rw);c.walk.setEffectiveWeight(sp>12?Math.max(ww,.001):1);
   const ts=sp>12?cl2(sp/140,.5,1.9):0;c.mixer.timeScale=ts;if(sp<=12){c.walk.time=idleT;c.run.time=0}c.mixer.update(dt);if(sp<=12)c.walk.time=idleT;
