@@ -50,6 +50,15 @@ function makeQ(hex,av){
  const g=new THREE.Group();g.add(o);
  const mixer=new THREE.AnimationMixer(o);const A={};
  ['Idle','Walk','Run','Victory','Defeat','Roll','RecieveHit'].forEach(n=>{const cl=G.qg.animations.find(a=>a.name===n);if(cl){A[n]=mixer.clipAction(cl);A[n].play();A[n].setEffectiveWeight(n==='Idle'?1:0)}});
+ // Some lightweight player models do not include football-specific clips.
+ // Build procedural kick/pass/skill clips so actions never silently disappear.
+ const bones={};o.traverse(n=>{if(n.isBone)bones[n.name]=n});
+ const qTrack=(bone,angles)=>{if(!bone)return null;const times=[0,.12,.25,.4,.62];const values=[];angles.forEach(v=>{const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(v,0,0));values.push(q.x,q.y,q.z,q.w)});return new THREE.QuaternionKeyframeTrack(bone.name+'.quaternion',times,values)};
+ const makeAction=(name,defs)=>{if(A[name])return;const tracks=[];defs.forEach(([bone,angles])=>{const tr=qTrack(bones[bone],angles);if(tr)tracks.push(tr)});if(!tracks.length)return;const clip=new THREE.AnimationClip('EL6_'+name,.62,tracks);const a=mixer.clipAction(clip);a.play();a.setEffectiveWeight(0);A[name]=a};
+ makeAction('Kick', [['UpperLeg.R',[0,-.25,-1.05,.58,0]],['LowerLeg.R',[0,.12,1.05,.22,0]],['UpperLeg.L',[0,.12,.22,-.08,0]]]);
+ makeAction('Pass', [['UpperLeg.R',[0,-.16,-.62,.3,0]],['LowerLeg.R',[0,.08,.62,.12,0]],['UpperLeg.L',[0,.08,.16,-.04,0]]]);
+ makeAction('Skill', [['UpperLeg.R',[0,-.22,.28,-.16,0]],['UpperLeg.L',[0,.18,-.25,.12,0]],['UpperArm.R',[0,-.22,.32,-.12,0]],['UpperArm.L',[0,.18,-.3,.1,0]]]);
+
  let rleg=null;o.traverse(n=>{if(n.isBone&&n.name==='UpperLeg.R')rleg=n});
  const sh=new THREE.Mesh(new THREE.CircleGeometry(1.5,16),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.35,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.03;g.add(sh);
   return{g,mixer,A,q:true,rleg,hex,ang:0,run:A.Run,walk:A.Walk,la:null,ra:null}}
@@ -302,8 +311,8 @@ G.init=async function(cb){
    const mkG=(z,flip)=>{const o=gg.scene.clone(true);
     o.traverse(n=>{if(!n.isMesh)return;n.frustumCulled=false;const ms=Array.isArray(n.material)?n.material:[n.material];
      ms.forEach(m=>{if(m.map){m.map.anisotropy=4;m.map.needsUpdate=true}m.side=THREE.DoubleSide;if(/net/i.test(n.name)||/net/i.test(m.name||'')){m.alphaTest=.18;m.transparent=true;m.depthWrite=false}m.needsUpdate=true})});
-    const gb=new THREE.Box3().setFromObject(gg.scene);const gk=(7.32*PW*SC/68)/Math.max(.001,gb.max.x-gb.min.x);o.scale.setScalar(gk);
-    o.position.set(PW/2*SC,0,z);o.rotation.y=flip?Math.PI:0;scene.add(o);(G._goals=G._goals||[]).push(o);return o};
+    const gb=new THREE.Box3().setFromObject(gg.scene);const gw=GOAL_METERS.width*FIELD_UNITS_PER_METER,gh=GOAL_METERS.height*FIELD_UNITS_PER_METER,gd=GOAL_METERS.depth*FIELD_UNITS_PER_METER;const sx=gw/Math.max(.001,gb.max.x-gb.min.x),sy=gh/Math.max(.001,gb.max.y-gb.min.y),sz=gd/Math.max(.001,gb.max.z-gb.min.z);o.scale.set(sx,sy,sz);
+    o.position.set(PW/2*SC,-gb.min.y*sy,z);o.rotation.y=flip?Math.PI:0;scene.add(o);(G._goals=G._goals||[]).push(o);return o};
    mkG(0,false);mkG(PH*SC,true);G.realGoal=true;
   }catch(e){scene.add(goalMesh(0,-1));scene.add(goalMesh(PH*SC,1))}
   ballM=new THREE.Mesh(new THREE.SphereGeometry(.12*FIELD_UNITS_PER_METER,24,18),new THREE.MeshStandardMaterial({map:ballTex(),roughness:.45,metalness:.02}));scene.add(ballM);new THREE.TextureLoader().load('assets/ball_alrihla.jpg',t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;ballM.material.map=t;ballM.material.needsUpdate=true},undefined,()=>{});G.trail=[];G.th=[];for(let i=0;i<9;i++){const m=new THREE.Mesh(new THREE.SphereGeometry((.16-i*.012)*FIELD_UNITS_PER_METER,8,6),new THREE.MeshBasicMaterial({color:0xdff6ff,transparent:true,opacity:.42-i*.04,depthWrite:false,blending:THREE.AdditiveBlending}));m.visible=false;scene.add(m);G.trail.push(m)}
@@ -352,7 +361,7 @@ function renderCore(M){
   if(c.rleg&&p.kk>0){p.kk-=dt;const k=Math.sin((1-p.kk/.3)*Math.PI);c.rleg.rotateX(-k*1.3)}
  });
  {const B0=M.ball,sp0=Math.hypot(B0.vx,B0.vy);G.th.unshift([B0.x*SC,.3,B0.y*SC]);if(G.th.length>20)G.th.pop();G.trail.forEach((m,i)=>{const h=G.th[(i+1)*2];m.visible=!!(h&&sp0>430&&G.fx!==false);if(m.visible)m.position.set(h[0],h[1],h[2])})}
- const B=M.ball;ballM.position.set(B.x*SC,.12*FIELD_UNITS_PER_METER+(B.h||0)*SC,B.y*SC);ballM.rotation.x+=Math.hypot(B.vx,B.vy)*SC*dt*.8+.02;ballShadow.position.x=B.x*SC;ballShadow.position.z=B.y*SC;{const bh=B.h||0;ballShadow.scale.setScalar(1+bh/45);ballShadow.material.opacity=Math.max(.05,.4/(1+bh/28))}
+ const B=M.ball;ballM.position.set(B.x*SC,.12*FIELD_UNITS_PER_METER+(B.h||0)*SC,B.y*SC);{const bs=Math.hypot(B.vx||0,B.vy||0);const spin=bs*SC*dt*1.35;ballM.rotation.x+=(B.vy||0)>=0?spin:-spin;ballM.rotation.z-=(B.vx||0)*SC*dt*1.35;if(B.cv&&B.cv.w)ballM.rotation.y+=B.cv.w*dt*2.2;ballM.rotation.x+=.006;}ballShadow.position.x=B.x*SC;ballShadow.position.z=B.y*SC;{const bh=B.h||0;ballShadow.scale.setScalar(1+bh/45);ballShadow.material.opacity=Math.max(.05,.4/(1+bh/28))}
  const c=M.P[M.ctrl];if(c){markerM.visible=true;markerM.position.set(c.x*SC,5.2+Math.sin(performance.now()/180)*.3,c.y*SC);markerM.rotation.y+=.08;if(G._ctrlRing){G._ctrlRing.visible=true;G._ctrlRing.position.set(c.x*SC,.24,c.y*SC);const rs=1+.06*Math.sin(performance.now()/220);G._ctrlRing.scale.set(rs,rs,1)}}else if(G._ctrlRing)G._ctrlRing.visible=false;if(false){}
  const fx=B.own?B.own.x:B.x,fy=B.own?B.own.y:B.y;
  const tx=fx*SC*.85+PW*SC*.15,tz=fy*SC;
