@@ -100,7 +100,7 @@ function start(opts){
  root.querySelector('#sk11').onclick=()=>close(opts&&opts.done);
  Promise.all([import('three'),import('three/addons/loaders/GLTFLoader.js'),import('three/addons/libs/meshopt_decoder.module.js'),import('three/addons/loaders/KTX2Loader.js'),import('three/addons/utils/SkeletonUtils.js')]).then(async([T,G,MK,KX,SU])=>{
   const THREE=T;
-  renderer=new THREE.WebGLRenderer({antialias:true});
+  renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
   renderer.setPixelRatio((window.__APP?Math.min(3,devicePixelRatio||1):Math.min(2,devicePixelRatio||1)));renderer.setSize(innerWidth,innerHeight);
   renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.28;
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -118,6 +118,10 @@ function start(opts){
   L.setKTX2Loader(new KX.KTX2Loader().setTranscoderPath('lib/addons/libs/basis/').detectSupport(renderer));
   const room=await new Promise((res,rej)=>L.load('assets/rooms/meeting.glb',res,undefined,rej));
   const ro=room.scene;const rb=new THREE.Box3().setFromObject(ro);ro.position.y-=rb.min.y;scene.add(ro);
+  ro.traverse(n=>{if(!n.isMesh)return;const nm=(n.name||'').toLowerCase();
+   if(/ceiling|light|lamp|wall|column|pillar/.test(nm)){n.material=n.material.clone();
+    if(n.material.color)n.material.color.multiplyScalar(nm.indexOf('light')>=0?0.5:0.22);
+    n.material.roughness=1;n.material.metalness=0}});
   const size=rb.getSize(new THREE.Vector3());
   // EL 6 crest + wordmark (the game's own mark)
   const drawCrown=(g,cx,cy,sc)=>{g.save();g.translate(cx,cy);g.scale(sc,sc);g.fillStyle='#e8b94a';g.strokeStyle='#8a6414';g.lineWidth=2;
@@ -185,7 +189,7 @@ function start(opts){
    return {o,sway,head:hv};
   };
   // journalists: varied height, tint, pose and position - not a row of clones
-  const JX=[-0.85,0.00,0.70,1.55];
+  const JX=[-1.18,-0.30,0.52,1.30];const JZ=[-1.10,-1.20,-1.12,-1.24];
   const JOPT=[
    {h:.97,tint:'#2b3446',lean:.22,armX:1.15,faA:-1.25,turn:.18},   // leaning in with a mic
    {h:1.03,tint:'#4a3a2c',lean:.16,armX:1.30,faA:-1.45,turn:-.22},  // writing on a pad
@@ -194,7 +198,7 @@ function start(opts){
   ];
   const ppl=[];
   for(let i=0;i<4;i++){
-   const p=mkPerson(JX[i],-0.90,0,JOPT[i]);
+   const p=mkPerson(JX[i],JZ[i],JOPT[i].rot||0,JOPT[i]);
    ppl.push(p);
   }
   // club side of the table: an official and the coach beside the player, so no chair in frame is empty
@@ -203,16 +207,35 @@ function start(opts){
   // mics + pads + cameras
   const micMat=new THREE.MeshStandardMaterial({color:0x1a1c22,roughness:.45,metalness:.55});
   const foam=new THREE.MeshStandardMaterial({color:0x2a2f38,roughness:.95});
-  JX.forEach((x,i)=>{
-   const base=new THREE.Mesh(new THREE.CylinderGeometry(.055,.062,.014,16),micMat);
-   base.position.set(x,.747,-.45);scene.add(base);
-   const stand=new THREE.Mesh(new THREE.CylinderGeometry(.008,.010,.26,10),micMat);
-   stand.position.set(x,.86,-.45);stand.rotation.x=-.18;scene.add(stand);
-   const head2=new THREE.Mesh(new THREE.SphereGeometry(.032,14,10),foam);
-   head2.position.set(x,.995,-.40);scene.add(head2);
-   if(i===1){const pad=new THREE.Mesh(new THREE.BoxGeometry(.24,.012,.32),new THREE.MeshStandardMaterial({color:0xf1ead6,roughness:.95}));
-    pad.position.set(x-.12,.72,-.42);pad.rotation.y=.25;scene.add(pad);}
-  });
+  const mkMic=(x,z,tilt)=>{
+   const base=new THREE.Mesh(new THREE.CylinderGeometry(.052,.060,.013,16),micMat);
+   base.position.set(x,.747,z);scene.add(base);
+   const stand=new THREE.Mesh(new THREE.CylinderGeometry(.008,.010,.24,10),micMat);
+   stand.position.set(x,.855,z);stand.rotation.x=tilt;scene.add(stand);
+   const head2=new THREE.Mesh(new THREE.SphereGeometry(.031,14,10),foam);
+   head2.position.set(x,.975,z+(tilt<0?.05:-.05));scene.add(head2);
+  };
+  [-0.85,0.00,0.70].forEach(x=>mkMic(x,0.46,-0.20));
+  [-0.62,0.44].forEach(x=>mkMic(x,-0.58,0.20));
+  // props on the table: water, glasses, papers, a nameplate - the table was a bare slab
+  const glassMat=new THREE.MeshPhysicalMaterial({color:0xdfeaf2,roughness:.06,metalness:0,transparent:true,opacity:.32});
+  const waterMat=new THREE.MeshStandardMaterial({color:0x9fc7e8,roughness:.35,metalness:0,transparent:true,opacity:.55});
+  const paperMat=new THREE.MeshStandardMaterial({color:0xf4f1e6,roughness:.95});
+  const capMat=new THREE.MeshStandardMaterial({color:0x2a6fb0,roughness:.5});
+  const bottle=(x,z)=>{const b=new THREE.Mesh(new THREE.CylinderGeometry(.032,.036,.20,14),waterMat);b.position.set(x,.845,z);scene.add(b);
+   const cap=new THREE.Mesh(new THREE.CylinderGeometry(.016,.016,.026,12),capMat);cap.position.set(x,.958,z);scene.add(cap);
+   const glass=new THREE.Mesh(new THREE.CylinderGeometry(.034,.028,.085,16,1,true),glassMat);glass.position.set(x+.13,.787,z+.06);scene.add(glass)};
+  bottle(-1.12,.28);bottle(0.30,.30);bottle(1.20,.26);
+  [[-0.55,.34,.18],[-0.20,.30,-.12],[0.55,.33,.1],[1.02,.30,-.08]].forEach(([x,z,rot])=>{
+   const pp=new THREE.Mesh(new THREE.BoxGeometry(.21,.004,.29),paperMat);pp.position.set(x,.752,z);pp.rotation.y=rot;scene.add(pp)});
+  {const plate=new THREE.Mesh(new THREE.BoxGeometry(.34,.055,.11),new THREE.MeshStandardMaterial({color:0x14181f,roughness:.55,metalness:.2}));
+   plate.position.set(0,.778,0.30);scene.add(plate);
+   const cv2=document.createElement('canvas');cv2.width=512;cv2.height=160;const c2=cv2.getContext('2d');
+   c2.fillStyle='#0e131b';c2.fillRect(0,0,512,160);c2.fillStyle='#e8c05a';c2.font='bold 54px serif';c2.textAlign='center';c2.textBaseline='middle';
+   c2.fillText('كن أسطورة',256,80);
+   const tt=new THREE.CanvasTexture(cv2);tt.colorSpace=THREE.SRGBColorSpace;
+   const face=new THREE.Mesh(new THREE.PlaneGeometry(.32,.10),new THREE.MeshBasicMaterial({map:tt}));
+   face.position.set(0,.778,0.2445);face.rotation.y=Math.PI;scene.add(face)}
   // two cameras behind the journalists
   [-2.85,2.85].forEach(x=>{
    const body=new THREE.Mesh(new THREE.BoxGeometry(.20,.15,.28),new THREE.MeshStandardMaterial({color:0x1b1e26,roughness:.5,metalness:.3}));
@@ -238,8 +261,8 @@ function start(opts){
   window.__pcJ=ppl.map((p,i)=>{const v=new THREE.Vector3();p.o.getWorldPosition(v);const h=new THREE.Vector3();if(p.head)h.copy(p.head);return {i,pos:[+v.x.toFixed(2),+v.y.toFixed(2),+v.z.toFixed(2)],head:[+h.x.toFixed(2),+h.y.toFixed(2),+h.z.toFixed(2)]}});
   /* cinematic director: four press-room angles, auto-cutting, drag to look, press flashes */
   const VIEWS=[
-   {p:[2.02,1.50,-1.72],l:[-0.10,1.22,0.90],fov:56},   // wide over the press row
-   {p:[1.75,1.78,-1.90],l:[0.02,1.05,0.90],fov:58}    // higher, tighter over the press row
+   {p:[1.92,1.56,-1.74],l:[-0.04,1.20,0.86],fov:56},   // wide over the press row
+   {p:[1.05,1.74,-1.98],l:[0.02,1.06,0.85],fov:54}    // higher, tighter over the press row
   ];
   let viewI=0,viewT=0,auto=true,dragX=0,dragY=0,lookV=new THREE.Vector3(VIEWS[0].l[0],VIEWS[0].l[1],VIEWS[0].l[2]);
   try{cam.position.set(VIEWS[0].p[0],VIEWS[0].p[1],VIEWS[0].p[2]);cam.fov=VIEWS[0].fov;cam.updateProjectionMatrix();cam.lookAt(lookV)}catch(e){}
