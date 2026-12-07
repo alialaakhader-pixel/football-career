@@ -378,7 +378,7 @@ function start(opts){
   ask();
  }).catch(e=>{window.__pc11Err=String(e&&e.message||e);const d=root.querySelector('.ld');if(d)d.textContent='تعذّر تحميل المؤتمر';setTimeout(()=>close(opts&&opts.done),1500)});
  function ask(){
-  const q=QS_TXT[idx];if(!q){summary();return}
+  const q=(opts&&Array.isArray(opts.questions)&&opts.questions.length?opts.questions:QS_TXT)[idx];if(!q){summary();return}
   shot=idx===0?0:1+((idx-1)%Math.max(1,(window.__pcShotN||4)-1));shotT=0;
   const NM={lead:'قيادي',hot:'حاد المزاج',calm:'هادي',conf:'واثق',amb:'طموح',hum:'متواضع'};
   const dlg=root.querySelector('.dlg');
