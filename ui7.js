@@ -251,17 +251,17 @@ function start(opts){
     return o};
    const tz=size.z/2;const seatY=0;
    window.__ngRoom={x:size.x,y:size.y,z:size.z,tz};
-   mk(-0.85,-0.91,0.45,{suit:'#59616f',h:1.0,seatY,ph:0,turn:0.18,headUp:0.16,armZ:.15,armX:0.30,faA:-0.40,lean:0.15});
+   mk(-0.85,-0.91,0.62,{suit:'#59616f',h:1.0,seatY,ph:0,turn:0.0,headUp:0.0,armZ:.15,armX:0.30,faA:-0.40,lean:0.15});
    {const lookP=(SIGN?(opts.look||{}):(S.look||{}))||{};
     // the created player sits on the same suit rig as the club man, wearing his own skin,
     // hair, height and build instead of the low-poly kit model
     const pl=mkLook(-0.82,0.80,Math.PI-0.45,
       {skin:lookP.skin||'#c98a63',hair:lookP.hair||'#2a1a10',suit:'#1b2029',shirt:'#f2f4f7'},
-      {h:lookP.h||1,seatY,ph:.7,lean:0.15,armZ:.15,armX:0.30,faA:-0.40,turn:-.10,headUp:-0.55});
+      {h:lookP.h||1,seatY,ph:.7,lean:0.15,armZ:.15,armX:0.30,faA:-0.40,turn:0.16,headUp:-0.24});
     try{window.__ngPlayer=pl}catch(e){}
    }
-   if(SIGN){mkSuit(-0.85,-0.90,0.0,{suit:'#3a3f4a',h:1.035,seatY,ph:1.3,turn:0.14,armZ:.35,armX:.95,faA:-.90,headUp:.16});}
-   else{mkSuit(2.40,0.04,-Math.PI/2,{suit:'#3a3f4a',h:1.035,seatY,ph:1.3,turn:0.20,armZ:.35,armX:.95,faA:-.90});}
+   // (the club official is the mk() figure above; a second body here doubled his head)
+   if(!SIGN){mkSuit(2.40,0.04,-Math.PI/2,{suit:'#3a3f4a',h:1.035,seatY,ph:1.3,turn:0.20,armZ:.35,armX:.95,faA:-.90});}
    const t=new THREE.Mesh(new THREE.BoxGeometry(.34,.012,.24),new THREE.MeshStandardMaterial({color:0xf2efe6,roughness:.9}));
    t.position.set(SIGN?-.85:-.05,.747,SIGN?-.50:-.10);t.rotation.y=.18;t.castShadow=true;scene.add(t);
   if(SIGN){const t2=t.clone();t2.position.set(-.66,.747,.36);t2.rotation.y=-.10;scene.add(t2);}
@@ -281,6 +281,9 @@ function start(opts){
    ban.position.set(-2.58,1.62,-0.30);ban.rotation.y=Math.PI/2;scene.add(ban);
    const rug=new THREE.Mesh(new THREE.BoxGeometry(3.4,.02,2.8),new THREE.MeshStandardMaterial({color:0x1d2430,roughness:1}));
    rug.position.set(-0.8,.012,0);scene.add(rug);
+   {const catchl=new THREE.PointLight(0xfff6e8,0.9,4.5,2);catchl.position.set(1.35,1.55,0.55);scene.add(catchl);
+    const fill=new THREE.DirectionalLight(0xe6efff,0.85);fill.position.set(3.0,1.9,1.6);scene.add(fill);
+    const fill2=new THREE.DirectionalLight(0xfff0d8,0.45);fill2.position.set(2.2,1.2,-2.2);scene.add(fill2);}
    // العقد مفتوح على الطاولة بين اللاعب ورئيس النادي، ومقروء من ناحية اللاعب
    {const cc=document.createElement('canvas');cc.width=760;cc.height=1000;const cg=cc.getContext('2d');
     cg.fillStyle='#f7f3e7';cg.fillRect(0,0,760,1000);
