@@ -75,48 +75,42 @@ function build(){
   const rim=new THREE.DirectionalLight(0x9fc4ff,.9);rim.position.set(-2.4,2.0,-2.0);scene.add(rim);
   const floor=new THREE.Mesh(new THREE.CircleGeometry(1.4,48),new THREE.MeshStandardMaterial({color:0x0e1a26,roughness:.95}));
   floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
-  const g=await new Promise((res,rej)=>new G.GLTFLoader().load('assets/p/player_lo.gltf',res,undefined,rej));
+  const g=await new Promise((res,rej)=>new G.GLTFLoader().load('assets/player.glb',res,undefined,rej));
   const holder=new THREE.Group();holder.add(g.scene);scene.add(holder);
   holder.updateMatrixWorld(true);
   const box=new THREE.Box3().setFromObject(holder);
   const h0=Math.max(.2,box.max.y-box.min.y),yMin=box.min.y;
   // relaxed stance from the T-pose bind: arms down at the sides, slight elbow bend
+  /* The old character's arm geometry collapsed into the torso, so the preview now uses the
+     game's own CC0 rigged footballer (Casual_Male), which has proper arms, a full skeleton and
+     an Idle clip. Kit colours come from the Shirt / Pants / Skin / Hair materials. */
   const bone=(re)=>{let o=null;g.scene.traverse(n=>{if(n.isBone&&!o&&re.test(n.name))o=n});return o};
-  const rot=(b,axis,ang)=>{if(b)b.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(axis,ang))};
-  const Z=new THREE.Vector3(0,0,1),XA=new THREE.Vector3(1,0,0),YA=new THREE.Vector3(0,1,0);
-  const LA=bone(/LeftArm_/),RA=bone(/RightArm_/),LF=bone(/LeftForeArm_/),RF=bone(/RightForeArm_/);
-  // pose by aiming each limb's world direction instead of guessing local axes
-  const aim=(b,child,dir)=>{
-   if(!b||!child)return;
-   b.parent.updateWorldMatrix(true,false);
-   const wp=new THREE.Vector3(),cp=new THREE.Vector3();b.getWorldPosition(wp);child.getWorldPosition(cp);
-   const cur=cp.clone().sub(wp);if(cur.lengthSq()<1e-8)return;
-   const q=new THREE.Quaternion().setFromUnitVectors(cur.normalize(),dir.clone().normalize());
-   const Qp=new THREE.Quaternion();b.parent.getWorldQuaternion(Qp);
-   b.quaternion.copy(Qp.clone().invert().multiply(q).multiply(Qp).multiply(b.quaternion));
-   b.updateMatrixWorld(true);
-  };
-  const lHand=bone(/LeftHand_/)||LF,rHand=bone(/RightHand_/)||RF;
-  // upper arms hang down and slightly forward, elbows a touch out from the body
-  aim(LA,LF,new THREE.Vector3(-0.36,-1,0.04));
-  aim(RA,RF,new THREE.Vector3(0.36,-1,0.04));
-  // forearms carry a small elbow bend forward, hands settle by the hips
-  aim(LF,lHand,new THREE.Vector3(-0.16,-1,0.26));
-  aim(RF,rHand,new THREE.Vector3(0.16,-1,0.26));
-  // fingers: the bind pose splays them wide; curl them into a relaxed cup
-  const fingerRot=(re,ang)=>{g.scene.traverse(n=>{if(n.isBone&&re.test(n.name))n.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),ang))})};
-  fingerRot(/Index[123]_|Middle[123]_|Ring[123]_|Little[123]_/,0.30);
-  fingerRot(/Thumb[12]_/,0.14);
-  fingerRot(/Index4_|Middle4_|Ring4_|Little4_/,0.18);
+  const mixer=new THREE.AnimationMixer(g.scene);
+  try{const idle=g.animations.find(c=>/idle/i.test(c.name))||g.animations[0];if(idle){const act=mixer.clipAction(idle);act.play()}}catch(e){}
   g.scene.updateMatrixWorld(true);
-  const parts={};const order=['body','lash','hair','shirt','shoes','shorts','socks'];let mi=0;
-  g.scene.traverse(n=>{if(!n.isMesh)return;n.frustumCulled=false;n.castShadow=true;n.material=n.material.clone();
-   const nm=n.name||'';const byName=/Object_8$/.test(nm)?'body':/Object_10$/.test(nm)?'lash':/Object_12$/.test(nm)?'hair':/Object_14$/.test(nm)?'shirt':/Object_16$/.test(nm)?'shoes':/Object_18$/.test(nm)?'shorts':/Object_20$/.test(nm)?'socks':'';
-   parts[byName||order[mi]||('m'+mi)]=n;mi++});
-  const head=bone(/Head_29|Head_\d+/);let headY0=1.1;
+  const parts={};
+  const matMap={};
+  g.scene.traverse(n=>{if(!n.isMesh)return;n.frustumCulled=false;n.castShadow=true;n.receiveShadow=true;
+   const mats=Array.isArray(n.material)?n.material:[n.material];
+   const cloned=mats.map(m=>{const c=m.clone();return c});
+   n.material=Array.isArray(n.material)?cloned:cloned[0];
+   const list=Array.isArray(n.material)?n.material:[n.material];
+   list.forEach(m=>{const nm=(m.name||'').toLowerCase();
+    if(nm.indexOf('skin')>=0)parts.body={material:m};
+    else if(nm.indexOf('face')>=0)parts.face={material:m};
+    else if(nm.indexOf('hair')>=0)parts.hair={material:m};
+    else if(nm.indexOf('shirt')>=0)parts.shirt={material:m};
+    else if(nm.indexOf('pants')>=0)parts.shorts={material:m};
+    else if(nm.indexOf('belt')>=0)parts.shoes={material:m}})});
+  const head=bone(/^Head$/)||bone(/Head/i);let headY0=1.1;
   if(head){const p=new THREE.Vector3();head.getWorldPosition(p);headY0=p.y}
-  R={renderer,scene,cam,holder,h0,yMin,parts,headY0,gscene:g.scene,sway:[]};
-  R.arms={LA:LA,RA:RA,LF:LF,RF:RF,bind:{LA:LA&&LA.quaternion.clone(),RA:RA&&RA.quaternion.clone(),LF:LF&&LF.quaternion.clone(),RF:RF&&RF.quaternion.clone()}};
+  R={renderer,scene,cam,holder,h0,yMin,parts,headY0,gscene:g.scene,sway:[],mixer};
+  try{
+   const kc=(function(){try{return (S.clubs[S.club].kit||'#2a8ae8')}catch(e){return '#2a8ae8'}})();
+   const kits=[];g.scene.traverse(n=>{if(n.isMesh&&n.material){const m=n.material;if(m&&m.map)m.color.set(kc);m.needsUpdate=true;kits.push(m)}});
+   R.kitMats=kits;
+  }catch(e){}
+  R.arms={};
   ['Spine_01','Spine_02','Neck'].forEach(k=>{const b=bone(new RegExp(k+'_'));if(b)R.sway.push({b,q:b.quaternion.clone()})});
   tint();
   const cv=renderer.domElement;
@@ -128,6 +122,7 @@ function build(){
    spinT=Math.max(0,spinT-dt);
    if(!drag&&spinT<=0&&!faceMode)holder.rotation.y+=dt*.22;
    const t=now/1000;
+   if(R.mixer)try{R.mixer.update(dt)}catch(e){}
    for(const s of R.sway){s.b.quaternion.copy(s.q);s.b.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(.012*Math.sin(t*1.1),0,.008*Math.sin(t*.7),'XYZ')))}
    renderer.render(scene,cam)}
   loop();
@@ -150,7 +145,7 @@ function tint(){
   R.holder.scale.set(sc*bw*wt,sc,sc*bw*wt);
   if(R.parts.body)R.parts.body.material.color.copy(new THREE.Color(a.skin||'#ffffff'));
   const hair=R.parts.hair;
-  if(hair){
+  if(hair&&hair.isMesh){
    if(!R.hairB){R.hairB={p:hair.position.clone()};hair.geometry.computeBoundingBox();R.hairB.c=hair.geometry.boundingBox.getCenter(new THREE.Vector3())}
    const hl=Math.max(.6,Math.min(1.35,a.hl||1)),sx=1+(hl-1)*0.22,sy=hl;
    hair.scale.set(sx,sy,sx);
