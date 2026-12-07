@@ -57,8 +57,8 @@ public class MainActivity extends Activity {
         try { server = new AssetServer(this); server.start(); local = server.url(); } catch (Exception e) { server = null; }
         if (local != null) { setContentView(web); web.loadUrl(local); }
         else { showLocalFailure(); }
-        /* The OTA content-package downloader was never requested. Keep the code, keep it out of
-           the boot path: nothing is fetched or replaced unless CONTENT_UPDATES_ENABLED is turned on. */
+        /* Check for a content-only update in the background. The installed APK remains usable offline;
+           updated files are staged and switched atomically after a successful download. */
         if (CONTENT_UPDATES_ENABLED) checkContentUpdate();
     }
 
@@ -94,7 +94,7 @@ public class MainActivity extends Activity {
         } catch (Exception e) { return -1; }
     }
 
-    private static final boolean CONTENT_UPDATES_ENABLED = false;
+    private static final boolean CONTENT_UPDATES_ENABLED = true;
 
     private static final String CONTENT_UPDATE_URL = "https://raw.githubusercontent.com/alialaakhader-pixel/football-career/main/content-update.json";
 
