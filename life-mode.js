@@ -6,12 +6,12 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
   'use strict';
   const STORE='el6_life_v1';
   const saved=(()=>{try{return JSON.parse(localStorage.getItem(STORE))||{}}catch(_){return {}}})();
-  const state={xp:Math.max(0,saved.xp||0),level:Math.max(1,saved.level||1),done:saved.done||[],cash:saved.cash||250};
+  const state={xp:Math.max(0,saved.xp||0),level:Math.max(1,saved.level||1),done:saved.done||[],cash:saved.cash||250,popularity:Math.max(0,Math.min(1000,saved.popularity||0)),talked:saved.talked||[],lastBonus:saved.lastBonus||''};
   const missions=[
-    {id:'park',name:'زيارة الحديقة',desc:'امشِ إلى الحديقة العامة',reward:120,x:0,z:-34,color:0x63e68c,icon:'🌳'},
-    {id:'pitch',name:'تدريب إضافي',desc:'اذهب إلى ملعب التدريب',reward:180,x:31,z:8,color:0xffd35b,icon:'⚽'},
-    {id:'cafe',name:'استراحة اللاعب',desc:'قابل صديقك عند المقهى',reward:100,x:-31,z:9,color:0xff9b58,icon:'☕'},
-    {id:'coach',name:'موعد مع المدرب',desc:'قابل المدرب بجوار النادي',reward:220,x:0,z:42,color:0x67c9ff,icon:'🧢'}
+    {id:'park',name:'زيارة الحديقة',desc:'امشِ إلى الحديقة العامة وخذ استراحة',reward:120,x:0,z:-34,color:0x63e68c,icon:'🌳',fame:5},
+    {id:'pitch',name:'تدريب إضافي',desc:'اذهب إلى ملعب التدريب',reward:180,x:31,z:8,color:0xffd35b,icon:'⚽',fame:12},
+    {id:'cafe',name:'استراحة اللاعب',desc:'قابل صديقك عند المقهى',reward:100,x:-31,z:9,color:0xff9b58,icon:'☕',fame:8},
+    {id:'coach',name:'موعد مع المدرب',desc:'قابل المدرب بجوار النادي',reward:220,x:0,z:42,color:0x67c9ff,icon:'🧢',fame:18}
   ];
   const style=document.createElement('style');
   style.textContent=`
@@ -37,7 +37,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
   if(LIFE_ENTRY_ON)document.body.appendChild(launch);
   const root=document.createElement('section');root.id='el6Life';root.innerHTML=`
     <canvas id="el6World"></canvas>
-    <div id="el6Hud"><div class="el6Panel"><b>EL6 • حياة اللاعب</b><div id="el6Stats">المستوى 1 • XP 0</div><div id="el6Stamina"><div id="el6StaminaFill"></div></div><small id="el6EnergyLabel" style="color:#b8c9d8">الطاقة 100%</small></div><div class="el6Panel" id="el6Cash">💰 250</div></div>
+    <div id="el6Hud"><div class="el6Panel"><b>EL6 • حياة اللاعب</b><div id="el6Stats">المستوى 1 • XP 0 • ⭐ شهرة 0</div><div id="el6Stamina"><div id="el6StaminaFill"></div></div><small id="el6EnergyLabel" style="color:#b8c9d8">الطاقة 100%</small></div><div class="el6Panel" id="el6Cash">💰 250</div></div>
     <div id="el6Mission" class="el6Panel"><b>مهمات يوم الإجازة</b><div id="el6MissionList"></div><div style="opacity:.75">اقترب من العلامة الذهبية ثم اضغط تفاعل</div></div>
     <button id="el6Exit">✕ رجوع</button><button id="el6View">👁 منظور أول</button>
     <div id="el6Controls"><button data-move="forward">▲</button><button data-move="left">◀</button><button data-move="back">▼</button><button data-move="right">▶</button></div><button id="el6Sprint">🏃 ركض</button>
@@ -177,7 +177,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
       const tail=new THREE.Mesh(new THREE.BoxGeometry(.3,.14,.06),new THREE.MeshBasicMaterial({color:0xc52b2b}));
       tail.position.set(wx,.72,1.88);g.add(tail);
     }
-    g.position.set(x,0,z);scene.add(g);traffic.push({group:g,speed});
+    g.position.set(x,0,z);g.rotation.y=speed<0?Math.PI:0;scene.add(g);traffic.push({group:g,speed});
   }
   function makeFirstPersonHands(){
     const rig=new THREE.Group();
@@ -196,8 +196,8 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
   function setPerspective(){
     firstPerson=!firstPerson;$('el6View').textContent=firstPerson?'🎥 منظور ثالث':'👁 منظور أول';
     if(player)player.visible=!firstPerson;
-    if(firstPerson){camera.position.set(0,1.62,0);camera.rotation.order='YXZ';camera.rotation.set(viewPitch,viewYaw,0);if(!fpHands)fpHands=makeFirstPersonHands();fpHands.visible=true;}
-    else{if(fpHands)fpHands.visible=false;camera.rotation.set(0,0,0);}
+    if(firstPerson){viewYaw=cameraYaw;camera.position.set(0,1.62,0);camera.rotation.order='YXZ';camera.rotation.set(viewPitch,viewYaw,0);if(!fpHands)fpHands=makeFirstPersonHands();fpHands.visible=true;}
+    else{cameraYaw=viewYaw;if(fpHands)fpHands.visible=false;camera.rotation.set(0,0,0);}
   }
   function buildWorld(){
     obstacles=[];npcAgents=[];traffic=[];
@@ -228,8 +228,8 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
         const bb=new THREE.Box3().setFromObject(npc),ss=bb.getSize(new THREE.Vector3()),sc=1.72/Math.max(ss.y,.01);
         npc.scale.setScalar(sc);npc.position.y=-bb.min.y*sc;
       }else npc=makePerson([0x2867a8,0x9a4a42,0x5b6b37,0x6d54a2][i%4]);
-      const [sx,sz]=npcSpawns[i];npc.position.set(sx,0,sz);scene.add(npc);
-      npc.userData.npc=true;npc.userData.fan=true;
+      const [sx,sz]=npcSpawns[i];npc.position.set(sx,npc.position.y,sz);scene.add(npc);
+      npc.userData.npc=true;npc.userData.fan=true;npc.userData.fanId='fan-'+i;
       const lane=i%2===0?1:-1;
       npcAgents.push({mesh:npc,phase:i*.8,speed:.42+(i%3)*.13,points:[[sx,sz],[sx+lane*(1.8+i%2),sz+2.8],[sx-lane*1.1,sz+5.2]],index:1,baseY:npc.position.y});
     }
@@ -250,15 +250,20 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
   }
   function drawMissions(){
     $('el6MissionList').innerHTML=missions.map(m=>'<div style="margin-top:5px;'+(state.done.includes(m.id)?'opacity:.4;text-decoration:line-through':'')+'">'+m.icon+' '+m.name+' <b>+'+m.reward+' XP</b></div>').join('');
-    $('el6Stats').textContent='المستوى '+state.level+' • XP '+state.xp+' • '+state.done.length+'/'+missions.length+' مهمات';
+    $('el6Stats').textContent='المستوى '+state.level+' • XP '+state.xp+' • ⭐ شهرة '+state.popularity+' • '+state.done.length+'/'+missions.length+' مهمات';
     $('el6Cash').textContent='💰 '+state.cash;
   }
   function save(){localStorage.setItem(STORE,JSON.stringify(state));drawMissions()}
   function showToast(s){const t=$('el6Toast');t.textContent=s;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2400)}
   function resize(){if(!renderer||!camera)return;renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
+  function grantDailyBonus(){
+    const now=new Date(),today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+    if(state.lastBonus===today)return false;
+    state.lastBonus=today;state.cash+=40;state.xp+=20;state.level=Math.max(state.level,Math.floor(state.xp/250)+1);save();return true;
+  }
   async function start(){
     if(active)return;active=true;root.classList.add('open');
-    try{renderer=new THREE.WebGLRenderer({canvas,antialias:innerWidth>700,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;await loadLifeAssets();buildWorld();resize();drawMissions();$('el6Mission').style.display='block';loop()}
+    try{renderer=new THREE.WebGLRenderer({canvas,antialias:innerWidth>700,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;await loadLifeAssets();buildWorld();resize();drawMissions();$('el6Mission').style.display='block';if(grantDailyBonus())showToast('🎁 مكافأة دخول اليوم: +40 عملة و+20 XP');loop()}
     catch(e){showToast('تعذر تشغيل عالم 3D على هذا الجهاز');console.error(e)}
   }
   function stop(){active=false;root.classList.remove('open');cancelAnimationFrame(raf);keys.forward=keys.back=keys.left=keys.right=keys.sprint=false;sprintHeld=false;lookPointer=null;if(renderer){renderer.dispose();renderer=null}}
@@ -278,14 +283,26 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     root.appendChild(panel);
     const take=panel.querySelector('#el6TakePhoto'),back=panel.querySelector('#el6ReturnPhone'),anim=panel.querySelector('#el6PhoneAnim');
     take.onclick=()=>{take.disabled=true;anim.textContent='📱 🤳 📸';anim.animate([{transform:'translateY(0)'},{transform:'translateY(-18px) rotate(-12deg)'},{transform:'translateY(0)'}],{duration:850,easing:'ease-in-out'});back.disabled=false;showToast('اتصورت مع المشجع!')};
-    back.onclick=()=>{photoCount++;state.xp+=35;state.cash+=20;save();if(phoneProp&&phoneHand)phoneHand.remove(phoneProp);phoneProp=null;if(phoneArm&&armRest)phoneArm.quaternion.copy(armRest);armRest=null;panel.remove();photoBusy=false;showToast('رجّعت الموبايل للمشجع • +35 XP • الصور: '+photoCount)};
+    back.onclick=()=>{photoCount++;state.xp+=35;state.cash+=20;state.popularity=Math.min(1000,state.popularity+25);save();if(phoneProp&&phoneHand)phoneHand.remove(phoneProp);phoneProp=null;if(phoneArm&&armRest)phoneArm.quaternion.copy(armRest);armRest=null;panel.remove();photoBusy=false;showToast('رجّعت الموبايل للمشجع • +35 XP • +25 شهرة • الصور: '+photoCount)};
+  }
+  function openFanChat(npc){
+    if(!npc||photoBusy)return;photoBusy=true;
+    const id=npc.userData.fanId||'fan-unknown',known=state.talked.includes(id);
+    const lines=['شوفت ماتشكم الأخير؟ لعبك كان ممتاز!','إيه أخبار النادي؟ الجمهور مستني بطولة السنة دي.','بالتوفيق في المباراة الجاية، إحنا وراك!','خليك مركز في التمرين، الموسم لسه طويل.'];
+    const line=lines[Math.abs(id.split('').reduce((a,ch)=>a+ch.charCodeAt(0),0))%lines.length];
+    const panel=document.createElement('div');panel.style.cssText='position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:#020812d9;padding:18px;direction:rtl';
+    panel.innerHTML='<div style="width:min(430px,94vw);padding:20px;border:1px solid #d9b75f;border-radius:20px;background:linear-gradient(145deg,#172b40,#08121e);text-align:center"><div style="font-size:40px">🗣️</div><h3 style="color:#ffe08a">حديث مع مشجع</h3><p style="color:#d5e1ed;line-height:1.8">"'+line+'"</p><div style="color:#9eb4c8;font-size:13px;margin:8px">'+(known?'قابلت المشجع ده قبل كده':'أول مرة تتكلم معاه')+'</div><button id="el6FanReply" style="border:0;border-radius:12px;padding:12px 16px;background:#e8bd59;color:#211707;font-weight:900;margin:5px">🤝 رد عليه</button><button id="el6FanPhoto" style="border:1px solid #7890a8;border-radius:12px;padding:12px 16px;background:#13263a;color:white;font-weight:800;margin:5px">📸 صورة معاه</button><button id="el6FanClose" style="border:0;border-radius:12px;padding:10px 16px;background:#26384a;color:white;margin:5px">إنهاء الحديث</button></div>';
+    root.appendChild(panel);
+    panel.querySelector('#el6FanReply').onclick=()=>{if(!known){state.talked.push(id);state.popularity=Math.min(1000,state.popularity+5);state.xp+=10;state.level=Math.max(state.level,Math.floor(state.xp/250)+1);save();showToast('كسبت احترام مشجع جديد • +5 شهرة • +10 XP')}else showToast('سعيد إنك قابلت المشجع مرة تانية!');panel.remove();photoBusy=false};
+    panel.querySelector('#el6FanPhoto').onclick=()=>{panel.remove();photoBusy=false;openFanPhoto()};
+    panel.querySelector('#el6FanClose').onclick=()=>{panel.remove();photoBusy=false};
   }
   function interact(){
     const fan=window.__el6NearestFan;
-    if(fan&&fan.distance<5){openFanPhoto();return}
+    if(fan&&fan.distance<5){openFanChat(fan.npc);return}
     if(!near){showToast('اقترب من مشجع لطلب صورة أو من علامة مهمة');return}
     if(state.done.includes(near.id)){showToast('أنجزت هذه المهمة بالفعل');return}
-    state.done.push(near.id);state.xp+=near.reward;state.cash+=Math.round(near.reward/8);
+    state.done.push(near.id);state.xp+=near.reward;state.cash+=Math.round(near.reward/8);state.popularity=Math.min(1000,state.popularity+(near.fame||5));
     const next=Math.floor(state.xp/250)+1;if(next>state.level){state.level=next;showToast('🎉 مستوى جديد! وصلت للمستوى '+next)}else showToast('تمت المهمة: '+near.name+' • +'+near.reward+' XP');
     save();if(near.marker){scene.remove(near.marker);near.marker=null}near=null;
   }
@@ -337,7 +354,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     let fan=null,fd=1e9;npcAgents.forEach(n=>{const d=n.mesh.position.distanceTo(player.position);if(d<fd){fd=d;fan=n.mesh}});
     window.__el6NearestFan=fan?{npc:fan,distance:fd}:null;
     $('el6Action').style.opacity=(fd<5||near&&best<4.5)?'1':'.55';
-    $('el6Action').textContent=fd<5?'📸 اتصور مع المشجع':near&&best<4.5?'ابدأ المهمة':'تفاعل';
+    $('el6Action').textContent=fd<5?'💬 تحدث مع المشجع':near&&best<4.5?'ابدأ المهمة':'تفاعل';
     missions.forEach(m=>{if(m.marker){m.marker.rotation.y+=dt*.65;const pulse=1+Math.sin(performance.now()*.003+m.x)*.055;m.marker.scale.setScalar(pulse)}});
     renderer.render(scene,camera);
   }
