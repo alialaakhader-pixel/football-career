@@ -316,7 +316,13 @@ class AssetServer {
     }
 
     private byte[] readAsset(String path) throws Exception {
-        File updated = new File(app.getFilesDir(), "game-content/" + path);\n        if (updated.isFile()) {\n            try (InputStream override = new java.io.FileInputStream(updated); ByteArrayOutputStream out = new ByteArrayOutputStream()) {\n                byte[] b = new byte[65536]; int n; while ((n = override.read(b)) > 0) out.write(b, 0, n); return out.toByteArray();\n            }\n        }\n        InputStream is = app.getAssets().open(path);
+        File updated = new File(app.getFilesDir(), "game-content/" + path);
+        if (updated.isFile()) {
+            try (InputStream override = new java.io.FileInputStream(updated); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                byte[] b = new byte[65536]; int n; while ((n = override.read(b)) > 0) out.write(b, 0, n); return out.toByteArray();
+            }
+        }
+        InputStream is = app.getAssets().open(path);
         try {
             ByteArrayOutputStream bo = new ByteArrayOutputStream(Math.max(4096, is.available()));
             byte[] buf = new byte[65536];
