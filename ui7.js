@@ -248,6 +248,7 @@ function start(opts){
     if(hairM&&look.hair)hairM.material.color.set(look.hair);
     if(lashM&&(look.brow||look.hair))lashM.material.color.set(look.brow||look.hair);
     if(shirt)shirt.material.color.set(kit);
+    o.updateMatrixWorld(true);
     const bbP=new THREE.Box3().setFromObject(o);const phP=bbP.max.y-bbP.min.y||1.8;
     const scP=1.78*(look.h||1)/phP;o.scale.setScalar(scP);
     const Bp={};o.updateMatrixWorld(true);o.traverse(n=>{if(n.isBone)Bp[n.name.replace(/^mixamorig5/,'').replace(/_\d+$/,'')]=n});
@@ -269,6 +270,7 @@ function start(opts){
     const hip=new THREE.Vector3();if(Bp.Hips)Bp.Hips.getWorldPosition(hip);
     o.position.y=SEAT-(Bp.Hips?hip.y:SEAT);
     scene.add(o);
+    try{window.__pp={pos:o.position.toArray(),sc:o.scale.toArray(),vis:o.visible,par:!!o.parent,rot:o.rotation.y}}catch(e){}
     const swayP=[];['Spine','Spine1','Spine2','Head'].forEach(k=>{if(Bp[k])swayP.push({b:Bp[k],q:Bp[k].quaternion.clone()})});
     sitters.push({sway:swayP,ph:.7,lean:1});
     try{const hb=Bp.Head;if(hb){const hv=new THREE.Vector3();hb.getWorldPosition(hv);heads.push({obj:o,hv})}}catch(e){}
@@ -289,10 +291,11 @@ function start(opts){
    const side=new THREE.Vector3(fw.z,0,-fw.x).normalize();
    const c=h.hv.clone().addScaledVector(fw,.92).addScaledVector(side,fi%2?-.22:.22);c.y=h.hv.y+.10;
    return{p:[c.x,c.y,c.z],l:[h.hv.x,h.hv.y+.01,h.hv.z]}});
-  const shots=[wide[0]];
+  const shots=[SIGN?{p:[-0.82,1.45,2.75],l:[-0.82,0.95,0.91]}:wide[0]];
   for(let i=0;i<faces.length;i++){shots.push(faces[i]);if(wide[i+1])shots.push(wide[i+1])}
   if(shots.length<2)shots.push(...wide.slice(1));
   window.__ng7Shot=i=>{shot=i;shotT=0};
+  window.__ngCam=(p,l)=>{signCam={p:p,l:l};shotT=0};
   function place(){const s=shots[shot%shots.length];cam.position.set(s.p[0],s.p[1],s.p[2]);cam.lookAt(s.l[0],s.l[1],s.l[2])}
   place();
   let last=performance.now();
