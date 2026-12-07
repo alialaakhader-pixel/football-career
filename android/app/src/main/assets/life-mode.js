@@ -6,7 +6,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
   'use strict';
   const STORE='el6_life_v1';
   const saved=(()=>{try{return JSON.parse(localStorage.getItem(STORE))||{}}catch(_){return {}}})();
-  const state={xp:Math.max(0,saved.xp||0),level:Math.max(1,saved.level||1),done:saved.done||[],cash:saved.cash||250,popularity:Math.max(0,Math.min(1000,saved.popularity||0)),talked:saved.talked||[],lastBonus:saved.lastBonus||''};
+  const state={xp:Math.max(0,saved.xp||0),level:Math.max(1,saved.level||1),done:saved.done||[],cash:saved.cash||250,popularity:Math.max(0,Math.min(1000,saved.popularity||0)),talked:saved.talked||[],lastBonus:saved.lastBonus||'',trainingShots:Math.max(0,saved.trainingShots||0),trainingGoals:Math.max(0,saved.trainingGoals||0),trainingStreak:Math.max(0,saved.trainingStreak||0),target:saved.target||'center'};
   const missions=[
     {id:'park',name:'زيارة الحديقة',desc:'امشِ إلى الحديقة العامة وخذ استراحة',reward:120,x:0,z:-34,color:0x63e68c,icon:'🌳',fame:5},
     {id:'pitch',name:'تدريب إضافي',desc:'اذهب إلى ملعب التدريب',reward:180,x:31,z:8,color:0xffd35b,icon:'⚽',fame:12},
@@ -25,7 +25,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
   #el6Controls{position:absolute;left:14px;bottom:18px;display:grid;grid-template-columns:56px 56px 56px;grid-template-rows:56px 56px;gap:5px;touch-action:none}#el6Sprint{position:absolute;left:18px;bottom:146px;border:1px solid #ffe08a;background:#152b40e8;color:#ffe08a;border-radius:13px;padding:10px 14px;font-weight:900;touch-action:none}#el6Stamina{height:5px;width:116px;background:#24394c;border-radius:9px;overflow:hidden;margin-top:5px}#el6StaminaFill{height:100%;width:100%;background:linear-gradient(90deg,#48e29b,#c5e86b);border-radius:9px;transition:width .12s}#el6World{touch-action:none}
   #el6Controls button{border:1px solid #ffffff55;background:#0b1b2dcc;color:white;border-radius:15px;font-size:22px;font-weight:900;touch-action:none}
   #el6Controls [data-move=forward]{grid-column:2;grid-row:1}#el6Controls [data-move=left]{grid-column:1;grid-row:2}#el6Controls [data-move=back]{grid-column:2;grid-row:2}#el6Controls [data-move=right]{grid-column:3;grid-row:2}
-  #el6Action{position:absolute;right:18px;bottom:30px;border:0;border-radius:50%;width:78px;height:78px;background:linear-gradient(145deg,#ffe58a,#c38b2b);color:#231807;font-weight:1000;font-size:13px;box-shadow:0 5px 0 #79541d}
+  #el6Action{position:absolute;right:18px;bottom:30px;border:0;border-radius:50%;width:78px;height:78px;background:linear-gradient(145deg,#ffe58a,#c38b2b);color:#231807;font-weight:1000;font-size:13px;box-shadow:0 5px 0 #79541d}#el6Aim{position:absolute;right:14px;bottom:120px;display:flex;gap:6px;padding:6px;border:1px solid #d6b45b88;border-radius:14px;background:#071321e8;z-index:3}#el6Aim button{border:1px solid #ffffff35;border-radius:10px;background:#182b40;color:#e9f2fb;padding:9px 11px;font-weight:800;font-size:12px}#el6Aim button.active{background:#e8bd59;color:#211707;border-color:#ffe08a}#el6TrainingStats{margin-top:7px;color:#d9e7f1;font-size:12px}
   #el6Toast{position:absolute;left:50%;top:43%;transform:translate(-50%,-50%);background:#071321ed;border:1px solid #ffe08a;border-radius:15px;padding:16px 20px;text-align:center;display:none;max-width:85%;font-weight:800}
   #el6Toast.show{display:block}@media(min-width:850px){#el6Controls{left:30px;bottom:30px}#el6Mission{top:86px;width:300px}}
   `;
@@ -37,13 +37,13 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
   const root=document.createElement('section');root.id='el6Life';root.innerHTML=`
     <canvas id="el6World"></canvas>
     <div id="el6Hud"><div class="el6Panel"><b>EL6 • حياة اللاعب</b><div id="el6Stats">المستوى 1 • XP 0 • ⭐ شهرة 0</div><div id="el6Stamina"><div id="el6StaminaFill"></div></div><small id="el6EnergyLabel" style="color:#b8c9d8">الطاقة 100%</small></div><div class="el6Panel" id="el6Cash">💰 250</div></div>
-    <div id="el6Mission" class="el6Panel"><b>مهمات يوم الإجازة</b><div id="el6MissionList"></div><div style="opacity:.75">اقترب من العلامة الذهبية ثم اضغط تفاعل</div></div>
+    <div id="el6Mission" class="el6Panel"><b>مهمات يوم الإجازة</b><div id="el6MissionList"></div><div id="el6TrainingStats">تدريبات التسديد: 0 • أهداف: 0</div><div style="opacity:.75">اقترب من العلامة الذهبية أو الكرة ثم اضغط تفاعل</div></div>
     <button id="el6Exit">✕ رجوع</button><button id="el6View">👁 منظور أول</button>
     <div id="el6Controls"><button data-move="forward">▲</button><button data-move="left">◀</button><button data-move="back">▼</button><button data-move="right">▶</button></div><button id="el6Sprint">🏃 ركض</button>
-    <button id="el6Action">تفاعل</button><div id="el6Toast"></div>`;
+    <div id="el6Aim"><button data-target="left">◀ يسار</button><button data-target="center">وسط</button><button data-target="right">يمين ▶</button></div><button id="el6Action">تفاعل</button><div id="el6Toast"></div>`;
   document.body.appendChild(root);
   const $=id=>document.getElementById(id),canvas=$('el6World');
-  let renderer,scene,camera,player,clock,raf=0,active=false,near=null,toastTimer=0,lifeAssets={},playerMixer=null,playerActions={},photoBusy=false,photoCount=0,phoneProp=null,phoneHand=null,phoneArm=null,armRest=null,firstPerson=false,fpHands=null,viewYaw=0,viewPitch=0,cameraYaw=0,cameraPitch=.42,lookPointer=null,obstacles=[],npcAgents=[],traffic=[],stamina=100,dayClock=.28,sunLight=null,hemiLight=null,practiceBall=null,ballFlight=null,lastShotAt=0,practiceGoals=[];
+  let renderer,scene,camera,player,clock,raf=0,active=false,near=null,toastTimer=0,lifeAssets={},playerMixer=null,playerActions={},photoBusy=false,photoCount=0,phoneProp=null,phoneHand=null,phoneArm=null,armRest=null,firstPerson=false,fpHands=null,viewYaw=0,viewPitch=0,cameraYaw=0,cameraPitch=.42,lookPointer=null,obstacles=[],npcAgents=[],traffic=[],stamina=100,dayClock=.28,sunLight=null,hemiLight=null,practiceBall=null,ballFlight=null,lastShotAt=0,practiceGoals=[],practiceKeeper=null;
   const keys={forward:false,back:false,left:false,right:false,sprint:false},vel=new THREE.Vector3(),look=new THREE.Vector3();
   const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
   function box(parent,x,y,z,w,h,d,material){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
@@ -225,6 +225,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     const bar=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,7.3,12),goalMat);bar.rotation.z=Math.PI/2;bar.position.y=2.42;goal.add(bar);
     for(let x=-3.5;x<=3.5;x+=.7){const net=new THREE.Mesh(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x,0,.2),new THREE.Vector3(x,2.3,2.2)]),new THREE.LineBasicMaterial({color:0xdde5e8,transparent:true,opacity:.55}));goal.add(net)}
     goal.position.set(31,0,-7.5);scene.add(goal);practiceGoals.push(goal);
+    practiceKeeper=makePerson(0xd46b34);practiceKeeper.scale.setScalar(.92);practiceKeeper.position.set(31,0,-6.35);scene.add(practiceKeeper);
     practiceBall=new THREE.Mesh(new THREE.SphereGeometry(.34,24,18),new THREE.MeshStandardMaterial({color:0xf7f7f2,roughness:.52}));practiceBall.position.set(31,.36,13);practiceBall.castShadow=true;scene.add(practiceBall);ballFlight=null;
     box(scene,0,.12,-34,28,.2,22,mat(0x477b50));for(let i=0;i<7;i++)tree(-11+i*3.6,-40+(i%2)*9);
     const people=collectPeople();
@@ -259,6 +260,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
   function drawMissions(){
     $('el6MissionList').innerHTML=missions.map(m=>'<div style="margin-top:5px;'+(state.done.includes(m.id)?'opacity:.4;text-decoration:line-through':'')+'">'+m.icon+' '+m.name+' <b>+'+m.reward+' XP</b></div>').join('');
     $('el6Stats').textContent='المستوى '+state.level+' • XP '+state.xp+' • ⭐ شهرة '+state.popularity+' • '+state.done.length+'/'+missions.length+' مهمات';
+    const ts=$('el6TrainingStats');if(ts)ts.textContent='تدريبات التسديد: '+state.trainingShots+' • أهداف: '+state.trainingGoals+' • أفضل سلسلة: '+state.trainingStreak;
     $('el6Cash').textContent='💰 '+state.cash;
   }
   function save(){localStorage.setItem(STORE,JSON.stringify(state));drawMissions()}
@@ -309,7 +311,9 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     const fan=window.__el6NearestFan;
     if(fan&&fan.distance<5){openFanChat(fan.npc);return}
     if(practiceBall&&Math.hypot(player.position.x-practiceBall.position.x,player.position.z-practiceBall.position.z)<3.6&&performance.now()-lastShotAt>2200){
-      lastShotAt=performance.now();ballFlight={start:practiceBall.position.clone(),end:new THREE.Vector3(31,.38,-6.9),t:0};stamina=Math.max(0,stamina-4);state.xp+=12;state.cash+=5;state.level=Math.max(state.level,Math.floor(state.xp/250)+1);save();showToast('⚽ تسديدة تدريب! +12 XP');return;
+      lastShotAt=performance.now();const offsets={left:-2.25,center:0,right:2.25},targetX=31+offsets[state.target||'center'];
+      ballFlight={start:practiceBall.position.clone(),end:new THREE.Vector3(targetX,.38,-7.05),t:0,resolved:false};
+      state.trainingShots++;stamina=Math.max(0,stamina-5);save();showToast('⚽ تسديدة ناحية '+({left:'القائم الأيسر',center:'منتصف المرمى',right:'القائم الأيمن'}[state.target||'center']));return;
     }
     if(!near){showToast('اقترب من الكرة للتسديد، أو من مشجع/علامة مهمة للتفاعل');return}
     if(state.done.includes(near.id)){showToast('أنجزت هذه المهمة بالفعل');return}
@@ -352,7 +356,8 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
       n.mesh.position.y=n.baseY+Math.abs(Math.sin(performance.now()*.006+n.phase))*.025;
     });
     traffic.forEach(car=>{car.group.position.z+=car.speed*dt;if(car.speed>0&&car.group.position.z>76)car.group.position.z=-76;if(car.speed<0&&car.group.position.z< -76)car.group.position.z=76;});
-    if(ballFlight&&practiceBall){ballFlight.t=Math.min(1,ballFlight.t+dt*1.05);const t=ballFlight.t;practiceBall.position.lerpVectors(ballFlight.start,ballFlight.end,t);practiceBall.position.y=.36+Math.sin(t*Math.PI)*2.05;practiceBall.rotation.x+=dt*8;practiceBall.rotation.z+=dt*5;if(t>=1){ballFlight=null;setTimeout(()=>{if(practiceBall&&!ballFlight)practiceBall.position.set(31,.36,13)},850)}}
+    if(practiceKeeper){practiceKeeper.position.x=31+Math.sin(performance.now()*.00072)*1.65;practiceKeeper.userData.limbs?.forEach((limb,i)=>{limb.rotation.z=Math.sin(performance.now()*.004+i)*.12})}
+    if(ballFlight&&practiceBall){ballFlight.t=Math.min(1,ballFlight.t+dt*1.05);const t=ballFlight.t;practiceBall.position.lerpVectors(ballFlight.start,ballFlight.end,t);practiceBall.position.y=.36+Math.sin(t*Math.PI)*2.05;practiceBall.rotation.x+=dt*8;practiceBall.rotation.z+=dt*5;if(t>=1&&!ballFlight.resolved){ballFlight.resolved=true;const savedShot=practiceKeeper&&Math.abs(practiceKeeper.position.x-ballFlight.end.x)<1.05; if(savedShot){state.trainingStreak=0;showToast('🧤 الحارس تصدى للتسديدة!')}else{state.trainingGoals++;state.trainingStreak++;state.xp+=35;state.cash+=12;state.level=Math.max(state.level,Math.floor(state.xp/250)+1);showToast('🥅 جوووول! +35 XP • '+state.trainingGoals+' أهداف');}save();ballFlight=null;setTimeout(()=>{if(practiceBall&&!ballFlight)practiceBall.position.set(31,.36,13)},900)}}
     dayClock=(dayClock+dt/210)%1;const daylight=THREE.MathUtils.clamp(.5+.5*Math.sin(dayClock*Math.PI*2),0,1);
     if(sunLight){sunLight.intensity=.3+1.95*daylight;sunLight.color.setRGB(1,.72+.17*daylight,.52+.38*daylight)}
     if(hemiLight)hemiLight.intensity=.55+1.35*daylight;
@@ -378,7 +383,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
   canvas.addEventListener('pointermove',e=>{if(!lookPointer)return;const dx=e.clientX-lookPointer.x,dy=e.clientY-lookPointer.y;lookPointer={x:e.clientX,y:e.clientY};if(firstPerson){viewYaw-=dx*.004;viewPitch=THREE.MathUtils.clamp(viewPitch-dy*.003,-1.15,1.15)}else{cameraYaw-=dx*.006;cameraPitch=THREE.MathUtils.clamp(cameraPitch-dy*.003,.12,.82)}});
   canvas.addEventListener('pointerup',()=>lookPointer=null);canvas.addEventListener('pointercancel',()=>lookPointer=null);
   const sprintButton=$('el6Sprint');sprintButton.addEventListener('pointerdown',e=>{e.preventDefault();sprintHeld=true;sprintButton.style.transform='scale(.95)'});['pointerup','pointercancel','pointerleave'].forEach(t=>sprintButton.addEventListener(t,e=>{e.preventDefault();sprintHeld=false;sprintButton.style.transform=''}));
-  launch.addEventListener('click',start);$('el6View').addEventListener('click',()=>{if(active)setPerspective()});$('el6Exit').addEventListener('click',stop);$('el6Action').addEventListener('click',interact);addEventListener('resize',resize);
+  launch.addEventListener('click',start);root.querySelectorAll('[data-target]').forEach(b=>{b.classList.toggle('active',b.dataset.target===state.target);b.addEventListener('click',()=>{state.target=b.dataset.target;root.querySelectorAll('[data-target]').forEach(x=>x.classList.toggle('active',x===b));save();showToast('🎯 التصويب: '+({left:'يسار',center:'المنتصف',right:'يمين'}[state.target]))})});$('el6View').addEventListener('click',()=>{if(active)setPerspective()});$('el6Exit').addEventListener('click',stop);$('el6Action').addEventListener('click',interact);addEventListener('resize',resize);
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&active)stop()});
   drawMissions();
 })();
