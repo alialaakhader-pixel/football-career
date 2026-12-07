@@ -135,11 +135,27 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     const root=lifeAssets.people&&lifeAssets.people.scene;if(!root)return [];
     const found=[],seen=new Set();
     root.traverse(o=>{
-      if(!o.isGroup||!/^\\d{2}_person(?:\\.\\d+)?$/.test(o.name))return;
+      if(!o.isGroup||!/^\d{2}_person(?:\.\d+)?$/.test(o.name))return;
       const id=o.name.slice(0,2);if(seen.has(id))return;
       seen.add(id);found.push(o);
     });
     return found.slice(0,6);
+  }
+  function addTrafficCar(x,z,color,speed){
+    const g=new THREE.Group();
+    box(g,0,.62,0,1.95,.72,3.7,mat(color,.42,.22));
+    box(g,0,1.08,-.28,1.52,.52,1.78,mat(0x91b8c8,.2,.12));
+    for(const wx of [-.88,.88])for(const wz of [-1.18,1.18]){
+      const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.31,.31,.17,14),mat(0x101419,.95));
+      wheel.rotation.z=Math.PI/2;wheel.position.set(wx,.34,wz);g.add(wheel);
+    }
+    for(const wx of [-.68,.68]){
+      const head=new THREE.Mesh(new THREE.BoxGeometry(.3,.14,.06),new THREE.MeshBasicMaterial({color:0xffe9a5}));
+      head.position.set(wx,.72,-1.88);g.add(head);
+      const tail=new THREE.Mesh(new THREE.BoxGeometry(.3,.14,.06),new THREE.MeshBasicMaterial({color:0xc52b2b}));
+      tail.position.set(wx,.72,1.88);g.add(tail);
+    }
+    g.position.set(x,0,z);scene.add(g);traffic.push({group:g,speed});
   }
   function makeFirstPersonHands(){
     const rig=new THREE.Group();
@@ -193,7 +209,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
       const [sx,sz]=npcSpawns[i];npc.position.set(sx,0,sz);scene.add(npc);
       npc.userData.npc=true;npc.userData.fan=true;
       const lane=i%2===0?1:-1;
-      npcAgents.push({mesh:npc,phase:i*.8,speed:.42+(i%3)*.13,points:[[sx,sz],[sx+lane*(1.8+i%2),sz+2.8],[sx-lane*1.1,sz+5.2]],index:1,baseY:0});
+      npcAgents.push({mesh:npc,phase:i*.8,speed:.42+(i%3)*.13,points:[[sx,sz],[sx+lane*(1.8+i%2),sz+2.8],[sx-lane*1.1,sz+5.2]],index:1,baseY:npc.position.y});
     }
     // parked cars
     for(const [x,z,c] of [[-6,-19,0x315f91],[6,29,0x9e3434],[-7,48,0xd7d9dc]]){
@@ -202,7 +218,9 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
       car.position.set(x,0,z);scene.add(car);
       obstacles.push({minX:x-1.55,maxX:x+1.55,minZ:z-2.25,maxZ:z+2.25});
     }
-    addStreetDetails();\n    player=lifeAssets.player||makePerson(0x172d52);
+    addStreetDetails();
+    addTrafficCar(-3.2,-58,0x285b88,5.2);addTrafficCar(3.2,22,0x9c3932,-4.4);
+    player=lifeAssets.player||makePerson(0x172d52);
     if(!lifeAssets.player)player.scale.set(1.08,1.08,1.08);
     player.position.set(0,0,55);scene.add(player);
     camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.08,240);camera.position.set(0,5,64);camera.rotation.order='YXZ';clock=new THREE.Clock();
@@ -262,7 +280,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     vel.z=THREE.MathUtils.damp(vel.z,dz*topSpeed,moving?7:10,dt);
     const nextX=THREE.MathUtils.clamp(player.position.x+vel.x*dt,-55,55);
     const nextZ=THREE.MathUtils.clamp(player.position.z+vel.z*dt,-67,67);
-    const blocked=(x,z)=>obstacles.some(o=>x>o.minX-.45&&x<o.maxX+.45&&z>o.minZ-.45&&z<o.maxZ+.45);
+    const blocked=(x,z)=>obstacles.some(o=>x>o.minX-.45&&x<o.maxX+.45&&z>o.minZ-.45&&z<o.maxZ+.45)||traffic.some(car=>Math.abs(x-car.group.position.x)<1.35&&Math.abs(z-car.group.position.z)<2.15);
     if(!blocked(nextX,player.position.z))player.position.x=nextX;else vel.x=0;
     if(!blocked(player.position.x,nextZ))player.position.z=nextZ;else vel.z=0;
     $('el6StaminaFill').style.width=stamina.toFixed(0)+'%';$('el6EnergyLabel').textContent='الطاقة '+Math.round(stamina)+'%';
@@ -283,7 +301,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
       else{n.mesh.position.x+=(dx/d)*n.speed*dt;n.mesh.position.z+=(dz/d)*n.speed*dt;n.mesh.rotation.y=Math.atan2(dx,dz)}
       n.mesh.position.y=n.baseY+Math.abs(Math.sin(performance.now()*.006+n.phase))*.025;
     });
-    traffic.forEach(car=>{car.group.position.z+=car.speed*dt;if(car.group.position.z>76)car.group.position.z=-76;});
+    traffic.forEach(car=>{car.group.position.z+=car.speed*dt;if(car.speed>0&&car.group.position.z>76)car.group.position.z=-76;if(car.speed<0&&car.group.position.z< -76)car.group.position.z=76;});
     dayClock=(dayClock+dt/210)%1;const daylight=THREE.MathUtils.clamp(.5+.5*Math.sin(dayClock*Math.PI*2),0,1);
     if(sunLight){sunLight.intensity=.3+1.95*daylight;sunLight.color.setRGB(1,.72+.17*daylight,.52+.38*daylight)}
     if(hemiLight)hemiLight.intensity=.55+1.35*daylight;
