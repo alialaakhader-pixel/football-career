@@ -83,6 +83,12 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
       load('assets/models/life/people.gltf').then(g=>lifeAssets.people=g).catch(e=>console.warn('people asset',e))
     ]);
     try{
+      // G3D is a module that finishes loading asynchronously. Wait for its real player rig
+      // before creating the life-mode avatar, otherwise the scene silently falls back to a boxy placeholder.
+      const waitUntil=performance.now()+25000;
+      while(window.G3D&&!window.G3D.ready&&!window.G3D.failed&&performance.now()<waitUntil){
+        await new Promise(resolve=>setTimeout(resolve,80));
+      }
       const rp=window.G3D&&window.G3D.rp;
       if(rp&&rp.scene){
         const model=SkeletonUtils.clone(rp.scene);
@@ -233,10 +239,14 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     player.position.z=THREE.MathUtils.clamp(player.position.z+vel.z*dt,-67,67);
     if(Math.hypot(vel.x,vel.z)>.15)player.rotation.y=Math.atan2(vel.x,vel.z);
     if(playerMixer){
-      playerMixer.update(dt);
       const actualSpeed=Math.hypot(vel.x,vel.z);const target=actualSpeed<.35?'Idle':actualSpeed>6?'Run':'Walk';
-      Object.keys(playerActions).forEach(k=>playerActions[k].setEffectiveWeight(k===target?1:0));
+      // Cross-fade instead of switching clips abruptly; keeps the rig grounded while accelerating.
+      Object.keys(playerActions).forEach(k=>{
+        const a=playerActions[k],w=a.getEffectiveWeight(),want=k===target?1:0;
+        a.setEffectiveWeight(w+(want-w)*Math.min(1,dt*7));
+      });
       if(playerActions[target])playerActions[target].timeScale=target==='Run'?1.12:target==='Walk'?.82:.7;
+      playerMixer.update(dt);
     }else if(player.userData.limbs)player.userData.limbs.forEach((limb,i)=>{limb.rotation.x=moving?Math.sin(performance.now()*.009+i*Math.PI)*.65:0});
     scene.traverse(o=>{if(o.userData.npc){o.position.x+=Math.sin(performance.now()*.0003+o.userData.phase)*dt*.5;o.rotation.y=Math.sin(performance.now()*.0004+o.userData.phase)*.4}});
     if(firstPerson){
