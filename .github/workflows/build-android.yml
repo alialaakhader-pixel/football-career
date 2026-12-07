@@ -3,6 +3,7 @@ name: Build Be A Legend Android APK
 on:
   push:
     branches:
+      - main
       - feature/be-a-legend-offline-hairstyles
   pull_request:
     branches:
