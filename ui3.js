@@ -124,7 +124,7 @@ window.homeScreen=function(){
  <div class="li" id="mn4"><i>👕</i><div><b>الفريق والباكات</b><small>التشكيلة، المتجر، المهام</small></div></div></div></div>
  <div class="mut" style="margin-top:14px;font-size:12px;text-align:center">أسماء الأندية للتعريف فقط وبدون شعارات • لاعبون خياليون • مجانية بالكامل</div></div>`;
  $('#mq1').onclick=()=>quickSetup();
- $("#mn1").onclick=()=>{if(S){S.tab='hub';render()}else createFlow()};
+ $("#mn1").onclick=()=>{if(S){S.tab='hub';render()}else if(window.__anySlot&&window.__anySlot())slotsUI();else createFlow()};
  $("#mn2").onclick=cupScreen;$("#mn3").onclick=drillsScreen;$("#mn4").onclick=window._oldHome;
 };
 
@@ -241,3 +241,31 @@ window.applyResult=function(fx,opp,tg,og,M,res){fx.res=fx.home?tg+' - '+og:og+' 
 /* start */
 splash();homeScreen();
 })();
+/* ---------- multi-career slots UI ---------- */
+window.__anySlot=function(){try{for(let i=1;i<=3;i++){if(slotRead(i))return true}}catch(e){}return false};
+window.slotsUI=function(){
+ $('#nav').style.display='none';$('#nav2').style.display='none';
+ const act=slotAct();
+ app.innerHTML=`<div class="cr" style="max-width:640px"><div class="tp"><button class="dk org" style="background:#12204f;padding:9px 16px;font-size:14px" id="sbk">‹ رجوع</button><div><h2>المسيرات</h2><small>ثلاث مسيرات مستقلة</small></div></div>
+ ${[1,2,3].map(i=>{const m=slotMeta(slotRead(i));const cur=i===act;return `<div class="fm" style="margin-bottom:10px;border:1px solid ${cur?'#ffb800':'#2a3f8a'}"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><b>المسيرة ${i}</b> ${cur?'<span class="tg" style="font-size:11px">الحالية</span>':''}<div class="mut" style="font-size:12px">${m?(m.name+' • '+m.club+' • الموسم '+m.season+' • الجولة '+m.week+' • '+m.goals+' هدف'):'خانة فارغة'}</div></div>
+ <div style="display:flex;gap:6px">${m&&!cur?`<button class="org" data-open="${i}" style="padding:8px 12px;font-size:13px">فتح</button>`:''}${!m?`<button class="org" data-new="${i}" style="padding:8px 12px;font-size:13px">ابدأ</button>`:''}${m&&!cur?`<button class="dk" data-del="${i}" style="padding:8px 12px;font-size:13px">حذف</button>`:''}</div></div></div>`}).join('')}
+ <div class="mut" style="font-size:12px;text-align:center">كل مسيرة تحفظ تقدمها لوحدها. الحذف نهائي.</div></div>`;
+ $('#sbk').onclick=()=>{try{if(S)render();else homeScreen()}catch(e){}};
+ app.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{try{slotSwitch(+b.dataset.open)}catch(e){}});
+ app.querySelectorAll('[data-new]').forEach(b=>b.onclick=()=>{const i=+b.dataset.new;if(confirm('ابدأ مسيرة جديدة في الخانة '+i+'؟')){try{slotNewIn(i)}catch(e){}}});
+ app.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const i=+b.dataset.del;if(confirm('حذف المسيرة في الخانة '+i+' نهائياً؟')){try{slotDelete(i)}catch(e){}}});
+};
+(function(){const oldCF=window.createFlow;
+ window.createFlow=function(){oldCF.apply(this,arguments);
+  try{const act=slotAct();const bar=document.createElement('div');bar.className='fm';bar.style.marginBottom='10px';
+   bar.innerHTML='<div class="mut" style="font-size:12px;margin-bottom:6px">الخانة: أكمل مسيرة موجودة أو ابدأ في خانة فارغة</div><div style="display:flex;gap:6px">'+[1,2,3].map(i=>{const m=slotMeta(slotRead(i));return '<button class="chip '+(i===act?'on':'')+'" data-sl="'+i+'" style="flex:1;font-size:12px;padding:8px 4px;line-height:1.5">'+(m?('مسيرة '+i+'<br><small>'+m.name+'</small>'):('خانة '+i+'<br><small>فارغة</small>'))+'</button>'}).join('')+'</div>';
+   const cr=app.querySelector('.cr');if(cr)cr.insertBefore(bar,cr.firstChild);
+   bar.querySelectorAll('[data-sl]').forEach(b=>b.onclick=()=>{const i=+b.dataset.sl;const m=slotMeta(slotRead(i));
+    if(m&&i!==slotAct())return slotSwitch(i);
+    if(i!==slotAct()){slotSetAct(i);toast('ستبدأ المسيرة في الخانة '+i);createFlow()}else toast('هذه هي الخانة الحالية')});
+  }catch(e){window.__slotBarErr=String(e&&e.message||e)}}})();
+(function(){const old=window.rHub;if(typeof old!=='function')return;
+ window.rHub=function(){old.apply(this,arguments);try{
+  if(document.getElementById('slotsBtn'))return;
+  const b=document.createElement('button');b.className='dk';b.id='slotsBtn';b.textContent='🗂️ المسيرات';b.style.cssText='width:100%;margin:10px 0';
+  b.onclick=slotsUI;app.appendChild(b)}catch(e){}};})();
