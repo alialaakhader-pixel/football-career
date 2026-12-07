@@ -71,7 +71,8 @@ function build(){
   const cam=new THREE.PerspectiveCamera(34,w/h,.03,40);
   scene.add(new THREE.HemisphereLight(0xdce9ff,0x26303c,1.25));
   const key=new THREE.DirectionalLight(0xfff0d6,2.3);key.position.set(1.8,3.0,2.4);key.castShadow=true;
-  key.shadow.mapSize.set(1024,1024);key.shadow.bias=-.0015;scene.add(key);
+  key.shadow.mapSize.set(2048,2048);key.shadow.bias=-.0004;key.shadow.normalBias=.035;
+  key.shadow.camera.left=-1.3;key.shadow.camera.right=1.3;key.shadow.camera.top=2.2;key.shadow.camera.bottom=-.2;key.shadow.camera.near=.5;key.shadow.camera.far=8;scene.add(key);
   const rim=new THREE.DirectionalLight(0x9fc4ff,.9);rim.position.set(-2.4,2.0,-2.0);scene.add(rim);
   const floor=new THREE.Mesh(new THREE.CircleGeometry(1.4,48),new THREE.MeshStandardMaterial({color:0x0e1a26,roughness:.95}));
   floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
@@ -113,15 +114,51 @@ function build(){
    aimAt(RF,rHand,new THREE.Vector3(sh2.x+s2*0.14,sh2.y-0.60,sh2.z+0.07));
   }
   g.scene.updateMatrixWorld(true);
+  const grow=(mesh,k)=>{try{const g2=mesh.geometry,pos=g2.attributes.position;
+   for(let i=0;i<pos.count;i++){pos.setX(i,pos.getX(i)*k);pos.setZ(i,pos.getZ(i)*k)}
+   pos.needsUpdate=true;g2.computeVertexNormals();g2.computeBoundingSphere()}catch(e){}};
   const parts={};const order=['body','lash','hair','shirt','shoes','shorts','socks'];let mi=0;
   g.scene.traverse(n=>{if(!n.isMesh)return;n.frustumCulled=false;n.castShadow=true;n.material=n.material.clone();
    const nm=n.name||'';if(n.material&&n.material.side!==undefined){n.material.side=THREE.FrontSide;n.material.needsUpdate=true}const byName=/Object_8$/.test(nm)?'body':/Object_10$/.test(nm)?'lash':/Object_12$/.test(nm)?'hair':/Object_14$/.test(nm)?'shirt':/Object_16$/.test(nm)?'shoes':/Object_18$/.test(nm)?'shorts':/Object_20$/.test(nm)?'socks':'';
    parts[byName||order[mi]||('m'+mi)]=n;mi++});
   const po=(p)=>{try{if(p&&p.material){p.material.polygonOffset=true;p.material.polygonOffsetFactor=1;p.material.polygonOffsetUnits=1;p.material.needsUpdate=true}}catch(e){}};
   po(parts.shorts);po(parts.body);po(parts.socks);
+  if(window.__noShirtMap&&parts.shirt){parts.shirt.material.map=null;parts.shirt.material.needsUpdate=true}
+  if(parts.shirt)grow(parts.shirt,1.006);
+  if(parts.shorts)grow(parts.shorts,0.985);
+  if(parts.socks)grow(parts.socks,0.995);
   const head=bone(/Head_29|Head_\d+/);let headY0=1.1;
   if(head){const p=new THREE.Vector3();head.getWorldPosition(p);headY0=p.y}
   R={renderer,scene,cam,holder,h0,yMin,parts,headY0,gscene:g.scene,sway:[]};
+  /* His actual kit: the club colour the create flow is carrying, and his squad number. */
+  let kit=(window.__kitNow||'#eef2f7'),num=(window.__numNow||9);
+  try{const A2=av();if(!window.__kitNow&&A2&&A2.kit)kit=A2.kit}catch(e){}
+  try{if(typeof CF!=='undefined'&&CF&&CF.club&&CF.club.n&&typeof col==='function')kit=col(CF.club.n)}catch(e){}
+  try{if(typeof SLOT!=='undefined'&&X&&SLOT[X.pos]!=null)num=SLOT[X.pos]}catch(e){}
+  try{const K=new THREE.Color(kit);['shirt','shorts','socks'].forEach(k=>{if(parts[k]&&parts[k].material){parts[k].material.color.copy(K);parts[k].material.needsUpdate=true}})}catch(e){}
+  const numTex=(()=>{try{
+    const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
+    x.clearRect(0,0,128,128);x.fillStyle='#ffffff';x.strokeStyle='rgba(0,0,0,.45)';x.lineWidth=6;
+    x.font='bold 96px Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';
+    x.strokeText(String(num),64,68);x.fillText(String(num),64,68);
+    const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t}catch(e){return null}})();
+  if(numTex){
+   /* Put the number on the shirt surface: pose first, measure the shirt's posed bounds, then lay the
+      decal just proud of the chest (front) and the back. */
+   try{
+    holder.updateMatrixWorld(true);
+    const bb=new THREE.Box3().setFromObject(parts.shirt||g.scene);
+    const yMid=bb.min.y+(bb.max.y-bb.min.y)*0.58;
+    const mk=(zWorld,ry,off)=>{
+     const lp=holder.worldToLocal(new THREE.Vector3(0,yMid,zWorld));
+     const m=new THREE.Mesh(new THREE.PlaneGeometry(.145,.18),new THREE.MeshBasicMaterial({map:numTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-8,polygonOffsetUnits:-8}));
+     m.position.copy(lp);m.position.z+=off;m.rotation.y=ry;m.renderOrder=5;holder.add(m);return m};
+    const f=mk(bb.max.z,0,0.008),bk=mk(bb.min.z,Math.PI,-0.008);
+    window.__cp8decal={front:!!f,back:!!bk,kit:kit,num:num,yMid:+yMid.toFixed(2),zmax:+bb.max.z.toFixed(3),zmin:+bb.min.z.toFixed(3)};
+   }catch(e){window.__cp8decal={err:String(e&&e.message)}}
+  }
+
+
   R.arms={LA:LA,RA:RA,LF:LF,RF:RF,bind:{LA:LA&&LA.quaternion.clone(),RA:RA&&RA.quaternion.clone(),LF:LF&&LF.quaternion.clone(),RF:RF&&RF.quaternion.clone()}};
   window.__cp8R=()=>({h0:+R.h0.toFixed(3),yMin:+R.yMin.toFixed(3),sc:+R.holder.scale.x.toFixed(3),pos:R.holder.position.toArray().map(v=>+v.toFixed(2)),cam:R.cam.position.toArray().map(v=>+v.toFixed(2)),box:(()=>{try{const b=new THREE.Box3().setFromObject(R.holder);return [b.min.toArray().map(v=>+v.toFixed(2)),b.max.toArray().map(v=>+v.toFixed(2))]}catch(e){return 'e'}})()});
   ['Spine_01','Spine_02','Neck'].forEach(k=>{const b=bone(new RegExp(k+'_'));if(b)R.sway.push({b,q:b.quaternion.clone()})});

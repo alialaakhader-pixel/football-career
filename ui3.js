@@ -149,6 +149,7 @@ window.createFlow=window.renderStart=function(){
 function posName(k){return POS[k].n}
 function form(){
  const L=LG[CF.club.k];
+ try{window.__kitNow=col(CF.club.n);window.__kitName=CF.club.n;window.__numNow=(typeof SLOT!=='undefined'&&SLOT&&SLOT[CF.pos]!=null)?SLOT[CF.pos]:9}catch(e){}
  app.innerHTML=`<div class="cr" style="max-width:640px"><div class="tp"><button class="dk org" style="background:#12204f;padding:9px 16px;font-size:14px" id="bk">‹ رجوع</button><div><h2>بيانات اللاعب</h2><small>الخطوة 2 / 3</small></div></div>
  <div class="fm"><label>اكتب اسم لاعبك</label><input id="nm" maxlength="18" placeholder="اسم اللاعب" value="${CF.name}" style="user-select:text">
  <div class="g2"><div><label>الدولة</label><select id="nt">${NATS.map(n=>`<option value="${n}" ${n===CF.nat?'selected':''}>${natName(n)}</option>`).join('')}</select></div><div><label>الدوري</label><div class="pk">🏆 ${L.t[2]} • ${L.n}</div></div></div>
