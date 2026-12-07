@@ -269,21 +269,18 @@ function start(opts){
     o.updateMatrixWorld(true);
     const hip=new THREE.Vector3();if(Bp.Hips)Bp.Hips.getWorldPosition(hip);
     o.position.y=SEAT-(Bp.Hips?hip.y:SEAT);
-    o.updateMatrixWorld(true);
-    try{const hw=(n)=>{const b=Bp[n];if(!b)return null;const v=new THREE.Vector3();b.getWorldPosition(v);return [+v.x.toFixed(3),+v.y.toFixed(3),+v.z.toFixed(3)]};
-     window.__ngHands={L:hw('LeftHand'),R:hw('RightHand'),LS:hw('LeftArm'),RS:hw('RightArm'),LFA:hw('LeftForeArm'),RFA:hw('RightForeArm')}}catch(e){}
     scene.add(o);
     try{window.__pp={pos:o.position.toArray(),sc:o.scale.toArray(),vis:o.visible,par:!!o.parent,rot:o.rotation.y}}catch(e){}
     const swayP=[];['Spine','Spine1','Spine2','Head'].forEach(k=>{if(Bp[k])swayP.push({b:Bp[k],q:Bp[k].quaternion.clone()})});
     sitters.push({sway:swayP,ph:.7,lean:1});
     try{const hb=Bp.Head;if(hb){const hv=new THREE.Vector3();hb.getWorldPosition(hv);heads.push({obj:o,hv})}}catch(e){}
    }
-   if(SIGN){mkSuit(-0.85,-0.90,0.0,{suit:'#3a3f4a',h:1.035,seatY,ph:1.3,turn:0.20,armZ:.35,armX:.95,faA:-.90});}
+   if(SIGN){mkSuit(-2.20,-1.20,0.58,{suit:'#3a3f4a',h:1.035,seatY,ph:1.3,turn:0.20,armZ:.35,armX:.95,faA:-.90});}
    else{mkSuit(2.40,0.04,-Math.PI/2,{suit:'#3a3f4a',h:1.035,seatY,ph:1.3,turn:0.20,armZ:.35,armX:.95,faA:-.90});}
    const t=new THREE.Mesh(new THREE.BoxGeometry(.34,.012,.24),new THREE.MeshStandardMaterial({color:0xf2efe6,roughness:.9}));
-   t.position.set(SIGN?-.85:-.05,.747,SIGN?-.50:-.10);t.rotation.y=.18;t.castShadow=true;scene.add(t);
+   t.position.set(-.05,.755,-.10);t.rotation.y=.18;t.castShadow=true;scene.add(t);
    const pen=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.16,10),new THREE.MeshStandardMaterial({color:0x14161a,roughness:.35,metalness:.4}));
-   pen.position.set(SIGN?-.60:.10,.765,SIGN?.28:-.02);pen.rotation.z=Math.PI/2;pen.rotation.y=.5;scene.add(pen);
+   pen.position.set(.10,.765,-.02);pen.rotation.z=Math.PI/2;pen.rotation.y=.5;scene.add(pen);
   }catch(e){window.__ngCharErr=String(e&&e.message||e)}
   const wide=[
    {p:[-2.35,1.72,-1.75],l:[0.25,1.02,0.35]},
@@ -296,7 +293,7 @@ function start(opts){
    const c=h.hv.clone().addScaledVector(fw,.92).addScaledVector(side,fi%2?-.22:.22);c.y=h.hv.y+.10;
    return{p:[c.x,c.y,c.z],l:[h.hv.x,h.hv.y+.01,h.hv.z]}});
   let signWide=null;
-  if(SIGN){signWide={p:[1.35,1.52,0.05],l:[-0.90,1.10,0.02],fov:50};window.__signWide=signWide;}
+  if(SIGN){signWide={p:[-0.15,1.55,1.80],l:[-1.30,1.08,-0.20],fov:72};window.__signWide=signWide;}
   const shots=[signWide||wide[0]];
   for(let i=0;i<faces.length;i++){shots.push(faces[i]);if(wide[i+1])shots.push(wide[i+1])}
   if(shots.length<2)shots.push(...wide.slice(1));
