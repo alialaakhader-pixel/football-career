@@ -1301,7 +1301,7 @@ function rate(p,kind){
  const lvl=(p&&p.at)?(kind==='shoot'?p.at.shoot:kind==='pass'?p.at.pass:(p.at.drib!=null?p.at.drib:p.at.pass)):((p&&p.str)||60);
  const fm=(typeof S!=='undefined'&&S&&S.form!=null)?S.form:60;
  const en=(typeof S!=='undefined'&&S&&S.energy!=null)?S.energy:75;
- const fatigue=Math.max(0,Math.min(100,100-en));
+ const personalFatigue=p&&p.stamina!=null?(100-p.stamina)*.35:0;const fatigue=Math.max(0,Math.min(100,100-en+personalFatigue));
  const sharpness=Math.max(0,Math.min(100,100-fatigue));
  const ch=lvl*.7+sharpness*.2+fm*.1-fatigue*.15;
  return Math.max(.05,Math.min(.98,ch/100));
@@ -1855,7 +1855,22 @@ const _dsh=doShoot;doShoot=function(p,...a){const M=LM;const was=M&&M.pwOn&&M.pw
 const _el6BaseAI=ai;
 ai=function(p){
  _el6BaseAI(p);
- const M=LM,B=M&&M.ball;if(!M||!B||p.gk||!p.aiv||p.park)return;
+ const M=LM,B=M&&M.ball;if(!M||!B||!p.aiv||p.park)return;
+ if(p.gk){
+   const gy=p.t===0?PH-34:34,att=B.own&&B.own.t!==p.t?B.own:null;
+   if(att&&Math.abs(att.y-gy)<205&&dist(att,p)<245){
+     const dx=att.x-p.x,dy=att.y-p.y,ll=Math.hypot(dx,dy)||1;
+     p.aiv={x:cl(dx/Math.max(42,ll),-1,1),y:cl(dy/Math.max(42,ll),-1,1),s:true};
+   }else{
+     let px=B.x+(PW/2-B.x)*.16;
+     const toward=p.t===0?B.vy>18:B.vy< -18;
+     if(!B.own&&toward){const tt=(gy-B.y)/(B.vy||1);if(tt>0&&tt<1.5)px=B.x+B.vx*tt}
+     px=cl(px,GX0+8,GX1-8);
+     const dx=px-p.x,dy=gy-p.y;
+     p.aiv={x:cl(dx/32,-1,1),y:cl(dy/32,-.35,.35),s:Math.abs(dx)>48};
+   }
+   return;
+ }
  const tactic=(typeof ST!=='undefined'&&ST.tactic!=null)?ST.tactic:0;
  const own=B.own,teamBall=!!(own&&own.t===p.t),dir=p.t===0?-1:1;
  const opp=M.P.filter(q=>q.t!==p.t&&!q.gk),mates=M.P.filter(q=>q.t===p.t&&!q.gk&&q!==p);
