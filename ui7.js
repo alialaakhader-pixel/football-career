@@ -280,7 +280,7 @@ function start(opts){
    t.position.set(SIGN?-.85:-.05,.747,SIGN?-.50:-.10);t.rotation.y=.18;t.castShadow=true;scene.add(t);
   if(SIGN){const t2=t.clone();t2.position.set(-.66,.747,.36);t2.rotation.y=-.10;scene.add(t2);}
    const pen=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.16,10),new THREE.MeshStandardMaterial({color:0x14161a,roughness:.35,metalness:.4}));
-   pen.position.set(SIGN?0.06:.10,.781,SIGN?.30:-.02);pen.rotation.z=Math.PI/2;pen.rotation.y=.5;scene.add(pen);
+   pen.position.set(SIGN?-0.46:.10,.7615,SIGN?.62:-.02);pen.rotation.z=Math.PI/2;pen.rotation.y=.5;scene.add(pen);
   if(SIGN){
    const cre=document.createElement('canvas');cre.width=1024;cre.height=512;const cx2=cre.getContext('2d');
    const gg=cx2.createLinearGradient(0,0,0,512);gg.addColorStop(0,'#0d1a33');gg.addColorStop(1,'#050a14');
@@ -299,32 +299,33 @@ function start(opts){
     const fill=new THREE.DirectionalLight(0xe6efff,0.85);fill.position.set(3.0,1.9,1.6);scene.add(fill);
     const fill2=new THREE.DirectionalLight(0xfff0d8,0.45);fill2.position.set(2.2,1.2,-2.2);scene.add(fill2);}
    // العقد مفتوح على الطاولة بين اللاعب ورئيس النادي، ومقروء من ناحية اللاعب
-   {const cc=document.createElement('canvas');cc.width=760;cc.height=1000;const cg=cc.getContext('2d');
-    cg.fillStyle='#f7f3e7';cg.fillRect(0,0,760,1000);
-    cg.strokeStyle='#cfc7b4';cg.lineWidth=4;cg.beginPath();cg.moveTo(380,36);cg.lineTo(380,964);cg.stroke();
+   {const cc=document.createElement('canvas');cc.width=1000;cc.height=760;const cg=cc.getContext('2d');
+    cg.fillStyle='#f7f3e7';cg.fillRect(0,0,1000,760);
+    cg.strokeStyle='#d9d2bf';cg.lineWidth=3;cg.beginPath();cg.moveTo(500,20);cg.lineTo(500,740);cg.stroke();
     cg.direction='rtl';cg.textAlign='right';
-    cg.fillStyle='#141c28';cg.font='bold 46px serif';cg.fillText('عقد لاعب محترف',700,132);
-    cg.font='24px sans-serif';cg.fillStyle='#4a5768';cg.fillText('بين النادي واللاعب',700,182);
+    cg.fillStyle='#141c28';cg.font='bold 52px serif';cg.fillText('عقد لاعب محترف',950,96);
+    cg.font='24px sans-serif';cg.fillStyle='#4a5768';cg.fillText('بين النادي واللاعب',950,144);
     cg.fillStyle='#2a3442';cg.font='23px sans-serif';
     const lines=['مدة العقد: ثلاثة مواسم','الراتب الأسبوعي: حسب الاتفاق','بدل التوقيع: يُدفع عند التوقيع','شرط الجزاء: يُحدد بالاتفاق','حق البيع: للنادي مع إشعار اللاعب','الالتزامات: التدريب والمباريات','الحقوق: الرعاية والتأمين الطبي'];
-    lines.forEach((t,i)=>{cg.fillText('• '+t,700,268+i*58)});
-    cg.strokeStyle='#8a93a3';cg.lineWidth=3;cg.beginPath();cg.moveTo(430,880);cg.lineTo(700,880);cg.stroke();
-    cg.fillStyle='#6b7686';cg.font='20px sans-serif';cg.fillText('توقيع اللاعب',700,918);
-    cg.beginPath();cg.moveTo(60,880);cg.lineTo(330,880);cg.stroke();cg.fillText('توقيع النادي',330,918);
-    const ctex=new THREE.CanvasTexture(cc);ctex.colorSpace=THREE.SRGBColorSpace;ctex.anisotropy=4;
-    // العقد: ملف مفتوح + ورقة مكتوبة بالبنود، مقروء من ناحية اللاعب
+    lines.forEach((t,i)=>{cg.fillText('• '+t,950,224+i*56)});
+    cg.strokeStyle='#8a93a3';cg.lineWidth=2.5;
+    cg.beginPath();cg.moveTo(620,650);cg.lineTo(880,650);cg.stroke();
+    cg.beginPath();cg.moveTo(120,650);cg.lineTo(380,650);cg.stroke();
+    cg.fillStyle='#6b7686';cg.font='20px sans-serif';
+    cg.fillText('توقيع اللاعب',880,688);cg.fillText('توقيع النادي',380,688);
+    const ctex=new THREE.CanvasTexture(cc);ctex.colorSpace=THREE.SRGBColorSpace;ctex.anisotropy=8;
     const doc=new THREE.Group();doc.position.set(-0.02,.757,0.24);doc.rotation.y=-0.30;scene.add(doc);
-    const fol=new THREE.Mesh(new THREE.BoxGeometry(.44,.016,.56),new THREE.MeshStandardMaterial({color:0x16202c,roughness:.85}));
+    const fol=new THREE.Mesh(new THREE.BoxGeometry(.56,.016,.44),new THREE.MeshStandardMaterial({color:0x16202c,roughness:.85}));
     fol.position.y=.008;doc.add(fol);
-    const sheet=new THREE.Mesh(new THREE.PlaneGeometry(.38,.50),
+    const sheet=new THREE.Mesh(new THREE.PlaneGeometry(.50,.38),
      new THREE.MeshStandardMaterial({map:ctex,roughness:.96}));
-    sheet.rotation.x=-Math.PI/2;sheet.position.y=.0208;doc.add(sheet);
-    // توقيع اللاعب بخط اليد على سطر توقيعه
-    {const c=document.createElement('canvas');c.width=512;c.height=180;sigSrc=c;
+    sheet.rotation.x=-Math.PI/2;sheet.rotation.z=Math.PI/2;sheet.position.y=.0208;doc.add(sheet);
+    // توقيع اللاعب بخط اليد، ماشي على سطر توقيعه
+    {const c=document.createElement('canvas');c.width=640;c.height=200;sigSrc=c;
      const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;sigTex=t;
-     const sp=new THREE.Mesh(new THREE.PlaneGeometry(.155,.055),
-      new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,opacity:1}));
-     sp.rotation.x=-Math.PI/2;sp.position.set(.090,.0232,.163);doc.add(sp);}}
+     const sp=new THREE.Mesh(new THREE.PlaneGeometry(.20,.062),
+      new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false}));
+     sp.rotation.x=-Math.PI/2;sp.rotation.z=Math.PI/2;sp.position.set(.120,.0225,-.112);doc.add(sp);}}
   }
   }catch(e){window.__ngCharErr=String(e&&e.message||e)}
   const wide=[
@@ -395,16 +396,19 @@ function start(opts){
    const nm=String((opts&&opts.name)||'').trim()||'اللاعب';
    let h=0;for(let i=0;i<nm.length;i++)h=(h*31+nm.charCodeAt(i))|0;
    const rnd=()=>{h=(h*1103515245+12345)&0x7fffffff;return (h>>>8)/16777216};
-   g.save();g.translate(470,104);g.rotate(-0.10);
+   // الاسم بخط اليد ماشي على السطر من اليمين للشمال
+   g.save();g.translate(612,118);g.rotate(-0.06);
    g.fillStyle='#16202c';g.textAlign='right';g.direction='rtl';
-   g.font='italic 700 62px "Noto Naskh Arabic","Segoe UI",Arial,serif';
+   g.font='italic 700 74px "Noto Naskh Arabic","Segoe UI",Arial,serif';
    g.fillText(nm,0,0);g.restore();
+   // خط واحد متصل تحت الاسم مع ذيل سريع
    g.strokeStyle='#16202c';g.lineCap='round';g.lineJoin='round';
-   g.beginPath();g.lineWidth=4.5;
-   const y0=140;g.moveTo(58,y0);
-   for(let i=1;i<=9;i++){const x=58+i*46;g.lineTo(x,y0+Math.sin(i*1.6+(rnd()*2-1))*9)}
+   g.beginPath();g.lineWidth=5;
+   const y0=152;g.moveTo(600,y0);
+   for(let i=1;i<=11;i++){const x=600-i*48;g.lineTo(x,y0+Math.sin(i*1.35+(rnd()*2-1))*7)}
    g.stroke();
-   g.beginPath();g.lineWidth=3;g.moveTo(64,y0+8);g.quadraticCurveTo(38,y0-16,20,y0+4);g.stroke();
+   g.beginPath();g.lineWidth=3.5;g.moveTo(72,y0+4);g.quadraticCurveTo(46,y0-22,24,y0+6);g.stroke();
+   g.beginPath();g.lineWidth=2.5;g.moveTo(560,y0-46);g.quadraticCurveTo(300,y0-64,60,y0-30);g.stroke();
    if(p!=null&&p<1){ // مسح من اليمين للشمال: القلم بيكتب
     const cw=Math.round(W*p);
     const img=g.getImageData(0,0,W,H);
@@ -422,7 +426,7 @@ window.__ngSignBeat=()=>{try{idx=R.length;sign();return 'ok'}catch(e){window.__s
  function sign(){
   if(SIGN){
    const wageNow=Math.round(baseWage*total.wage);
-   signCam={p:[0.72,1.52,0.62],l:[-0.02,0.780,0.20],fov:38};
+   signCam={p:[0.86,1.74,0.70],l:[-0.02,0.775,0.27],fov:29};
    startSig();
    root.querySelector('.ov7').innerHTML='<div class="bar7"><div>التوقيع — '+esc(club)+'</div></div>'+
     '<div class="end7" id="end7" style="background:linear-gradient(#0000,#000c 62%);opacity:0;transition:opacity .55s ease"><b>تم الاتفاق</b>'+
