@@ -54,14 +54,16 @@ function start(opts){
   const THREE=T;
   renderer=new THREE.WebGLRenderer({antialias:true});
   renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));renderer.setSize(innerWidth,innerHeight);
-  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.28;
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   root.insertBefore(renderer.domElement,root.firstChild);
   scene=new THREE.Scene();scene.background=new THREE.Color(0x080d16);
   cam=new THREE.PerspectiveCamera(46,innerWidth/innerHeight,.05,120);
-  scene.add(new THREE.HemisphereLight(0xffe8cc,0x2a2a34,1.15));
-  const key=new THREE.DirectionalLight(0xffe3b8,2.0);key.position.set(2.2,3.4,2.2);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.bias=-.0012;scene.add(key);
-  const fill=new THREE.DirectionalLight(0x9fc4ff,.6);fill.position.set(-3,2.6,-2);scene.add(fill);
+  scene.add(new THREE.HemisphereLight(0xfff4e2,0x555a66,2.1));scene.add(new THREE.AmbientLight(0xffffff,.42));
+  const key=new THREE.DirectionalLight(0xffeccc,2.6);key.position.set(1.6,3.2,0.6);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.bias=-.0012;scene.add(key);
+  const fill=new THREE.DirectionalLight(0xcfe0ff,1.25);fill.position.set(-1.4,2.4,-1.8);scene.add(fill);
+  const front=new THREE.DirectionalLight(0xffffff,.85);front.position.set(0.2,2.0,2.6);scene.add(front);
+  const back=new THREE.DirectionalLight(0xffffff,.9);back.position.set(0,2.6,-1.2);scene.add(back);
   const L=new G.GLTFLoader();L.setMeshoptDecoder(MK.MeshoptDecoder);
   L.setKTX2Loader(new KX.KTX2Loader().setTranscoderPath('lib/addons/libs/basis/').detectSupport(renderer));
   const room=await new Promise((res,rej)=>L.load('assets/rooms/meeting.glb',res,undefined,rej));
@@ -72,9 +74,9 @@ function start(opts){
    const g2=x.createLinearGradient(0,0,0,768);g2.addColorStop(0,'#0c1a34');g2.addColorStop(1,'#050a14');x.fillStyle=g2;x.fillRect(0,0,1536,768);
    x.fillStyle=kitCol();x.fillRect(0,660,1536,108);
    for(let i=0;i<11;i++){x.fillStyle='#ffffff0d';x.fillRect(70+i*130,470,84,84)}
-   x.fillStyle='#ffd23f';x.font='bold 68px serif';x.textAlign='center';x.fillText('كن أسطورة',768,140);
-   x.fillStyle='#ffffffb8';x.font='bold 40px serif';x.fillText(clubName()+' — مؤتمر صحفي',768,215);
-   x.fillStyle='#ffffff22';x.fillRect(300,320,936,3);
+   x.fillStyle='#ffd23f';x.font='bold 68px serif';x.textAlign='center';x.fillText('كن أسطورة',768,268);
+   x.fillStyle='#ffffffb8';x.font='bold 40px serif';x.fillText(clubName()+' — مؤتمر صحفي',768,350);
+   x.fillStyle='#ffffff22';x.fillRect(300,415,936,3);
    const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;
    const wall=new THREE.Mesh(new THREE.PlaneGeometry(5.4,2.7),new THREE.MeshBasicMaterial({map:tx}));
    wall.position.set(-0.1,1.62,size.z/2-0.06);wall.rotation.y=Math.PI;scene.add(wall);}
@@ -129,10 +131,12 @@ function start(opts){
   const micMat=new THREE.MeshStandardMaterial({color:0x1a1c22,roughness:.45,metalness:.55});
   const foam=new THREE.MeshStandardMaterial({color:0x2a2f38,roughness:.95});
   JX.forEach((x,i)=>{
-   const stand=new THREE.Mesh(new THREE.CylinderGeometry(.012,.02,.34,10),micMat);
-   stand.position.set(x,-0.02,-0.62);stand.rotation.x=.35;scene.add(stand);
-   const head2=new THREE.Mesh(new THREE.SphereGeometry(.05,14,10),foam);
-   head2.position.set(x,.14,-0.52);scene.add(head2);
+   const base=new THREE.Mesh(new THREE.CylinderGeometry(.055,.062,.014,16),micMat);
+   base.position.set(x,.747,-.88);scene.add(base);
+   const stand=new THREE.Mesh(new THREE.CylinderGeometry(.008,.010,.26,10),micMat);
+   stand.position.set(x,.86,-.88);stand.rotation.x=.18;scene.add(stand);
+   const head2=new THREE.Mesh(new THREE.SphereGeometry(.032,14,10),foam);
+   head2.position.set(x,.995,-.83);scene.add(head2);
    if(i===1){const pad=new THREE.Mesh(new THREE.BoxGeometry(.24,.012,.32),new THREE.MeshStandardMaterial({color:0xf1ead6,roughness:.95}));
     pad.position.set(x-.12,.72,-.95);pad.rotation.y=.25;scene.add(pad);}
   });
@@ -192,7 +196,7 @@ function start(opts){
   }catch(e){window.__pc11CharErr=String(e&&e.message||e)}
   const jHeads=ppl.map(p=>p.head.clone());
   const shots=[];
-  shots.push({p:[0.05,1.72,-2.03],l:[-0.05,1.00,0.95],fov:52});
+  shots.push({p:[2.45,2.05,-1.35],l:[-0.05,1.15,1.05],fov:54});
   if(playerHead)shots.push({p:[-1.18,1.60,0.12],l:[playerHead.x,playerHead.y-.02,playerHead.z],fov:36});
   window.__pcShotN=shots.length;
   jHeads.forEach((h,i)=>{shots.push({p:[h.x+(i%2?-0.35:0.35),h.y+.06,-0.25],l:[h.x,h.y,h.z],fov:32})});
