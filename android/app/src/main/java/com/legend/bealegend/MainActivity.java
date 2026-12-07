@@ -55,7 +55,7 @@ public class MainActivity extends Activity {
         try { server = new AssetServer(this); server.start(); local = server.url(); } catch (Exception e) { server = null; }
         if (local != null) { setContentView(web); web.loadUrl(local); }
         else { showLocalFailure(); }
-        checkUpdate();
+        // The game is fully bundled; no website or remote update check is required.
     }
 
     /* If the bundled files cannot be served, say so on screen. Never fall back to the network:
