@@ -897,7 +897,7 @@ function signPad(f,mg,T,ok,back){
  cv2.onpointerup=cv2.onpointercancel=()=>{dr=false};
  $('#sgcl').onclick=()=>{if(fin)return;c.clearRect(0,0,640,220);n=0;$('#sgok').style.opacity=.4;$('#sgh').style.display='flex'};
  $('#sgbk').onclick=()=>{if(!fin)back()};
- $('#sgok').onclick=()=>{if(n<120||fin)return;fin=true;$('#sgs').style.transform='rotate(-12deg) scale(1)';try{sfx&&0}catch(_){};setTimeout(ok,1300)}}
+ $('#sgok').onclick=()=>{if(n<120||fin)return;fin=true;try{S.lastSignature=cv2.toDataURL('image/png');S.signedContracts=S.signedContracts||[];S.signedContracts.push({season:S.season,year:S.year,club:f.club.name,wage:T.wage,years:T.yrs,signature:S.lastSignature});save()}catch(e){}$('#sgs').style.transform='rotate(-12deg) scale(1)';try{sfx&&0}catch(_){};setTimeout(ok,1300)}}
 function roleInfo(f){const d=me()-f.club.str;return d>=4?['⭐ نجم الفريق','var(--g)']:d>=-3?['✅ أساسي','var(--g)']:d>=-9?['🔄 تناوب','var(--gold)']:['🪑 بديل غالباً','var(--red)']}
 function offersScreen(mand){
  const offs=genOffers();
