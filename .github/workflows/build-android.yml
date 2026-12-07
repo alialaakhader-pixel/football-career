@@ -82,7 +82,9 @@ jobs:
           body: Automatically generated offline game-content package for in-app updates.
           prerelease: true
           make_latest: false
-          files: el6-content.zip
+          files: |
+            el6-content.zip
+            android/app/build/outputs/apk/release/app-release.apk
           overwrite_files: true
 
       - name: Upload APK
