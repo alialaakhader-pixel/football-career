@@ -381,12 +381,12 @@ function makeSeasonFixtures(clubId,clubs){
  }
  return first.concat(first.map(x=>({opp:x.opp,home:!x.home})))
 }
-function newCareer(name,pos,nat){
+function newCareer(name,pos,nat,seasonLimit){
  const base=POS[pos].base,a={};
  for(const k in base)a[k]=cl(Math.round(base[k]-R(2,10)+R(0,6)),20,99);
  const club=16+RI(0,7);
  S={v:1,name,pos,nat,age:16,a,pot:RI(80,94),energy:100,morale:60,form:50,money:2000,fame:0,
-  club,clubs:mkClubs(),contract:3,wage:200,contractTerms:{years:3,releaseClause:0,mandatorySale:false,saleThreshold:0,signedYear:2026},season:1,year:2026,week:0,fixtures:[],trained:false,
+  club,clubs:mkClubs(),seasonLimit:seasonLimit===0?0:cl(seasonLimit||3,1,30),contract:3,wage:200,contractTerms:{years:3,releaseClause:0,mandatorySale:false,saleThreshold:0,signedYear:2026},season:1,year:2026,week:0,fixtures:[],trained:false,
   st:{apps:0,goals:0,ast:0,rat:0,mins:0},career:{apps:0,goals:0,ast:0,rat:0},
   coach:0,agent:0,injury:0,hist:[],trophies:[],awards:[],log:[],bench:0,tab:'hub',lastMatch:null};
  startSeason();save()}
@@ -442,7 +442,7 @@ function renderStart(){
  <div class="card"><label>اسم اللاعب</label><input id="nm" maxlength="18" placeholder="اكتب اسمك">
  <label>المركز</label><div class="chips" id="ps">${Object.keys(POS).map(k=>`<div class="chip ${k==='ST'?'on':''}" data-k="${k}">${POS[k].n}</div>`).join('')}</div>
  <label>الجنسية</label><div class="chips" id="ns">${NATS.map((n,i)=>`<div class="chip ${i?'':'on'}" data-k="${n}">${n}</div>`).join('')}</div>
- <button class="btn" id="go">ابدأ المسيرة ▶</button><button class="btn alt" id="qm">🎮 مباراة سريعة</button></div>
+ <label>عدد المواسم قبل إنهاء المسيرة</label><select id="seasonLimit"><option value="1">موسم واحد</option><option value="3">3 مواسم</option><option value="5" selected>5 مواسم</option><option value="10">10 مواسم</option><option value="0">بدون حد — أنا أحدد النهاية</option></select><div class="mut">تظهر شاشة ختام المسيرة تلقائياً بعد العدد الذي تختاره.</div><button class="btn" id="go">ابدأ المسيرة ▶</button><button class="btn alt" id="qm">🎮 مباراة سريعة</button></div>
  <div class="card mut">تبدأ بعمر 16 في نادٍ صغير. تدرّب، العب لحظات المباراة بنفسك، سجّل الأهداف، انتقل لأندية أكبر، العب للمنتخب، واجمع الألقاب والكرات الذهبية.</div>`;
  const sel=(id,fn)=>$(id).onclick=e=>{const c=e.target.closest('.chip');if(!c)return;$(id).querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');fn(c.dataset.k)};
  sel('#ps',k=>pos=k);sel('#ns',k=>nat=k);
@@ -450,7 +450,7 @@ function renderStart(){
   if(m&&i!==slotAct())return slotSwitch(i);
   if(i!==slotAct()){slotSetAct(i);toast('ستبدأ المسيرة الجديدة في الخانة '+i);renderStart()}
   else toast('هذه هي الخانة الحالية')});
- $('#qm').onclick=quickSetup;$('#go').onclick=()=>{const n=$('#nm').value.trim();if(!n)return toast('اكتب اسم اللاعب أولاً');newCareer(n,pos,nat);render()}}
+ $('#qm').onclick=quickSetup;$('#go').onclick=()=>{const n=$('#nm').value.trim();if(!n)return toast('اكتب اسم اللاعب أولاً');newCareer(n,pos,nat,+$('#seasonLimit').value);render()}}
 function attrBars(up){return ATTRS.map(([k,n])=>`<div class="attr"><span>${n}</span><div class="bar"><i style="width:${S.a[k]}%"></i></div><b>${S.a[k]}</b>${up&&(S.skp||0)>0&&S.a[k]<99?`<button class="upb" data-up="${k}">+</button>`:''}</div>`).join('')}
 function rHub(){
  const c=myClub(),total=S.fixtures.length,fx=S.fixtures[S.week],opp=fx&&S.clubs[fx.opp];
@@ -754,7 +754,17 @@ function showSeasonScreen(){
  ${notes.map(n=>`<div class="card" style="text-align:center;font-size:18px">${n}</div>`).join('')}
  <div class="card"><div>أصبح عمرك <b>${S.age}</b> • تقييمك الآن <b>${me()}</b></div></div>
  <button class="btn" id="nx">متابعة ▶</button>`;
- $('#nx').onclick=()=>{ if(S.nationalPending){S.nationalPending=false;return nationalTeam()} afterNational()}}
+ $('#nx').onclick=()=>{ if(S.seasonLimit&&S.season-1>=S.seasonLimit){S.runComplete=true;save();return showCareerFinish()} if(S.nationalPending){S.nationalPending=false;return nationalTeam()} afterNational()}}
+function showCareerFinish(){
+ const p=S,avg=p.career.apps?+(p.career.rat/p.career.apps).toFixed(1):0;
+ $('#nav').style.display='none';
+ app.innerHTML='<div class="card hero" style="text-align:center"><div style="font-size:54px">🏁🏆</div><div class="mut">اكتملت المدة التي اخترتها</div><h1 style="margin:8px 0">نهاية مسيرتك</h1><h2 style="color:var(--gold)">'+p.name+'</h2><div class="mut">'+p.seasonLimit+' مواسم • '+p.age+' سنة • '+myClub().name+'</div></div>'+
+ '<div class="card"><h3>📊 سجل مسيرتك بالكامل</h3><div class="grid3" style="text-align:center;margin-top:12px"><div><div class="big">'+p.career.apps+'</div><div class="mut">مباريات</div></div><div><div class="big">'+p.career.goals+'</div><div class="mut">أهداف</div></div><div><div class="big">'+p.career.ast+'</div><div class="mut">صناعة</div></div></div><div class="grid2" style="text-align:center;margin-top:12px"><div><div class="big">'+p.trophies.length+'</div><div class="mut">بطولات</div></div><div><div class="big">'+(avg||'—')+'</div><div class="mut">متوسط التقييم</div></div></div></div>'+
+ '<div class="card"><h3>🏅 الألقاب والجوائز</h3>'+([...p.trophies,...p.awards].map(x=>'<div class="ev">'+x+'</div>').join('')||'<div class="mut">لم تحصل على ألقاب هذه المرة</div>')+'</div>'+
+ '<button class="btn" id="careerDoneHome">العودة للقائمة الرئيسية</button><button class="btn dark" id="careerNew">بدء مسيرة جديدة</button>';
+ $('#careerDoneHome').onclick=goHome;
+ $('#careerNew').onclick=()=>{if(!confirm('بدء مسيرة جديدة؟ ستبقى بيانات هذه المسيرة في خانتها المحفوظة.'))return;S=null;renderStart()};
+}
 function nationalTeam(){
  const opp=pick(NATIONAL),str=cl(me()+RI(-6,10),55,92);
  app.innerHTML=`<div class="card hero" style="text-align:center"><div style="font-size:48px">🇪🇬🌍</div><h2>استدعاء للمنتخب!</h2><div class="mut">مباراة دولية كبرى ضد ${opp}</div><button class="btn alt" id="pl">العب المباراة الدولية ▶</button><button class="btn dark" id="no">رفض الاستدعاء</button></div>`;
@@ -887,7 +897,7 @@ function signPad(f,mg,T,ok,back){
  cv2.onpointerup=cv2.onpointercancel=()=>{dr=false};
  $('#sgcl').onclick=()=>{if(fin)return;c.clearRect(0,0,640,220);n=0;$('#sgok').style.opacity=.4;$('#sgh').style.display='flex'};
  $('#sgbk').onclick=()=>{if(!fin)back()};
- $('#sgok').onclick=()=>{if(n<120||fin)return;fin=true;$('#sgs').style.transform='rotate(-12deg) scale(1)';try{sfx&&0}catch(_){};setTimeout(ok,1300)}}
+ $('#sgok').onclick=()=>{if(n<120||fin)return;fin=true;try{S.lastSignature=cv2.toDataURL('image/png');S.signedContracts=S.signedContracts||[];S.signedContracts.push({season:S.season,year:S.year,club:f.club.name,wage:T.wage,years:T.yrs,signature:S.lastSignature});save()}catch(e){}$('#sgs').style.transform='rotate(-12deg) scale(1)';try{sfx&&0}catch(_){};setTimeout(ok,1300)}}
 function roleInfo(f){const d=me()-f.club.str;return d>=4?['⭐ نجم الفريق','var(--g)']:d>=-3?['✅ أساسي','var(--g)']:d>=-9?['🔄 تناوب','var(--gold)']:['🪑 بديل غالباً','var(--red)']}
 function offersScreen(mand){
  const offs=genOffers();
@@ -1801,6 +1811,7 @@ function drillsScreen(){
 /* ============ AVATAR EDITOR ============ */
 const AVK='legend_av_v1';
 window.AVATAR=(()=>{try{return JSON.parse(localStorage.getItem(AVK))}catch(e){return null}})()||{on:true,skin:'#d2a679',hair:'#1c120c',style:0,h:1,b:.92,num:10,name:''};
+if(!window.AVATAR.kit)window.AVATAR.kit='#26c06a';
 const SKINS=['#f0b08c','#e3a67c','#c68642','#a0693a','#7a4a2a','#4a2c1a'];
 const HAIRS=['#6b4629','#151515','#8a4b1f','#c79a42','#d8c58a','#a8342a','#6b6b6b'];
 let stopPv=null;
@@ -1811,16 +1822,16 @@ function avatarScreen(){
  <div class="card"><button class="btn" id="me">🧑 لاعبي (شعر مجعد داكن، بشرة قمحية، بنية رياضية)</button><button class="btn alt" id="kid">👦 شخصية كرتونية: ولد صغير بشعر مجعد رقم 68</button><label>لون البشرة</label><div class="chips" id="sk">${SKINS.map(c=>`<div class="chip ${c===A.skin?'on':''}" data-k="${c}" style="background:${c};width:44px;height:44px;padding:0"></div>`).join('')}</div>
  <label>لون الشعر</label><div class="chips" id="hr">${HAIRS.map(c=>`<div class="chip ${c===A.hair?'on':''}" data-k="${c}" style="background:${c};width:44px;height:44px;padding:0"></div>`).join('')}</div>
  <label>الشعر</label><div class="chips" id="st">${['شعر عادي','شعر داكن','حليق'].map((n,i)=>`<div class="chip ${i===A.style?'on':''}" data-k="${i}">${n}</div>`).join('')}</div>
- <label>الطول</label><input type="range" id="ht" min="90" max="112" value="${Math.round(A.h*100)}">
+ <label>لون طقم اللاعب</label><div class="chips" id="avkit"><div class="chip" data-k="#26c06a" style="background:#26c06a;width:38px;height:38px;padding:0"></div><div class="chip" data-k="#e03131" style="background:#e03131;width:38px;height:38px;padding:0"></div><div class="chip" data-k="#2f6df0" style="background:#2f6df0;width:38px;height:38px;padding:0"></div><div class="chip" data-k="#f2c200" style="background:#f2c200;width:38px;height:38px;padding:0"></div><div class="chip" data-k="#8a4fff" style="background:#8a4fff;width:38px;height:38px;padding:0"></div><div class="chip" data-k="#ffffff" style="background:#ffffff;width:38px;height:38px;padding:0"></div><div class="chip" data-k="#111111" style="background:#111111;width:38px;height:38px;padding:0"></div></div><label>الطول</label><input type="range" id="ht" min="90" max="112" value="${Math.round(A.h*100)}">
  <label>البنية</label><div class="chips" id="bd">${[['نحيف',.9],['عادي',1],['قوي',1.12]].map(([n,v])=>`<div class="chip ${v===A.b?'on':''}" data-k="${v}">${n}</div>`).join('')}</div>
  <div class="grid2"><div><label>الاسم على القميص</label><input id="nm2" maxlength="12" value="${A.name}"></div><div><label>رقم القميص</label><input id="nu" type="number" min="1" max="99" value="${A.num}"></div></div>
  <button class="btn" id="sv">💾 حفظ المجسم</button><button class="btn dark" id="bk2">رجوع</button></div>`;
  let ultraOn=false,ukit='#26c06a';const showU=()=>{if(stopPv)stopPv();$('#pvn').textContent='جارِ تحميل النموذج...';stopPv=G3D.previewUltra($('#pv'),ukit,ok=>{$('#pvn').textContent=ok?'':'تعذر تحميل النموذج'})};
  $('#ultra').onclick=()=>{if(!window.G3D||!G3D.ready){toast('3D غير متاح');return}ultraOn=true;showU();$('#pv').scrollIntoView({behavior:'smooth'})};
  $('#ukit').onclick=e=>{const c=e.target.closest('.chip');if(!c)return;ukit=c.dataset.k;if(window.G3D&&G3D.ready){ultraOn=true;showU()}};
- let tm=0;const redraw=()=>{clearTimeout(tm);tm=setTimeout(()=>{ultraOn=false;if(stopPv)stopPv();if(window.G3D&&G3D.ready){stopPv=G3D.preview($('#pv'),{...A,on:true},'#26c06a');$('#pvn').textContent=''}else $('#pvn').textContent='المعاينة ثلاثية الأبعاد غير متاحة على هذا الجهاز'},120)};
+ let tm=0;const redraw=()=>{clearTimeout(tm);tm=setTimeout(()=>{ultraOn=false;if(stopPv)stopPv();if(window.G3D&&G3D.ready){stopPv=G3D.preview($('#pv'),{...A,on:true},A.kit||'#26c06a');$('#pvn').textContent=''}else $('#pvn').textContent='المعاينة ثلاثية الأبعاد غير متاحة على هذا الجهاز'},120)};
  const sel=(id,key,fn)=>$(id).onclick=e=>{const c=e.target.closest('.chip');if(!c)return;$(id).querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');A[key]=fn(c.dataset.k);redraw()};
- sel('#sk','skin',v=>v);sel('#hr','hair',v=>v);sel('#st','style',v=>+v);sel('#bd','b',v=>+v);
+ sel('#sk','skin',v=>v);sel('#hr','hair',v=>v);sel('#st','style',v=>+v);sel('#bd','b',v=>+v);sel('#avkit','kit',v=>v);
  $('#me').addEventListener('click',()=>{ultraOn=false});$('#me').onclick=()=>{Object.assign(A,{on:true,skin:'#d2a679',hair:'#1c120c',style:0,h:1,b:.92});avatarScreen();toast('تم تطبيق لاعبي ✔ اضغط حفظ')};
  $('#kid').onclick=()=>{Object.assign(A,{skin:'#e8c49a',hair:'#2a1a10',style:0,h:.9,b:.9,num:68});avatarScreen();toast('تم تطبيق الشخصية ✔ اضغط حفظ')};
  $('#ht').oninput=e=>{A.h=e.target.value/100;redraw()};
