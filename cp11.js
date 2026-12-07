@@ -203,8 +203,36 @@ function start(opts){
   }catch(e){window.__pc11CharErr=String(e&&e.message||e)}
   const jHeads=ppl.map(p=>p.head.clone());
   window.__pcJ=ppl.map((p,i)=>{const v=new THREE.Vector3();p.o.getWorldPosition(v);const h=new THREE.Vector3();if(p.head)h.copy(p.head);return {i,pos:[+v.x.toFixed(2),+v.y.toFixed(2),+v.z.toFixed(2)],head:[+h.x.toFixed(2),+h.y.toFixed(2),+h.z.toFixed(2)]}});
+  /* cinematic director: four press-room angles, auto-cutting, drag to look, press flashes */
+  const VIEWS=[
+   {p:[2.02,1.50,-1.72],l:[-0.10,1.22,0.90],fov:56},   // wide over the press row
+   {p:[-1.80,1.40,-0.70],l:[-0.06,1.24,0.92],fov:39},   // player three-quarter from the left
+   {p:[0.62,1.02,-0.28],l:[-0.10,1.22,0.90],fov:52},   // low angle across the table
+   {p:[0.05,1.80,-1.96],l:[-0.05,1.18,0.85],fov:64}    // back of the room, wide
+  ];
+  let viewI=0,viewT=0,auto=true,dragX=0,dragY=0,lookV=new THREE.Vector3(VIEWS[0].l[0],VIEWS[0].l[1],VIEWS[0].l[2]);
+  try{cam.position.set(VIEWS[0].p[0],VIEWS[0].p[1],VIEWS[0].p[2]);cam.fov=VIEWS[0].fov;cam.updateProjectionMatrix();cam.lookAt(lookV)}catch(e){}
+  const flashL=new THREE.PointLight(0xffffff,0,22,2);flashL.position.set(0.0,1.85,0.30);scene.add(flashL);
+  const spA=new THREE.SpotLight(0xffffff,26,14,0.72,0.55,1.4);spA.position.set(-2.2,3.0,1.6);spA.target.position.set(0,1.1,0.7);scene.add(spA,spA.target);
+  const spB=new THREE.SpotLight(0xfff0d8,22,14,0.78,0.5,1.4);spB.position.set(2.3,3.0,1.4);spB.target.position.set(0,1.2,0.9);scene.add(spB,spB.target);
+  try{
+   const cvEl=root.querySelector('canvas');
+   if(cvEl){let dg=false,lx=0,ly=0;
+    cvEl.style.touchAction='none';
+    cvEl.addEventListener('pointerdown',e=>{dg=true;lx=e.clientX;ly=e.clientY});
+    addEventListener('pointerup',()=>{dg=false});addEventListener('pointercancel',()=>{dg=false});
+    addEventListener('pointermove',e=>{if(!dg)return;
+     dragX=Math.max(-2.5,Math.min(2.5,dragX-(e.clientX-lx)*0.010));
+     dragY=Math.max(-1.0,Math.min(1.0,dragY+(e.clientY-ly)*0.007));
+     lx=e.clientX;ly=e.clientY});
+   }
+  }catch(e){}
+  window.__pcSnap=i=>{viewI=((i%VIEWS.length)+VIEWS.length)%VIEWS.length;viewT=0;auto=false;const v=VIEWS[viewI];cam.position.set(v.p[0],v.p[1],v.p[2]);cam.fov=v.fov;cam.updateProjectionMatrix();lookV.set(v.l[0],v.l[1],v.l[2]);cam.lookAt(lookV);dragX=0;dragY=0};
+  window.__pcSetView=i=>{viewI=((i%VIEWS.length)+VIEWS.length)%VIEWS.length;viewT=0;auto=false;const v=VIEWS[viewI];lookV.set(v.l[0],v.l[1],v.l[2])};
+  window.__pcAuto=b=>{auto=!!b;viewT=0};
+  window.__pcView=()=>({i:viewI,auto,drag:[+dragX.toFixed(2),+dragY.toFixed(2)]});
   const shots=[];
-  shots.push({p:[2.02,1.50,-1.72],l:[-0.10,1.22,0.90],fov:56});
+  shots.push({p:VIEWS[0].p,l:VIEWS[0].l,fov:VIEWS[0].fov});
   if(playerHead)shots.push({p:[-1.18,1.60,0.12],l:[playerHead.x,playerHead.y-.02,playerHead.z],fov:36});
   window.__pcShotN=shots.length;
   jHeads.forEach((h,i)=>{shots.push({p:[h.x+(i%2?-0.35:0.35),h.y+.06,-0.25],l:[h.x,h.y,h.z],fov:32})});
@@ -229,11 +257,16 @@ function start(opts){
    }
    for(const p of ppl){const t=now/1000;
     for(const sv of p.sway){const e=new THREE.Euler(.016*Math.sin(t*.8),0,.010*Math.sin(t*.5),'XYZ');sv.b.quaternion.copy(sv.q).multiply(new THREE.Quaternion().setFromEuler(e))}}
-   const s2=shots[shot%shots.length];
-   if(s2.fov&&cam.fov!==s2.fov){cam.fov=s2.fov;cam.updateProjectionMatrix()}
-   const k=Math.min(1,shotT*.16);
-   cam.position.set(s2.p[0]+(s2.l[0]-s2.p[0])*.06*k,s2.p[1]+(s2.l[1]-s2.p[1])*.04*k,s2.p[2]+(s2.l[2]-s2.p[2])*.06*k);
-   cam.lookAt(s2.l[0],s2.l[1],s2.l[2]);
+   if(auto){viewT+=dt;if(viewT>5.5){viewT=0;viewI=(viewI+1)%VIEWS.length}}
+   const vv=VIEWS[viewI];
+   if(vv.fov&&Math.abs(cam.fov-vv.fov)>0.01){cam.fov+=(vv.fov-cam.fov)*Math.min(1,dt*3);cam.updateProjectionMatrix()}
+   const tp=new THREE.Vector3(vv.p[0]+Math.sin(tI/2.5)*0.10,vv.p[1],vv.p[2]);
+   cam.position.lerp(tp,1-Math.exp(-dt*1.5));
+   const tl=new THREE.Vector3(vv.l[0]+dragX,vv.l[1]+dragY,vv.l[2]);
+   lookV.lerp(tl,1-Math.exp(-dt*3));
+   cam.lookAt(lookV);
+   flashL.intensity*=Math.pow(0.001,dt*3);
+   if(Math.random()<dt*1.6)flashL.intensity=90+Math.random()*140;
    renderer.render(scene,cam);
   }
   window.__pcCam=()=>[+cam.position.x.toFixed(2),+cam.position.y.toFixed(2),+cam.position.z.toFixed(2),+cam.fov.toFixed(0)];
