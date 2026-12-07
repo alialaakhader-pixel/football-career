@@ -1,11 +1,13 @@
 /* ============ «حياتي» — LIFE SECTION UI (Phase A wiring) ============
-   Renders the life system from life.js. Nothing here runs unless LIFE_UI_ON is true:
-   with the flag off the section is never created and no menu entry appears, so a career
-   save and the current UI are untouched. The only storage it writes is life.js's own key. */
+   Renders the life system from life.js. The section is reachable from the career hub:
+   a «حياتي» card sits under the player identity card, and tapping it opens the full
+   screen. life.js owns its own storage key (legend_life_v1) and never touches the
+   career save; ?hy=0 is a kill switch that hides the entry and the section entirely. */
 (function () {
   'use strict';
-  /* off in the game. ?hy=1 opens it for testing only, so nothing reaches him by accident */
-  var LIFE_UI_ON = /[?&]hy=1/.test(location.search);
+  /* on in the game. ?hy=0 hides the entry and the section (kill switch, not a gate) */
+  var LIFE_UI_ON = !/[?&]hy=0/.test(location.search);
+  var CAREER_KEY = 'legend_career_v1';
 
   function boot() {
     if (!window.LIFE) return;
@@ -13,8 +15,15 @@
 
     var css = document.createElement('style');
     css.textContent = `
-#hyBtn{position:fixed;z-index:60;right:12px;bottom:206px;border:1px solid #d7b65a;border-radius:14px;padding:10px 14px;
-  background:linear-gradient(135deg,#172d50,#07111f);color:#ffe08a;font:800 13.5px Tahoma,system-ui;box-shadow:0 8px 24px #0009;display:none}
+#hyEntry{cursor:pointer;display:flex;gap:11px;align-items:center;border:1px solid #d7b65a55;
+  background:linear-gradient(135deg,#152a42,#0a1725);direction:rtl}
+#hyEntry .hic{width:42px;height:42px;border-radius:13px;flex:0 0 auto;display:grid;place-items:center;font-size:20px;
+  background:linear-gradient(140deg,#ffd873,#8a5f13)}
+#hyEntry .hb{flex:1 1 auto;min-width:0}
+#hyEntry h3{margin:0 0 3px;font-size:14px;color:#ffe08a}
+#hyEntry .hm{font-size:10.5px;color:#9fb4c8;line-height:1.5}
+#hyEntry .hgo{flex:0 0 auto;font:800 11px Tahoma;color:#1a1204;border-radius:11px;padding:8px 12px;
+  background:linear-gradient(140deg,#ffd873,#c9922f)}
 #hy{position:fixed;inset:0;z-index:190;display:none;background:radial-gradient(120% 60% at 50% 0%,#12253a 0%,#07111c 55%);
   color:#eef4fb;direction:rtl;font-family:Tahoma,system-ui,sans-serif;overflow-y:auto;-webkit-overflow-scrolling:touch}
 #hy.open{display:block}
@@ -76,10 +85,19 @@
     root.innerHTML = '<button class="x" id="hyX">✕ رجوع</button><div class="wrap" id="hyWrap"></div><div class="toast" id="hyToast"></div>';
     document.body.appendChild(root);
 
-    var btn = document.createElement('button');
-    btn.id = 'hyBtn';
-    btn.textContent = '🌆 حياتي';
-    btn.onclick = function () { open(); };
+    /* the career save is the identity source: name, club and level come from the player
+       he is actually managing, so the section never shows a placeholder next to his save */
+    function career() {
+      try {
+        if (typeof S !== 'undefined' && S) return S;
+        var raw = localStorage.getItem(CAREER_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) { return null; }
+    }
+    function clubName() {
+      try { if (typeof myClub === 'function') { var c = myClub(); if (c && c.name) return c.name; } } catch (e) {}
+      return st.club || '';
+    }
 
     var tab = 'acts', cat = 'all';
     var $ = function (id) { return document.getElementById(id); };
@@ -148,11 +166,12 @@
     }
 
     function render() {
+      var cs = career() || {};
       var tabs = [['acts', 'الأنشطة'], ['miss', 'مهام الأسبوع'], ['feed', 'السوشيال']];
       $('hyWrap').innerHTML =
         '<div class="top"><span>الموسم الأول • الأسبوع <b>' + st.week + '</b></span><span>الوقت المتاح اليوم <b>' + st.hoursLeft + '</b> ساعات</span></div>' +
-        '<div class="pcard"><div class="ava">' + (st.name ? st.name.trim().slice(0, 1) : 'ك') + '</div><div class="who"><h2>' +
-        (st.name || 'كريم عبد الله') + '</h2><span>' + (st.club || 'الاتحاد') + ' • المستوى ' + Math.floor(st.xp / 250 + 1) + '</span></div>' +
+        '<div class="pcard"><div class="ava">' + ((cs.name || st.name || 'ك').trim().slice(0, 1)) + '</div><div class="who"><h2>' +
+        (cs.name || st.name || 'لاعب') + '</h2><span>' + (clubName() || '—') + ' • المستوى ' + Math.floor(st.xp / 250 + 1) + '</span></div>' +
         '<div class="money">💰 ' + st.money.toLocaleString('en-US') + '<br><span style="color:#8fa6bd">👥 ' +
         (st.followers >= 1000 ? (st.followers / 1000).toFixed(1) + 'K' : st.followers) + ' متابع</span></div></div>' +
         '<div class="stats">' + statBars() + '</div>' +
@@ -184,8 +203,71 @@
     function close() { root.classList.remove('open'); }
     $('hyX').onclick = close;
 
-    window.HAYATI = { open: open, close: close, render: render };
-    if (LIFE_UI_ON) document.body.appendChild(btn);
+    /* the menu entry: a card under the player identity card in the career hub. It is
+       re-inserted whenever the hub re-renders, so it survives every screen change. */
+    function entryCard() {
+      var e = document.createElement('div');
+      e.className = 'card'; e.id = 'hyEntry';
+      var hrs = st.hoursLeft, fat = Math.round(st.stats.fatigue);
+      e.innerHTML = '<div class="hic">🌆</div><div class="hb"><h3>حياتي</h3><div class="hm">يومك خارج الملعب • الوقت المتاح اليوم ' +
+        hrs + ' ساعات' + (fat >= 60 ? ' • إرهاق مرتفع ' + fat : '') + '</div></div><div class="hgo">افتح ›</div>';
+      e.onclick = function () { open(); };
+      return e;
+    }
+    function hubPanel() {
+      var p = document.createElement('div');
+      p.className = 'pn nb'; p.id = 'hyPanel'; p.style.cursor = 'pointer';
+      p.innerHTML = '<h4>🌆 حياتي</h4><div class="ob"><span>يومك خارج الملعب • الوقت المتاح ' + st.hoursLeft +
+        ' ساعات</span><b>افتح ›</b></div><div class="pr"><i style="width:' + Math.round(st.stats.fatigue) + '%"></i></div>';
+      p.onclick = function () { open(); };
+      return p;
+    }
+    /* in the career hub: a panel under the identity card, or in the panel grid when the
+       hub uses the newer layout. Either way it is a tap, never a flag. */
+    function placeEntry() {
+      if (!LIFE_UI_ON) return;
+      var app = document.getElementById('app');
+      if (!app) return;
+      if (document.getElementById('hyEntry') || document.getElementById('hyPanel')) return;
+      if (!(document.getElementById('slots2') || app.querySelector('.fxs'))) return;   /* hub only */
+      var hero = app.querySelector('.card.hero');
+      if (hero && hero.parentNode === app) { app.insertBefore(entryCard(), hero.nextSibling); return; }
+      var dg = app.querySelector('.dg');
+      if (dg) dg.insertBefore(hubPanel(), dg.firstChild);
+    }
+    /* the main menu row: a «حياتي» line in the كن أسطورة menu, right under مهنة لاعب */
+    function menuRow() {
+      var list = document.querySelector('.mn .gr > div:nth-child(2)');
+      if (!list || document.getElementById('hayatiRow')) return;
+      var r = document.createElement('div');
+      r.className = 'li'; r.id = 'hayatiRow';
+      r.innerHTML = '<i>🌆</i><div><b>حياتي</b><small>أنشطة اليوم • مهام الأسبوع • السوشيال</small></div>';
+      r.onclick = function () { open(); };
+      var career = document.getElementById('mn1');
+      if (career && career.parentNode === list) list.insertBefore(r, career.nextSibling);
+      else list.appendChild(r);
+    }
+    window.HAYATI = { open: open, close: close, render: render, place: placeEntry, menu: menuRow };
+
+    if (LIFE_UI_ON) {
+      /* the main menu tile: same wrapping pattern the phone tile uses, so it survives
+         every home re-render without touching the game's own render code */
+      if (window.homeScreen && !window.homeScreen.__hayatiWrapped) {
+        var oldHome = window.homeScreen;
+        var home = function () { oldHome.apply(this, arguments); menuRow(); };
+        home.__hayatiWrapped = true;
+        window.homeScreen = home;
+      }
+      if (window.rHub && !window.rHub.__hayatiWrapped) {
+        var oldHub = window.rHub;
+        var hub = function () { oldHub.apply(this, arguments); placeEntry(); };
+        hub.__hayatiWrapped = true;
+        window.rHub = hub;
+      }
+      var app0 = document.getElementById('app');
+      if (app0 && window.MutationObserver) new MutationObserver(function () { placeEntry(); menuRow(); }).observe(app0, { childList: true });
+      placeEntry(); menuRow();
+    }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
