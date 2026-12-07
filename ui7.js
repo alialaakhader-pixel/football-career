@@ -251,13 +251,13 @@ function start(opts){
     return o};
    const tz=size.z/2;const seatY=0;
    window.__ngRoom={x:size.x,y:size.y,z:size.z,tz};
-   mk(-0.85,-0.91,0.45,{suit:'#59616f',h:1.0,seatY,ph:0,turn:0.10,armZ:.15,armX:0.30,faA:-0.40});
+   mk(-0.85,-0.91,0.45,{suit:'#59616f',h:1.0,seatY,ph:0,turn:0.18,headUp:0.16,armZ:.15,armX:0.30,faA:-0.40,lean:0.15});
    {const lookP=(SIGN?(opts.look||{}):(S.look||{}))||{};
     // the created player sits on the same suit rig as the club man, wearing his own skin,
     // hair, height and build instead of the low-poly kit model
     const pl=mkLook(-0.82,0.80,Math.PI-0.45,
       {skin:lookP.skin||'#c98a63',hair:lookP.hair||'#2a1a10',suit:'#1b2029',shirt:'#f2f4f7'},
-      {h:lookP.h||1,seatY,ph:.7,lean:1,armZ:.15,armX:0.30,faA:-0.40,turn:-.12,headUp:.10});
+      {h:lookP.h||1,seatY,ph:.7,lean:0.15,armZ:.15,armX:0.30,faA:-0.40,turn:-.10,headUp:-0.55});
     try{window.__ngPlayer=pl}catch(e){}
    }
    if(SIGN){mkSuit(-0.85,-0.90,0.0,{suit:'#3a3f4a',h:1.035,seatY,ph:1.3,turn:0.14,armZ:.35,armX:.95,faA:-.90,headUp:.16});}
@@ -266,7 +266,7 @@ function start(opts){
    t.position.set(SIGN?-.85:-.05,.747,SIGN?-.50:-.10);t.rotation.y=.18;t.castShadow=true;scene.add(t);
   if(SIGN){const t2=t.clone();t2.position.set(-.66,.747,.36);t2.rotation.y=-.10;scene.add(t2);}
    const pen=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.16,10),new THREE.MeshStandardMaterial({color:0x14161a,roughness:.35,metalness:.4}));
-   pen.position.set(SIGN?-.50:.10,.762,SIGN?.42:-.02);pen.rotation.z=Math.PI/2;pen.rotation.y=.5;scene.add(pen);
+   pen.position.set(SIGN?0.06:.10,.781,SIGN?.30:-.02);pen.rotation.z=Math.PI/2;pen.rotation.y=.5;scene.add(pen);
   if(SIGN){
    const cre=document.createElement('canvas');cre.width=1024;cre.height=512;const cx2=cre.getContext('2d');
    const gg=cx2.createLinearGradient(0,0,0,512);gg.addColorStop(0,'#0d1a33');gg.addColorStop(1,'#050a14');
@@ -281,10 +281,34 @@ function start(opts){
    ban.position.set(-2.58,1.62,-0.30);ban.rotation.y=Math.PI/2;scene.add(ban);
    const rug=new THREE.Mesh(new THREE.BoxGeometry(3.4,.02,2.8),new THREE.MeshStandardMaterial({color:0x1d2430,roughness:1}));
    rug.position.set(-0.8,.012,0);scene.add(rug);
-   const fol=new THREE.Mesh(new THREE.BoxGeometry(.42,.022,.30),new THREE.MeshStandardMaterial({color:0x142033,roughness:.72}));
-   fol.position.set(-0.78,.757,-0.06);fol.rotation.y=.12;fol.castShadow=true;scene.add(fol);
-   const ppr=new THREE.Mesh(new THREE.BoxGeometry(.36,.006,.26),new THREE.MeshStandardMaterial({color:0xf4f1e6,roughness:.95}));
-   ppr.position.set(-0.78,.770,-0.06);ppr.rotation.y=.12;scene.add(ppr);
+   // العقد مفتوح على الطاولة بين اللاعب ورئيس النادي، ومقروء من ناحية اللاعب
+   {const cc=document.createElement('canvas');cc.width=760;cc.height=1000;const cg=cc.getContext('2d');
+    cg.fillStyle='#f7f3e7';cg.fillRect(0,0,760,1000);
+    cg.strokeStyle='#cfc7b4';cg.lineWidth=4;cg.beginPath();cg.moveTo(380,36);cg.lineTo(380,964);cg.stroke();
+    cg.direction='rtl';cg.textAlign='right';
+    cg.fillStyle='#141c28';cg.font='bold 46px serif';cg.fillText('عقد لاعب محترف',700,132);
+    cg.font='24px sans-serif';cg.fillStyle='#4a5768';cg.fillText('بين النادي واللاعب',700,182);
+    cg.fillStyle='#2a3442';cg.font='23px sans-serif';
+    const lines=['مدة العقد: ثلاثة مواسم','الراتب الأسبوعي: حسب الاتفاق','بدل التوقيع: يُدفع عند التوقيع','شرط الجزاء: يُحدد بالاتفاق','حق البيع: للنادي مع إشعار اللاعب','الالتزامات: التدريب والمباريات','الحقوق: الرعاية والتأمين الطبي'];
+    lines.forEach((t,i)=>{cg.fillText('• '+t,700,268+i*58)});
+    cg.strokeStyle='#8a93a3';cg.lineWidth=3;cg.beginPath();cg.moveTo(430,880);cg.lineTo(700,880);cg.stroke();
+    cg.fillStyle='#6b7686';cg.font='20px sans-serif';cg.fillText('توقيع اللاعب',700,918);
+    cg.beginPath();cg.moveTo(60,880);cg.lineTo(330,880);cg.stroke();cg.fillText('توقيع النادي',330,918);
+    const ctex=new THREE.CanvasTexture(cc);ctex.colorSpace=THREE.SRGBColorSpace;ctex.anisotropy=4;
+    // العقد: ملف مفتوح + ورقة مكتوبة بالبنود، مقروء من ناحية اللاعب
+    const doc=new THREE.Group();doc.position.set(-0.02,.757,0.24);doc.rotation.y=-0.30;scene.add(doc);
+    const fol=new THREE.Mesh(new THREE.BoxGeometry(.44,.016,.56),new THREE.MeshStandardMaterial({color:0x16202c,roughness:.85}));
+    fol.position.y=.008;doc.add(fol);
+    const paper=new THREE.Mesh(new THREE.BoxGeometry(.38,.004,.50),new THREE.MeshStandardMaterial({color:0xf3eddd,roughness:.97}));
+    paper.position.y=.019;doc.add(paper);
+    const ink=new THREE.MeshStandardMaterial({color:0x2a3442,roughness:.9});
+    const head=new THREE.Mesh(new THREE.BoxGeometry(.30,.002,.030),ink);head.position.set(0,.0225,-.205);doc.add(head);
+    const head2=new THREE.Mesh(new THREE.BoxGeometry(.20,.002,.016),ink);head2.position.set(-.05,.0225,-.170);doc.add(head2);
+    for(let i=0;i<5;i++){const ln=new THREE.Mesh(new THREE.BoxGeometry(.28-(i%2)*.05,.002,.010),ink);ln.position.set(0,.0225,-.090+i*.048);doc.add(ln)}
+    const sig=new THREE.Mesh(new THREE.BoxGeometry(.13,.002,.010),ink);sig.position.set(-.09,.0225,.176);doc.add(sig);
+    const sig2=new THREE.Mesh(new THREE.BoxGeometry(.13,.002,.010),ink);sig2.position.set(.09,.0225,.176);doc.add(sig2);
+    const fold=new THREE.Mesh(new THREE.BoxGeometry(.004,.001,.50),new THREE.MeshStandardMaterial({color:0xd9d2bf,roughness:.95}));
+    fold.position.set(0,.0222,0);doc.add(fold);}
   }
   }catch(e){window.__ngCharErr=String(e&&e.message||e)}
   const wide=[
