@@ -216,6 +216,12 @@ function startCareer(){
 window.__cc={CF:function(){return CF},form:form,contract:contract,startCareer:startCareer,startSigning:startSigning};
 /* ---------- press conference scene ---------- */
 function pressScene(P,done){
+ // Prefer the actual Three.js press room; keep the SVG only as a safe fallback.
+ if(window.openPress3D){
+  const answers=(P.a||[]).map(a=>[a[0],{xp:6,media:a[1].f||0,fans:0,board:0,morale:a[1].m||0,kind:'calm'}]);
+  try{return window.openPress3D({questions:[{who:'صحفي — المؤتمر الرسمي',q:String(P.q||'سؤال من الصحافة'),a:answers}],done:done});}
+  catch(err){window.__press3DFallback=String(err&&err.message||err);}
+ }
  const d=document.createElement('div');d.className='scn';
  const person=(x,shirt,hair)=>`<g transform="translate(${x},0)"><rect x="-34" y="250" width="68" height="150" rx="16" fill="${shirt}"/><circle cx="0" cy="215" r="34" fill="#e0ac69"/><path d="M-34 205 Q0 160 34 205 L34 195 Q0 150 -34 195Z" fill="${hair}"/></g>`;
  d.innerHTML=`<div class="qb">🎙️ ${P.q}</div><svg viewBox="0 0 720 420" preserveAspectRatio="xMidYMax meet"><rect x="150" y="10" width="420" height="110" rx="10" fill="#1d3a8a55"/>${[0,1,2,3,4].map(i=>`<path d="M${195+i*82} 22 h34 v24 q-17 16 -34 0z" fill="#2a7de1"/>`).join('')}
