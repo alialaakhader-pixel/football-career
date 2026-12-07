@@ -70,7 +70,7 @@ jobs:
         run: echo "$GITHUB_RUN_NUMBER" > android/app/src/main/assets/content-version.txt
       - name: Bump Android package version
         run: |
-          sed -i 's/versionCode 14/versionCode 15/; s/versionName "1.2.7"/versionName "1.2.8"/' android/app/build.gradle
+          sed -i 's/versionCode 12/versionCode 16/; s/versionName "1.2.4"/versionName "1.2.9"/' android/app/build.gradle
       - name: Build APK
         run: gradle --no-daemon -p android assembleRelease
       - name: Validate APK archive, alignment, and signature
@@ -115,7 +115,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: EL6-Android-1.2.8
+          name: EL6-Android-1.2.9
           path: ${{ runner.temp }}/EL6-Android.apk
           if-no-files-found: error
           retention-days: 14
