@@ -68,15 +68,16 @@ function start(opts){
   const ro=room.scene;const rb=new THREE.Box3().setFromObject(ro);ro.position.y-=rb.min.y;scene.add(ro);
   const size=rb.getSize(new THREE.Vector3());
   // club-branded backdrop behind the player
-  {const cv=document.createElement('canvas');cv.width=1024;cv.height=384;const x=cv.getContext('2d');
-   const g2=x.createLinearGradient(0,0,0,384);g2.addColorStop(0,'#0c1a34');g2.addColorStop(1,'#050a14');x.fillStyle=g2;x.fillRect(0,0,1024,384);
-   x.fillStyle=kitCol();x.fillRect(0,330,1024,54);
-   for(let i=0;i<9;i++){x.fillStyle='#ffffff10';x.fillRect(40+i*112,60,70,70)}
-   x.fillStyle='#ffd23f';x.font='bold 74px serif';x.textAlign='center';x.fillText('كن أسطورة',512,190);
-   x.fillStyle='#ffffffcc';x.font='bold 40px serif';x.fillText(clubName()+' — مؤتمر صحفي',512,255);
+  {const cv=document.createElement('canvas');cv.width=1536;cv.height=768;const x=cv.getContext('2d');
+   const g2=x.createLinearGradient(0,0,0,768);g2.addColorStop(0,'#0c1a34');g2.addColorStop(1,'#050a14');x.fillStyle=g2;x.fillRect(0,0,1536,768);
+   x.fillStyle=kitCol();x.fillRect(0,660,1536,108);
+   for(let i=0;i<11;i++){x.fillStyle='#ffffff0d';x.fillRect(70+i*130,470,84,84)}
+   x.fillStyle='#ffd23f';x.font='bold 68px serif';x.textAlign='center';x.fillText('كن أسطورة',768,140);
+   x.fillStyle='#ffffffb8';x.font='bold 40px serif';x.fillText(clubName()+' — مؤتمر صحفي',768,215);
+   x.fillStyle='#ffffff22';x.fillRect(300,320,936,3);
    const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;
-   const wall=new THREE.Mesh(new THREE.PlaneGeometry(4.6,1.72),new THREE.MeshBasicMaterial({map:tx}));
-   wall.position.set(-0.1,1.55,size.z/2-0.06);wall.rotation.y=Math.PI;scene.add(wall);}
+   const wall=new THREE.Mesh(new THREE.PlaneGeometry(5.4,2.7),new THREE.MeshBasicMaterial({map:tx}));
+   wall.position.set(-0.1,1.62,size.z/2-0.06);wall.rotation.y=Math.PI;scene.add(wall);}
   const seatY=.455,SEAT=.455;
   const suit=await new Promise((res,rej)=>L.load('assets/chars/suit_real.glb',res,undefined,rej));
   const sbox=new THREE.Box3().setFromObject(suit.scene);const sh0=sbox.max.y-sbox.min.y||1.8;
@@ -136,13 +137,13 @@ function start(opts){
     pad.position.set(x-.12,.72,-.95);pad.rotation.y=.25;scene.add(pad);}
   });
   // two cameras behind the journalists
-  [-2.4,2.4].forEach(x=>{
-   const body=new THREE.Mesh(new THREE.BoxGeometry(.22,.16,.30),new THREE.MeshStandardMaterial({color:0x14161b,roughness:.5,metalness:.3}));
-   body.position.set(x,1.28,-1.85);body.rotation.y=x>0?-.4:.4;scene.add(body);
-   const lens=new THREE.Mesh(new THREE.CylinderGeometry(.055,.065,.12,14),micMat);
-   lens.position.set(x,1.28,-1.68);lens.rotation.x=Math.PI/2;lens.rotation.z=x>0?-.4:.4;scene.add(lens);
-   const post=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,1.2,8),micMat);
-   post.position.set(x,.6,-1.85);scene.add(post);
+  [-2.85,2.85].forEach(x=>{
+   const body=new THREE.Mesh(new THREE.BoxGeometry(.20,.15,.28),new THREE.MeshStandardMaterial({color:0x1b1e26,roughness:.5,metalness:.3}));
+   body.position.set(x,1.12,-1.30);body.rotation.y=x>0?-1.05:1.05;scene.add(body);
+   const lens=new THREE.Mesh(new THREE.CylinderGeometry(.05,.06,.11,14),micMat);
+   lens.position.set(x+(x>0?-.09:.09),1.12,-1.17);lens.rotation.x=Math.PI/2;lens.rotation.z=x>0?-.2:.2;scene.add(lens);
+   const post=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,1.05,8),micMat);
+   post.position.set(x,.55,-1.30);scene.add(post);
   });
   // the created player in the hot seat
   let playerHead=null;
@@ -167,11 +168,22 @@ function start(opts){
    rp('LeftLeg',XP,1.36);rp('RightLeg',XP,1.36);
    rp('LeftFoot',XP,-.05);rp('RightFoot',XP,-.05);
    rp('Spine',XP,-.06);rp('Spine1',XP,-.05);rp('Spine2',XP,-.04);
-   rp('LeftArm',ZP,1.42);rp('RightArm',ZP,-1.42);
-   rp('LeftArm',XP,.22);rp('RightArm',XP,.22);
-   rp('LeftForeArm',XP,.55);rp('RightForeArm',XP,.55);
+   const aim=(nm,ch,dir)=>{const b=Bp[nm],c=Bp[ch];if(!b||!c)return;
+    b.updateWorldMatrix(true,false);c.updateWorldMatrix(true,false);
+    const a1=new THREE.Vector3(),d1=new THREE.Vector3();b.getWorldPosition(a1);c.getWorldPosition(d1);
+    const cur=d1.sub(a1).normalize();
+    const q=new THREE.Quaternion().setFromUnitVectors(cur,dir.clone().normalize());
+    const pq=new THREE.Quaternion();if(b.parent)b.parent.getWorldQuaternion(pq);
+    b.quaternion.premultiply(pq.clone().invert().multiply(q).multiply(pq));b.updateMatrixWorld(true)};
+   aim('LeftArm','LeftForeArm',new THREE.Vector3(-0.20,-1,0.26));
+   aim('RightArm','RightForeArm',new THREE.Vector3(0.20,-1,0.26));
+   aim('LeftForeArm','LeftHand',new THREE.Vector3(-0.08,-0.42,1));
+   aim('RightForeArm','RightHand',new THREE.Vector3(0.08,-0.42,1));
    Object.keys(Bp).filter(k=>/^(Index|Middle|Ring|Little)[1234]_?$/.test(k)).forEach(k=>Bp[k].quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(XP,.28)));
    o.updateMatrixWorld(true);
+   try{const g=nm=>{const b=Bp[nm];if(!b)return null;const v=new THREE.Vector3();b.getWorldPosition(v);return [+v.x.toFixed(2),+v.y.toFixed(2),+v.z.toFixed(2)]};
+    window.__pc11Bones=Object.keys(Bp).filter(k=>/Arm|Hand/.test(k)).slice(0,12);
+    window.__pc11Limbs={L:[g('LeftArm'),g('LeftForeArm'),g('LeftHand')],R:[g('RightArm'),g('RightForeArm'),g('RightHand')]}}catch(e){}
    o.position.set(-0.05,0,1.05);o.rotation.y=Math.PI;o.updateMatrixWorld(true);
    const hip=new THREE.Vector3();if(Bp.Hips)Bp.Hips.getWorldPosition(hip);
    o.position.y=SEAT-(Bp.Hips?hip.y:SEAT);
@@ -180,8 +192,8 @@ function start(opts){
   }catch(e){window.__pc11CharErr=String(e&&e.message||e)}
   const jHeads=ppl.map(p=>p.head.clone());
   const shots=[];
-  // wide: from behind the journalists, over their shoulders towards the player
-    if(playerHead)shots.push({p:[-1.05,1.55,-0.30],l:[playerHead.x,playerHead.y-.10,playerHead.z],fov:38});
+  shots.push({p:[0.05,1.72,-2.03],l:[-0.05,1.00,0.95],fov:52});
+  if(playerHead)shots.push({p:[-1.18,1.60,0.12],l:[playerHead.x,playerHead.y-.02,playerHead.z],fov:36});
   window.__pcShotN=shots.length;
   jHeads.forEach((h,i)=>{shots.push({p:[h.x+(i%2?-0.35:0.35),h.y+.06,-0.25],l:[h.x,h.y,h.z],fov:32})});
   window.__pc11Shots=shots;
