@@ -1410,10 +1410,22 @@ function goal(team){
   else if(M.cfg.career&&sc.passer&&sc.passer.user&&M.t-sc.pgot<8){M.stats.a++;txt='🅰️ هدف بتمريرتك!'}}
  flash(txt,true);beep(team?250:880,.6);vib(team?60:160)}
 function out(){
- const M=LM,B=M.ball;if(M.cfg.drill&&window.DRL){DRL.onOut(M);return}const lt=B.last?B.last.t:0;const rt=1-lt;
- B.x=cl(B.x,20,PW-20);B.y=cl(B.y,24,PH-24);
- const q=M.P.filter(p=>p.t===rt&&!p.gk).sort((a,b)=>dist(a,B)-dist(b,B))[0];
- q.x=B.x;q.y=B.y;B.vx=B.vy=0;B.own=q;B.last=q;flash('رمية/ركلة للفريق ' + (rt?'الخصم':'الأول')) }
+ const M=LM,B=M.ball;if(M.cfg.drill&&window.DRL){DRL.onOut(M);return}
+ const last=B.last,lt=last?last.t:0,atEnd=B.y<0||B.y>PH,endTeam=B.y<0?0:1;
+ let rt=1-lt,kind='throw';
+ if(atEnd){rt=lt===endTeam?1-endTeam:endTeam;kind=rt===endTeam?'corner':'goalKick'}
+ let q;
+ if(kind==='goalKick')q=M.P.find(p=>p.t===rt&&p.gk);
+ else q=M.P.filter(p=>p.t===rt&&!p.gk).sort((a,b)=>dist(a,B)-dist(b,B))[0];
+ if(!q)return;
+ if(kind==='corner'){B.x=B.x<PW/2?14:PW-14;B.y=endTeam===0?18:PH-18}
+ else if(kind==='goalKick'){B.x=PW/2;B.y=endTeam===0?PH-34:34}
+ else{B.x=B.x<0?8:PW-8;B.y=cl(B.y,20,PH-20)}
+ q.x=B.x;q.y=B.y;q.vx=q.vy=0;q.fx=B.x<PW/2?1:-1;q.fy=rt===0?-1:1;
+ B.vx=B.vy=0;B.h=0;B.vh=0;B.own=q;B.last=q;B.prev=null;B.lob=0;
+ M.state='kick';M.st=.72;
+ flash(kind==='corner'?'🚩 ركلة ركنية':kind==='goalKick'?'🥅 ضربة مرمى':'↔️ رمية تماس',true);
+}
 function flash(t,big){LM.fl=t;LM.flT=big?2:1.2}
 function endLive(){
  const M=LM;M.over=true;cancelAnimationFrame(LRAF);
