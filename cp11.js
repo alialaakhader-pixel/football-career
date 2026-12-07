@@ -64,6 +64,8 @@ function start(opts){
   const fill=new THREE.DirectionalLight(0xcfe0ff,1.25);fill.position.set(-1.4,2.4,-1.8);scene.add(fill);
   const front=new THREE.DirectionalLight(0xffffff,.85);front.position.set(0.2,2.0,2.6);scene.add(front);
   const back=new THREE.DirectionalLight(0xffffff,.9);back.position.set(0,2.6,-1.2);scene.add(back);
+  const wallL=new THREE.PointLight(0xfff3e0,2.2,6);wallL.position.set(0.1,2.05,1.35);scene.add(wallL);
+  const wallL2=new THREE.PointLight(0xdfe9ff,1.1,5);wallL2.position.set(-1.9,2.0,1.5);scene.add(wallL2);
   const L=new G.GLTFLoader();L.setMeshoptDecoder(MK.MeshoptDecoder);
   L.setKTX2Loader(new KX.KTX2Loader().setTranscoderPath('lib/addons/libs/basis/').detectSupport(renderer));
   const room=await new Promise((res,rej)=>L.load('assets/rooms/meeting.glb',res,undefined,rej));
@@ -202,7 +204,7 @@ function start(opts){
   const jHeads=ppl.map(p=>p.head.clone());
   window.__pcJ=ppl.map((p,i)=>{const v=new THREE.Vector3();p.o.getWorldPosition(v);const h=new THREE.Vector3();if(p.head)h.copy(p.head);return {i,pos:[+v.x.toFixed(2),+v.y.toFixed(2),+v.z.toFixed(2)],head:[+h.x.toFixed(2),+h.y.toFixed(2),+h.z.toFixed(2)]}});
   const shots=[];
-  shots.push({p:[2.02,1.50,-1.72],l:[-0.10,1.22,0.90],fov:50});
+  shots.push({p:[2.02,1.50,-1.72],l:[-0.10,1.22,0.90],fov:56});
   if(playerHead)shots.push({p:[-1.18,1.60,0.12],l:[playerHead.x,playerHead.y-.02,playerHead.z],fov:36});
   window.__pcShotN=shots.length;
   jHeads.forEach((h,i)=>{shots.push({p:[h.x+(i%2?-0.35:0.35),h.y+.06,-0.25],l:[h.x,h.y,h.z],fov:32})});
