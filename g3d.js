@@ -102,14 +102,18 @@ function makeR(hex,av){
  const o=SU.clone(G.rp.scene);const kit=new THREE.Color(hex);const L=kit.r*.3+kit.g*.59+kit.b*.11;
  const kN=(G._n=(G._n||0)+1);const boot=['#111','#e8e8e8','#ff5a1f','#19c3ff','#c6ff3d'][kN%5];
  const flat=(c,r)=>new THREE.MeshStandardMaterial({color:c,roughness:r||.8,metalness:0});
- const tone=av?new THREE.Color(av.skin):null;
+ const SKIN=['#f2cba8','#e3b189','#c98d68','#a86b45','#83502e','#5e3a22'];
+ const HAIRC=['#1b1512','#2e2118','#4a3423','#7a5230','#b98b4e','#d9c9a3'];
+ const tone=new THREE.Color(av&&av.skin?av.skin:SKIN[kN%SKIN.length]);
+ const hcol=(av&&av.hair)?av.hair:HAIRC[(kN*3)%HAIRC.length];
+ const hst=(av&&av.style!=null)?av.style:(kN%7);
  o.traverse(n=>{if(!n.isMesh)return;n.frustumCulled=false;n.castShadow=QL>=1;const RN={Object_8:'Body',Object_10:'Lash',Object_12:'Hair',Object_14:'Shirt',Object_16:'Shoes',Object_18:'Shorts',Object_20:'Socks'};const own=RN[n.name]||n.name;
   if(/Shirt/.test(own))n.material=flat(kit);else if(/Shorts/.test(own))n.material=flat(L>.4?'#16203a':'#f4f4f4');else if(/Socks/.test(own))n.material=flat(kit);else if(/Shoes/.test(own))n.material=flat(boot,.45);
-  else{n.material=n.material.clone();if(/Body/.test(own)&&tone)n.material.color.copy(tone).lerp(new THREE.Color(1,1,1),.55);if(/Hair/.test(own)&&av){n.material.color.set(av.hair);styleHairMesh(n,av.style)}}});
+  else{n.material=n.material.clone();if(/Body/.test(own))n.material.color.copy(tone).lerp(new THREE.Color(1,1,1),.45);if(/Hair/.test(own)){n.material.color.set(hcol);styleHairMesh(n,hst)}}});
  if(G.rpFoot===undefined){const tm=new THREE.AnimationMixer(o);const R=tm.clipAction(G.rp.clips.Run);R.play();o.position.set(0,0,0);o.scale.set(1,1,1);o.updateMatrixWorld(true);const v=new THREE.Vector3();let sum=0,cnt=0,lo=1e9,ksum=0;const sk=[];const fb=[];o.traverse(n=>{if(n.isBone&&/(Left|Right)(Foot|ToeBase)_/.test(n.name))fb.push(n)});o.traverse(n=>{if(n.isSkinnedMesh&&n.name==='Object_16')sk.push(n)});
   const d=G.rp.clips.Run.duration;for(let i=0;i<8;i++){tm.setTime(d*i/8);o.updateMatrixWorld(true);let mn=1e9;sk.forEach(n=>{n.skeleton.update();const pa=n.geometry.attributes.position;for(let k=0;k<pa.count;k+=2){n.getVertexPosition(k,v);v.applyMatrix4(n.matrixWorld);if(v.y<mn)mn=v.y}});let by=1e9;fb.forEach(b=>{b.getWorldPosition(v);by=Math.min(by,v.y)});if(mn<1e8){ksum+=mn-by;sum+=mn;cnt++;lo=Math.min(lo,mn);G._fr=(G._fr||[]);G._fr.push(+mn.toFixed(3))}}
   G.rpFoot=cnt?lo:-1.04;G.rpK=cnt?ksum/cnt:-.05;tm.stopAllAction();tm.uncacheRoot(o);}
- const s=2.254/2.25;const vb=av?av.b:.95+((kN*13)%7)/70,vh=av?av.h:1+((kN*11)%8)/90;o.scale.set(s*vb,s*vh,s*vb);o.position.y=-G.rpFoot*s*vh+.01;
+ const s=2.254/2.25;const vb=av?av.b:.90+((kN*13)%9)/45,vh=av?av.h:.93+((kN*11)%10)/55;o.scale.set(s*vb,s*vh,s*vb);o.position.y=-G.rpFoot*s*vh+.01;
  const g=new THREE.Group();g.add(o);
  const mixer=new THREE.AnimationMixer(o);const A={};
  for(const k in G.rp.clips){const a=mixer.clipAction(G.rp.clips[k]);a.play();a.setEffectiveWeight(k==='Idle'?1:0);A[k]=a}
