@@ -727,7 +727,7 @@ function addWalkers(){
 
 /* ================= تحرّك + منظور أول (الإيدين) ================= */
 const walk={on:false},fp={on:false,arms:null,tried:false,mx:null,act:{}};
-const ARMS={pos:[0,-.35,-.25],rot:[0,Math.PI,0],scale:1}; // اضبطها لما scene.gltf يتحط
+const ARMS={pos:[-.01,-2.46,-.39],rot:[0,0,0],scale:.24}; // مقاس من عظام اليد: بوز Fists، اليدين على ±7سم و60سم قدام الكاميرا
 const K={},J={x:0,z:0};
 addEventListener('keydown',e=>{K[e.key.toLowerCase()]=1;if(e.key==='v'&&walk.on&&!busy)toggleFP()});addEventListener('keyup',e=>{K[e.key.toLowerCase()]=0});
 const joy=$('joy'),knob=joy.firstElementChild;
@@ -772,7 +772,7 @@ function armPose(k){
 async function toggleFP(){
   if(fp.on){exitFP();sceneBar();return}
   const a=await loadArms();if(!a){toast('ملف الإيدين ناقص: حط scene.gltf في assets/arms',3500);return}
-  fp.on=true;hero.visible=false;a.visible=true;camera.rotation.order='YXZ';camera.fov=70;camera.updateProjectionMatrix();armPose('prime');sceneBar();
+  fp.on=true;hero.visible=false;a.visible=true;camera.rotation.order='YXZ';camera.fov=70;camera.updateProjectionMatrix();armPose('fists');sceneBar();
 }
 function exitFP(){fp.on=false;hero.visible=true;if(fp.arms)fp.arms.visible=false}
 function fpCam(dt){
