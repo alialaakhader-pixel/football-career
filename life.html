@@ -74,6 +74,7 @@ const KEY='el6life_v1';
 function load(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return{}}}
 const S=Object.assign({energy:80,form:60,mood:60,fame:5,fans:20,money:500,day:1,slot:0,fansPhoto:0,meals:0,posts:0,weekStart:1,claimed:false,album:[]},load());
 function save(){try{S.album=S.album.slice(0,12);localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+try{window.__S=S;window.__save=save;window.__hud=hud}catch(e){}
 const SLOTS=['صباحاً','ظهراً','غروباً','ليلاً'];
 function toast(t,ms=2200){const el=$('toast');el.textContent=t;el.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.opacity=0,ms)}
 function hud(){
@@ -938,6 +939,151 @@ async function init(){
  toast('اسحب لتدوير الكاميرا • اضغط 📸 للصورة مع الجماهير',3500);
 }
 init().catch(e=>{const b=$('err');b.style.display='block';b.textContent='Init error: '+(e.message||e);$('loading').style.display='none'});
+</script>
+<style>
+#phBtn{position:fixed;left:6px;top:42%;transform:translateY(-50%);z-index:40;display:flex;flex-direction:column;align-items:center;gap:3px;
+ background:rgba(6,16,28,.8);border:1px solid rgba(245,195,77,.55);color:#f5c34d;border-radius:14px;padding:9px 7px;
+ font:800 9.5px/1.15 system-ui;box-shadow:0 4px 14px #0007;backdrop-filter:blur(6px);cursor:pointer}
+#phBtn b{font-size:20px;line-height:1}
+#phBtn:active{transform:translateY(-50%) scale(.95)}
+#phWrap{position:fixed;inset:0;z-index:70;background:rgba(2,6,12,.6);display:none;align-items:center;justify-content:center;backdrop-filter:blur(3px)}
+#phWrap.on{display:flex}
+#ph{width:min(330px,92vw);height:min(670px,84vh);background:#0a0d12;border:7px solid #171d25;border-radius:40px;overflow:hidden;position:relative;
+ box-shadow:0 24px 60px #000c,inset 0 0 0 1px #ffffff14;font-family:system-ui,'Segoe UI',Tahoma,sans-serif;direction:rtl}
+#ph .notch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:96px;height:15px;background:#171d25;border-radius:0 0 12px 12px;z-index:6}
+#phS{position:absolute;inset:0;background:radial-gradient(120% 80% at 50% 0%,#122033,#05080c 62%);color:#eaf1f8}
+#phTop{display:flex;justify-content:space-between;align-items:center;padding:7px 16px 0;font:700 10.5px system-ui;color:#c7d3e0}
+#phHome{position:absolute;inset:0;padding:42px 14px 12px;display:flex;flex-direction:column;gap:14px}
+#phHome .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 8px}
+.ap{display:flex;flex-direction:column;align-items:center;gap:5px;font:700 10px system-ui;color:#dfe8f2;cursor:pointer}
+.ap i{width:52px;height:52px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:25px;font-style:normal;
+ background:#1a2431;box-shadow:0 4px 12px #0008,inset 0 1px 0 #ffffff1f}
+.ap:active i{transform:scale(.93)}
+.wid{background:rgba(255,255,255,.06);border:1px solid #ffffff14;border-radius:16px;padding:9px 12px}
+.wid small{display:block;color:#93a5b8;font:700 9.5px system-ui}
+.wid b{display:block;font:900 21px system-ui;color:#fff;letter-spacing:.3px}
+.app{position:absolute;inset:0;background:#080c12;display:none;flex-direction:column}
+.app.on{display:flex}
+.bar{display:flex;align-items:center;gap:8px;padding:26px 12px 8px;border-bottom:1px solid #ffffff12;background:#0c1219}
+.bar button{width:30px;height:30px;border-radius:50%;border:0;background:#1b2635;color:#cfe0f2;font-size:16px;line-height:1}
+.bar h3{margin:0;font:800 14px system-ui;color:#fff}
+.bar .v{margin-right:auto;text-align:left}
+.bar .v b{display:block;font:900 15px system-ui;color:#5ee08a}
+.bar .v small{font:700 9px system-ui;color:#8fa3b8}
+#chart{width:100%;height:92px;display:block;background:#060a10}
+#stk{flex:1;overflow:auto}
+.row{display:flex;align-items:center;gap:7px;padding:9px 11px;border-bottom:1px solid #ffffff0d}
+.row .n{flex:1;min-width:0}
+.row .n b{display:block;font:800 11.5px system-ui;color:#fff}
+.row .n small{font:700 9px system-ui;color:#8296ab}
+.row .p{text-align:left;min-width:62px}
+.row .p b{display:block;font:900 12.5px system-ui}
+.row .p small{font:700 9px system-ui}
+.up{color:#4ade80}.dn{color:#f87171}
+.row .q{display:flex;gap:5px}
+.row .q button{width:27px;height:27px;border-radius:9px;border:0;font:900 14px system-ui;line-height:1}
+.buy{background:#1d4d33;color:#7ff0a8}.sell{background:#4d1d22;color:#ff9aa2}
+#feed{flex:1;overflow:auto}
+.tw{padding:10px 12px;border-bottom:1px solid #ffffff0d;display:flex;gap:8px}
+.tw .av{width:31px;height:31px;border-radius:50%;background:#233246;display:flex;align-items:center;justify-content:center;font-size:15px;flex:none}
+.tw .b{flex:1;min-width:0}
+.tw .h{font:800 11px system-ui;color:#fff}
+.tw .h span{color:#8296ab;font-weight:600;font-size:9.5px}
+.tw p{margin:3px 0 6px;font:500 11.5px/1.55 system-ui;color:#dbe6f1}
+.tw .m{display:flex;gap:14px;font:700 10px system-ui;color:#7d92a8}
+.tw .m b{color:#f472b6;cursor:pointer}
+.row .p b,.row .p small,#mChg,.bar .v b{unicode-bidi:isolate;direction:ltr}
+</style>
+<button id="phBtn" aria-label="افتح الموبايل"><b>📱</b><span>افتح<br>الموبايل</span></button>
+<div id="phWrap"><div id="ph"><div class="notch"></div><div id="phS">
+ <div id="phTop"><span id="phClock">9:41</span><span>▲ ▮▮▮</span></div>
+ <div id="phHome">
+  <div class="wid"><small>محفظتي</small><b id="phTotal">0</b><small id="phSub">كاش 0</small></div>
+  <div class="grid">
+   <div class="ap" data-app="market"><i>📈</i>السوق</div>
+   <div class="ap" data-app="feed"><i>💬</i>تغريدات</div>
+  </div>
+ </div>
+ <div class="app" id="appMarket">
+  <div class="bar"><button data-back="1">›</button><h3>السوق</h3><div class="v"><b id="mTotal">0</b><small id="mChg">0%</small></div></div>
+  <canvas id="chart" width="300" height="92"></canvas>
+  <div id="stk"></div>
+ </div>
+ <div class="app" id="appFeed">
+  <div class="bar"><button data-back="1">›</button><h3>تغريدات</h3></div>
+  <div id="feed"></div>
+ </div>
+</div></div></div>
+<script>
+(function(){
+ function go(){
+ const S=window.__S; if(!S)return;
+ const persist=()=>{try{window.__save&&window.__save();window.__hud&&window.__hud()}catch(e){}};
+ const D=Object.assign({pos:{},prices:{},hist:[],likes:{}},S.phone||{});S.phone=D;
+ const STK=[['ASAT','أسطورة القابضة',126.4],['MLAB','ملاعب المدينة',58.7],['NJOM','نقل النجوم',214.5],['KORA','كورة تك',33.9],['AGHI','أغذية الملاعب',91.2]];
+ STK.forEach(function(r){if(!D.prices[r[0]])D.prices[r[0]]=r[2]});
+ const num=function(v){return Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g,',')};
+ const hold=function(){return STK.reduce(function(a,r){return a+(D.pos[r[0]]||0)*D.prices[r[0]]},0)};
+ const total=function(){return S.money+hold()};
+ const wrap=document.getElementById('phWrap');
+ function openApp(id){document.querySelectorAll('#ph .app').forEach(function(a){a.classList.toggle('on',a.id===id)});}
+ function home(){document.querySelectorAll('#ph .app').forEach(function(a){a.classList.remove('on')})}
+ function paintHome(){document.getElementById('phTotal').textContent=num(total())+' ج';
+  document.getElementById('phSub').textContent='كاش '+num(S.money)+' ج • أسهم '+num(hold())+' ج';}
+ function paintMarket(){
+  document.getElementById('mTotal').textContent=num(total())+' ج';
+  const h=D.hist,chg=h.length>1?((h[h.length-1]-h[0])/Math.max(1,h[0]))*100:0;
+  const ce=document.getElementById('mChg');ce.textContent=(chg>=0?'+':'')+chg.toFixed(2)+'%';ce.style.color=chg>=0?'#4ade80':'#f87171';
+  const box=document.getElementById('stk');
+  box.innerHTML=STK.map(function(r){const s=r[0],p=D.prices[s],q=D.pos[s]||0;
+   const d=(p-r[2])/r[2]*100;
+   return '<div class="row"><div class="n"><b>'+r[1]+'</b><small>'+s+' • عندك '+q+' سهم</small></div>'+
+    '<div class="p"><b class="'+(d>=0?'up':'dn')+'">'+p.toFixed(2)+'</b><small class="'+(d>=0?'up':'dn')+'">'+(d>=0?'+':'')+d.toFixed(1)+'%</small></div>'+
+    '<div class="q"><button class="buy" data-buy="'+s+'">+</button><button class="sell" data-sell="'+s+'">−</button></div></div>'}).join('');
+  box.querySelectorAll('[data-buy]').forEach(function(b){b.onclick=function(){const s=b.dataset.buy,p=D.prices[s];
+   if(S.money>=p){S.money-=p;D.pos[s]=(D.pos[s]||0)+1;persist();paintMarket();paintHome()}}});
+  box.querySelectorAll('[data-sell]').forEach(function(b){b.onclick=function(){const s=b.dataset.sell,p=D.prices[s];
+   if((D.pos[s]||0)>0){D.pos[s]--;S.money+=p;persist();paintMarket();paintHome()}}});
+  drawChart();
+ }
+ function drawChart(){const c=document.getElementById('chart'),x=c.getContext('2d'),w=c.width,h=c.height;
+  x.clearRect(0,0,w,h);const d=D.hist;if(d.length<2)return;
+  const mn=Math.min.apply(null,d),mx=Math.max.apply(null,d),rg=Math.max(1,mx-mn);
+  const px=function(i){return i/(d.length-1)*(w-8)+4},py=function(v){return h-8-((v-mn)/rg)*(h-18)};
+  const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#4ade8033');g.addColorStop(1,'#4ade8000');
+  x.beginPath();x.moveTo(px(0),py(d[0]));for(let i=1;i<d.length;i++)x.lineTo(px(i),py(d[i]));
+  x.lineTo(px(d.length-1),h);x.lineTo(px(0),h);x.closePath();x.fillStyle=g;x.fill();
+  x.beginPath();x.moveTo(px(0),py(d[0]));for(let i=1;i<d.length;i++)x.lineTo(px(i),py(d[i]));
+  x.strokeStyle='#4ade80';x.lineWidth=2;x.stroke();
+ }
+ const POSTS=[
+  ['⚽','أخبار الكورة',function(){return 'آخر ظهور ليك في الملعب عمل تفاعل '+num(S.fame*1800)+' مشاهدة. الجمهور بيتكلم عن جاهزيتك للماتش الجاي.'},2841],
+  ['🔵','كورة فين',function(){return 'تقارير: '+num(S.fans*90)+' متابع بيتابعوا حسابك. نسبة التفاعل زادت '+Math.round(S.fame*2.4)+'% الأسبوع ده.'},1207],
+  ['🎥','لقطات الملاعب',function(){return 'لقطة من آخر تدريب: '+num(S.posts*3+12)+' إعادة ومشاركة في أول ساعتين.'},640],
+  ['💬','جمهور الكورة',function(){return 'رأيك إيه في أداء اللاعبين الأسبوع ده؟ '+num(S.fans*40)+' صوت في التصويت لحد دلوقتي.'},913]
+ ];
+ function paintFeed(){const box=document.getElementById('feed');
+  box.innerHTML=POSTS.map(function(p,i){const liked=!!D.likes[i];
+   return '<div class="tw"><div class="av">'+p[0]+'</div><div class="b"><div class="h">'+p[1]+' <span>@'+['legend','kora_now','matchcam','fans_voice'][i]+'</span></div><p>'+p[2]()+'</p>'+
+   '<div class="m"><b data-like="'+i+'">'+(liked?'♥':'♡')+' '+num(p[3]+(liked?1:0))+'</b><span>↺ '+num(Math.round(p[3]/7))+'</span></div></div></div>'}).join('');
+  box.querySelectorAll('[data-like]').forEach(function(b){b.onclick=function(){const i=b.dataset.like;D.likes[i]=!D.likes[i];persist();paintFeed()}});
+ }
+ let tick=null;
+ function step(){STK.forEach(function(r){const s=r[0];D.prices[s]=Math.max(5,D.prices[s]*(1+(Math.random()-0.487)*0.028))});
+  D.hist.push(total());if(D.hist.length>60)D.hist.shift();
+  paintMarket();paintHome();}
+ function clock(){const d=new Date();document.getElementById('phClock').textContent=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')}
+ function open(){wrap.classList.add('on');clock();paintHome();paintMarket();paintFeed();
+  if(!D.hist.length){for(let i=0;i<24;i++){D.hist.push(total()*(1+(Math.random()-.5)*.02))}}
+  if(!tick)tick=setInterval(step,1300);}
+ function close(){wrap.classList.remove('on');if(tick){clearInterval(tick);tick=null}persist()}
+ document.getElementById('phBtn').onclick=open;
+ wrap.addEventListener('click',function(e){if(e.target===wrap)close()});
+ document.querySelectorAll('#ph .ap').forEach(function(a){a.onclick=function(){openApp(a.dataset.app==='market'?'appMarket':'appFeed')}});
+ document.querySelectorAll('#ph [data-back]').forEach(function(b){b.onclick=home});
+}
+ if(window.__S)go();else addEventListener('DOMContentLoaded',go);
+})();
 </script>
 </body>
 </html>
