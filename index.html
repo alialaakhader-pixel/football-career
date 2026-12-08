@@ -1305,7 +1305,7 @@ function liveStep0(dt){
  if(IN.pshort){IN.pshort=false;if(B.own===c)doPass(c,IN.x,IN.y,false,false,'short')}
  if(IN.pow){IN.pow=false;if(B.own===c)doShoot(c,'pow')}
  if(IN.crv){IN.crv=false;if(B.own===c)doShoot(c,'crv')}
- if(IN.shoot){IN.shoot=false;if(B.own===c)doShoot(c);else if(c&&!c.gk&&c.lunge<=0&&c.tcd<=0){c.lunge=.3;c.tcd=.9}}
+ if(IN.shoot){IN.shoot=false;if(B.own===c)doShoot(c);else if(c&&!c.gk&&c.lunge<=0&&c.tcd<=0){c.lunge=.3;c.tcd=.9;try{window.__ref&&window.__ref(c)}catch(e){}}}
  if(IN.skill2){const m=IN.skill2;IN.skill2=null;if(B.own===c&&c.skCd<=0)skillMove(c,m)}
  if(IN.sk1){IN.sk1=false;if(B.own===c&&c.skCd<=0)skillMove(c)}
  if(IN.sk2){IN.sk2=false;if(B.own===c)doPass(c,IN.x,IN.y,false,true)}
@@ -2057,7 +2057,7 @@ applySet();
 #lifeOpen:active{transform:scale(.96)}
 #lifeOv{position:fixed;inset:0;z-index:90;background:#050914;display:none}
 #lifeOv.on{display:block}
-body.matchOn>*:not(#mo):not(#lifeOv){display:none!important}
+body.matchOn>*:not(#mo):not(#lifeOv):not(#refCard):not(#refMsg){display:none!important}
 body.matchOn>#mo{display:block!important}
 #lifeOv iframe{width:100%;height:100%;border:0;display:block;background:#050914}
 #lifeClose{position:absolute;top:8px;left:8px;z-index:2;background:rgba(11,18,32,.92);color:#fff;border:1px solid rgba(255,255,255,.28);
@@ -2073,6 +2073,38 @@ body.matchOn>#mo{display:block!important}
  cl.onclick=function(){ov.classList.remove('on');fr.src='about:blank'};
  var mo=document.getElementById('mo'),sp=document.getElementById('sp')||document.querySelector('.sp');
  if(mo&&window.MutationObserver){new MutationObserver(function(){var on=mo.classList.contains('show');document.body.classList.toggle('matchOn',on)}).observe(mo,{attributes:true,attributeFilter:['class']})}
+})();
+</script>
+<style>
+#refCard{position:fixed;left:50%;top:40%;width:58px;height:84px;border-radius:7px;z-index:95;opacity:0;pointer-events:none;
+ transform:translate(-50%,-50%) scale(.55) rotate(-12deg);transition:transform .22s ease-out,opacity .22s;box-shadow:0 10px 28px #000a}
+#refCard.on{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-8deg)}
+#refMsg{position:fixed;left:50%;top:52%;transform:translateX(-50%);z-index:95;background:rgba(8,14,26,.9);color:#fff;
+ border:1px solid rgba(255,255,255,.22);border-radius:10px;padding:7px 14px;font:800 13px system-ui;opacity:0;transition:opacity .2s;pointer-events:none}
+#refMsg.on{opacity:1}
+</style>
+<div id="refCard"></div><div id="refMsg"></div>
+<script>
+(function(){
+ var card=document.getElementById('refCard'),msg=document.getElementById('refMsg'),t1=null,t2=null,bk={};
+ function show(kind,text){
+  card.style.background=kind==='red'?'linear-gradient(160deg,#e23b2e,#a8180f)':'linear-gradient(160deg,#ffd83a,#e8b100)';
+  card.classList.add('on');msg.textContent=text;msg.classList.add('on');
+  clearTimeout(t1);clearTimeout(t2);
+  t1=setTimeout(function(){card.classList.remove('on')},1200);
+  t2=setTimeout(function(){msg.classList.remove('on')},1800);
+ }
+ window.__ref=function(c){
+  var M=window.__M&&window.__M(); if(!M||!M.P||!c)return;
+  var near=null,best=7.5;
+  M.P.forEach(function(p){if(p.t===c.t||p.park||p.gk)return;var d=Math.hypot(p.x-c.x,p.y-c.y);if(d<best){best=d;near=p}});
+  if(!near)return;
+  M.stats=M.stats||{};M.stats.fouls=(M.stats.fouls||0)+1;M.stats.foulsT=M.stats.foulsT||[0,0];M.stats.foulsT[c.t]=(M.stats.foulsT[c.t]||0)+1;
+  var k=(c.t)+'_'+(c.i);
+  bk[k]=(bk[k]||0)+1;
+  if(bk[k]>=2){show('red',(c.nm||('لاعب '+(c.i+1)))+' • طرد بعد إنذارين');c.park=1;}
+  else{show('yellow',(c.nm||('لاعب '+(c.i+1)))+' • إنذار أصفر');}
+ };
 })();
 </script>
 </body>
