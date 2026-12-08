@@ -1474,7 +1474,7 @@ function ai(p){
  p.aiv={x:dx/l,y:dy/l,s:l>120&&teamBall}}
 function goal(team){
  const M=LM;if(M.cfg.drill&&window.DRL){DRL.onGoal(M,team);return}M.sc[team]++;M.state='goal';M.st=6.4;M.concede=1-team;M.ball.own=null;
- const sc=M.ball.last;let txt='⚽ جوووول!';if(sc&&sc.t===team&&!sc.gk){sc.cel=2.0}M.P.forEach(q=>{if(q.t!==team)q.sad=2.6});
+ const sc=M.ball.last;let txt='⚽ جوووول!';if(sc&&sc.t===team&&!sc.gk){sc.cel=2.0}{const _ref=sc||M.P[M.ctrl];const _os=M.P.filter(q=>q.t!==team).map(q=>({q,d:Math.hypot(q.x-(_ref?_ref.x:500),q.y-(_ref?_ref.y:500))})).sort((a,b)=>a.d-b.d).slice(0,3);_os.forEach((o,i)=>{o.q.sad=1.9+(i%3)*0.4});}
  if(team===0&&sc&&sc.t===0){if(sc.user||(M.P[M.ctrl]===sc&&!M.cfg.career)){M.stats.g++;txt='⚽ جوووول! سجلت أنت!';try{if(window.PERS)PERS.drift('goal')}catch(e){}
    if(sc.passer&&sc.passer.user)M.stats.a++}
   else if(M.cfg.career&&sc.passer&&sc.passer.user&&M.t-sc.pgot<8){M.stats.a++;txt='🅰️ هدف بتمريرتك!'}}
