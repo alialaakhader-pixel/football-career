@@ -84,7 +84,8 @@ async function loadReal(){
  for(const k in RMAP){const c=cj.find(x=>x.id===RMAP[k]);if(!c)continue;const cl=rClip(c,bones,rest);cl.name=k;
   if(k==='IdleHold'){cl.tracks.forEach(t=>{const n=t.getValueSize();const v=t.values.slice(0,n);const nv=new Float32Array(n*2);nv.set(v,0);nv.set(v,n);t.times=new Float32Array([0,1]);t.values=nv});cl.duration=1;cl.resetDuration&&cl.resetDuration()}
   clips[k]=cl}
- G.rp={scene:gl.scene,clips}}
+ G.rp={scene:gl.scene,clips}
+ try{const mg=await new Promise((res,rej)=>new GLTFLoader().load('assets/p/run_mocap.glb',res,undefined,rej));const mc=mg.animations.find(a=>a.name==='Run');if(mc){mc.name='Run';clips.Run=mc}}catch(e){console.warn('mocap run failed',e)}}
 function styleHairMesh(mesh,style){
  if(!mesh||!mesh.geometry)return;
  style=Math.max(0,Math.min(6,Math.round(+style||0)));
