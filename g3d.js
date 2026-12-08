@@ -77,11 +77,22 @@ const RMAP={Idle:'qidle',Walk:'qwalk',Jog:'qjog',Sprint:'qsprint',Run:'mocaprun0
 function rClip(c,bones,rest){const tr=c.tr.map(t=>{const k=t.n.split('.');const b=bones[k[0].replace('mixamorig','')];if(!b)return null;
   if(k[1]==='position'){const v=new Float32Array(t.v.length);for(let i=0;i<v.length;i+=3){v[i]=rest[0];v[i+1]=t.v[i+1]*.01;v[i+2]=rest[2]}return new THREE.VectorKeyframeTrack(b+'.position',t.t,v)}
   return new THREE.QuaternionKeyframeTrack(b+'.quaternion',t.t,Float32Array.from(t.v))}).filter(Boolean);return new THREE.AnimationClip(c.id,c.dur,tr)}
+const FIXROT={'mocaprun01':-1,'885b149d':-1};const TRIMT={Idle:1.02,Walk:.92};
 async function loadReal(){
  const [gl,cj]=await Promise.all([new Promise((res,rej)=>new GLTFLoader().load('assets/p/player_lo.gltf',res,undefined,rej)),fetch('assets/p/clips.json').then(r=>r.json())]);
  const bones={};let hips=null;gl.scene.traverse(n=>{if(n.isBone){const k=n.name.replace(/^mixamorig5/,'').replace(/_\d+$/,'');bones[k]=n.name;if(k==='Hips')hips=n}});
  const rest=hips.position.toArray();const clips={};
  for(const k in RMAP){const c=cj.find(x=>x.id===RMAP[k]);if(!c)continue;const cl=rClip(c,bones,rest);cl.name=k;
+  if(FIXROT[c.id]){const _q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),FIXROT[c.id]*Math.PI/2);
+   cl.tracks.forEach(t=>{if(!/Hips_\d+\.quaternion$/.test(t.name))return;const v=t.values;
+    for(let i=0;i<v.length;i+=4){const _s=new THREE.Quaternion(v[i],v[i+1],v[i+2],v[i+3]).premultiply(_q);v[i]=_s.x;v[i+1]=_s.y;v[i+2]=_s.z;v[i+3]=_s.w}})}
+  if(TRIMT[k]){const lim=TRIMT[k];let md=0;
+   cl.tracks.forEach(t=>{const T=[],V=t.getValueSize();for(let i=0;i<t.times.length;i++){if(t.times[i]<=lim){T.push(i);md=Math.max(md,t.times[i])}}
+    const nt=new Float32Array(T.length),nv=new Float32Array(T.length*V);
+    T.forEach((ix,j)=>{nt[j]=t.times[ix];for(let c2=0;c2<V;c2++)nv[j*V+c2]=t.values[ix*V+c2]});
+    t.times=nt;t.values=nv});
+   cl.duration=md>0?md:cl.duration}
+
   if(k==='IdleHold'){cl.tracks.forEach(t=>{const n=t.getValueSize();const v=t.values.slice(0,n);const nv=new Float32Array(n*2);nv.set(v,0);nv.set(v,n);t.times=new Float32Array([0,1]);t.values=nv});cl.duration=1;cl.resetDuration&&cl.resetDuration()}
   clips[k]=cl}
  G.rp={scene:gl.scene,clips}}
