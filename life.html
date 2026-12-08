@@ -763,7 +763,7 @@ function addWalkers(){
 /* ================= تحرّك + منظور أول (الإيدين) ================= */
 const walk={on:false},fp={on:false,arms:null,tried:false,mx:null,act:{}};
 window.__fp=fp;window.__dbg=()=>({scene,hero,plaza,people,renderer});
-const ARMS={pos:[-.013,-1.20,-.41],rot:[0,0,0],scale:.24}; // مراجعة العرض: اليدين قربوا لـ9.6سم والنسب صغرت 25% والكادر زي ما هو
+const ARMS={pos:[-.013,-1.07,-.36],rot:[0,0,0],scale:.24}; // بوز Throw (إيد مفتوحة)، اليدين ~19سم تحت الكاميرا و65سم قدامها
 const K={},J={x:0,z:0};
 addEventListener('keydown',e=>{K[e.key.toLowerCase()]=1;if(e.key==='v'&&walk.on&&!busy)toggleFP()});addEventListener('keyup',e=>{K[e.key.toLowerCase()]=0});
 const joy=$('joy'),knob=joy.firstElementChild;
@@ -812,12 +812,24 @@ function armPose(k){
 async function toggleFP(){
   if(fp.on){exitFP();sceneBar();return}
   const a=await loadArms();if(!a){toast('ملف الإيدين ناقص: حط scene.gltf في assets/arms',3500);return}
-  fp.on=true;hero.visible=false;a.visible=true;camera.rotation.order='YXZ';camera.fov=70;camera.updateProjectionMatrix();armPose('fists');sceneBar();
+  fp.on=true;hero.visible=false;a.visible=true;camera.rotation.order='YXZ';camera.fov=70;camera.updateProjectionMatrix();armPose('throw');sceneBar();
 }
 function exitFP(){fp.on=false;hero.visible=true;if(fp.arms)fp.arms.visible=false;for(const f of people.plaza)f.visible=true}
 function fpCam(dt){
   const p=hero.position;camera.position.set(p.x,1.62,p.z);
-  camera.rotation.set(clamp(-(rig.tp-.2)*1.2,-1.2,1.2),rig.ty,0);if(fp.mx)fp.mx.update(dt);if(fp.proc)procUpdate(dt);
+  camera.rotation.set(clamp(-(rig.tp-.2)*1.2,-1.2,1.2),rig.ty,0);
+  if(fp.arms){
+    const v=hero.userData.vel||0, run=Math.min(1,v/4.4);
+    fp.ph=(fp.ph||0)+dt*(1.6+v*1.9);
+    const a=fp.arms;
+    a.position.set(ARMS.pos[0]+Math.sin(fp.ph*2)*.012*run,
+                   ARMS.pos[1]+Math.abs(Math.sin(fp.ph))*.030*run,
+                   ARMS.pos[2]+Math.sin(fp.ph)*.010*run);
+    a.rotation.set(ARMS.rot[0]+Math.sin(fp.ph)*.08*run,
+                   ARMS.rot[1]+Math.sin(fp.ph*.5)*.025*run,
+                   ARMS.rot[2]+Math.sin(fp.ph*2)*.035*run);
+  }
+  if(fp.mx)fp.mx.update(dt);if(fp.proc)procUpdate(dt);
   // محدش يقف جوه راس اللاعب في المنظور الأول
   for(const f of people.plaza){ if(f===hero)continue;
     const d=Math.hypot(f.position.x-camera.position.x,f.position.z-camera.position.z);
