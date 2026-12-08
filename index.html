@@ -750,7 +750,7 @@ try{if(window.PERS)PERS.drift(res==='W'?'win':res==='L'?'loss':'praise')}catch(e
  if(S.energy<20&&Math.random()<.2){S.injury=RI(1,3);addLog('إصابة عضلية')}
  const resTxt=res==='W'?'فوز':res==='L'?'خسارة':'تعادل';
  const line=`${fx.home?c.name+' '+hs+' - '+as+' '+opp.name:opp.name+' '+hs+' - '+as+' '+c.name}`;
- S.lastMatch=`${line}<br>${resTxt} • ${M.g?`⚽×${M.g} `:''}${M.a?`🅰️×${M.a} `:''}تقييم <b>${M.rt}</b>`;
+ S.lastMatch=`${line}<br>${resTxt} • ${M.g?`⚽×${M.g} `:''}${M.a?`🅰️×${M.a} `:''}${M.f?`🟨×${M.f} `:''}تقييم <b>${M.rt}</b>`;
  S.week++;S.energy=cl(S.energy+32,0,100);S.trained=false;S.money+=S.wage;
  if(S.injury>0)S.injury--;
  save();
@@ -1601,7 +1601,7 @@ function quickSetup(){
  $('#qb').onclick=goHome;
  $('#qs').onclick=()=>{const H=cs[+$('#qh').value],A=cs[+$('#qa').value];if(H===A)return toast('اختر فريقين مختلفين');
   startLive({homeName:H.name,homeKit:H.kit,homeStr:H.str,awayName:A.name,awayKit:A.kit,awayStr:A.str,dur,diff:df,career:false},r=>{
-   app.innerHTML=`<div class="card hero" style="text-align:center"><div class="mut">نهاية المباراة</div><div class="big" style="margin:10px 0">${r.tg} - ${r.og}</div><h3>${H.name} ضد ${A.name}</h3><div class="${r.tg>r.og?'pos':r.tg<r.og?'neg':''}" style="margin-top:8px"><b>${r.tg>r.og?'فوز 🎉':r.tg<r.og?'خسارة':'تعادل'}</b></div></div><button class="btn" id="again">مباراة أخرى</button><button class="btn dark" id="bk">القائمة</button>`;
+   app.innerHTML=`<div class="card hero" style="text-align:center"><div class="mut">نهاية المباراة</div><div class="big" style="margin:10px 0">${r.tg} - ${r.og}</div><h3>${H.name} ضد ${A.name}</h3><div class="${r.tg>r.og?'pos':r.tg<r.og?'neg':''}" style="margin-top:8px"><b>${r.tg>r.og?'فوز 🎉':r.tg<r.og?'خسارة':'تعادل'}</b></div></div><div class="card"><div class="mut" style="text-align:center">تسديدات ${r.stats.sh||0} • تمريرات ${r.stats.pa||0} • تدخلات ${r.stats.tk||0} • أخطاء ${r.stats.fouls||0}</div></div><button class="btn" id="again">مباراة أخرى</button><button class="btn dark" id="bk">القائمة</button>`;
    $('#again').onclick=quickSetup;$('#bk').onclick=goHome})}}
 function playLiveCareer(){
  const fx=S.fixtures[S.week],opp=S.clubs[fx.opp],c=myClub();
@@ -1611,7 +1611,7 @@ function playLiveCareer(){
   const st=r.stats;const res=r.tg>r.og?'W':r.tg<r.og?'L':'D';
   let rt=6+st.g*1.1+st.a*.8+st.tk*.25+st.pc*.05-st.lost*.07+(st.sh&&!st.g?.05*st.sh:0)+(res==='W'?.5:res==='L'?-.4:0)+(['CB','RB','LB','GK'].includes(S.pos)&&r.og===0?.8:0);
   rt=cl(Math.round(rt*10)/10,3.5,10);
-  const M={g:st.g,a:st.a,rt,starter:true};
+  const M={g:st.g,a:st.a,rt,starter:true,f:st.fouls||0};
   S.bench=0;S.skp=(S.skp||0)+1+(st.g>0?1:0)+(res==='W'?1:0);if(S.gb&&st.g)S.money+=S.gb*st.g;applyResult(fx,opp,r.tg,r.og,M,res)})}
 
 /* ============ ULTIMATE-STYLE LAYER (original, free, coins only) ============ */
