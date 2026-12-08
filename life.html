@@ -404,7 +404,7 @@ function buildPlaza(){
  // الأشخاص
  hero=RP.ok?makeReal(RP.tpl[S.avatar]?S.avatar:'casual-walker'):makePerson({h:1.82,skin:0xd09a72,hair:0x111111,pants:0x14161b,style:'short',beard:false,jersey:jerseyTex('#0d47a1','#ffffff',0),jerseyColor:0x0d47a1,back:true,shoe:0xf2f2f2});
  hero.position.set(0,0,0);hero.userData.yaw=hero.userData.yawGoal=0;hero.userData.mode='idle';plaza.add(hero);people.plaza.push(hero);
- const N=lowQ?14:24;
+ const N=lowQ?10:20;
  for(let i=0;i<N;i++){
   const kind=i%7===0?'kid':i%3===0?'woman':'man';
   const p=(RP.ok&&i<RP_MAX)?makeReal(RP.names[i%6]):randPerson(kind,{jersey:.6,o:{lod:true}});
@@ -730,7 +730,7 @@ $('modal').addEventListener('pointerdown',e=>{if(e.target===$('modal'))closeModa
 
 
 /* ================= ناس حقيقية (GLB) ================= */
-const RP={ok:false,tpl:{},names:['casual-walker','hiker','cyclist','dog-walker','road-worker','race-marshal']},RP_MAX=lowQ?6:22,wanders=[];
+const RP={ok:false,tpl:{},names:['casual-walker','hiker','cyclist','dog-walker','road-worker','race-marshal']},RP_MAX=999,wanders=[];
 async function loadReal(){
   try{
     const[{GLTFLoader},SU]=await Promise.all([import('three/addons/loaders/GLTFLoader.js'),import('three/addons/utils/SkeletonUtils.js')]);
@@ -762,7 +762,7 @@ function addWalkers(){
 
 /* ================= تحرّك + منظور أول (الإيدين) ================= */
 const walk={on:false},fp={on:false,arms:null,tried:false,mx:null,act:{}};
-window.__fp=fp;
+window.__fp=fp;window.__dbg=()=>({scene,hero,plaza,people,renderer});
 const ARMS={pos:[-.013,-1.20,-.41],rot:[0,0,0],scale:.24}; // مراجعة العرض: اليدين قربوا لـ9.6سم والنسب صغرت 25% والكادر زي ما هو
 const K={},J={x:0,z:0};
 addEventListener('keydown',e=>{K[e.key.toLowerCase()]=1;if(e.key==='v'&&walk.on&&!busy)toggleFP()});addEventListener('keyup',e=>{K[e.key.toLowerCase()]=0});
@@ -814,10 +814,14 @@ async function toggleFP(){
   const a=await loadArms();if(!a){toast('ملف الإيدين ناقص: حط scene.gltf في assets/arms',3500);return}
   fp.on=true;hero.visible=false;a.visible=true;camera.rotation.order='YXZ';camera.fov=70;camera.updateProjectionMatrix();armPose('fists');sceneBar();
 }
-function exitFP(){fp.on=false;hero.visible=true;if(fp.arms)fp.arms.visible=false}
+function exitFP(){fp.on=false;hero.visible=true;if(fp.arms)fp.arms.visible=false;for(const f of people.plaza)f.visible=true}
 function fpCam(dt){
   const p=hero.position;camera.position.set(p.x,1.62,p.z);
   camera.rotation.set(clamp(-(rig.tp-.2)*1.2,-1.2,1.2),rig.ty,0);if(fp.mx)fp.mx.update(dt);if(fp.proc)procUpdate(dt);
+  // محدش يقف جوه راس اللاعب في المنظور الأول
+  for(const f of people.plaza){ if(f===hero)continue;
+    const d=Math.hypot(f.position.x-camera.position.x,f.position.z-camera.position.z);
+    f.visible=d>2.4; }
 }
 
 /* ================= كات سين ================= */
