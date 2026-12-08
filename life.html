@@ -407,7 +407,8 @@ function buildPlaza(){
  const N=lowQ?10:20;
  for(let i=0;i<N;i++){
   const kind=i%7===0?'kid':i%3===0?'woman':'man';
-  const p=(RP.ok&&i<RP_MAX)?makeReal(RP.names[i%6]):randPerson(kind,{jersey:.6,o:{lod:true}});
+  const lod=i<2?0:(i<6?1:2);
+  const p=((RP.ok&&i<RP_MAX)?(makeReal(RP.names[i%6],lod)||makeReal(RP.names[i%6])):null)||randPerson(kind,{jersey:.6,o:{lod:true}});
   const a=rand(-2.7,2.7),r=rand(3.6,7.5);
   p.position.set(Math.sin(a)*r,0,Math.cos(a)*r*.9+1);
   const u=p.userData;u.yaw=u.yawGoal=Math.atan2(-p.position.x,-p.position.z);u.home=p.position.clone();u.homeYaw=u.yaw;
@@ -730,24 +731,34 @@ $('modal').addEventListener('pointerdown',e=>{if(e.target===$('modal'))closeModa
 
 
 /* ================= ناس حقيقية (GLB) ================= */
-const RP={ok:false,tpl:{},names:['casual-walker','hiker','cyclist','dog-walker','road-worker','race-marshal']},RP_MAX=999,wanders=[];
+const RP={ok:false,tpl:{},l1:{},l2:{},names:['casual-walker','hiker','cyclist','dog-walker','road-worker','race-marshal']},RP_MAX=999,wanders=[];
 async function loadReal(){
   try{
     const[{GLTFLoader},SU]=await Promise.all([import('three/addons/loaders/GLTFLoader.js'),import('three/addons/utils/SkeletonUtils.js')]);
     RP.SU=SU;const L=new GLTFLoader();
     await Promise.all(RP.names.map(n=>L.loadAsync('assets/people/'+n+'.glb').then(g=>{RP.tpl[n]=g;g.scene.traverse(o=>{if(o.isMesh&&o.material){ALLMATS.push(o.material);o.material.envMapIntensity=envK}})}).catch(()=>{})));
+    // نسخ LOD خفيفة لنفس الستة نماذج: lod1 ~600KB و lod2 ~250KB لكل واحد، بدون أي أنيميشن
+    const lodL=new GLTFLoader();
+    const ld=(bucket,suf)=>Promise.all(RP.names.map(n=>lodL.loadAsync('assets/people/web/'+n+'-'+suf+'.glb').then(g=>{bucket[n]=g}).catch(()=>{})));
+    if(!lowQ)await ld(RP.l1,'lod1');
+    await ld(RP.l2,'lod2');
+    if(lowQ)RP.l1=RP.l2; // على الأجهزة الضعيفة lod1 = lod2 (أخف) بدل ما نحمّل ٣.٦ ميجا زيادة
     RP.names=RP.names.filter(n=>RP.tpl[n]);RP.ok=RP.names.length>0;
     if(!RP.ok)toast('الشخصيات الحقيقية لم تُحمَّل: شغّل اللعبة من سيرفر محلي',4000);
   }catch(e){console.warn('real people off',e)}
 }
-function makeReal(n){
-  const g=new THREE.Group(),m=RP.SU.clone(RP.tpl[n].scene);g.add(m);
-  m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=!lowQ}});
+function makeReal(n,lod){
+  const src=(lod===2?RP.l2[n]:lod===1?RP.l1[n]:null)||RP.tpl[n];
+  if(!src)return null;
+  const g=new THREE.Group(),m=RP.SU.clone(src.scene);g.add(m);
+  m.traverse(o=>{if(o.isMesh){o.frustumCulled=!!lod;o.castShadow=!lowQ&&!lod}});
+  if(lod){g.userData={glb:true,lod,mx:null,act:{},mode:'idle',t:rand(0,10),ph:rand(0,6),goal:null,yaw:0,cur:{},vel:0,y:0,sit:false,bounce:0};return g}
   const mx=new THREE.AnimationMixer(m),act={};for(const c of RP.tpl[n].animations)act[c.name]=mx.clipAction(c);
   g.userData={glb:true,mx,act,mode:'idle',t:rand(0,10),ph:rand(0,6),goal:null,yaw:0,cur:{},vel:0,y:0,sit:false,bounce:0};
   return g;
 }
 function realAnim(u,p,dt){
+  if(!u.mx){p.rotation.y=u.yaw;return}
   const m=u.cm||u.mode,want=m==='walk'?'walk':['wave','cheer','clap','peace','thumb'].includes(m)?'wave':m==='phone'?'look_around':'idle';
   if(u.cur2!==want){const a=u.act[want],b=u.act[u.cur2];if(a){a.reset().fadeIn(.25).play();a.time=rand(0,a.getClip().duration);if(b)b.fadeOut(.25);u.cur2=want}}
   if(u.act.walk)u.act.walk.timeScale=Math.max(.5,u.vel/1.3);
@@ -755,9 +766,9 @@ function realAnim(u,p,dt){
 }
 function addWalkers(){
   if(!RP.ok)return;
-  const mk=(n,grp,box,list)=>{if(!RP.tpl[n])n=RP.names[0];const p=makeReal(n),u=p.userData;p.position.set(rand(box[0],box[1]),0,rand(box[2],box[3]));u.box=box;u.wait=rand(1,4);grp.add(p);list.push(p);wanders.push(p)};
-  ['cyclist','hiker','casual-walker','dog-walker','road-worker','race-marshal','hiker','cyclist'].slice(0,lowQ?3:8).forEach(n=>mk(n,plaza,[-26,26,6,24],people.plaza));
-  mk('dog-walker',rest,[-6.5,6.5,3.4,5],people.rest);
+  const mk=(n,grp,box,list,lod)=>{if(!RP.tpl[n])n=RP.names[0];const p=makeReal(n,lod)||makeReal(n),u=p.userData;p.position.set(rand(box[0],box[1]),0,rand(box[2],box[3]));u.box=box;u.wait=rand(1,4);grp.add(p);list.push(p);wanders.push(p)};
+  ['cyclist','hiker','casual-walker','dog-walker','road-worker','race-marshal','hiker','cyclist'].slice(0,lowQ?3:8).forEach(n=>mk(n,plaza,[-26,26,6,24],people.plaza,1));
+  mk('dog-walker',rest,[-6.5,6.5,3.4,5],people.rest,0);
 }
 
 /* ================= تحرّك + منظور أول (الإيدين) ================= */

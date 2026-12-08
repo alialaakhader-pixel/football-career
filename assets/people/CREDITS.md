@@ -13,3 +13,6 @@ The full licence text ships in assets/arms/license.txt.
 ## Sky / tree card — Poly Haven (CC0)
 ## Facade & pavement texture — "Realistic city" by Vertex_Bro (CC-BY-4.0)
 https://sketchfab.com/3d-models/realistic-city-96acd09413e84c7ea1fd7f4af83440c0
+
+## Web LODs (assets/people/web/*.glb) — CC0 1.0
+Derived from the same tevy.dev models above, exported as lod1/lod2 for distant crowd.
