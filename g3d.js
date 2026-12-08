@@ -470,7 +470,7 @@ G.init=async function(cb){
   markerM=new THREE.Mesh(new THREE.ConeGeometry(.34,.8,4),new THREE.MeshBasicMaterial({color:0xffe84a}));markerM.rotation.x=Math.PI;scene.add(markerM);
   {const rg=new THREE.Mesh(new THREE.RingGeometry(1.5,1.95,40),new THREE.MeshBasicMaterial({color:0xffe84a,transparent:true,opacity:.95,depthWrite:false,side:THREE.DoubleSide}));rg.rotation.x=-Math.PI/2;rg.renderOrder=3;scene.add(rg);G._ctrlRing=rg;}
   P(.5,'تحميل اللاعبين');gltf=await new Promise((res,rej)=>new GLTFLoader().load('assets/player.glb',res,undefined,rej));
-  P(.7,'تحميل الحركات');try{await loadReal()}catch(e){console.warn('realistic player failed',e);G.rp=null}try{G.qg=await new Promise((res,rej)=>new GLTFLoader().load('assets/Casual_Male.glb',res,undefined,rej));G.qg.animations.forEach(c=>{c.tracks=c.tracks.filter(t=>!/Head\.scale$/.test(t.name))})}catch(e){G.qg=null}
+  P(.7,'تحميل الحركات');try{await loadReal()}catch(e){console.warn('realistic player failed',e);G.rp=null}if(!G.rp)try{G.qg=await new Promise((res,rej)=>new GLTFLoader().load('assets/Casual_Male.glb',res,undefined,rej));G.qg.animations.forEach(c=>{c.tracks=c.tracks.filter(t=>!/Head\.scale$/.test(t.name))})}catch(e){G.qg=null}
   baseMap=null;gltf.scene.traverse(n=>{if(n.isMesh&&n.material.map)baseMap=n.material.map});
   if(!baseMap)throw new Error('no map');
   G.setStadium(localStorage.getItem('legend_st')||0);P(.95,'تشغيل');calcIdle();G.setQuality(+(localStorage.getItem('legend_q')??(/Mobi|Android|iPhone/i.test(navigator.userAgent)||(navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)?0:2)));G.ready=true;
