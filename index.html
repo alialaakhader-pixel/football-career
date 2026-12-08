@@ -1305,7 +1305,7 @@ function liveStep0(dt){
  if(IN.pshort){IN.pshort=false;if(B.own===c)doPass(c,IN.x,IN.y,false,false,'short')}
  if(IN.pow){IN.pow=false;if(B.own===c)doShoot(c,'pow')}
  if(IN.crv){IN.crv=false;if(B.own===c)doShoot(c,'crv')}
- if(IN.shoot){IN.shoot=false;if(B.own===c)doShoot(c);else if(c&&!c.gk&&c.lunge<=0&&c.tcd<=0){c.lunge=.3;c.tcd=.9;try{window.__ref&&window.__ref(c)}catch(e){}}}
+ if(IN.shoot){IN.shoot=false;if(B.own===c)doShoot(c);else if(c&&!c.gk&&c.lunge<=0&&c.tcd<=0){c.lunge=.22;c.tcd=.9;try{window.__ref&&window.__ref(c)}catch(e){}}}
  if(IN.skill2){const m=IN.skill2;IN.skill2=null;if(B.own===c&&c.skCd<=0)skillMove(c,m)}
  if(IN.sk1){IN.sk1=false;if(B.own===c&&c.skCd<=0)skillMove(c)}
  if(IN.sk2){IN.sk2=false;if(B.own===c)doPass(c,IN.x,IN.y,false,true)}
@@ -1324,7 +1324,7 @@ function liveStep0(dt){
     const att=o.at?o.at.drib/100:o.str/100,dfn=challenger.at?challenger.at.def/100:challenger.str/100;
     const ch=cl(.30+(dfn-att)*.55+(challenger.lunge>0?.22:0),.12,.62);
     challenger.tcd=1.05;
-    if(challenger!==keeper){const dx=B.x-challenger.x,dy=B.y-challenger.y,ll=Math.hypot(dx,dy)||1;challenger.fx=dx/ll;challenger.fy=dy/ll;challenger.lunge=Math.max(challenger.lunge||0,.22)}
+    if(challenger!==keeper){const dx=B.x-challenger.x,dy=B.y-challenger.y,ll=Math.hypot(dx,dy)||1;challenger.fx=dx/ll;challenger.fy=dy/ll;challenger.lunge=Math.max(challenger.lunge||0,.16)}
     if(Math.random()<ch){o.hit=.7;take(challenger);if(o.user)M.stats.lost++;if(challenger.user)M.stats.tk++}
   }
  }else{
