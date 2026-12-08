@@ -380,6 +380,24 @@ function buildPlaza(){
      const c=proto.clone(true);c.scale.setScalar(k);c.position.y=0;g.add(c);}
    console.log('props: lamp glb in, scale',k.toFixed(3));
  }catch(e){console.warn('props lamp failed',e.message)}})();
+ // باقي أثاث الشارع الحقيقي (tevy.dev, CC0) بدل المربعات والدواير
+ (async()=>{try{
+   const [{GLTFLoader},{KTX2Loader},{MeshoptDecoder}]=await Promise.all([
+     import('three/addons/loaders/GLTFLoader.js'),
+     import('three/addons/loaders/KTX2Loader.js'),
+     import('three/addons/libs/meshopt_decoder.module.js')]);
+   const ktx=new KTX2Loader().setTranscoderPath('lib/addons/libs/basis/').detectSupport(renderer);
+   const L=new GLTFLoader().setKTX2Loader(ktx).setMeshoptDecoder(MeshoptDecoder);
+   const spots=[['traffic-cone',[2.2,0,-3.4]],['fire-hydrant',[-2.6,0,-3.0]],
+     ['black-steel-street-bollard',[1.2,0,-4.2]],['traffic-light',[-3.4,0,-5.0]],
+     ['city-litter-bin',[3.4,0,-4.6]]];
+   for(const [n,p] of spots){
+     const gl=await L.loadAsync('assets/props/'+n+'.glb'),o=gl.scene;
+     o.position.set(p[0],p[1],p[2]);o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true}});
+     plaza.add(o);
+   }
+   console.log('props: street set in');
+ }catch(e){console.warn('props street failed',e.message)}})();
  // حواجز جماهير
  const fence=std(0x9aa3ad,.4,.8);
  for(let i=-6;i<=6;i++){const f=new THREE.Group();const top=new THREE.Mesh(new THREE.BoxGeometry(2,.05,.05),fence);top.position.y=1;f.add(top);for(const dx of[-.95,.95]){const l=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,1,6),fence);l.position.set(dx,.5,0);f.add(l)}f.position.set(i*2.1,0,-9.5);plaza.add(f)}
