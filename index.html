@@ -2069,6 +2069,8 @@ applySet();
  if(!o||!ov||!fr)return;
  o.onclick=function(){if(!fr.src||fr.src.indexOf('life.html')<0)fr.src='life.html';ov.classList.add('on')};
  cl.onclick=function(){ov.classList.remove('on');fr.src='about:blank'};
+ var mo=document.getElementById('mo'),sp=document.getElementById('sp')||document.querySelector('.sp');
+ if(mo&&sp&&window.MutationObserver){new MutationObserver(function(){sp.style.display=mo.classList.contains('show')?'none':''}).observe(mo,{attributes:true,attributeFilter:['class']})}
 })();
 </script>
 </body>
