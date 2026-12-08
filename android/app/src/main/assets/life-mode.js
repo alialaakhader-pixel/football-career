@@ -6,7 +6,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
   'use strict';
   const STORE='el6_life_v1';
   const saved=(()=>{try{return JSON.parse(localStorage.getItem(STORE))||{}}catch(_){return {}}})();
-  const state={xp:Math.max(0,saved.xp||0),level:Math.max(1,saved.level||1),done:saved.done||[],cash:saved.cash||250,popularity:Math.max(0,Math.min(1000,saved.popularity||0)),talked:saved.talked||[],lastBonus:saved.lastBonus||'',trainingShots:Math.max(0,saved.trainingShots||0),trainingGoals:Math.max(0,saved.trainingGoals||0),trainingStreak:Math.max(0,saved.trainingStreak||0),target:['left','center','right'].includes(saved.target)?saved.target:'center'};
+  const state={xp:Math.max(0,saved.xp||0),level:Math.max(1,saved.level||1),done:saved.done||[],cash:saved.cash||250,popularity:Math.max(0,Math.min(1000,saved.popularity||0)),talked:saved.talked||[],lastBonus:saved.lastBonus||'',trainingShots:Math.max(0,saved.trainingShots||0),trainingGoals:Math.max(0,saved.trainingGoals||0),trainingStreak:Math.max(0,saved.trainingStreak||0),target:['left','center','right'].includes(saved.target)?saved.target:'center',homeRested:Math.max(0,saved.homeRested||0),homeMeals:Math.max(0,saved.homeMeals||0)};
   const missions=[
     {id:'park',name:'زيارة الحديقة',desc:'امشِ إلى الحديقة العامة وخذ استراحة',reward:120,x:0,z:-34,color:0x63e68c,icon:'🌳',fame:5},
     {id:'pitch',name:'تدريب إضافي',desc:'اذهب إلى ملعب التدريب',reward:180,x:31,z:8,color:0xffd35b,icon:'⚽',fame:12},
@@ -43,7 +43,8 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     <div id="el6Aim"><button data-target="left">◀ يسار</button><button data-target="center">وسط</button><button data-target="right">يمين ▶</button></div><button id="el6Action">تفاعل</button><div id="el6Toast"></div>`;
   document.body.appendChild(root);
   const $=id=>document.getElementById(id),canvas=$('el6World');
-  let renderer,scene,camera,player,clock,raf=0,active=false,near=null,toastTimer=0,lifeAssets={},playerMixer=null,playerActions={},photoBusy=false,photoCount=0,phoneProp=null,phoneHand=null,phoneArm=null,armRest=null,firstPerson=false,fpHands=null,viewYaw=0,viewPitch=0,cameraYaw=0,cameraPitch=.42,lookPointer=null,obstacles=[],npcAgents=[],traffic=[],stamina=100,dayClock=.28,sunLight=null,hemiLight=null,practiceBall=null,ballFlight=null,lastShotAt=0,practiceGoals=[],practiceKeeper=null;
+  let renderer,scene,camera,player,clock,raf=0,active=false,near=null,toastTimer=0,lifeAssets={},playerMixer=null,playerActions={},photoBusy=false,photoCount=0,phoneProp=null,phoneHand=null,phoneArm=null,armRest=null,firstPerson=false,fpHands=null,viewYaw=0,viewPitch=0,cameraYaw=0,cameraPitch=.42,lookPointer=null,obstacles=[],npcAgents=[],traffic=[],stamina=100,dayClock=.28,sunLight=null,hemiLight=null,practiceBall=null,ballFlight=null,lastShotAt=0,practiceGoals=[],practiceKeeper=null,sprintHeld=false,homeInside=false;
+  const homeDoor={x:-36,z:61.5},homeBed={x:-38.2,z:52.4},homeTable={x:-33.4,z:56.7};
   const keys={forward:false,back:false,left:false,right:false,sprint:false},vel=new THREE.Vector3(),look=new THREE.Vector3();
   const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
   function box(parent,x,y,z,w,h,d,material){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
@@ -250,12 +251,44 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
       obstacles.push({minX:x-1.55,maxX:x+1.55,minZ:z-2.25,maxZ:z+2.25});
     }
     addStreetDetails();
+    buildPlayerHome();
     addTrafficCar(-3.2,-58,0x285b88,5.2);addTrafficCar(3.2,22,0x9c3932,-4.4);
     player=lifeAssets.player||makePerson(0x172d52);
     if(!lifeAssets.player)player.scale.set(1.08,1.08,1.08);
     player.position.set(0,0,55);scene.add(player);
     camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.08,240);camera.position.set(0,5,64);camera.rotation.order='YXZ';clock=new THREE.Clock();
     missions.forEach(m=>{if(state.done.includes(m.id))return;const p=new THREE.Group();const ring=new THREE.Mesh(new THREE.TorusGeometry(1.25,.13,8,24),mat(m.color,.4,.2));ring.rotation.x=Math.PI/2;ring.position.y=.16;p.add(ring);const beam=new THREE.Mesh(new THREE.CylinderGeometry(.05,.18,2.6,10),new THREE.MeshBasicMaterial({color:m.color,transparent:true,opacity:.42}));beam.position.y=1.4;p.add(beam);p.position.set(m.x,0,m.z);scene.add(p);m.marker=p});
+  }
+  function buildPlayerHome(){
+    const wall=mat(0xd6c7ad),wood=mat(0x65452f),darkWood=mat(0x342a25),glass=mat(0x7bb3c9,.22,.12);
+    box(scene,-36,.12,55,10,.24,10,mat(0x9c8061));
+    box(scene,-36,.27,50.08,10,.3,.2,wall);
+    box(scene,-41,.27,55,.2,.3,10,wall);box(scene,-31,.27,55,.2,.3,10,wall);
+    box(scene,-39.3,2.05,60,3.4,3.8,.25,wall);box(scene,-32.7,2.05,60,3.4,3.8,.25,wall);
+    box(scene,-37.6,2.05,60,.18,4,.3,wood);box(scene,-34.4,2.05,60,.18,4,.3,wood);box(scene,-36,4.02,60,3.4,.18,.3,wood);
+    box(scene,-36,4.25,55,10,.25,10,mat(0x4c5963));
+    box(scene,-40.84,2.1,53.2,.08,2.7,2.2,glass);box(scene,-31.16,2.1,53.2,.08,2.7,2.2,glass);
+    box(scene,-38.25,.55,52.6,3.2,.42,2.7,mat(0xeee8db));box(scene,-38.25,.86,51.35,3.35,1.25,.22,wood);
+    box(scene,-38.25,.82,52.95,3.05,.18,1.75,mat(0x31577b));
+    box(scene,-39,.88,51.95,.95,.18,.55,mat(0xe7dfcf));box(scene,-37.5,.88,51.95,.95,.18,.55,mat(0xe7dfcf));
+    box(scene,-33.35,.55,52.55,3.1,.65,1.25,mat(0x42617a));box(scene,-33.35,1.02,52,3.1,.65,.25,mat(0x35516a));
+    box(scene,-33.35,.35,54.25,2.1,.18,1,wood);
+    box(scene,-36,1.45,50.38,2.5,1.35,.12,darkWood);box(scene,-36,2.15,50.28,2.05,1.05,.08,mat(0x111a24,.18,.3));
+    box(scene,-33.35,.65,57.5,3.1,.95,.65,mat(0x9a9b94));box(scene,-33.35,1.16,57.5,3.2,.12,.75,mat(0xe7dfcf));
+    box(scene,-36,.72,56.8,1.35,.16,.95,wood);
+    for(const x of [-36.48,-35.52])for(const z of [56.45,57.15])box(scene,x,.35,z,.09,.72,.09,wood);
+    box(scene,-35.2,.27,54.5,2.7,.035,2.2,mat(0x8a6249));
+    const bulb=new THREE.Mesh(new THREE.SphereGeometry(.16,12,10),new THREE.MeshBasicMaterial({color:0xffe6a8}));bulb.position.set(-36,3.95,55);scene.add(bulb);
+    const light=new THREE.PointLight(0xffdca0,8,13);light.position.set(-36,3.65,55);scene.add(light);
+    for(const [x,z] of [[-40,58],[-32,58]]){const pot=new THREE.Mesh(new THREE.CylinderGeometry(.22,.28,.42,12),mat(0x9b593b));pot.position.set(x,.48,z);scene.add(pot);const leaf=new THREE.Mesh(new THREE.IcosahedronGeometry(.48,1),mat(0x327b50));leaf.position.set(x,1,z);scene.add(leaf)}
+    obstacles.push(
+      {minX:-41.35,maxX:-40.65,minZ:49.8,maxZ:60.2},
+      {minX:-31.35,maxX:-30.65,minZ:49.8,maxZ:60.2},
+      {minX:-41.2,maxX:-30.8,minZ:49.72,maxZ:50.42},
+      {minX:-41.2,maxX:-37.55,minZ:59.7,maxZ:60.35},
+      {minX:-34.45,maxX:-30.8,minZ:59.7,maxZ:60.35}
+    );
+    box(scene,-36,.12,63,4,.16,4,mat(0xb8a68b));box(scene,-36,3.3,60.55,3.1,.5,.18,mat(0x203d59));box(scene,-36,3.3,60.42,2.65,.25,.035,mat(0xd7ad55));
   }
   function drawMissions(){
     $('el6MissionList').innerHTML=missions.map(m=>'<div style="margin-top:5px;'+(state.done.includes(m.id)?'opacity:.4;text-decoration:line-through':'')+'">'+m.icon+' '+m.name+' <b>+'+m.reward+' XP</b></div>').join('');
@@ -274,9 +307,9 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
   async function start(){
     if(active)return;active=true;root.classList.add('open');
     try{renderer=new THREE.WebGLRenderer({canvas,antialias:innerWidth>700,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;await loadLifeAssets();buildWorld();resize();drawMissions();$('el6Mission').style.display='block';if(grantDailyBonus())showToast('🎁 مكافأة دخول اليوم: +40 عملة و+20 XP');loop()}
-    catch(e){showToast('تعذر تشغيل عالم 3D على هذا الجهاز');console.error(e)}
+    catch(e){active=false;root.classList.remove('open');showToast('تعذر تشغيل عالم 3D على هذا الجهاز');console.error(e)}
   }
-  function stop(){active=false;root.classList.remove('open');cancelAnimationFrame(raf);keys.forward=keys.back=keys.left=keys.right=keys.sprint=false;sprintHeld=false;lookPointer=null;if(renderer){renderer.dispose();renderer=null}}
+  function stop(){active=false;homeInside=false;root.classList.remove('open');cancelAnimationFrame(raf);keys.forward=keys.back=keys.left=keys.right=keys.sprint=false;sprintHeld=false;lookPointer=null;if(renderer){renderer.dispose();renderer=null}}
   function openFanPhoto(){
     if(photoBusy)return;photoBusy=true;
     if(phoneHand){
@@ -308,6 +341,27 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     panel.querySelector('#el6FanClose').onclick=()=>{panel.remove();photoBusy=false};
   }
   function interact(){
+    if(homeInside){
+      const bedDistance=Math.hypot(player.position.x-homeBed.x,player.position.z-homeBed.z);
+      const tableDistance=Math.hypot(player.position.x-homeTable.x,player.position.z-homeTable.z);
+      if(player.position.z>58.7&&Math.abs(player.position.x-homeDoor.x)<2.2){
+        homeInside=false;player.position.set(homeDoor.x,0,63.1);vel.set(0,0,0);showToast('🚪 خرجت من بيتك إلى الشارع');return;
+      }
+      if(bedDistance<3.1){
+        stamina=100;state.homeRested++;state.xp+=15;state.level=Math.max(state.level,Math.floor(state.xp/250)+1);save();
+        showToast('🛏️ استعدت طاقتك بالكامل • +15 XP');return;
+      }
+      if(tableDistance<2.6){
+        if(state.cash<25){showToast('💰 رصيدك لا يكفي لشراء وجبة (25 عملة)');return}
+        state.cash-=25;state.homeMeals++;stamina=Math.min(100,stamina+38);state.xp+=8;save();
+        showToast('🍲 تناولت وجبة واستعدت بعض الطاقة');return;
+      }
+      showToast('اقترب من السرير للراحة أو من المطبخ لتناول وجبة');return;
+    }
+    const doorDistance=Math.hypot(player.position.x-homeDoor.x,player.position.z-homeDoor.z);
+    if(doorDistance<4.2){
+      homeInside=true;player.position.set(-36,0,56.8);vel.set(0,0,0);showToast('🏠 دخلت بيتك • اقترب من السرير أو المطبخ');return;
+    }
     const fan=window.__el6NearestFan;
     if(fan&&fan.distance<5){openFanChat(fan.npc);return}
     if(practiceBall&&Math.hypot(player.position.x-practiceBall.position.x,player.position.z-practiceBall.position.z)<3.6&&performance.now()-lastShotAt>2200){
@@ -372,7 +426,11 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     window.__el6NearestFan=fan?{npc:fan,distance:fd}:null;
     $('el6Action').style.opacity=(fd<5||near&&best<4.5)?'1':'.55';
     const atBall=practiceBall&&Math.hypot(player.position.x-practiceBall.position.x,player.position.z-practiceBall.position.z)<3.6;
-    $('el6Action').textContent=fd<5?'💬 تحدث مع المشجع':atBall?'⚽ سدد الكرة':near&&best<4.5?'ابدأ المهمة':'تفاعل';
+    const doorDistance=Math.hypot(player.position.x-homeDoor.x,player.position.z-homeDoor.z);
+    const bedDistance=Math.hypot(player.position.x-homeBed.x,player.position.z-homeBed.z);
+    const tableDistance=Math.hypot(player.position.x-homeTable.x,player.position.z-homeTable.z);
+    if(homeInside)$('el6Action').textContent=player.position.z>58.7?'🚪 اخرج':bedDistance<3.1?'🛏️ استرح':tableDistance<2.6?'🍲 تناول وجبة':'تفاعل';
+    else $('el6Action').textContent=doorDistance<4.2?'🏠 ادخل بيتك':fd<5?'💬 تحدث مع المشجع':atBall?'⚽ سدد الكرة':near&&best<4.5?'ابدأ المهمة':'تفاعل';
     missions.forEach(m=>{if(m.marker){m.marker.rotation.y+=dt*.65;const pulse=1+Math.sin(performance.now()*.003+m.x)*.055;m.marker.scale.setScalar(pulse)}});
     renderer.render(scene,camera);
   }
