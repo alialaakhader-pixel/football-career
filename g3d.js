@@ -278,7 +278,7 @@ function el6Tex(w,h,draw,rep){
  return t;
 }
 function buildRingStadium(L,Wd){
- const a=Math.max(L,Wd)/2, b=Math.min(L,Wd)/2, TAU=Math.PI*2;
+ const a=L/2, b=Wd/2, TAU=Math.PI*2;
  const A=a+18, B=b+15;
  const ell=(th,r,y)=>new THREE.Vector3((A+r)*Math.cos(th), y, (B+r)*Math.sin(th));
  const acc=new Map();
