@@ -167,7 +167,7 @@ const FIELD_UNITS_PER_METER=(PW*SC)/68;
 let netTex=null;
 function getNetTex(){if(netTex)return netTex;const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');
  x.clearRect(0,0,64,64);
- x.strokeStyle='rgba(255,255,255,.92)';x.lineWidth=3.2;x.beginPath();x.moveTo(1.6,0);x.lineTo(1.6,64);x.moveTo(0,1.6);x.lineTo(64,1.6);x.stroke();
+ x.strokeStyle='rgba(255,255,255,.96)';x.lineWidth=4.6;x.beginPath();x.moveTo(1.6,0);x.lineTo(1.6,64);x.moveTo(0,1.6);x.lineTo(64,1.6);x.stroke();
  x.strokeStyle='rgba(210,220,230,.55)';x.lineWidth=1.4;x.beginPath();x.moveTo(32,0);x.lineTo(32,64);x.moveTo(0,32);x.lineTo(64,32);x.stroke();
  netTex=new THREE.CanvasTexture(c);netTex.wrapS=netTex.wrapT=THREE.RepeatWrapping;netTex.anisotropy=4;netTex.premultiplyAlpha=false;return netTex}
 function goalMesh(z,dir){
@@ -302,7 +302,7 @@ function buildRingStadium(L,Wd){
  },null);
  crowdTex.push(crowdT);
  const crowdM=new THREE.MeshBasicMaterial({map:crowdT});
- const darkM=new THREE.MeshLambertMaterial({color:0x0a1030,side:THREE.DoubleSide});
+ const darkM=new THREE.MeshLambertMaterial({color:0x1a2540,side:THREE.DoubleSide});
  const concM=new THREE.MeshLambertMaterial({color:0x3b4046,side:THREE.DoubleSide});
  const oliveM=new THREE.MeshLambertMaterial({color:0x49523c,side:THREE.DoubleSide});
  const steelM=new THREE.MeshLambertMaterial({color:0x9aa4b1,side:THREE.DoubleSide});
@@ -399,9 +399,9 @@ function buildRingStadium(L,Wd){
  });
  [[0,-1],[0,1]].forEach(([dx,dz])=>{
   const mouth=new THREE.Mesh(new THREE.BoxGeometry(9,6.5,3),darkM);
-  mouth.position.set(0,3.2,dz*(B+3));grp.add(mouth);
+  mouth.position.set(0,3.2,dz*(Wd/2+2.5));grp.add(mouth);
   const fl=new THREE.Mesh(new THREE.PlaneGeometry(8,8),new THREE.MeshBasicMaterial({map:logoFloor}));
-  fl.rotation.x=-Math.PI/2;fl.position.set(0,.06,dz*(B-1));grp.add(fl);
+  fl.rotation.x=-Math.PI/2;fl.position.set(0,.06,dz*(Wd/2+8));grp.add(fl);
  });
  // night blue light
  const rim=new THREE.DirectionalLight(0x6f9dff,.5);rim.position.set(-70,45,-55);grp.add(rim);
