@@ -727,7 +727,8 @@ function addWalkers(){
 
 /* ================= تحرّك + منظور أول (الإيدين) ================= */
 const walk={on:false},fp={on:false,arms:null,tried:false,mx:null,act:{}};
-const ARMS={pos:[-.01,-2.46,-.39],rot:[0,0,0],scale:.24}; // مقاس من عظام اليد: بوز Fists، اليدين على ±7سم و60سم قدام الكاميرا
+window.__fp=fp;
+const ARMS={pos:[-.01,-1.50,-.27],rot:[0,0,0],scale:.32}; // مقاس من عظام اليد في اللعبة نفسها: اليدين على 12سم من بعض، 22سم تحت الكاميرا، 55سم قدامها
 const K={},J={x:0,z:0};
 addEventListener('keydown',e=>{K[e.key.toLowerCase()]=1;if(e.key==='v'&&walk.on&&!busy)toggleFP()});addEventListener('keyup',e=>{K[e.key.toLowerCase()]=0});
 const joy=$('joy'),knob=joy.firstElementChild;
