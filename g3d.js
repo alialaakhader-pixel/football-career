@@ -398,8 +398,8 @@ function buildRingStadium(L,Wd){
   c.fillStyle='#e8b94a';c.font='900 74px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText('EL6',w/2,h/2);
  });
  [[0,-1],[0,1]].forEach(([dx,dz])=>{
-  const mouth=new THREE.Mesh(new THREE.BoxGeometry(9,6.5,3),darkM);
-  mouth.position.set(0,3.2,dz*(Wd/2+2.5));grp.add(mouth);
+  const mouth=new THREE.Mesh(new THREE.BoxGeometry(7,4.6,3),darkM);
+  mouth.position.set(0,2.3,dz*(Wd/2+9));grp.add(mouth);
   const fl=new THREE.Mesh(new THREE.PlaneGeometry(8,8),new THREE.MeshBasicMaterial({map:logoFloor}));
   fl.rotation.x=-Math.PI/2;fl.position.set(0,.06,dz*(Wd/2+8));grp.add(fl);
  });
