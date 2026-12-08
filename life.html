@@ -97,7 +97,7 @@ const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.05,300);
 const lowQ=innerWidth<700||devicePixelRatio>2.4;
 const renderer=new THREE.WebGLRenderer({antialias:!lowQ,preserveDrawingBuffer:false});
 renderer.setPixelRatio(Math.min(devicePixelRatio,lowQ?1.4:2));renderer.setSize(innerWidth,innerHeight);
-if(!lowQ)renderer.domElement.style.filter='saturate(1.12) contrast(1.05)';renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+if(!lowQ)renderer.domElement.style.filter='saturate(1.12) contrast(1.05)';else renderer.domElement.style.filter='saturate(1.07) contrast(1.03)';renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 root.appendChild(renderer.domElement);
 const ALLMATS=[];let envK=1;
@@ -752,7 +752,7 @@ function makeReal(n,lod){
   const src=(lod===2?RP.l2[n]:lod===1?RP.l1[n]:null)||RP.tpl[n];
   if(!src)return null;
   const g=new THREE.Group(),m=RP.SU.clone(src.scene);g.add(m);
-  m.traverse(o=>{if(o.isMesh){o.frustumCulled=!!lod;o.castShadow=!lowQ&&!lod}});
+  m.traverse(o=>{if(o.isMesh){o.frustumCulled=!!lod;o.castShadow=!lod}});
   if(lod){g.userData={glb:true,lod,mx:null,act:{},mode:'idle',t:rand(0,10),ph:rand(0,6),goal:null,yaw:0,cur:{},vel:0,y:0,sit:false,bounce:0};return g}
   const mx=new THREE.AnimationMixer(m),act={};for(const c of RP.tpl[n].animations)act[c.name]=mx.clipAction(c);
   g.userData={glb:true,mx,act,mode:'idle',t:rand(0,10),ph:rand(0,6),goal:null,yaw:0,cur:{},vel:0,y:0,sit:false,bounce:0};
