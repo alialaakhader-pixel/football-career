@@ -328,6 +328,7 @@ function bld(x,z,w,h,d,base,rot=0){
  const roof=std(0x4a4d52,.9);
  const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),[m,m,roof,roof,m,m]);b.position.set(x,h/2,z);b.rotation.y=rot;b.castShadow=false;b.receiveShadow=true;plaza.add(b);return b;
 }
+const lampGroups=[];
 function lampPost(x,z,rotY=0){
  const g=new THREE.Group(),metal=std(0x3a3f45,.5,.6);
  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,6,8),metal);pole.position.y=3;g.add(pole);
@@ -335,6 +336,7 @@ function lampPost(x,z,rotY=0){
  const lm=new THREE.MeshStandardMaterial({color:0xfff0c9,emissive:0xffe2a0,emissiveIntensity:.15});lampMats.push(lm);
  const hd=new THREE.Mesh(new THREE.BoxGeometry(.7,.1,.3),lm);hd.position.set(1.15,5.95,0);g.add(hd);
  const pl=new THREE.PointLight(0xffe2a8,0,16,2);pl.position.set(1.15,5.6,0);g.add(pl);lamps.push(pl);
+ g.userData.prim=[pole,arm,hd];lampGroups.push(g);
  g.position.set(x,0,z);g.rotation.y=rotY;plaza.add(g);
 }
 function treeBillboard(x,z,w){
@@ -363,6 +365,21 @@ function buildPlaza(){
  // أعمدة إنارة وأشجار
  [[-12,-6],[12,-6],[-14,12],[14,12],[-22,20],[22,20]].forEach(([x,z],i)=>lampPost(x,z,i%2?Math.PI:0));
  [[-19,-8,9],[19,-9,10],[-26,6,9],[27,8,10],[-9,22,8],[10,23,9],[-34,-10,10],[35,-8,9]].forEach(([x,z,w])=>treeBillboard(x,z,w));
+ // أعمدة النور الحقيقية (tevy.dev, CC0) بدل الأسطوانة والصندوق
+ (async()=>{try{
+   const [{GLTFLoader},{KTX2Loader},{MeshoptDecoder}]=await Promise.all([
+     import('three/addons/loaders/GLTFLoader.js'),
+     import('three/addons/loaders/KTX2Loader.js'),
+     import('three/addons/libs/meshopt_decoder.module.js')]);
+   const ktx=new KTX2Loader().setTranscoderPath('lib/addons/libs/basis/').detectSupport(renderer);
+   const L=new GLTFLoader().setKTX2Loader(ktx).setMeshoptDecoder(MeshoptDecoder);
+   const gl=await L.loadAsync('assets/props/city-street-lamp.glb');
+   const proto=gl.scene,bb=new THREE.Box3().setFromObject(proto),sz=new THREE.Vector3();bb.getSize(sz);
+   const k=6.2/Math.max(sz.y,.001);
+   for(const g of lampGroups){for(const m of g.userData.prim)m.visible=false;
+     const c=proto.clone(true);c.scale.setScalar(k);c.position.y=0;g.add(c);}
+   console.log('props: lamp glb in, scale',k.toFixed(3));
+ }catch(e){console.warn('props lamp failed',e.message)}})();
  // حواجز جماهير
  const fence=std(0x9aa3ad,.4,.8);
  for(let i=-6;i<=6;i++){const f=new THREE.Group();const top=new THREE.Mesh(new THREE.BoxGeometry(2,.05,.05),fence);top.position.y=1;f.add(top);for(const dx of[-.95,.95]){const l=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,1,6),fence);l.position.set(dx,.5,0);f.add(l)}f.position.set(i*2.1,0,-9.5);plaza.add(f)}
@@ -759,6 +776,10 @@ async function loadArms(){
     const g=await new GLTFLoader().loadAsync('assets/arms/scene.gltf'),a=g.scene;
     a.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.renderOrder=10}});
     a.position.set(...ARMS.pos);a.rotation.set(...ARMS.rot);a.scale.setScalar(ARMS.scale);
+    // صبغة جلد الدراعات على لون بشرة الشخصية المختارة
+    const skHex=(RP.tpl[S.avatar]&&RP.tpl[S.avatar].skin)||0xd09a72;
+    const tint=new THREE.Color(0xffffff).lerp(new THREE.Color(skHex),.45);
+    a.traverse(o=>{if(o.isMesh&&o.material){o.material=o.material.clone();o.material.color.copy(tint)}});
     fp.mx=new THREE.AnimationMixer(a);for(const c of g.animations)fp.act[c.name.toLowerCase().replace(/[^a-z]/g,'')]=fp.mx.clipAction(c);
     fp.arms=a;camera.add(a);scene.add(camera);
   }catch(e){console.warn('arms',e)}
