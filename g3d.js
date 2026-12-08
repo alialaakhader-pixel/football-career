@@ -165,18 +165,22 @@ function ballTex(){const c=document.createElement('canvas');c.width=128;c.height
 const GOAL_METERS={width:8.6,height:2.9,depth:2.6};
 const FIELD_UNITS_PER_METER=(PW*SC)/68;
 let netTex=null;
-function getNetTex(){if(netTex)return netTex;const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle='rgba(8,16,24,.38)';x.fillRect(0,0,64,64);x.strokeStyle='#fff';x.lineWidth=7;x.beginPath();x.moveTo(0,3.5);x.lineTo(64,3.5);x.moveTo(3.5,0);x.lineTo(3.5,64);x.stroke();netTex=new THREE.CanvasTexture(c);netTex.wrapS=netTex.wrapT=THREE.RepeatWrapping;netTex.anisotropy=4;return netTex}
+function getNetTex(){if(netTex)return netTex;const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');
+ x.clearRect(0,0,64,64);
+ x.strokeStyle='rgba(255,255,255,.92)';x.lineWidth=3.2;x.beginPath();x.moveTo(1.6,0);x.lineTo(1.6,64);x.moveTo(0,1.6);x.lineTo(64,1.6);x.stroke();
+ x.strokeStyle='rgba(210,220,230,.55)';x.lineWidth=1.4;x.beginPath();x.moveTo(32,0);x.lineTo(32,64);x.moveTo(0,32);x.lineTo(64,32);x.stroke();
+ netTex=new THREE.CanvasTexture(c);netTex.wrapS=netTex.wrapT=THREE.RepeatWrapping;netTex.anisotropy=4;netTex.premultiplyAlpha=false;return netTex}
 function goalMesh(z,dir){
- const g=new THREE.Group();const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.4});
+ const g=new THREE.Group();const m=new THREE.MeshStandardMaterial({color:0xf2f5f8,roughness:.32,metalness:.05});
  const w=GOAL_METERS.width*FIELD_UNITS_PER_METER,h=GOAL_METERS.height*FIELD_UNITS_PER_METER,d=GOAL_METERS.depth*FIELD_UNITS_PER_METER,pr=.07*FIELD_UNITS_PER_METER;
  [-w/2,w/2].forEach(x=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(pr,pr,h,10),m);p.position.set(x,h/2,0);g.add(p);const bk=new THREE.Mesh(new THREE.CylinderGeometry(pr*.6,pr*.6,h,8),m);bk.position.set(x,h/2,dir*d);g.add(bk)});
  const bar=new THREE.Mesh(new THREE.CylinderGeometry(pr,pr,w,10),m);bar.rotation.z=Math.PI/2;bar.position.y=h;g.add(bar);
  const bb=new THREE.Mesh(new THREE.CylinderGeometry(pr*.6,pr*.6,w,8),m);bb.rotation.z=Math.PI/2;bb.position.set(0,h,dir*d);g.add(bb);
- const mk=(pw,ph,rx,ry,pos,rep)=>{const t=getNetTex().clone();t.needsUpdate=true;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep[0],rep[1]);const mt=new THREE.MeshBasicMaterial({map:t,transparent:true,alphaTest:.02,side:THREE.DoubleSide,depthWrite:false});const pl=new THREE.Mesh(new THREE.PlaneGeometry(pw,ph),mt);pl.rotation.x=rx;pl.rotation.y=ry;pl.position.set(...pos);g.add(pl);return pl};
- const back=mk(w,h,0,0,[0,h/2,dir*d],[Math.round(w/.9),Math.round(h/.9)]);
- mk(d,h,0,Math.PI/2,[-w/2,h/2,dir*d/2],[Math.round(d/.9),Math.round(h/.9)]);
- mk(d,h,0,Math.PI/2,[w/2,h/2,dir*d/2],[Math.round(d/.9),Math.round(h/.9)]);
- mk(w,d,-Math.PI/2,0,[0,h,dir*d/2],[Math.round(w/.9),Math.round(d/.9)]);
+ const mk=(pw,ph,rx,ry,pos,rep)=>{const t=getNetTex().clone();t.needsUpdate=true;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep[0],rep[1]);const mt=new THREE.MeshBasicMaterial({map:t,transparent:true,alphaTest:.06,side:THREE.DoubleSide,depthWrite:false,opacity:.95});const pl=new THREE.Mesh(new THREE.PlaneGeometry(pw,ph),mt);pl.rotation.x=rx;pl.rotation.y=ry;pl.position.set(...pos);g.add(pl);return pl};
+ const back=mk(w,h,0,0,[0,h/2,dir*d],[Math.round(w/.34),Math.round(h/.34)]);
+ mk(d,h,0,Math.PI/2,[-w/2,h/2,dir*d/2],[Math.round(d/.34),Math.round(h/.34)]);
+ mk(d,h,0,Math.PI/2,[w/2,h/2,dir*d/2],[Math.round(d/.34),Math.round(h/.34)]);
+ mk(w,d,-Math.PI/2,0,[0,h,dir*d/2],[Math.round(w/.34),Math.round(d/.34)]);
  g.userData.back=back;g.userData.d=d;g.userData.dir=dir;
  g.position.set(PW/2*SC,0,z);(G._goals=G._goals||[]).push(g);return g}
 G.dbg=()=>pl;G.camObj=()=>cam;G.T=THREE;function crowdTexture(seed){
@@ -410,7 +414,7 @@ function buildRingStadium(L,Wd){
 async function buildReal(){
  try{
   const gl=await new Promise((res,rej)=>new GLTFLoader().load('assets/stadium.glb',res,undefined,rej));
-  const L=PW*SC,Wd=PH*SC;const root=new THREE.Group();root.add(gl.scene);root.rotation.y=Math.PI/2;root.position.set(L/2,0,Wd/2);root.scale.setScalar(Wd/105);
+  const L=PW*SC,Wd=PH*SC;const root=new THREE.Group();root.add(gl.scene);root.rotation.y=Math.PI/2;root.position.set(L/2,0,Wd/2);root.scale.setScalar(Wd/105*1.10);
   const mx=renderer.capabilities.getMaxAnisotropy();let pm=null;
   gl.scene.traverse(n=>{if(!n.isMesh)return;n.frustumCulled=true;n.matrixAutoUpdate=false;n.updateMatrix();
    const ms=Array.isArray(n.material)?n.material:[n.material];ms.forEach(m=>{if(m.map){m.map.anisotropy=Math.min(8,mx);m.map.needsUpdate=true}if(m.name==='Grass pitch with markings'){pm=n;n.receiveShadow=true}});
@@ -460,15 +464,7 @@ G.init=async function(cb){
   pitchMesh=new THREE.Mesh(new THREE.PlaneGeometry(PW*SC,PH*SC),pm);pitchMesh.rotation.x=-Math.PI/2;pitchMesh.position.set(PW*SC/2,0,PH*SC/2);pitchMesh.receiveShadow=true;scene.add(pitchMesh);
   const out=new THREE.Mesh(new THREE.PlaneGeometry(600,600),new THREE.MeshStandardMaterial({color:0x123d22,roughness:1}));out.rotation.x=-Math.PI/2;out.position.set(PW*SC/2,-.06,PH*SC/2);scene.add(out);
   if(!(await buildReal()))buildStadium();
-  try{
-   const gg=await new Promise((res,rej)=>new GLTFLoader().load('assets/props/goal.glb',res,undefined,rej));
-   const mkG=(z,flip)=>{const o=gg.scene.clone(true);
-    o.traverse(n=>{if(!n.isMesh)return;n.frustumCulled=false;const ms=Array.isArray(n.material)?n.material:[n.material];
-     ms.forEach(m=>{if(m.map){m.map.anisotropy=4;m.map.needsUpdate=true}m.side=THREE.DoubleSide;if(/net/i.test(n.name)||/net/i.test(m.name||'')){m.alphaTest=.18;m.transparent=true;m.depthWrite=false}m.needsUpdate=true})});
-    const gb=new THREE.Box3().setFromObject(gg.scene);const gw=GOAL_METERS.width*FIELD_UNITS_PER_METER,gh=GOAL_METERS.height*FIELD_UNITS_PER_METER,gd=GOAL_METERS.depth*FIELD_UNITS_PER_METER;const sx=gw/Math.max(.001,gb.max.x-gb.min.x),sy=gh/Math.max(.001,gb.max.y-gb.min.y),sz=gd/Math.max(.001,gb.max.z-gb.min.z);o.scale.set(sx,sy,sz);
-    o.position.set(PW/2*SC,-gb.min.y*sy,z);o.rotation.y=flip?Math.PI:0;scene.add(o);(G._goals=G._goals||[]).push(o);return o};
-   mkG(0,false);mkG(PH*SC,true);G.realGoal=true;
-  }catch(e){scene.add(goalMesh(0,-1));scene.add(goalMesh(PH*SC,1))}
+  scene.add(goalMesh(0,-1));scene.add(goalMesh(PH*SC,1));G.realGoal=true;
   ballM=new THREE.Mesh(new THREE.SphereGeometry(.12*FIELD_UNITS_PER_METER,24,18),new THREE.MeshStandardMaterial({map:ballTex(),roughness:.45,metalness:.02}));scene.add(ballM);new THREE.TextureLoader().load('assets/ball_alrihla.jpg',t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;ballM.material.map=t;ballM.material.needsUpdate=true},undefined,()=>{});G.trail=[];G.th=[];for(let i=0;i<9;i++){const m=new THREE.Mesh(new THREE.SphereGeometry((.16-i*.012)*FIELD_UNITS_PER_METER,8,6),new THREE.MeshBasicMaterial({color:0xdff6ff,transparent:true,opacity:.42-i*.04,depthWrite:false,blending:THREE.AdditiveBlending}));m.visible=false;scene.add(m);G.trail.push(m)}
   G._ball=ballM;ballShadow=new THREE.Mesh(new THREE.CircleGeometry(.19*FIELD_UNITS_PER_METER,12),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.4,depthWrite:false}));ballShadow.rotation.x=-Math.PI/2;ballShadow.position.y=.04;scene.add(ballShadow);
   markerM=new THREE.Mesh(new THREE.ConeGeometry(.34,.8,4),new THREE.MeshBasicMaterial({color:0xffe84a}));markerM.rotation.x=Math.PI;scene.add(markerM);
