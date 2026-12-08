@@ -290,7 +290,7 @@ let curSize='';
 G.init=async function(cb){
  const P=(v,t)=>{try{cb&&cb(v,t)}catch(e){}};
  try{P(.05,'تجهيز المحرك');
-  scene=new THREE.Scene();scene.background=new THREE.Color(0x070d1c);scene.fog=new THREE.Fog(0x0a1226,90,260);
+  scene=new THREE.Scene();scene.background=new THREE.Color(0x070d1c);scene.fog=new THREE.Fog(0x0a1226,90,260);G.scene=scene;
   renderer=new THREE.WebGLRenderer({canvas:cvs,antialias:false,alpha:false,powerPreference:'high-performance'});
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   cam=new THREE.PerspectiveCamera(46,360/600,.5,400);G.cam=cam;
