@@ -994,6 +994,26 @@ init().catch(e=>{const b=$('err');b.style.display='block';b.textContent='Init er
 .tw .m b{color:#f472b6;cursor:pointer}
 .row .p b,.row .p small,#mChg,.bar .v b{unicode-bidi:isolate;direction:ltr}
 </style>
+<style>
+/* ===== وضع أفقي (915×412): التحكم تحت الإبهام + HUD مقروء ===== */
+@media (orientation:landscape){
+ #top{top:4px!important;left:6px!important;right:112px!important;gap:4px!important;font-size:10px!important}
+ #top>*{padding:3px 7px!important;font-size:10px!important;border-radius:9px!important;min-width:0!important}
+ #top *{font-size:10px!important;line-height:1.15!important}
+ #scene{left:auto!important;right:6px!important;bottom:52px!important;width:186px!important;max-height:calc(100% - 108px)!important;
+  flex-direction:column!important;align-items:stretch!important;justify-content:flex-end!important;gap:5px!important;overflow:auto!important;padding:0!important}
+ #scene .act,#scene button{font-size:10.5px!important;padding:6px 8px!important;border-radius:10px!important;width:100%!important}
+ #nav{bottom:0!important;height:44px!important;font-size:10px!important}
+ #nav>*{font-size:10px!important;padding:4px 6px!important}
+ #joy{left:14px!important;bottom:58px!important;width:94px!important;height:94px!important}
+ #joy>*{width:40px!important;height:40px!important}
+ #phBtn{left:auto!important;right:6px!important;top:6px!important;transform:none!important;flex-direction:row!important;gap:5px!important;padding:6px 9px!important;font-size:10px!important}
+ #phBtn span br{display:none}
+ #phBtn:active{transform:scale(.96)!important}
+ #ph{width:330px!important;height:670px!important;zoom:.6;transform:none}
+ #toast{font-size:11px!important}
+}
+</style>
 <button id="phBtn" aria-label="افتح الموبايل"><b>📱</b><span>افتح<br>الموبايل</span></button>
 <div id="phWrap"><div id="ph"><div class="notch"></div><div id="phS">
  <div id="phTop"><span id="phClock">9:41</span><span>▲ ▮▮▮</span></div>
