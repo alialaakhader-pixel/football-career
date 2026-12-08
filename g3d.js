@@ -176,11 +176,16 @@ function goalMesh(z,dir){
  [-w/2,w/2].forEach(x=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(pr,pr,h,10),m);p.position.set(x,h/2,0);g.add(p);const bk=new THREE.Mesh(new THREE.CylinderGeometry(pr*.6,pr*.6,h,8),m);bk.position.set(x,h/2,dir*d);g.add(bk)});
  const bar=new THREE.Mesh(new THREE.CylinderGeometry(pr,pr,w,10),m);bar.rotation.z=Math.PI/2;bar.position.y=h;g.add(bar);
  const bb=new THREE.Mesh(new THREE.CylinderGeometry(pr*.6,pr*.6,w,8),m);bb.rotation.z=Math.PI/2;bb.position.set(0,h,dir*d);g.add(bb);
- const mk=(pw,ph,rx,ry,pos,rep)=>{const t=getNetTex().clone();t.needsUpdate=true;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep[0],rep[1]);const mt=new THREE.MeshBasicMaterial({map:t,transparent:true,alphaTest:.06,side:THREE.DoubleSide,depthWrite:false,opacity:.95});const pl=new THREE.Mesh(new THREE.PlaneGeometry(pw,ph),mt);pl.rotation.x=rx;pl.rotation.y=ry;pl.position.set(...pos);g.add(pl);return pl};
- const back=mk(w,h,0,0,[0,h/2,dir*d],[Math.round(w/.34),Math.round(h/.34)]);
- mk(d,h,0,Math.PI/2,[-w/2,h/2,dir*d/2],[Math.round(d/.34),Math.round(h/.34)]);
- mk(d,h,0,Math.PI/2,[w/2,h/2,dir*d/2],[Math.round(d/.34),Math.round(h/.34)]);
- mk(w,d,-Math.PI/2,0,[0,h,dir*d/2],[Math.round(w/.34),Math.round(d/.34)]);
+ const mk=(pw,ph,rx,ry,pos)=>{const st=.55,pos3=[],nx=Math.max(1,Math.round(pw/st)),ny=Math.max(1,Math.round(ph/st));
+  for(let i=0;i<=nx;i++){const x=-pw/2+pw*i/nx;pos3.push(x,-ph/2,0,x,ph/2,0)}
+  for(let j=0;j<=ny;j++){const y=-ph/2+ph*j/ny;pos3.push(-pw/2,y,0,pw/2,y,0)}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos3,3));
+  const lm=new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.6,depthWrite:false});
+  const l=new THREE.LineSegments(geo,lm);l.rotation.x=rx;l.rotation.y=ry;l.position.set(pos[0],pos[1],pos[2]);g.add(l);return l};
+ const back=mk(w,h,0,0,[0,h/2,dir*d]);
+ mk(d,h,0,Math.PI/2,[-w/2,h/2,dir*d/2]);
+ mk(d,h,0,Math.PI/2,[w/2,h/2,dir*d/2]);
+ mk(w,d,-Math.PI/2,0,[0,h,dir*d/2]);
  g.userData.back=back;g.userData.d=d;g.userData.dir=dir;
  g.position.set(PW/2*SC,0,z);(G._goals=G._goals||[]).push(g);return g}
 G.dbg=()=>pl;G.camObj=()=>cam;G.T=THREE;function crowdTexture(seed){
