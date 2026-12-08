@@ -43,7 +43,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     <div id="el6Aim"><button data-target="left">◀ يسار</button><button data-target="center">وسط</button><button data-target="right">يمين ▶</button></div><button id="el6Action">تفاعل</button><div id="el6Toast"></div>`;
   document.body.appendChild(root);
   const $=id=>document.getElementById(id),canvas=$('el6World');
-  let renderer,scene,camera,player,clock,raf=0,active=false,near=null,toastTimer=0,lifeAssets={},playerMixer=null,playerActions={},photoBusy=false,photoCount=0,phoneProp=null,phoneHand=null,phoneArm=null,armRest=null,firstPerson=false,fpHands=null,viewYaw=0,viewPitch=0,cameraYaw=0,cameraPitch=.42,lookPointer=null,obstacles=[],npcAgents=[],traffic=[],stamina=100,dayClock=.28,sunLight=null,hemiLight=null,practiceBall=null,ballFlight=null,lastShotAt=0,practiceGoals=[],practiceKeeper=null,sprintHeld=false,homeInside=false;
+  let renderer,scene,camera,player,clock,raf=0,active=false,near=null,toastTimer=0,lifeAssets={},playerMixer=null,playerActions={},photoBusy=false,photoCount=0,phoneProp=null,phoneHand=null,phoneArm=null,armRest=null,firstPerson=false,fpHands=null,viewYaw=0,viewPitch=0,cameraYaw=0,cameraPitch=.42,lookPointer=null,obstacles=[],npcAgents=[],traffic=[],stamina=100,dayClock=.28,sunLight=null,hemiLight=null,practiceBall=null,ballFlight=null,lastShotAt=0,practiceGoals=[],practiceKeeper=null,sprintHeld=false,homeInside=false,homeMarker=null;
   const homeDoor={x:-36,z:61.5},homeBed={x:-38.2,z:52.4},homeTable={x:-33.4,z:56.7};
   const keys={forward:false,back:false,left:false,right:false,sprint:false},vel=new THREE.Vector3(),look=new THREE.Vector3();
   const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
@@ -266,7 +266,6 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     box(scene,-41,.27,55,.2,.3,10,wall);box(scene,-31,.27,55,.2,.3,10,wall);
     box(scene,-39.3,2.05,60,3.4,3.8,.25,wall);box(scene,-32.7,2.05,60,3.4,3.8,.25,wall);
     box(scene,-37.6,2.05,60,.18,4,.3,wood);box(scene,-34.4,2.05,60,.18,4,.3,wood);box(scene,-36,4.02,60,3.4,.18,.3,wood);
-    box(scene,-36,4.25,55,10,.25,10,mat(0x4c5963));
     box(scene,-40.84,2.1,53.2,.08,2.7,2.2,glass);box(scene,-31.16,2.1,53.2,.08,2.7,2.2,glass);
     box(scene,-38.25,.55,52.6,3.2,.42,2.7,mat(0xeee8db));box(scene,-38.25,.86,51.35,3.35,1.25,.22,wood);
     box(scene,-38.25,.82,52.95,3.05,.18,1.75,mat(0x31577b));
@@ -289,6 +288,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
       {minX:-34.45,maxX:-30.8,minZ:59.7,maxZ:60.35}
     );
     box(scene,-36,.12,63,4,.16,4,mat(0xb8a68b));box(scene,-36,3.3,60.55,3.1,.5,.18,mat(0x203d59));box(scene,-36,3.3,60.42,2.65,.25,.035,mat(0xd7ad55));
+    homeMarker=new THREE.Mesh(new THREE.TorusGeometry(1.25,.13,8,28),mat(0xffd36b,.35,.2));homeMarker.rotation.x=Math.PI/2;homeMarker.position.set(-36,.2,62.7);scene.add(homeMarker);
   }
   function drawMissions(){
     $('el6MissionList').innerHTML=missions.map(m=>'<div style="margin-top:5px;'+(state.done.includes(m.id)?'opacity:.4;text-decoration:line-through':'')+'">'+m.icon+' '+m.name+' <b>+'+m.reward+' XP</b></div>').join('');
@@ -432,6 +432,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     if(homeInside)$('el6Action').textContent=player.position.z>58.7?'🚪 اخرج':bedDistance<3.1?'🛏️ استرح':tableDistance<2.6?'🍲 تناول وجبة':'تفاعل';
     else $('el6Action').textContent=doorDistance<4.2?'🏠 ادخل بيتك':fd<5?'💬 تحدث مع المشجع':atBall?'⚽ سدد الكرة':near&&best<4.5?'ابدأ المهمة':'تفاعل';
     missions.forEach(m=>{if(m.marker){m.marker.rotation.y+=dt*.65;const pulse=1+Math.sin(performance.now()*.003+m.x)*.055;m.marker.scale.setScalar(pulse)}});
+    if(homeMarker){homeMarker.rotation.z+=dt*.55;homeMarker.scale.setScalar(1+Math.sin(performance.now()*.003)*.06)}
     renderer.render(scene,camera);
   }
   document.addEventListener('keydown',e=>{if(!active)return;if(e.key==='Shift'){keys.sprint=true;return}const map={w:'forward',ArrowUp:'forward',s:'back',ArrowDown:'back',a:'left',ArrowLeft:'left',d:'right',ArrowRight:'right'};if(map[e.key]){keys[map[e.key]]=true;e.preventDefault()}});
