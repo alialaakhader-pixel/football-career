@@ -1265,7 +1265,7 @@ function resetKick(team){
  // kicker
  const k=M.P.filter(p=>p.t===team&&!p.gk).sort((a,b)=>Math.abs(a.x-PW/2)+Math.abs(a.y-PH/2)-Math.abs(b.x-PW/2)-Math.abs(b.y-PH/2))[0];
  k.x=PW/2;k.y=PH/2+(team?-18:18);
- M.ball.x=PW/2;M.ball.y=PH/2;M.ball.vx=M.ball.vy=0;M.ball.own=k;M.state='kick';M.st=1.1}
+ M.ball.x=PW/2;M.ball.y=PH/2;M.ball.vx=M.ball.vy=0;M.ball.own=k;M.state='kick';M.st=1.1;M.P.forEach(q=>{q.cel=0;q.sad=0;q.hit=0;q.lunge=0;q.slide=0})}
 function liveStep(dt){if(LM&&LM.cfg.drill&&window.DRL&&DRL.pre(LM,dt))return;liveStep0(dt);if(LM&&!LM.over&&LM.cfg.drill&&window.DRL)DRL.post(LM,dt)}
 function liveStep0(dt){
  const M=LM,B=M.ball;
@@ -1274,6 +1274,7 @@ function liveStep0(dt){
  // controlled switch
  if(!M.cfg.career){M.swT-=dt;const mine=M.P.filter(p=>p.t===0&&!p.gk);
   if(B.own&&B.own.t===0&&!B.own.gk)M.ctrl=B.own.i; else if(M.swT<=0){M.ctrl=mine.sort((a,b)=>dist(a,B)-dist(b,B))[0].i;M.swT=.35}}
+ M.P.forEach(p=>{p.skT=(p.skT||0)-dt;p.skCd=(p.skCd||0)-dt;p.cel=(p.cel||0)-dt;p.sad=(p.sad||0)-dt;p.hit=(p.hit||0)-dt;p.lunge=(p.lunge||0)-dt;p.cd-=dt;p.tcd-=dt;p.dec-=dt});
  if(M.state==='kick'){M.st-=dt;if(M.st<=0){M.state='play';if(!M.__ko){M.__ko=1;try{window.COMM&&COMM.emit('kickoff')}catch(e){}}}else{M.P.forEach(p=>{p.vx=p.vy=0});return}}
  if(M.state==='goal'){M.st-=dt;if(M.st<=0){resetKick(M.concede)}return}
  if(M.state==='half'){M.st-=dt;if(M.st<=0){M.state='play';resetKick(1)}return}
@@ -1282,7 +1283,7 @@ function liveStep0(dt){
  if(M.half===1&&M.t>=halfT){M.half=2;M.state='half';M.st=1.6;flash('نهاية الشوط الأول');try{window.COMM&&COMM.emit('half')}catch(e){};return}
  if(M.t>=total){return endLive()}
  // players
- M.P.forEach(p=>{if(p.park){p.vx=p.vy=0;return}p.skT=(p.skT||0)-dt;p.skCd=(p.skCd||0)-dt;p.cel=(p.cel||0)-dt;p.sad=(p.sad||0)-dt;p.hit=(p.hit||0)-dt;p.cd-=dt;p.tcd-=dt;p.dec-=dt;p.lunge-=dt;
+ M.P.forEach(p=>{if(p.park){p.vx=p.vy=0;return}
   let tx=0,ty=0,sprint=false;
   if(p.i===M.ctrl&&p.t===0&&!p.gk){const l=Math.hypot(IN.x,IN.y);if(l>.15){tx=IN.x/Math.max(1,l);ty=IN.y/Math.max(1,l)};sprint=IN.sprint;
    if(l>.15){p.fx=tx;p.fy=ty}
