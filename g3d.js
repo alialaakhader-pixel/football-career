@@ -548,12 +548,13 @@ let hist=[],rpBadge=null,rpLast=null;
 function badge(on){if(!rpBadge){rpBadge=document.createElement('div');rpBadge.style.cssText='position:absolute;top:44px;right:12px;z-index:6;background:#e22;color:#fff;font:900 14px sans-serif;padding:4px 10px;border-radius:6px;letter-spacing:1px;pointer-events:none';rpBadge.textContent='🎬 إعادة';(cvs.parentNode||document.body).appendChild(rpBadge)}rpBadge.style.display=on?'block':'none'}
 G.render=function(M){
  const now=performance.now();
+ const frameDt=Math.min(.05,(now-(G._lt||now))/1000||.016);
  if(curKey!==M){hist=[];}
  if(M.state==='play'){
   hist.push({t:now,P:M.P.map(p=>[p.x,p.y,p.fx,p.fy,p.vx,p.vy,p.skT||0,p.kk||0]),b:[M.ball.x,M.ball.y,M.ball.lob||0,M.ball.lobTot||1]});
   while(hist.length&&now-hist[0].t>3400)hist.shift();badge(false);G.camOv=null;rpLast=null;
   return renderCore(M)}
- {const gl=G._goals;if(gl&&gl.length){if(M.state==='goal'&&!G._ngo){G._ngo=1;G._ngT=0;G._ngG=gl.slice(-2).reduce((a,q)=>Math.abs(q.position.z-B.y*SC)<Math.abs(a.position.z-B.y*SC)?q:a)}if(M.state!=='goal')G._ngo=0;if(G._ngG){const U=G._ngG.userData;G._ngT+=Math.min(.05,dt||.016);const q=Math.max(0,1-G._ngT/1.3);U.back.position.z=U.dir*(U.d+(Math.sin(G._ngT*13)*.5+.6)*q);if(q<=0){U.back.position.z=U.dir*U.d;G._ngG=null}}}}
+ {const gl=G._goals;if(gl&&gl.length){if(M.state==='goal'&&!G._ngo){G._ngo=1;G._ngT=0;const goalBallZ=(M.ball&&Number.isFinite(M.ball.y)?M.ball.y:0)*SC;G._ngG=gl.slice(-2).reduce((a,q)=>Math.abs(q.position.z-goalBallZ)<Math.abs(a.position.z-goalBallZ)?q:a)}if(M.state!=='goal')G._ngo=0;if(G._ngG){const U=G._ngG.userData;G._ngT+=frameDt;const q=Math.max(0,1-G._ngT/1.3);U.back.position.z=U.dir*(U.d+(Math.sin(G._ngT*13)*.5+.6)*q);if(q<=0){U.back.position.z=U.dir*U.d;G._ngG=null}}}}
  if(M.state==='goal'){
   const dt0=Math.min(.05,(now-(G._lt||now))/1000);
   const rpOn=M.st<4.4&&M.st>.5&&hist.length>20&&G.replayOn!==false;

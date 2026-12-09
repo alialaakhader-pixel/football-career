@@ -9,7 +9,7 @@
 (function(){var n=0;function show(m,detail){if(n++>2)return;var d=document.createElement('div');d.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;background:#7a1020;color:#fff;font:14px/1.5 sans-serif;padding:10px 12px;text-align:center;direction:rtl';d.innerHTML='⚠️ حدث خطأ في اللعبة، يتم التحويل للوضع الآمن.<br><small style="opacity:.8">'+(String(m)+' '+String(detail||'')).replace(/</g,'&lt;').slice(0,240)+'</small><br><button style="margin:6px 4px 0;padding:6px 14px;border-radius:8px;border:0" onclick="location.reload()">إعادة تحميل</button><button style="margin:6px 4px 0;padding:6px 14px;border-radius:8px;border:0" onclick="this.parentNode.remove()">إغلاق</button>';(document.body||document.documentElement).appendChild(d)}
 window.addEventListener('error',function(e){if(e.target&&e.target!==window)return;var m=e.message||'';if(/ResizeObserver|Script error/.test(m))return;try{if(window.G3D&&!window.G3D.ready){window.G3D.failed=true}else if(window.G3D&&/g3d|three/.test(e.filename||'')){window.G3D.ready=false;window.G3D.off=true}}catch(x){}show(m,(e.filename||'')+':'+(e.lineno||0)+':'+(e.colno||0))});
 window.addEventListener('unhandledrejection',function(e){var m=(e.reason&&e.reason.message)||e.reason||'';if(/ResizeObserver/.test(m))return;try{if(window.G3D&&!window.G3D.ready)window.G3D.failed=true}catch(x){}show(m,(e.reason&&e.reason.stack)||'Promise rejection')});
-if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})}).catch(function(){});})();
+})();
 </script>
 <script>
 (function(){
@@ -1906,7 +1906,7 @@ try{slotInit()}catch(e){console.warn('slot init',e)};try{load()}catch(e){console
 try{loadU()}catch(e){console.warn('loadU failed',e);U=null}
 if(!U){try{localStorage.setItem(UK+'_bak',localStorage.getItem(UK))}catch(_){}localStorage.removeItem(UK);loadU()}
 homeScreen();
-if('serviceWorker' in navigator){}
+if('serviceWorker' in navigator){(function(){var reg=function(){navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(function(e){console.warn('EL6 offline cache unavailable',e)})};if(document.readyState==='complete')reg();else window.addEventListener('load',reg,{once:true})})();}
 /* ===== settings, themes, fx ===== */
 const ST=Object.assign({theme:0,tactic:0,fps:60,res:1,sh:1,master:.8,crowd:.6,sfx:1,cam:0,joy:1,assist:1,ai:1,offside:0,half:0,fx:1,comm:1},JSON.parse(localStorage.getItem('legend_set')||'{}'));
 window.ST=ST;
