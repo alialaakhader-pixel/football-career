@@ -877,7 +877,7 @@ function negoScreen(f,done,back){
  const total=()=>wageNow()*52*O.yrs+wageNow()*O.sbw;
  const sl=(id,lbl,min,max,val,fmt)=>`<div style="margin:10px 0"><div class="row"><span class="mut">${lbl}</span><b id="v_${id}">${fmt(val)}</b></div><input type="range" id="${id}" min="${min}" max="${max}" value="${val}" style="width:100%"></div>`;
  const mood=p=>p>.7?['😄','النادي متحمس لضمك'] :p>.45?['🙂','النادي مهتم لكنه يفكر'] :p>.2?['😐','العرض مرتفع قليلاً'] :['😠','هذا طلب كبير جداً'];
- const draw=(msg)=>{const p=prob(),m=mood(p),col=p>.6?'var(--g)':p>.35?'var(--gold)':'var(--red)';
+ const draw=(msg)=>{if(!window.__vip){window.__vip=1;try{window.VIP&&window.VIP.play()}catch(e){}}const p=prob(),m=mood(p),col=p>.6?'var(--g)':p>.35?'var(--gold)':'var(--red)';
  app.innerHTML=`<div class="card hero" style="text-align:center"><div class="row" style="justify-content:center;gap:12px">${clubBadge(f.club,54)}<div style="text-align:right"><h2 style="margin:0">غرفة التفاوض</h2><div class="mut">${f.club.name} • ${TIERS[f.club.tier]}</div></div></div><div style="margin-top:10px;color:var(--gold)">${msg||'اضبط شروط العقد ثم قدّم عرضك'}</div><div class="mut">محاولات متبقية: ${'●'.repeat(rounds)}${'○'.repeat(3-rounds)}</div></div>
  <div class="card"><div style="text-align:center;font-size:40px">${m[0]}</div><div style="text-align:center" class="mut">${m[1]}</div><div class="bar" style="height:14px;margin:8px 0"><i id="pbar" style="width:${Math.round(p*100)}%;background:${col}"></i></div><div style="text-align:center">فرصة القبول <b id="pv2" style="color:${col}">${Math.round(p*100)}%</b></div></div>
  <div class="card"><h3>📄 شروط العقد</h3>
@@ -2050,6 +2050,7 @@ applySet();
 <script type="module" src="g3d.js?v=el6-gameplay-4"></script>
 <script src="prematch.js?v=1"></script>
 <script type="module" src="locker.js?v=1"></script>
+<script type="module" src="vip.js?v=1"></script>
 <script src="life.js?v=1"></script>
 <script src="life-ui.js?v=2"></script>
 <script type="module" src="life-mode.js?v=el6-life-6"></script>
