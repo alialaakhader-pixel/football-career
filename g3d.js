@@ -69,7 +69,7 @@ function qAnim(c,p,sp,dt){const A=c.A;let w={Idle:0,Walk:0,Run:0,Victory:0,Roll:
  if(p.kk>.25&&!c.kkOn){if(p.kd===2)ov('Pass',.3,1.3,.7);else ov('Kick',.35,1.4,.75)}c.kkOn=p.kk>.05;
  if(c.ovT>0){c.ovT-=dt}
  const down=p.lunge>0&&!!p.slide;if(down&&!c.downOn&&A.Roll){A.Roll.reset();A.Roll.setLoop(THREE.LoopOnce,1);A.Roll.clampWhenFinished=true;A.Roll.timeScale=1.35;A.Roll.play()}c.downOn=down;
- if(p.cel>0)w.Victory=1;else if(c.ovT>0&&!(p.sad>0||p.hit>0))w[c.ov]=1;else if(p.sad>0&&A.Defeat)w.Defeat=1;else if(p.hit>0&&A.RecieveHit)w.RecieveHit=1;else if(p.lunge>0&&p.slide)w.Roll=1;else if(p.lunge>0&&A.Tackle)w.Tackle=1;else if(sp<=12)w.Idle=1;else if(A.Jog&&sp<56){const jw=cl2((sp-13)/26,0,1);w.Jog=jw;w.Walk=1-jw}else{const rw=cl2((sp-56)/40,0,1);w.Run=rw;if(A.Jog)w.Jog=1-rw;else w.Walk=1-rw}
+ if(p.cel>0)w.Victory=1;else if(c.ovT>0&&!(p.sad>0||p.hit>0))w[c.ov]=1;else if(p.sad>0&&A.Defeat)w.Defeat=1;else if(p.hit>0&&A.RecieveHit)w.RecieveHit=1;else if(p.lunge>0&&p.slide)w.Roll=1;else if(sp<=12)w.Idle=1;else if(A.Jog&&sp<56){const jw=cl2((sp-13)/26,0,1);w.Jog=jw;w.Walk=1-jw}else{const rw=cl2((sp-56)/40,0,1);w.Run=rw;if(A.Jog)w.Jog=1-rw;else w.Walk=1-rw}
  for(const k in w){const a=A[k];if(!a)continue;const cur=a.getEffectiveWeight();a.setEffectiveWeight(cur+(w[k]-cur)*Math.min(1,dt*10))}
  A.Run&&(A.Run.timeScale=cl2(sp/82,.72,1.45));if(A.Roll)A.Roll.timeScale=1.45;A.Jog&&(A.Jog.timeScale=cl2(sp/46,.75,1.5));A.Walk&&(A.Walk.timeScale=cl2(sp/62,.7,1.4));
  c.mixer.update(dt);if(c.fbones&&c.fbones.length){c.g.updateMatrixWorld(true);let by=1e9;const v=QV;c.fbones.forEach(b=>{b.getWorldPosition(v);c.g.worldToLocal(v);if(v.y<by)by=v.y});const sole=by+G.rpK*c.sc;c.o.position.y+=(c.o.position.y-sole-c.o.position.y)*Math.min(1,dt*14)}}
@@ -142,10 +142,10 @@ function makeR(hex,av){
   const FB=nm=>{let r=null;o.traverse(x=>{if(!r&&x.isBone&&x.name.indexOf(nm)>=0)r=x});return r};
   const tq=(b,seq)=>{const times=[0,.1,.24,.42,.55];const v=[];seq.forEach(([x,z])=>{const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(x,0,z||0));v.push(q.x,q.y,q.z,q.w)});return new THREE.QuaternionKeyframeTrack(b.name+'.quaternion',times,v)};
   const parts=[];const ru=FB('RightUpLeg'),rl=FB('RightLeg'),lu=FB('LeftUpLeg'),ll=FB('LeftLeg'),sp=FB('Spine_1'),ra=FB('RightArm'),la=FB('LeftArm');
-  if(ru)parts.push(tq(ru,[[0,-.15],[-.9,-.55],[-1.15,-1.0],[-.75,-.6],[0,-.15]]));
-  if(rl)parts.push(tq(rl,[[0,.35],[.5,.9],[.35,.6],[.3,.5],[0,.35]]));
-  if(lu)parts.push(tq(lu,[[0,.1],[.35,.5],[.5,.75],[.3,.5],[0,.1]]));
-  if(ll)parts.push(tq(ll,[[0,-.25],[-.6,-.9],[-.75,-1.0],[-.45,-.7],[0,-.25]]));
+  if(ru)parts.push(tq(ru,[[0,-.08],[-.32,-.2],[-.48,-.34],[-.3,-.2],[0,-.08]]));
+  if(rl)parts.push(tq(rl,[[0,.18],[.24,.34],[.16,.26],[.12,.2],[0,.18]]));
+  if(lu)parts.push(tq(lu,[[0,.08],[.22,.3],[.32,.42],[.2,.3],[0,.08]]));
+  if(ll)parts.push(tq(ll,[[0,-.2],[-.38,-.5],[-.46,-.6],[-.3,-.45],[0,-.2]]));
   if(sp)parts.push(tq(sp,[[0,.08],[-.22,0],[-.34,0],[-.2,0],[0,.08]]));
   if(ra)parts.push(tq(ra,[[0,-.3],[-.9,-.5],[-1.1,-.6],[-.7,-.4],[0,-.3]]));
   if(la)parts.push(tq(la,[[0,-.2],[-.6,-.35],[-.8,-.45],[-.5,-.3],[0,-.2]]));
