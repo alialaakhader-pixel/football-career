@@ -106,6 +106,7 @@ document.head.appendChild(st);
 
 /* ---------- splash ---------- */
 function splash(){
+ try{if(window.__el6Intro||sessionStorage.getItem('el6_intro_done')==='1')return}catch(e){}
  const d=document.createElement('div');d.className='sp';
  d.innerHTML=`<div class="lg">★</div><h1>كن أسطورة<b>لاعب</b></h1><small>BE A LEGEND</small><div class="ld"><i></i></div><p>اضغط في أي مكان للبدء</p>`;
  d.onclick=()=>{d.remove();try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
