@@ -1402,7 +1402,7 @@ function rate(p,kind){
 }
 function skill(p){return {sh:rate(p,'shoot'),pa:rate(p,'pass')}}
 function skillMove(c,mode){const M=LM;c.skT=.55;c.skCd=1.3;c.sd=-(c.sd||1);
- c.skn=(c.skn||0)+1;let ty=c.skty=c.skn%3;const SKN=['عبور الكرة','روليت سريع','خدعة الجسم','انطلاقة','سحب الكرة','تخطي يسار','تخطي يمين'];
+ c.skn=(c.skn||0)+1;let ty=c.skty=c.skn%7;const SKN=['عبور الكرة','روليت سريع','خدعة الجسم','انطلاقة','سحب الكرة','تخطي يسار','تخطي يمين'];
  let px=-c.fy*c.sd,py=c.fx*c.sd;
  if(mode){ty=c.skty={push:3,back:4,sl:5,sr:6}[mode];if(ty>=5){const sg=ty===5?-1:1;px=sg;py=0}}
  if(ty===3){c.vx=c.fx*210;c.vy=c.fy*210;c.skT=.4;c.skCd=1.0}else if(ty===4){c.vx=-c.fx*85;c.vy=-c.fy*85;c.skT=.6}else if(ty>=5){c.vx=c.vx*.2+px*140+c.fx*23;c.vy=c.vy*.2+py*140+c.fy*23}
