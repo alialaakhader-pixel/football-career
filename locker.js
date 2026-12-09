@@ -99,10 +99,12 @@ export function play(cfg,done){
     raf=requestAnimationFrame(tick);
   };
   const finish=()=>{
-    cancelAnimationFrame(raf);
+    cancelAnimationFrame(raf);cv.removeEventListener('pointerdown',skip);
     cv.style.opacity='0';cap.style.opacity='0';
     setTimeout(()=>{try{cv.remove();cap.remove();renderer.dispose()}catch(e){}busy=false;done&&done()},620);
   };
+  const skip=()=>{if(!busy)return;finish()};
+  cv.addEventListener('pointerdown',skip);cap.addEventListener('pointerdown',skip);
   requestAnimationFrame(()=>{cap.style.opacity='1'});
   tick();
 }
