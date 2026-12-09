@@ -519,7 +519,17 @@ function renderCore(M){
   c.g.position.set(p.x*SC,0,p.y*SC);
   if(!G.noLod){if(!c._lod){const t=[];c.g.traverse(n=>{if(n.isMesh&&n.isSkinnedMesh){const gm=n.geometry;if(!gm.boundingSphere)gm.computeBoundingSphere();if(gm.boundingSphere&&gm.boundingSphere.radius<.02)t.push(n)}});c._lod=t}
   {const dcam=c.g.position.distanceTo(cam.position),hide=dcam>12;if(c._h!==hide){c._h=hide;for(let li=0;li<c._lod.length;li++)c._lod[li].visible=!hide}const shc=dcam<34;if(c._s!==shc){c._s=shc;c.g.traverse(n=>{if(n.isMesh)n.castShadow=shc})}}}
-  const target=Math.atan2(p.fx,p.fy);let d=target-c.ang;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;c.ang+=d*Math.min(1,dt*12);c.g.rotation.y=c.ang+(p.skT>0&&p.skty===1?(1-p.skT/.9)*Math.PI*2*(p.sd||1):0);c.g.rotation.x=0;
+  const target=Math.atan2(p.fx,p.fy);let d=target-c.ang;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;c.ang+=d*Math.min(1,dt*12);c.g.rotation.y=c.ang+(p.skT>0&&p.skty===1?(1-p.skT/.9)*Math.PI*2*(p.sd||1):0);
+  // EL6 locomotion response: translate velocity changes into subtle body lean.
+  // This is presentation-only; match movement and saved career state remain untouched.
+  if(c._lvx===undefined){c._lvx=p.vx||0;c._lvy=p.vy||0;c._leanX=0;c._leanZ=0}
+  const avx=((p.vx||0)-c._lvx)/Math.max(dt,.001),avy=((p.vy||0)-c._lvy)/Math.max(dt,.001);
+  const along=avx*(p.fx||0)+avy*(p.fy||1),side=avx*(p.fy||1)-avy*(p.fx||0);
+  const leanX=cl2(-along/1900,-.105,.13),leanZ=cl2(-side/2300,-.085,.085);
+  const blend=Math.min(1,dt*7);
+  c._leanX+=(leanX-c._leanX)*blend;c._leanZ+=(leanZ-c._leanZ)*blend;
+  c._lvx=p.vx||0;c._lvy=p.vy||0;
+  c.g.rotation.x=c._leanX;c.g.rotation.z=c._leanZ;
   if(p.skT>0)c.ang+=dt*0;c.g.rotation.order='YXZ';const rw=cl2((sp-42)/48,0,1),ww=sp>12?1-rw:0;
   if(c.q){qAnim(c,p,sp,dt)}else{
   c.run.setEffectiveWeight(rw);c.walk.setEffectiveWeight(sp>12?Math.max(ww,.001):1);
