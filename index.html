@@ -1336,9 +1336,21 @@ function liveStep0(dt){
   let best=null,bd=1e9;
   M.P.forEach(p=>{if(p===B.prev&&M.t-B.pt<.35)return;if(B.lob>0&&B.last&&p.t!==B.last.t)return;if(B.chip&&p.gk&&p.t!==(B.last&&B.last.t))return;const d=dist(p,B);const r=p.gk?24:15;if(d<r&&sp<(p.gk?1150:430)&&d<bd){bd=d;best=p}});
   if(best){
-   if(best.gk&&sp>300&&best.t!==(B.last&&B.last.t)){// shot save
-     const k=best.str/100;const cn=Math.min(1,Math.abs(B.x-PW/2)/(GW/2));const pc=cl(.9+k*.2-sp/2600-cn*.55-(B.fin?.22:0),.04,.85);
-     if(Math.random()>pc){B.prev=best;B.pt=M.t}else if(Math.random()<.4){take(best)}else{B.vx=(Math.random()-.5)*130;B.vy=(best.t?1:-1)*(65+Math.random()*65);B.vy=(best.t?1:-1)*(60+Math.random()*55);B.prev=best;B.pt=M.t;flash('🧤 تصدٍّ!')}
+   if(best.gk&&sp>300&&best.t!==(B.last&&B.last.t)){// EL6 keeper reaction + dive + directional parry
+     const k=best.str/100,cn=Math.min(1,Math.abs(B.x-PW/2)/(GW/2));
+     const heightPenalty=cl(Math.max(0,(B.h||0)-10)/150,0,.32);
+     const reactionPenalty=cl((sp-420)/3100,0,.34);
+     const pc=cl(.91+k*.16-cn*.48-reactionPenalty-heightPenalty-(B.fin?.18:0),.06,.94);
+     const dx=B.x-best.x,dy=B.y-best.y,ll=Math.hypot(dx,dy)||1;
+     best.fx=dx/ll;best.fy=dy/ll;best.lunge=.52;best.slide=1;best.gkDiveT=.52;
+     if(Math.random()>pc){B.prev=best;B.pt=M.t}
+     else if(Math.random()<cl(.28+k*.38,.28,.68)){take(best);flash('🧤 إمساك رائع من الحارس!')}
+     else{
+       const side=B.x>=PW/2?1:-1;
+       B.vx=side*(95+sp*.12);B.vy=(best.t?1:-1)*(85+sp*.1);
+       B.vh=Math.max(0,(B.vh||0)*.18);B.h=Math.max(0,(B.h||0)*.35);
+       B.prev=best;B.pt=M.t;flash('🧤 تصدٍّ وإبعاد الكرة!');
+     }
    }else take(best)}
  }
  // gk positioning handled in ai; goals/out
