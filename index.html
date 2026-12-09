@@ -1254,7 +1254,7 @@ function openLive0(cfg,cb){
    dur:(ST.half?ST.half*120:cfg.dur),state:'kick',st:1.2,ctrl:cfg.career?cfg.userSlot:(cfg.formH?cfg.formH.findIndex(f=>f[0]==='FW'):4),cam:{x:PW/2,y:PH/2},cb,over:false,
    stats:{g:0,a:0,sh:0,pa:0,pc:0,tk:0,lost:0,touch:0},fl:'',flT:0,swT:0,kick:0,pws:[...new Set([...(cfg.slots||[]).map(x=>x.pw).filter(Boolean),...(cfg.pwsExtra||[])])],pwCd:{ss:0,tb:0,mg:0},pwOn:{ss:0,tb:0,mg:0}};
  pwButtons();
- resetKick(0);if(cfg.drill&&window.DRL)DRL.setup(LM);
+ resetKick(0);try{if(!cfg.drill&&window.PREMATCH)window.PREMATCH.start(cfg,5.2)}catch(e){}if(cfg.drill&&window.DRL)DRL.setup(LM);
  $('#mo').classList.add('show');let sh=document.getElementById('staminaHud');if(!sh){sh=document.createElement('div');sh.id='staminaHud';sh.style.cssText='position:absolute;z-index:7;top:43px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:5px;padding:4px 8px;border-radius:12px;background:#06101dcc;border:1px solid #ffffff35;color:#fff;font:800 10px sans-serif;pointer-events:none';sh.innerHTML='<span>⚡</span><div style="width:78px;height:6px;border-radius:6px;background:#ffffff35;overflow:hidden"><i id="staminaFill" style="display:block;width:100%;height:100%;background:#9cff57;border-radius:6px"></i></div>';$('#mo').appendChild(sh)}$('#mh1').textContent=cfg.homeName;$('#mh2').textContent=cfg.awayName;
  let last=performance.now();
  const step=n=>{if(!LM)return;if(ST.fps===30&&n-(window.__lt||0)<30){LRAF=requestAnimationFrame(step);return}window.__lt=n;const dt=Math.min(.04,(n-last)/1000);last=n;try{let padSlow=false;if(navigator.getGamepads){const pads=navigator.getGamepads();for(let gi=0;gi<pads.length;gi++){const gp=pads[gi];if(gp&&gp.connected&&gp.buttons&&gp.buttons[7]&&(gp.buttons[7].pressed||gp.buttons[7].value>.22)){padSlow=true;break}}}const slow=!!(IN.slowBtn||padSlow);const fx=document.getElementById('slowmoFx');if(fx)fx.style.display=slow?'flex':'none';if(!window.__pause)liveStep(dt*(slow?.24:1));liveDraw()}catch(e){console.error(e);window.__liveErr=(window.__liveErr||'')+e.message}LRAF=requestAnimationFrame(step)};
@@ -2047,6 +2047,7 @@ applySet();
 <script src="commentary.js?v=1"></script>
 <script defer src="events.js?v=2"></script>
 <script type="module" src="g3d.js?v=el6-gameplay-3"></script>
+<script src="prematch.js?v=1"></script>
 <script src="life.js?v=1"></script>
 <script src="life-ui.js?v=2"></script>
 <script type="module" src="life-mode.js?v=el6-life-6"></script>
