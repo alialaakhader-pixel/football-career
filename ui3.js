@@ -133,6 +133,7 @@ let CF={lg:'all',q:'',club:null,name:'',nat:NATS[0],pos:'RW'};
 const POSG=[['هجوم',[['RW','جناح أيمن'],['LW','جناح أيسر'],['ST','رأس حربة']]],['وسط',[['CAM','صانع ألعاب'],['DM','ارتكاز'],['CM','محور']]],['دفاع',[['RB','ظهير أيمن'],['LB','ظهير أيسر'],['CB','قلب دفاع']]],['حارس',[['GK','حارس مرمى']]]];
 function lows(){const ks=CF.lg==='all'?Object.keys(LG):[CF.lg];let a=[];ks.forEach(k=>LG[k].c[2].forEach(n=>a.push({k,n,o:ovrOfName(n)})));return a}
 window.createFlow=window.renderStart=function(){
+ try{['el6LifeBtn','el6lpBtn','lifeOpen'].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display='none'})}catch(_){}
  $('#nav').style.display='none';$('#nav2').style.display='none';
  const q=CF.q.trim(),list=lows().filter(c=>!q||c.n.includes(q));
  app.innerHTML=`<div class="cr"><div class="tp"><button class="dk org" style="background:#12204f;padding:9px 16px;font-size:14px" id="bk">‹ رجوع</button><div><h2>اختر ناديك</h2><small>الخطوة 1 / 3</small></div></div>
@@ -160,15 +161,25 @@ function form(){
  $('#bk').onclick=createFlow;
  {const A=window.AVATAR;A.on=true;const sv=()=>{try{localStorage.setItem(AVK,JSON.stringify(A))}catch(_){}};
   const sw=(id,arr,key)=>arr.map(c=>`<div class="chip ${c===A[key]?'on':''}" data-k="${c}" style="background:${c};width:38px;height:38px;padding:0"></div>`).join('');
-  $('#go').insertAdjacentHTML('beforebegin',`<div style="border:1px solid #2a3f8a;border-radius:12px;padding:10px;margin:10px 0;background:#0c1840"><b>🧍 شكل لاعبك (يظهر في المباراة)</b>
+  $('#go').insertAdjacentHTML('beforebegin',`<div id="ckshape" style="border:1px solid #2a3f8a;border-radius:12px;padding:10px;margin:10px 0;background:#0c1840"><b>🧍 شكل لاعبك (يظهر في المباراة)</b>
+  <canvas id="ckpv" style="width:100%;height:230px;display:block;background:#0a1020;border-radius:10px;margin:8px 0"></canvas>
   <label>لون البشرة</label><div class="chips" id="cksk">${sw('',SKINS,'skin')}</div>
   <label>لون الشعر</label><div class="chips" id="ckhr">${sw('',HAIRS,'hair')}</div>
   <label>قصة الشعر</label><div class="chips" id="ckst">${['كلاسيك','تدريج قصير','حليق','أفرو','موهوك','طويل','كيرلي'].map((n,i)=>`<div class="chip ${i===A.style?'on':''}" data-k="${i}">${n}</div>`).join('')}</div>
   <label>الطول <span id="ckhv">${A.h}</span></label><input type="range" id="ckh" min=".85" max="1.15" step=".01" value="${A.h}" style="width:100%">
   <label>البنية <span id="ckbv">${A.b}</span></label><input type="range" id="ckb" min=".8" max="1.15" step=".01" value="${A.b}" style="width:100%"></div>`);
   const pick=(id,key,num)=>$(id).onclick=e=>{const c=e.target.closest('[data-k]');if(!c)return;A[key]=num?+c.dataset.k:c.dataset.k;$(id).querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===c));sv()};
+  let apT=0,stopAp=null;const apv=$('#ckpv');
+  const apDraw=()=>{clearTimeout(apT);apT=setTimeout(()=>{try{if(stopAp)stopAp();stopAp=(window.G3D&&G3D.ready&&apv)?G3D.preview(apv,{...A,on:true},A.kit||'#26c06a'):null}catch(e){}},160)};
+  const shp=$('#ckshape');if(shp)shp.addEventListener('click',()=>setTimeout(apDraw,30));
   pick('#cksk','skin');pick('#ckhr','hair');pick('#ckst','style',1);
-  $('#ckh').oninput=e=>{A.h=+e.target.value;$('#ckhv').textContent=A.h;sv()};$('#ckb').oninput=e=>{A.b=+e.target.value;$('#ckbv').textContent=A.b;sv()}}
+  $('#ckh').oninput=e=>{A.h=+e.target.value;$('#ckhv').textContent=A.h;sv();apDraw()};$('#ckb').oninput=e=>{A.b=+e.target.value;$('#ckbv').textContent=A.b;sv();apDraw()};
+  let apTry=0;const apWait=()=>{const G=window.G3D;
+   if(G&&G.ready)return apDraw();
+   if(G&&G.load&&!G._p){try{const pr=G.load();if(pr&&pr.then)pr.then(()=>apDraw()).catch(()=>{if(apv)apv.style.display='none'})}catch(e){}}
+   if(apTry++<50)return setTimeout(apWait,300);
+   if(apv&&!G)apv.style.display='none'};
+  setTimeout(apWait,150);window.__stopAp=()=>{try{stopAp&&stopAp()}catch(e){}}}
  $('#nm').oninput=e=>CF.name=e.target.value;$('#nt').onchange=e=>CF.nat=e.target.value;
  $('#pp').onclick=()=>{const m=document.createElement('div');m.className='mdl';m.innerHTML=`<div><h4 style="text-align:center;font-size:15px">اختر المركز</h4>${POSG.map(([g,a])=>`<h4>${g}</h4><div class="pg">${a.map(([k,n])=>`<div class="po ${k===CF.pos?'on':''}" data-k="${k}"><span>${n}</span><em>${k}</em></div>`).join('')}</div>`).join('')}</div>`;m.onclick=e=>{const o=e.target.closest('.po');if(o){CF.pos=o.dataset.k;m.remove();form()}else if(e.target===m)m.remove()};document.body.appendChild(m)};
  $('#go').onclick=()=>{CF.name=$('#nm').value.trim();if(!CF.name)return toast('اكتب اسم اللاعب أولاً');startSigning()}}

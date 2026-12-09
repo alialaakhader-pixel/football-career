@@ -478,20 +478,35 @@ function render(){
 function renderStart(){
  $('#nav').style.display='none';$('#nav2').style.display='none';
  let pos='ST',nat=NATS[0];
+ const AV=window.AVATAR||(window.AVATAR={on:true,skin:'#d2a679',hair:'#1c120c',style:0,h:1,b:.92,num:10,kit:'#26c06a',name:''});if(!AV.kit)AV.kit='#26c06a';
  app.innerHTML=`<div class="card"><h3>🗂️ المسيرات</h3><div class="mut">ثلاث خانات مستقلة. اختر مسيرة للعب أو خانة فارغة لبداية جديدة.</div><div style="display:flex;gap:8px;margin-top:8px">${[1,2,3].map(i=>{const m=slotMeta(slotRead(i)),a=i===slotAct();return `<button class="btn ${a?'':'dark'}" data-slot="${i}" style="flex:1;font-size:12px;padding:10px 4px;line-height:1.5">${m?('المسيرة '+i+'<br><small>'+m.name+'</small>'):('خانة '+i+'<br><small>فارغة</small>')}</button>`}).join('')}</div></div>
  <div class="card hero" style="text-align:center"><div style="font-size:60px">⚽</div><h1 style="font-size:30px">كن أسطورة</h1><div class="mut" style="font-size:11px;letter-spacing:2px;opacity:.7">BE A LEGEND</div><div class="mut">ابدأ من أكاديمية الناشئين وارتقِ لتصبح أسطورة الكرة</div></div>
  <div class="card"><label>اسم اللاعب</label><input id="nm" maxlength="18" placeholder="اكتب اسمك">
  <label>المركز</label><div class="chips" id="ps">${Object.keys(POS).map(k=>`<div class="chip ${k==='ST'?'on':''}" data-k="${k}">${POS[k].n}</div>`).join('')}</div>
  <label>الجنسية</label><div class="chips" id="ns">${NATS.map((n,i)=>`<div class="chip ${i?'':'on'}" data-k="${n}">${n}</div>`).join('')}</div>
+ <label>شكل اللاعب</label><div class="mut" style="font-size:11px;margin-bottom:4px">ده اللي هيظهر في المباريات — تقدر تعدله بعدين من «مجسم لاعبي»</div>
+ <canvas id="ap_pv" style="width:100%;height:210px;display:block;background:#0a1020;border-radius:12px"></canvas>
+ <div class="chips" id="ap_sk">${['#f0b08c','#e3a67c','#c68642','#a0693a','#7a4a2a','#4a2c1a'].map(c=>`<div class="chip ${c===AV.skin?'on':''}" data-k="${c}" style="background:${c};width:34px;height:34px;padding:0"></div>`).join('')}</div>
+ <div class="chips" id="ap_hr">${['#6b4629','#151515','#8a4b1f','#c79a42','#d8c58a','#a8342a','#6b6b6b'].map(c=>`<div class="chip ${c===AV.hair?'on':''}" data-k="${c}" style="background:${c};width:34px;height:34px;padding:0"></div>`).join('')}</div>
+ <label>البنية</label><div class="chips" id="ap_bd">${[['نحيف',.9],['عادي',1],['قوي',1.12]].map(([n,v])=>`<div class="chip ${v===AV.b?'on':''}" data-k="${v}">${n}</div>`).join('')}</div>
+ <label>الطول <b id="ap_hv">${Math.round(AV.h*180)} سم</b></label><input type="range" id="ap_ht" min="90" max="112" value="${Math.round(AV.h*100)}">
+ <div class="grid2"><div><label>رقم القميص</label><input id="ap_nu" type="number" min="1" max="99" value="${AV.num||10}"></div><div><label>لون الطقم</label><div class="chips" id="ap_kit"><div class="chip" data-k="#26c06a" style="background:#26c06a;width:34px;height:34px;padding:0"></div><div class="chip" data-k="#e03131" style="background:#e03131;width:34px;height:34px;padding:0"></div><div class="chip" data-k="#2f6df0" style="background:#2f6df0;width:34px;height:34px;padding:0"></div><div class="chip" data-k="#f2c200" style="background:#f2c200;width:34px;height:34px;padding:0"></div></div></div></div>
  <label>عدد المواسم قبل إنهاء المسيرة</label><select id="seasonLimit"><option value="1">موسم واحد</option><option value="3">3 مواسم</option><option value="5" selected>5 مواسم</option><option value="10">10 مواسم</option><option value="0">بدون حد — أنا أحدد النهاية</option></select><div class="mut">تظهر شاشة ختام المسيرة تلقائياً بعد العدد الذي تختاره.</div><button class="btn" id="go">ابدأ المسيرة ▶</button><button class="btn alt" id="qm">🎮 مباراة سريعة</button></div>
  <div class="card mut">تبدأ بعمر 16 في نادٍ صغير. تدرّب، العب لحظات المباراة بنفسك، سجّل الأهداف، انتقل لأندية أكبر، العب للمنتخب، واجمع الألقاب والكرات الذهبية.</div>`;
  const sel=(id,fn)=>$(id).onclick=e=>{const c=e.target.closest('.chip');if(!c)return;$(id).querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');fn(c.dataset.k)};
  sel('#ps',k=>pos=k);sel('#ns',k=>nat=k);
+ 
+ if(!AV.kit)AV.kit='#26c06a';
+ let stopAp=null;const apDraw=()=>{try{if(stopAp)stopAp();stopAp=(window.G3D&&G3D.ready)?G3D.preview($('#ap_pv'),{...AV,on:true},AV.kit||'#26c06a'):null}catch(e){}};
+ sel('#ap_sk',v=>{AV.skin=v;apDraw()});sel('#ap_hr',v=>{AV.hair=v;apDraw()});sel('#ap_bd',v=>{AV.b=+v;apDraw()});
+ const apk=$('#ap_kit');if(apk)apk.onclick=e=>{const c=e.target.closest('.chip');if(!c)return;apk.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');AV.kit=c.dataset.k;apDraw()};
+ const apht=$('#ap_ht');if(apht)apht.oninput=e=>{AV.h=+e.target.value/100;const hv=$('#ap_hv');if(hv)hv.textContent=Math.round(AV.h*180)+' سم';apDraw()};
+ setTimeout(apDraw,80);
  app.querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>{const i=+b.dataset.slot;const m=slotMeta(slotRead(i));
   if(m&&i!==slotAct())return slotSwitch(i);
   if(i!==slotAct()){slotSetAct(i);toast('ستبدأ المسيرة الجديدة في الخانة '+i);renderStart()}
   else toast('هذه هي الخانة الحالية')});
- $('#qm').onclick=quickSetup;$('#go').onclick=()=>{const n=$('#nm').value.trim();if(!n)return toast('اكتب اسم اللاعب أولاً');newCareer(n,pos,nat,+$('#seasonLimit').value);render()}}
+ $('#qm').onclick=quickSetup;$('#go').onclick=()=>{const n=$('#nm').value.trim();if(!n)return toast('اكتب اسم اللاعب أولاً');try{if(stopAp)stopAp();const A2=window.AVATAR||{};A2.on=true;A2.name=n;const nu=$('#ap_nu');if(nu)A2.num=Math.max(1,Math.min(99,+nu.value||10));localStorage.setItem('legend_av_v1',JSON.stringify(A2))}catch(e){}newCareer(n,pos,nat,+$('#seasonLimit').value);render()}}
 function attrBars(up){return ATTRS.map(([k,n])=>`<div class="attr"><span>${n}</span><div class="bar"><i style="width:${S.a[k]}%"></i></div><b>${S.a[k]}</b>${up&&(S.skp||0)>0&&S.a[k]<99?`<button class="upb" data-up="${k}">+</button>`:''}</div>`).join('')}
 function rHub(){
  const c=myClub(),total=S.fixtures.length,fx=S.fixtures[S.week],opp=fx&&S.clubs[fx.opp];
@@ -2054,7 +2069,7 @@ const _sl=setInterval(()=>{if(window.G3D&&G3D.ready){clearInterval(_sl);applySet
 applySet();
 </script>
 <script src="ui2.js?v=6"></script>
-<script src="ui3.js?v=12"></script>
+<script src="ui3.js?v=13"></script>
 <script src="ui4.js?v=15"></script>
 <script src="ui5.js?v=1"></script>
 <script src="ui6.js?v=1"></script>
