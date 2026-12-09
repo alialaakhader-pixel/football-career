@@ -1352,7 +1352,7 @@ function liveStep0(dt){
     const ch=cl(.30+(dfn-att)*.55+(challenger.lunge>0?.22:0),.12,.62);
     challenger.tcd=1.05;
     if(challenger!==keeper){const dx=B.x-challenger.x,dy=B.y-challenger.y,ll=Math.hypot(dx,dy)||1;challenger.fx=dx/ll;challenger.fy=dy/ll;challenger.lunge=Math.max(challenger.lunge||0,.16);challenger.slide=0}
-    if(Math.random()<ch){o.hit=.7;take(challenger);if(o.user)M.stats.lost++;if(challenger.user)M.stats.tk++}
+    if(Math.random()<ch){o.hit=.35;take(challenger);if(o.user)M.stats.lost++;if(challenger.user)M.stats.tk++}
   }
  }else{
   if(B.vh===undefined){B.vh=0;B.h=0}
@@ -2085,7 +2085,7 @@ applySet();
 <script src="save-io.js?v=1"></script>
 <script src="commentary.js?v=1"></script>
 <script defer src="events.js?v=2"></script>
-<script type="module" src="g3d.js?v=el6-gameplay-8"></script>
+<script type="module" src="g3d.js?v=el6-gameplay-9"></script>
 <script src="prematch.js?v=1"></script>
 <script type="module" src="locker.js?v=1"></script>
 <script type="module" src="vip.js?v=1"></script>
