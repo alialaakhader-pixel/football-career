@@ -118,6 +118,15 @@ function makeR(hex,av){
  const HAIRC=['#1b1512','#2e2118','#4a3423','#7a5230','#b98b4e','#d9c9a3'];
  const tone=new THREE.Color(av&&av.skin?av.skin:SKIN[kN%SKIN.length]);
  const hcol=(av&&av.hair)?av.hair:HAIRC[(kN*3)%HAIRC.length];
+ // per-player body proportions: not every player has the same limb lengths
+ const LEGL=0.94+((kN*7)%11)/11*0.11, ARML=0.95+((kN*13)%7)/7*0.10, TORL=0.97+((kN*5)%7)/7*0.06;
+ o.traverse(n=>{if(!n.isBone)return;const nm=n.name;
+  if(/(Left|Right)Leg_\d+$/.test(nm))n.scale.set(1,LEGL,1);
+  else if(/(Left|Right)UpLeg_\d+$/.test(nm))n.scale.set(1,1+(LEGL-1)*0.5,1);
+  else if(/(Left|Right)ForeArm_\d+$/.test(nm))n.scale.set(1,ARML,1);
+  else if(/(Left|Right)Arm_\d+$/.test(nm))n.scale.set(1,1+(ARML-1)*0.5,1);
+  else if(/Spine1_\d+$/.test(nm))n.scale.set(1,TORL,1);
+  else if(/(Left|Right)Shoulder_\d+$/.test(nm))n.scale.set(1+(kN%5)*0.012,1,1)});
  const hst=(av&&av.style!=null)?av.style:(kN%7);
  o.traverse(n=>{if(!n.isMesh)return;n.frustumCulled=false;n.castShadow=QL>=1;const RN={Object_8:'Body',Object_10:'Lash',Object_12:'Hair',Object_14:'Shirt',Object_16:'Shoes',Object_18:'Shorts',Object_20:'Socks'};const own=RN[n.name]||n.name;
   if(/Shirt/.test(own))n.material=flat(kit);else if(/Shorts/.test(own))n.material=flat(L>.4?'#16203a':'#f4f4f4');else if(/Socks/.test(own))n.material=flat(kit);else if(/Shoes/.test(own))n.material=flat(boot,.45);
