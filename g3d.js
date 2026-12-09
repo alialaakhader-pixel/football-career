@@ -64,7 +64,7 @@ function makeQ(hex,av){
   return{g,mixer,A,q:true,rleg,hex,ang:0,run:A.Run,walk:A.Walk,la:null,ra:null}}
 const QV=new THREE.Vector3();
 function qAnim(c,p,sp,dt){const A=c.A;let w={Idle:0,Walk:0,Run:0,Victory:0,Roll:0,Defeat:0,RecieveHit:0,Kick:0,Pass:0,Skill:0};
- const ov=(n,t0,ts,du)=>{const a=A[n];if(!a)return;c.ov=n;c.ovT=du;a.reset();a.time=t0;a.timeScale=ts;a.play()};
+ const ov=(n,t0,ts,du)=>{const a=A[n];if(!a)return;c.ov=n;c.ovT=du;a.reset();a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;a.time=t0;a.timeScale=ts;a.play()};
  if(p.skT>0&&!c.skOn)ov('Skill',0,1.8,.9);c.skOn=p.skT>0;
  if(p.kk>.25&&!c.kkOn){if(p.kd===2)ov('Pass',.3,1.3,.7);else ov('Kick',.35,1.4,.75)}c.kkOn=p.kk>.05;
  if(c.ovT>0){c.ovT-=dt}
