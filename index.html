@@ -784,7 +784,7 @@ try{if(window.PERS)PERS.drift(res==='W'?'win':res==='L'?'loss':'praise')}catch(e
  save();
  // result screen
  $('#nav').style.display='none';
- app.innerHTML=`<div class="card hero" style="text-align:center"><div class="mut">نهاية المباراة</div><div class="big" style="margin:10px 0">${hs} - ${as}</div><h3>${line}</h3><div style="margin-top:8px" class="${res==='W'?'pos':res==='L'?'neg':''}"><b>${resTxt}</b></div></div>
+ app.innerHTML=`<div class="card hero" style="text-align:center"><div class="mut">نهاية المباراة</div><div class="big" dir="ltr" style="margin:10px 0">${hs} - ${as}</div><h3>${line}</h3><div style="margin-top:8px" class="${res==='W'?'pos':res==='L'?'neg':''}"><b>${resTxt}</b></div></div>
  <div class="card"><div class="grid3" style="text-align:center"><div><div class="big">${M.g}</div><div class="mut">أهداف</div></div><div><div class="big">${M.a}</div><div class="mut">صناعة</div></div><div><div class="big" style="color:var(--gold)">${M.rt}</div><div class="mut">تقييمك</div></div></div>
  <div class="mut" style="margin-top:10px">${M.rt>=8.5?'🌟 أداء خارق! المدرب والجماهير يتحدثون عنك':M.rt>=7?'أداء جيد':'أداء عادي، تحتاج للتحسن'}${M.starter?'':' • بدأت من الدكة، قوِّ مستواك لتصبح أساسياً'}</div></div>
  <button class="btn" id="ok">متابعة ▶</button>`;
@@ -1645,7 +1645,7 @@ function quickSetup(){
  $('#qb').onclick=goHome;
  $('#qs').onclick=()=>{const H=cs[+$('#qh').value],A=cs[+$('#qa').value];if(H===A)return toast('اختر فريقين مختلفين');
   startLive({homeName:H.name,homeKit:H.kit,homeStr:H.str,awayName:A.name,awayKit:A.kit,awayStr:A.str,dur,diff:df,career:false},r=>{
-   app.innerHTML=`<div class="card hero" style="text-align:center"><div class="mut">نهاية المباراة</div><div class="big" style="margin:10px 0">${r.tg} - ${r.og}</div><h3>${H.name} ضد ${A.name}</h3><div class="${r.tg>r.og?'pos':r.tg<r.og?'neg':''}" style="margin-top:8px"><b>${r.tg>r.og?'فوز 🎉':r.tg<r.og?'خسارة':'تعادل'}</b></div></div><div class="card"><div class="mut" style="text-align:center">تسديدات ${r.stats.sh||0} • تمريرات ${r.stats.pa||0} • تدخلات ${r.stats.tk||0} • أخطاء ${r.stats.fouls||0}</div></div><button class="btn" id="again">مباراة أخرى</button><button class="btn dark" id="bk">القائمة</button>`;
+   app.innerHTML=`<div class="card hero" style="text-align:center"><div class="mut">نهاية المباراة</div><div class="big" dir="ltr" style="margin:10px 0">${r.tg} - ${r.og}</div><h3>${H.name} ضد ${A.name}</h3><div class="${r.tg>r.og?'pos':r.tg<r.og?'neg':''}" style="margin-top:8px"><b>${r.tg>r.og?'فوز 🎉':r.tg<r.og?'خسارة':'تعادل'}</b></div></div><div class="card"><div class="mut" style="text-align:center">تسديدات ${r.stats.sh||0} • تمريرات ${r.stats.pa||0} • تدخلات ${r.stats.tk||0} • أخطاء ${r.stats.fouls||0}</div></div><button class="btn" id="again">مباراة أخرى</button><button class="btn dark" id="bk">القائمة</button>`;
    $('#again').onclick=quickSetup;$('#bk').onclick=goHome})}}
 function playLiveCareer(){
  const fx=S.fixtures[S.week],opp=S.clubs[fx.opp],c=myClub();
