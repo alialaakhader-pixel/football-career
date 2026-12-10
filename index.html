@@ -379,6 +379,7 @@ function ovrOf(p,pos){pos=POS[pos||p.pos];let s=0;for(const k in pos.w)s+=p.a[k]
 function mkClubs(){
  const extra=['سيراميكا كليوباترا','مودرن سبورت','البنك الأهلي','الاتحاد السكندري','فاركو','زد إف سي','الجونة','بلدية المحلة','حرس الحدود','بتروجيت','غزل المحلة','وادي دجلة','النصر القاهري','طنطا','لاڤيينا','القناة','أبو قير للأسمدة','الداخلية','الترسانة','المنصورة','الأولمبي','بروكسي','مكادي','أسوان','بترول أسيوط','دكرنس','النصر للتعدين','مصر المقاصة','كيما أسوان','مالية كفر الزيات','النجوم','السويس','الإنتاج الحربي','شبين','طامية','راية'];
  const palette=['#16a085','#e67e22','#2980b9','#8e44ad','#c0392b','#27ae60','#d35400','#2c3e50','#7f8c8d','#1abc9c','#9b59b6','#f39c12'],cs=[];
+ window.CLUBEXTRA=extra;
  for(let i=0;i<24;i++){const t=Math.floor(i/8),[a,b]=TIER_STR[t];cs.push({id:i,name:CLUBNAMES[i],kit:KITS[i],tier:t,str:Math.round(R(a,b)),pts:0,gf:0,ga:0,pl:0})}
  for(let j=0;j<extra.length;j++){const t=Math.floor(j/12),[a,b]=TIER_STR[t],id=24+j;cs.push({id,name:extra[j],kit:palette[j%palette.length],tier:t,str:Math.round(R(a,b)),pts:0,gf:0,ga:0,pl:0})}
  return cs
@@ -475,6 +476,7 @@ function render(){
  $('#nav').style.display='block';
  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===S.tab));
  ({hub:rHub,profile:rProfile,table:rTable,shop:rShop,history:rHistory})[S.tab]();
+ try{const hideHub=S.tab==='hub';['el6LifeBtn','el6lpBtn'].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display=hideHub?'none':''})}catch(e){}
  window.scrollTo(0,0)}
 function renderStart(){
  $('#nav').style.display='none';$('#nav2').style.display='none';
@@ -2070,7 +2072,7 @@ const _sl=setInterval(()=>{if(window.G3D&&G3D.ready){clearInterval(_sl);applySet
 applySet();
 </script>
 <script src="ui2.js?v=6"></script>
-<script src="ui3.js?v=14"></script>
+<script src="ui3.js?v=15"></script>
 <script src="ui4.js?v=15"></script>
 <script src="ui5.js?v=1"></script>
 <script src="ui6.js?v=1"></script>

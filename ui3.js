@@ -36,7 +36,11 @@ const ovrOfName=n=>46+hv(n)%15;
 function applyLeague(k){
  const L=LG[k]||LG.eg;const names=[].concat(...L.c);
  CLUBNAMES.splice(0,24,...names);KITS.splice(0,24,...names.map(col));TIERS.splice(0,3,...L.t);
- if(S&&S.clubs){S.clubs.forEach((c,i)=>{c.name=CLUBNAMES[i];c.kit=KITS[i];if(c.tier===2)c.str=ovrOfName(c.name)})}}
+ if(S&&S.clubs){S.clubs.forEach((c,i)=>{
+  const nm=CLUBNAMES[i];
+  if(nm){c.name=nm;c.kit=KITS[i];if(c.tier===2)c.str=ovrOfName(c.name);return}
+  if(!c.name){const ex=(window.CLUBEXTRA||[])[i-24];if(ex){c.name=ex;if(!c.kit)c.kit=col(ex);if(c.tier===2)c.str=ovrOfName(ex)}}
+ })}}
 if(S){S.league=S.league||'eg';applyLeague(S.league)}else applyLeague('eg');
 
 Object.assign(POS,{
