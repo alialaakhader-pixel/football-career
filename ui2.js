@@ -247,6 +247,7 @@ window.render=function(){
  $('#nav2').style.display='none';
  $('#nav').style.display='block';tn.style.display='flex';app.classList.add('c2');
  const __tabs={hub:rHub,profile:rProfile,table:rTable,phone:rPhone,history:rHistory,shop:rPhone};const __f=__tabs[S.tab];if(typeof __f==='function')__f();else{S.tab='hub';rHub()}
+ try{const __h=S.tab==='hub';document.body.classList.toggle('hubOn',__h);['el6LifeBtn','el6lpBtn'].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display=__h?'none':''})}catch(e){}
  window.scrollTo(0,0)};
 if(S)render();
 })();
