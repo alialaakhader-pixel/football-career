@@ -1319,8 +1319,24 @@ function liveStep0(dt){
   } else ai(p);
   if(p.aiv){tx=p.aiv.x;ty=p.aiv.y;sprint=p.aiv.s;p.aiv=null}
   const sprinting=!!sprint&&p.stamina>1;if(sprinting)p.stamina=cl(p.stamina-dt*(p.i===M.ctrl&&p.t===0?2.8:2.1),0,100);else p.stamina=cl(p.stamina+dt*(p.i===M.ctrl&&p.t===0?1.6:2.0),0,100);const staminaFactor=.82+.18*p.stamina/100;if(p.t===0&&p.i===M.ctrl){const sf=document.getElementById('staminaFill');if(sf){sf.style.width=p.stamina+'%';sf.style.background=p.stamina<22?'#ff6464':p.stamina<48?'#ffd45a':'#9cff57'}}const sp=p.sp*staminaFactor*(sprinting?1.25:1)*(B.own===p?.93:1)*(p.skT>0?1.35:1)*(p===M.P[M.ctrl]&&p.t===0&&M.pwOn&&M.pwOn.tb>0?1.4:1);
-  const ax=tx*sp,ay=ty*sp;const k=Math.min(1,dt*(p.t===0&&p.i===M.ctrl?7.5:6));
-  p.vx+=(ax-p.vx)*k;p.vy+=(ay-p.vy)*k;
+  const ax=tx*sp,ay=ty*sp;const mine=p.t===0&&p.i===M.ctrl;
+  const curS=Math.hypot(p.vx,p.vy),tgtL=Math.hypot(ax,ay);
+  if(tgtL>1&&curS>18){
+   // momentum turn: keep the run going and rotate it toward the new direction at a
+   // limited rate instead of letting the velocity fall through zero and reverse.
+   const turnRate=mine?9.5:7.5;
+   const curA=Math.atan2(p.vx,p.vy),tgtA=Math.atan2(ax,ay);
+   let dA=tgtA-curA;while(dA>Math.PI)dA-=2*Math.PI;while(dA<-Math.PI)dA+=2*Math.PI;
+   const step=cl(Math.abs(dA),0,turnRate*dt)*Math.sign(dA);
+   const na=curA+step;
+   const penalty=1-Math.min(.42,Math.abs(dA)/Math.PI*.30);
+   const want=Math.min(sp,Math.max(curS*penalty,sp*penalty*.82));
+   const ns=curS+(want-curS)*Math.min(1,dt*4.5);
+   p.vx=Math.sin(na)*ns;p.vy=Math.cos(na)*ns;
+  }else{
+   const k=Math.min(1,dt*((tgtL>1?(mine?7.5:6):(mine?5.0:4.2))));
+   p.vx+=(ax-p.vx)*k;p.vy+=(ay-p.vy)*k;
+  }
   if(Math.hypot(p.vx,p.vy)>25){p.fx=p.vx;p.fy=p.vy;const l=Math.hypot(p.fx,p.fy);p.fx/=l;p.fy/=l}
   p.x=cl(p.x+p.vx*dt,8,PW-8);p.y=cl(p.y+p.vy*dt,8,PH-8)});
  // separation
