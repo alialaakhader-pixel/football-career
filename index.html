@@ -1324,7 +1324,7 @@ function liveStep0(dt){
   if(tgtL>1&&curS>18){
    // momentum turn: keep the run going and rotate it toward the new direction at a
    // limited rate instead of letting the velocity fall through zero and reverse.
-   const turnRate=mine?6.5:5.5;
+   const turnRate=mine?9.5:7.5;
    const curA=Math.atan2(p.vx,p.vy),tgtA=Math.atan2(ax,ay);
    let dA=tgtA-curA;while(dA>Math.PI)dA-=2*Math.PI;while(dA<-Math.PI)dA+=2*Math.PI;
    const step=cl(Math.abs(dA),0,turnRate*dt)*Math.sign(dA);
