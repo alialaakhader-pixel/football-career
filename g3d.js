@@ -509,7 +509,7 @@ G.init=async function(cb){
   const out=new THREE.Mesh(new THREE.PlaneGeometry(600,600),new THREE.MeshStandardMaterial({color:0x123d22,roughness:1}));out.rotation.x=-Math.PI/2;out.position.set(PW*SC/2,-.06,PH*SC/2);scene.add(out);
   if(!(await buildReal()))buildStadium();
   scene.add(goalMesh(0,-1));scene.add(goalMesh(PH*SC,1));G.realGoal=true;
-  ballM=new THREE.Mesh(new THREE.SphereGeometry(.12*FIELD_UNITS_PER_METER,24,18),new THREE.MeshStandardMaterial({map:ballTex(),roughness:.45,metalness:.02}));scene.add(ballM);new THREE.TextureLoader().load('assets/ball_alrihla.jpg',t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;ballM.material.map=t;ballM.material.needsUpdate=true},undefined,()=>{});G.trail=[];G.th=[];for(let i=0;i<9;i++){const m=new THREE.Mesh(new THREE.SphereGeometry((.16-i*.012)*FIELD_UNITS_PER_METER,8,6),new THREE.MeshBasicMaterial({color:0xdff6ff,transparent:true,opacity:.42-i*.04,depthWrite:false,blending:THREE.AdditiveBlending}));m.visible=false;scene.add(m);G.trail.push(m)}
+  ballM=new THREE.Mesh(new THREE.SphereGeometry(.155*FIELD_UNITS_PER_METER,24,18),new THREE.MeshStandardMaterial({map:ballTex(),roughness:.45,metalness:.02}));scene.add(ballM);new THREE.TextureLoader().load('assets/ball_alrihla.jpg',t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;ballM.material.map=t;ballM.material.needsUpdate=true},undefined,()=>{});G.trail=[];G.th=[];for(let i=0;i<9;i++){const m=new THREE.Mesh(new THREE.SphereGeometry((.16-i*.012)*FIELD_UNITS_PER_METER,8,6),new THREE.MeshBasicMaterial({color:0xdff6ff,transparent:true,opacity:.42-i*.04,depthWrite:false,blending:THREE.AdditiveBlending}));m.visible=false;scene.add(m);G.trail.push(m)}
   G._ball=ballM;ballShadow=new THREE.Mesh(new THREE.CircleGeometry(.19*FIELD_UNITS_PER_METER,12),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.4,depthWrite:false}));ballShadow.rotation.x=-Math.PI/2;ballShadow.position.y=.04;scene.add(ballShadow);
   markerM=new THREE.Mesh(new THREE.ConeGeometry(.34,.8,4),new THREE.MeshBasicMaterial({color:0xffe84a}));markerM.rotation.x=Math.PI;scene.add(markerM);
   {const rg=new THREE.Mesh(new THREE.RingGeometry(1.5,1.95,40),new THREE.MeshBasicMaterial({color:0xffe84a,transparent:true,opacity:.95,depthWrite:false,side:THREE.DoubleSide}));rg.rotation.x=-Math.PI/2;rg.renderOrder=3;scene.add(rg);G._ctrlRing=rg;}
@@ -537,7 +537,8 @@ G.setup=function(M){
  const av=window.AVATAR&&window.AVATAR.on?window.AVATAR:null;
  const ai=M.cfg.career?M.cfg.userSlot:(M.cfg.formH?M.cfg.formH.findIndex(f=>f[0]==='FW'):-1);
  M.P.forEach((p,i)=>{const hex=p.gk?(p.t?'#ff9a1f':'#8a6cff'):(p.t?M.cfg.awayKit:M.cfg.homeKit);const mine=av&&i===ai&&p.t===0;const c=makeChar(normHex(hex),mine?av:null);if(mine&&(av.name||av.num)){c.g.add(labelSprite(av.name,av.num))}scene.add(c.g);pl.push(c)});
- curKey=M;camPos.set(32,28,PH*SC*.7);}
+ curKey=M;camPos.set(32,28,PH*SC*.7);
+ try{if(!window.__sceneDump){window.__sceneDump=scene.children.map(function(o){var m=o.material||{};return {t:o.type,n:o.name||'',mt:m.type||'',c:m.color?('#'+m.color.getHexString()):'',p:[Math.round(o.position.x),Math.round(o.position.y),Math.round(o.position.z)],s:o.scale?[+o.scale.x.toFixed(1),+o.scale.y.toFixed(1),+o.scale.z.toFixed(1)]:null,geo:(o.geometry&&o.geometry.type)||''}});}}catch(e){}
 function normHex(h){const c=new THREE.Color();try{c.set(h)}catch(e){c.set('#d33')}return '#'+c.getHexString()}
 function resize(){const w=cvs.clientWidth||360,h=cvs.clientHeight||600;const k=w+'x'+h;if(curSize!==k){curSize=k;renderer.setSize(w,h,false);if(composer)composer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}}
 function renderCore(M){
