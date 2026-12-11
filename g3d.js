@@ -223,7 +223,7 @@ function goalMesh(z,dir){
  g.userData.back=back;g.userData.d=d;g.userData.dir=dir;
  g.position.set(PW/2*SC,0,z);(G._goals=G._goals||[]).push(g);return g}
 G.dbg=()=>pl;
-G.__feet=function(){try{const M=curKey;if(!M)return null;const c=pl[M.ctrl];if(!c||!c.fbones)return null;const v=new THREE.Vector3();return {b:[c.g.position.x,c.g.position.z],f:c.fbones.map(fb=>{fb.getWorldPosition(v);return [v.x,v.y,v.z]})}}catch(e){return null}};G.camObj=()=>cam;G.T=THREE;function crowdTexture(seed){
+G.__feet=function(){try{const M=curKey;if(!M)return null;const c=pl[M.ctrl];if(!c||!c.fbones)return null;const v=new THREE.Vector3();return {b:[c.g.position.x,c.g.position.z],f:c.fbones.map(fb=>{fb.getWorldPosition(v);return [v.x,v.y,v.z]})}}catch(e){return null}};G.camObj=()=>cam;G.scene=()=>scene;G.T=THREE;function crowdTexture(seed){
  const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d');x.fillStyle='#10152a';x.fillRect(0,0,256,128);
  const cols=['#e8e8f0','#d33','#2a64d6','#f2c23a','#2bb36a','#c9c9d6','#f08a2a','#9a5cf0'];
  let r=seed*9301+49297;const rnd=()=>{r=(r*9301+49297)%233280;return r/233280};
@@ -610,7 +610,7 @@ G.render=function(M){
   M.P.forEach((p,i)=>{const d=sv[i];p.x=d[0];p.y=d[1];p.fx=d[2];p.fy=d[3];p.vx=d[4];p.vy=d[5];p.skT=d[6];p.kk=d[7];p.cel=d[8];p.lunge=d[9]});
   M.ball.x=sb[0];M.ball.y=sb[1];M.ball.lob=sb[2];M.ball.lobTot=sb[3];M.ball.own=sb[4];G._lt=now;return}
  badge(false);G.camOv=null;G._lt=now;return renderCore(M)};
-G.dbg=()=>pl;G.T=THREE;G.info=()=>renderer?{calls:renderer.info.render.calls,tris:renderer.info.render.triangles,tex:renderer.info.memory.textures}:null;G.quality=()=>QL;const CAMS=[[5.2,10.2,0,9],[8.6,13.5,0,6],[30,36,0,2],[14,8,30,0],[5.6,10.6,0,8.2]];if(!localStorage.getItem('legend_cm_v3')){localStorage.setItem('legend_cm_v3','1');localStorage.setItem('legend_cm','4')}G.cm=+(localStorage.getItem('legend_cm')||0);if(!CAMS[G.cm])G.cm=4;G.setCam=n=>{G.cm=n;localStorage.setItem('legend_cm',n)};G.fp=0;G.setFP=v=>{G.fp=v?1:0;G._fvx=undefined;G._fvy=undefined;G._fax=undefined;G._fay=undefined;G._faz=undefined;if(!G.fp){cam.fov=46;cam.updateProjectionMatrix();try{const cc=M.P[M.ctrl];if(cc&&pl[cc.i])pl[cc.i].g.visible=true}catch(e){}}return G.fp};
+G.dbg=()=>pl;G.T=THREE;G.info=()=>renderer?{calls:renderer.info.render.calls,tris:renderer.info.render.triangles,tex:renderer.info.memory.textures}:null;G.quality=()=>QL;const CAMS=[[4.3,8.4,0,7.2],[7.6,12.4,0,5.6],[30,36,0,2],[14,8,30,0],[4.6,8.8,0,7.6]];if(!localStorage.getItem('legend_cm_v3')){localStorage.setItem('legend_cm_v3','1');localStorage.setItem('legend_cm','4')}G.cm=+(localStorage.getItem('legend_cm')||0);if(!CAMS[G.cm])G.cm=4;G.setCam=n=>{G.cm=n;localStorage.setItem('legend_cm',n)};G.fp=0;G.setFP=v=>{G.fp=v?1:0;G._fvx=undefined;G._fvy=undefined;G._fax=undefined;G._fay=undefined;G._faz=undefined;if(!G.fp){cam.fov=46;cam.updateProjectionMatrix();try{const cc=M.P[M.ctrl];if(cc&&pl[cc.i])pl[cc.i].g.visible=true}catch(e){}}return G.fp};
 const STD=[{bg:0x070d1c,fog:0x0a1226,fd:[90,260],hc:0xcfe0ff,hg:0x244a2a,hi:1.1,sc:0xfff4e0,si:2.2,ex:1,rain:0},
  {bg:0x6f7882,fog:0x77808a,fd:[45,170],hc:0xb8c2cc,hg:0x2c4a30,hi:1.25,sc:0xdfe6ee,si:1.1,ex:.95,rain:1},
  {bg:0x8fcdf2,fog:0xe8d3a8,fd:[120,330],hc:0xffffff,hg:0xc9a46a,hi:1.5,sc:0xfff0c8,si:3.2,ex:1.12,rain:0}];
