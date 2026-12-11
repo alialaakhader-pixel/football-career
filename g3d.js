@@ -312,7 +312,7 @@ function stadiumDecor(){
   const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),v=new THREE.Vector3(),sv=new THREE.Vector3(1,1,1);
   const pal=[0x3fd0ff,0xff5a6e,0x8dff6a,0xffd24a,0xffffff];
   for(let i=0;i<n;i++){
-   const side=i%4,r1=Math.random(),off=7+Math.random()*11,h=3+Math.random()*10;let px,pz,ry;
+   const side=i%4,r1=Math.random(),off=7+Math.random()*9,h=2.3+(off-6)*.62+Math.random()*.8;let px,pz,ry;
    if(side===0){px=-off;pz=r1*Wd;ry=Math.PI/2}else if(side===1){px=L+off;pz=r1*Wd;ry=-Math.PI/2}
    else if(side===2){pz=-off;px=r1*L;ry=0}else{pz=Wd+off;px=r1*L;ry=Math.PI}
    e.set(0,ry,0);q.setFromEuler(e);v.set(px,h,pz);m4.compose(v,q,sv);inst.setMatrixAt(i,m4);
