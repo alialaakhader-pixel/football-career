@@ -537,8 +537,7 @@ G.setup=function(M){
  const av=window.AVATAR&&window.AVATAR.on?window.AVATAR:null;
  const ai=M.cfg.career?M.cfg.userSlot:(M.cfg.formH?M.cfg.formH.findIndex(f=>f[0]==='FW'):-1);
  M.P.forEach((p,i)=>{const hex=p.gk?(p.t?'#ff9a1f':'#8a6cff'):(p.t?M.cfg.awayKit:M.cfg.homeKit);const mine=av&&i===ai&&p.t===0;const c=makeChar(normHex(hex),mine?av:null);if(mine&&(av.name||av.num)){c.g.add(labelSprite(av.name,av.num))}scene.add(c.g);pl.push(c)});
- curKey=M;camPos.set(32,28,PH*SC*.7);
- try{if(!window.__sceneDump){window.__sceneDump=scene.children.map(function(o){var m=o.material||{};return {t:o.type,n:o.name||'',mt:m.type||'',c:m.color?('#'+m.color.getHexString()):'',p:[Math.round(o.position.x),Math.round(o.position.y),Math.round(o.position.z)],s:o.scale?[+o.scale.x.toFixed(1),+o.scale.y.toFixed(1),+o.scale.z.toFixed(1)]:null,geo:(o.geometry&&o.geometry.type)||''}});}}catch(e){}
+ curKey=M;camPos.set(32,28,PH*SC*.7);}
 function normHex(h){const c=new THREE.Color();try{c.set(h)}catch(e){c.set('#d33')}return '#'+c.getHexString()}
 function resize(){const w=cvs.clientWidth||360,h=cvs.clientHeight||600;const k=w+'x'+h;if(curSize!==k){curSize=k;renderer.setSize(w,h,false);if(composer)composer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}}
 function renderCore(M){
