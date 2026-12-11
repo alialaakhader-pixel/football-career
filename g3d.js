@@ -269,9 +269,13 @@ function buildStadium(){
  [[L/2,-11.5,L+34,.5],[L/2,Wd+11.5,L+34,.5]].forEach(([x,z,w])=>{const r=new THREE.Mesh(new THREE.BoxGeometry(w,.5,.5),rimM);r.position.set(x,18.6,z);scene.add(r)});
  [[-11.5],[L+11.5]].forEach(([x])=>{const r=new THREE.Mesh(new THREE.BoxGeometry(.5,.5,Wd+34),rimM);r.position.set(x,18.6,Wd/2);scene.add(r)});
  // dark shells + roofs behind the crowd
- const shell=new THREE.MeshStandardMaterial({color:0x141a2e,roughness:.9});
+ const shell=new THREE.MeshStandardMaterial({color:0x27314e,roughness:.85,metalness:.05});
  const roof=(w,d,x,z)=>{const r=new THREE.Mesh(new THREE.BoxGeometry(w,.6,d),shell);r.position.set(x,19,z);scene.add(r)};
  roof(10,Wd+30,-16,Wd/2);roof(10,Wd+30,L+16,Wd/2);roof(L+30,10,L/2,-16);roof(L+30,10,L/2,Wd+16);
+ // concrete fascia at the foot of the stands so the wall does not read as a black slab
+ {const fascia=new THREE.MeshStandardMaterial({color:0x5a6478,roughness:.95});
+  const band=(w,d,x,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,1.5,d),fascia);m.position.set(x,1.1,z);scene.add(m)};
+  band(L+34,.7,L/2,-5.2);band(L+34,.7,L/2,Wd+5.2);band(.7,Wd+34,-5.2,Wd/2);band(.7,Wd+34,L+5.2,Wd/2)}
  // LED ring band, big screens, camera flashes
  const ledC=document.createElement('canvas');ledC.width=1024;ledC.height=32;const lx=ledC.getContext('2d');lx.fillStyle='#050505';lx.fillRect(0,0,1024,32);const lg=lx.createLinearGradient(0,0,1024,0);['#19e3ff','#c6ff3d','#ff3df0','#ffd23f','#19e3ff'].forEach((c,i)=>lg.addColorStop(i/4,c));lx.fillStyle=lg;lx.font='bold 22px sans-serif';for(let i=0;i<4;i++)lx.fillText('★ LEGEND CUP ★ كأس الأساطير ★',i*256,23);
  const ledT=new THREE.CanvasTexture(ledC);ledT.wrapS=THREE.RepeatWrapping;ledT.colorSpace=THREE.SRGBColorSpace;G.led=ledT;
