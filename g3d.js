@@ -222,7 +222,8 @@ function goalMesh(z,dir){
  mk(w,d,-Math.PI/2,0,[0,h,dir*d/2]);
  g.userData.back=back;g.userData.d=d;g.userData.dir=dir;
  g.position.set(PW/2*SC,0,z);(G._goals=G._goals||[]).push(g);return g}
-G.dbg=()=>pl;G.camObj=()=>cam;G.T=THREE;function crowdTexture(seed){
+G.dbg=()=>pl;
+G.__feet=function(){try{const M=curKey;if(!M)return null;const c=pl[M.ctrl];if(!c||!c.fbones)return null;const v=new THREE.Vector3();return {b:[c.g.position.x,c.g.position.z],f:c.fbones.map(fb=>{fb.getWorldPosition(v);return [v.x,v.y,v.z]})}}catch(e){return null}};G.camObj=()=>cam;G.T=THREE;function crowdTexture(seed){
  const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d');x.fillStyle='#10152a';x.fillRect(0,0,256,128);
  const cols=['#e8e8f0','#d33','#2a64d6','#f2c23a','#2bb36a','#c9c9d6','#f08a2a','#9a5cf0'];
  let r=seed*9301+49297;const rnd=()=>{r=(r*9301+49297)%233280;return r/233280};
@@ -556,7 +557,7 @@ function renderCore(M){
   if(p.skT>0)c.ang+=dt*0;c.g.rotation.order='YXZ';const rw=cl2((sp-42)/48,0,1),ww=sp>12?1-rw:0;
   if(c.q){qAnim(c,p,sp,dt)}else{
   c.run.setEffectiveWeight(rw);c.walk.setEffectiveWeight(sp>12?Math.max(ww,.001):1);
-  const ts=sp>12?cl2(sp/140,.5,1.9):0;c.mixer.timeScale=ts;if(sp<=12){c.walk.time=idleT;c.run.time=0}c.mixer.update(dt);if(sp<=12)c.walk.time=idleT;
+  const ts=sp>12?cl2(sp/24,.45,3.2):0;c.mixer.timeScale=ts;if(sp<=12){c.walk.time=idleT;c.run.time=0}c.mixer.update(dt);if(sp<=12)c.walk.time=idleT;
   // Only explicit slide actions may lower the fallback rig; routine AI tackles must not tip the whole player over.
   if(p.lunge>0&&p.slide){c.g.rotation.x=Math.max(c.g.rotation.x,-.28);c.g.position.y=-.04}}
   if(!c.q&&p.cel>0){const t=2-p.cel;c.g.position.y=Math.abs(Math.sin(t*6))*1.1;c.g.rotation.y=c.ang+t*5;if(c.la){c.la.rotation.z=2.4;c.ra.rotation.z=-2.4}}
