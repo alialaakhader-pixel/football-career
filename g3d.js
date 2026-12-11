@@ -224,10 +224,10 @@ function goalMesh(z,dir){
  g.position.set(PW/2*SC,0,z);(G._goals=G._goals||[]).push(g);return g}
 G.dbg=()=>pl;
 G.__feet=function(){try{const M=curKey;if(!M)return null;const c=pl[M.ctrl];if(!c||!c.fbones)return null;const v=new THREE.Vector3();return {b:[c.g.position.x,c.g.position.z],f:c.fbones.map(fb=>{fb.getWorldPosition(v);return [v.x,v.y,v.z]})}}catch(e){return null}};G.camObj=()=>cam;G.scene=()=>scene;G.T=THREE;function crowdTexture(seed){
- const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d');x.fillStyle='#10152a';x.fillRect(0,0,256,128);
+ const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d');x.fillStyle='#2b3550';x.fillRect(0,0,256,128);
  const cols=['#e8e8f0','#d33','#2a64d6','#f2c23a','#2bb36a','#c9c9d6','#f08a2a','#9a5cf0'];
  let r=seed*9301+49297;const rnd=()=>{r=(r*9301+49297)%233280;return r/233280};
- for(let y=4;y<128;y+=7)for(let xx=(y%14?3:0);xx<256;xx+=7){x.fillStyle='#2b2330';x.fillRect(xx,y+3,5,4);x.fillStyle=cols[Math.floor(rnd()*cols.length)];x.fillRect(xx,y+2,5,3);x.fillStyle='#e0b894';x.fillRect(xx+1,y,3,3)}
+ for(let y=4;y<128;y+=7){x.fillStyle='#4a5470';x.fillRect(0,y+5,256,2);for(let xx=(y%14?3:0);xx<256;xx+=7){x.fillStyle='#3a4258';x.fillRect(xx,y+3,5,4);x.fillStyle=cols[Math.floor(rnd()*cols.length)];x.fillRect(xx,y+1,6,4);x.fillStyle='#e8c4a0';x.fillRect(xx+1,y-1,4,3)}}
  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;return t}
 function stadiumCrowdTex(){
  const c=document.createElement('canvas');c.width=512;c.height=256;const x=c.getContext('2d');
