@@ -1,6 +1,6 @@
 /* service worker: cache the app shell so the game opens fast and installs to the home screen.
    Heavy 3D models are never precached - they stay on the normal network path. */
-const CACHE='legend-shell-v1';
+const CACHE='legend-shell-v3';
 const SHELL=['./','./index.html','./manifest.webmanifest','./assets/icon-192.png','./assets/icon-512.png','./assets/favicon-32.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL).catch(()=>{})))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
