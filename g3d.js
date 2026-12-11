@@ -307,19 +307,6 @@ function stadiumDecor(){
   const bm=new THREE.MeshBasicMaterial({map:t});
   const bar=(w,d,px,pz)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,1.15,d),bm);m.position.set(px,2.0,pz);scene.add(m)};
   bar(L+30,.35,L/2,-4.4);bar(L+30,.35,L/2,Wd+4.4);bar(.35,Wd+30,-4.4,Wd/2);bar(.35,Wd+30,L+4.4,Wd/2);
-  const n=90;
-  const inst=new THREE.InstancedMesh(new THREE.PlaneGeometry(1.7,1.1),new THREE.MeshBasicMaterial({side:THREE.DoubleSide}),n);
-  const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),v=new THREE.Vector3(),sv=new THREE.Vector3(1,1,1);
-  const pal=[0x3fd0ff,0xff5a6e,0x8dff6a,0xffd24a,0xffffff];
-  for(let i=0;i<n;i++){
-   const side=i%4,r1=Math.random(),off=7+Math.random()*9,h=2.3+(off-6)*.62+Math.random()*.8;let px,pz,ry;
-   if(side===0){px=-off;pz=r1*Wd;ry=Math.PI/2}else if(side===1){px=L+off;pz=r1*Wd;ry=-Math.PI/2}
-   else if(side===2){pz=-off;px=r1*L;ry=0}else{pz=Wd+off;px=r1*L;ry=Math.PI}
-   e.set(0,ry,0);q.setFromEuler(e);v.set(px,h,pz);m4.compose(v,q,sv);inst.setMatrixAt(i,m4);
-   inst.setColorAt(i,new THREE.Color(pal[i%pal.length]));
-  }
-  inst.instanceMatrix.needsUpdate=true;if(inst.instanceColor)inst.instanceColor.needsUpdate=true;
-  scene.add(inst);
  }catch(e){}
 }
 function wearOverlay(L,Wd){
