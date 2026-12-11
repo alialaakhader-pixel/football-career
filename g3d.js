@@ -294,8 +294,34 @@ function buildStadium(){
   const pan=new THREE.Mesh(new THREE.BoxGeometry(7,4.5,.6),lampM);pan.position.set(x,31,z);pan.lookAt(L/2,0,Wd/2);scene.add(pan);
   const glow=new THREE.Mesh(new THREE.PlaneGeometry(14,10),new THREE.MeshBasicMaterial({color:0xcfe4ff,transparent:true,opacity:.25,depthWrite:false,blending:THREE.AdditiveBlending}));glow.position.set(x,31,z);glow.lookAt(L/2,31,Wd/2);scene.add(glow)});
  // corner flags + benches
- [[0,0],[L,0],[0,Wd],[L,Wd]].forEach(([x,z])=>{const f=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,1.8),new THREE.MeshBasicMaterial({color:0xffe14a}));f.position.set(x,.9,z);scene.add(f)})}
+ [[0,0],[L,0],[0,Wd],[L,Wd]].forEach(([x,z])=>{const f=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,1.8),new THREE.MeshBasicMaterial({color:0xffe14a}));f.position.set(x,.9,z);scene.add(f)});stadiumDecor()}
 
+function stadiumDecor(){
+ if(window.__el6Decor||!scene)return;window.__el6Decor=1;
+ try{
+  const L=PW*SC,Wd=PH*SC;
+  const c=document.createElement('canvas');c.width=1024;c.height=64;const x=c.getContext('2d');
+  const cols=[['#0b2a4a','#3fd0ff'],['#4a0b1a','#ff5a6e'],['#0b3a1a','#8dff6a'],['#3a2a0b','#ffd24a']];
+  for(let i=0;i<4;i++){x.fillStyle=cols[i][0];x.fillRect(i*256,0,256,64);x.fillStyle=cols[i][1];x.font='bold 30px sans-serif';x.textAlign='center';x.fillText(i%2?'LEGEND CUP':'\u0643\u0623\u0633 \u0627\u0644\u0623\u0633\u0627\u0637\u064a\u0631',i*256+128,42)}
+  const t=new THREE.CanvasTexture(c);t.wrapS=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.repeat.set(5,1);
+  const bm=new THREE.MeshBasicMaterial({map:t});
+  const bar=(w,d,px,pz)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,1.15,d),bm);m.position.set(px,2.0,pz);scene.add(m)};
+  bar(L+30,.35,L/2,-4.4);bar(L+30,.35,L/2,Wd+4.4);bar(.35,Wd+30,-4.4,Wd/2);bar(.35,Wd+30,L+4.4,Wd/2);
+  const n=90;
+  const inst=new THREE.InstancedMesh(new THREE.PlaneGeometry(1.7,1.1),new THREE.MeshBasicMaterial({side:THREE.DoubleSide}),n);
+  const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),v=new THREE.Vector3(),sv=new THREE.Vector3(1,1,1);
+  const pal=[0x3fd0ff,0xff5a6e,0x8dff6a,0xffd24a,0xffffff];
+  for(let i=0;i<n;i++){
+   const side=i%4,r1=Math.random(),off=7+Math.random()*11,h=3+Math.random()*10;let px,pz,ry;
+   if(side===0){px=-off;pz=r1*Wd;ry=Math.PI/2}else if(side===1){px=L+off;pz=r1*Wd;ry=-Math.PI/2}
+   else if(side===2){pz=-off;px=r1*L;ry=0}else{pz=Wd+off;px=r1*L;ry=Math.PI}
+   e.set(0,ry,0);q.setFromEuler(e);v.set(px,h,pz);m4.compose(v,q,sv);inst.setMatrixAt(i,m4);
+   inst.setColorAt(i,new THREE.Color(pal[i%pal.length]));
+  }
+  inst.instanceMatrix.needsUpdate=true;if(inst.instanceColor)inst.instanceColor.needsUpdate=true;
+  scene.add(inst);
+ }catch(e){}
+}
 function wearOverlay(L,Wd){
  const c=document.createElement('canvas');c.width=512;c.height=768;const x=c.getContext('2d');let r=987654;const rnd=()=>{r=(r*1103515245+12345)%2147483648;return r/2147483648};
  const blob=(cx,cy,rad,col,a)=>{const gr=x.createRadialGradient(cx,cy,0,cx,cy,rad);gr.addColorStop(0,col.replace('A',a));gr.addColorStop(1,col.replace('A',0));x.fillStyle=gr;x.beginPath();x.arc(cx,cy,rad,0,7);x.fill()};
@@ -537,7 +563,7 @@ G.setup=function(M){
  const av=window.AVATAR&&window.AVATAR.on?window.AVATAR:null;
  const ai=M.cfg.career?M.cfg.userSlot:(M.cfg.formH?M.cfg.formH.findIndex(f=>f[0]==='FW'):-1);
  M.P.forEach((p,i)=>{const hex=p.gk?(p.t?'#ff9a1f':'#8a6cff'):(p.t?M.cfg.awayKit:M.cfg.homeKit);const mine=av&&i===ai&&p.t===0;const c=makeChar(normHex(hex),mine?av:null);if(mine&&(av.name||av.num)){c.g.add(labelSprite(av.name,av.num))}scene.add(c.g);pl.push(c)});
- curKey=M;camPos.set(32,28,PH*SC*.7);}
+ curKey=M;camPos.set(32,28,PH*SC*.7);try{stadiumDecor()}catch(e){}}
 function normHex(h){const c=new THREE.Color();try{c.set(h)}catch(e){c.set('#d33')}return '#'+c.getHexString()}
 function resize(){const w=cvs.clientWidth||360,h=cvs.clientHeight||600;const k=w+'x'+h;if(curSize!==k){curSize=k;renderer.setSize(w,h,false);if(composer)composer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}}
 function renderCore(M){
