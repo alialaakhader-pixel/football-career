@@ -50,10 +50,10 @@ const DRL=window.DRL={
   M.dEnd=false;M.state='play';M.half=2;M.dur=9999;M.t=0;
   const mine=[],opp=[];M.P.forEach((p,i)=>{if(p.gk)return;if(p.t===0&&p!==u)mine.push(p);else if(p.t===1)opp.push(p)});
   M.gk0=M.P.find(p=>p.gk&&p.t===0);M.gk1=M.P.find(p=>p.gk&&p.t===1);M.mine=mine;M.opp=opp;M.hidden=[];
-  const hide=p=>{p.t=2;park(p,-900,-900,false);M.hidden.push(p)};
+  const hide=p=>{if(!p)return;p.t=2;park(p,-900,-900,false);M.hidden.push(p)};
   hide(M.gk0);mine.forEach(p=>{p.t=2;park(p,-900,-900,false);M.hidden.push(p)});
   opp.forEach(p=>{park(p,-900,-900,false)});
-  if(k!=='shoot'&&k!=='set')park(M.gk1,-900,-900,false),M.gk1.hide=true;
+  if(k!=='shoot'&&k!=='set'&&M.gk1){park(M.gk1,-900,-900,false);M.gk1.hide=true}
   // pass drill mates must be real team 0 players
   if(k==='pass'){const n=M.cfg.mates||3;for(let i=0;i<n;i++){const p=M.hidden.find(q=>q.i!==undefined&&!q.gk&&q.mate===undefined&&q!==M.gk0);if(!p)break;p.mate=1;p.t=0;p.hide=false;M.hidden.splice(M.hidden.indexOf(p),1);}M.mine=M.P.filter(p=>p.mate===1)}
   const fat=cl(window.__PTFATIGUE||0,0,100),f=1-fat/400;u.at=Object.assign({},M.cfg.attrs);['shoot','pass','drib'].forEach(a=>{u.at[a]=(u.at[a]||60)*f});
