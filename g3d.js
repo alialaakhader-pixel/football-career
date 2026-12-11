@@ -253,7 +253,7 @@ function buildStadium(){
  [[L/2,-2.2,L+6,0],[L/2,Wd+2.2,L+6,0]].forEach(([x,z,w])=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,1.1,.25),adM);b.position.set(x,.55,z);scene.add(b)});
  [[-2.2],[L+2.2]].forEach(([x])=>{const t2=adT.clone();t2.needsUpdate=true;const b=new THREE.Mesh(new THREE.BoxGeometry(.25,1.1,Wd+6),new THREE.MeshBasicMaterial({map:t2}));b.position.set(x,.55,Wd/2);scene.add(b)});
  // stands: sloped planes with crowd texture, two tiers + roof
- const mk=(w,h,px,py,pz,ry,rx,seed)=>{const t=crowdTexture(seed);t.repeat.set(w/7,h/3.5);crowdTex.push(t);const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t,color:0xbbbbcc,side:THREE.DoubleSide}));m.position.set(px,py,pz);m.rotation.set(rx,ry,0,'YXZ');scene.add(m);return m};
+ const mk=(w,h,px,py,pz,ry,rx,seed)=>{const t=crowdTexture(seed);t.repeat.set(w/5,h/2.6);crowdTex.push(t);const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t,color:0xffffff,side:THREE.DoubleSide}));m.position.set(px,py,pz);m.rotation.set(rx,ry,0,'YXZ');scene.add(m);return m};
  const slope=.62;
  // long sides (x = -k, x = L+k)
  for(let tier=0;tier<2;tier++){const off=6+tier*9,hgt=3+tier*8;
@@ -606,7 +606,7 @@ G.render=function(M){
   M.P.forEach((p,i)=>{const d=sv[i];p.x=d[0];p.y=d[1];p.fx=d[2];p.fy=d[3];p.vx=d[4];p.vy=d[5];p.skT=d[6];p.kk=d[7];p.cel=d[8];p.lunge=d[9]});
   M.ball.x=sb[0];M.ball.y=sb[1];M.ball.lob=sb[2];M.ball.lobTot=sb[3];M.ball.own=sb[4];G._lt=now;return}
  badge(false);G.camOv=null;G._lt=now;return renderCore(M)};
-G.dbg=()=>pl;G.T=THREE;G.info=()=>renderer?{calls:renderer.info.render.calls,tris:renderer.info.render.triangles,tex:renderer.info.memory.textures}:null;G.quality=()=>QL;const CAMS=[[6.2,12.5,0,12],[10,16,0,7],[30,36,0,2],[14,8,30,0],[7,13.5,0,12]];if(!localStorage.getItem('legend_cm_v3')){localStorage.setItem('legend_cm_v3','1');localStorage.setItem('legend_cm','4')}G.cm=+(localStorage.getItem('legend_cm')||0);if(!CAMS[G.cm])G.cm=4;G.setCam=n=>{G.cm=n;localStorage.setItem('legend_cm',n)};G.fp=0;G.setFP=v=>{G.fp=v?1:0;G._fvx=undefined;G._fvy=undefined;G._fax=undefined;G._fay=undefined;G._faz=undefined;if(!G.fp){cam.fov=46;cam.updateProjectionMatrix();try{const cc=M.P[M.ctrl];if(cc&&pl[cc.i])pl[cc.i].g.visible=true}catch(e){}}return G.fp};
+G.dbg=()=>pl;G.T=THREE;G.info=()=>renderer?{calls:renderer.info.render.calls,tris:renderer.info.render.triangles,tex:renderer.info.memory.textures}:null;G.quality=()=>QL;const CAMS=[[5.2,10.2,0,9],[8.6,13.5,0,6],[30,36,0,2],[14,8,30,0],[5.6,10.6,0,8.2]];if(!localStorage.getItem('legend_cm_v3')){localStorage.setItem('legend_cm_v3','1');localStorage.setItem('legend_cm','4')}G.cm=+(localStorage.getItem('legend_cm')||0);if(!CAMS[G.cm])G.cm=4;G.setCam=n=>{G.cm=n;localStorage.setItem('legend_cm',n)};G.fp=0;G.setFP=v=>{G.fp=v?1:0;G._fvx=undefined;G._fvy=undefined;G._fax=undefined;G._fay=undefined;G._faz=undefined;if(!G.fp){cam.fov=46;cam.updateProjectionMatrix();try{const cc=M.P[M.ctrl];if(cc&&pl[cc.i])pl[cc.i].g.visible=true}catch(e){}}return G.fp};
 const STD=[{bg:0x070d1c,fog:0x0a1226,fd:[90,260],hc:0xcfe0ff,hg:0x244a2a,hi:1.1,sc:0xfff4e0,si:2.2,ex:1,rain:0},
  {bg:0x6f7882,fog:0x77808a,fd:[45,170],hc:0xb8c2cc,hg:0x2c4a30,hi:1.25,sc:0xdfe6ee,si:1.1,ex:.95,rain:1},
  {bg:0x8fcdf2,fog:0xe8d3a8,fd:[120,330],hc:0xffffff,hg:0xc9a46a,hi:1.5,sc:0xfff0c8,si:3.2,ex:1.12,rain:0}];
