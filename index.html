@@ -1285,7 +1285,17 @@ function openLive0(cfg,cb){
  resetKick(0);try{if(cfg.drill){if(window.DRL)DRL.setup(LM)}else{const go=()=>{try{window.PREMATCH&&window.PREMATCH.start(cfg,5.2)}catch(e){}};if(window.LOCKER)window.LOCKER.play(cfg,go);else go()}}catch(e){}if(cfg.drill&&window.DRL)DRL.setup(LM);
  $('#mo').classList.add('show');let sh=document.getElementById('staminaHud');if(!sh){sh=document.createElement('div');sh.id='staminaHud';sh.style.cssText='position:absolute;z-index:7;top:43px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:5px;padding:4px 8px;border-radius:12px;background:#06101dcc;border:1px solid #ffffff35;color:#fff;font:800 10px sans-serif;pointer-events:none';sh.innerHTML='<span>⚡</span><div style="width:78px;height:6px;border-radius:6px;background:#ffffff35;overflow:hidden"><i id="staminaFill" style="display:block;width:100%;height:100%;background:#9cff57;border-radius:6px"></i></div>';$('#mo').appendChild(sh)}$('#mh1').textContent=cfg.homeName;$('#mh2').textContent=cfg.awayName;
  let last=performance.now();
- const step=n=>{if(!LM)return;if(ST.fps===30&&n-(window.__lt||0)<30){LRAF=requestAnimationFrame(step);return}window.__lt=n;const dt=Math.min(.04,(n-last)/1000);last=n;try{let padSlow=false;if(navigator.getGamepads){const pads=navigator.getGamepads();for(let gi=0;gi<pads.length;gi++){const gp=pads[gi];if(gp&&gp.connected&&gp.buttons&&gp.buttons[7]&&(gp.buttons[7].pressed||gp.buttons[7].value>.22)){padSlow=true;break}}}const slow=!!(IN.slowBtn||padSlow);const fx=document.getElementById('slowmoFx');if(fx)fx.style.display=slow?'flex':'none';if(!window.__pause)liveStep(dt*(slow?.24:1));liveDraw()}catch(e){console.error(e);window.__liveErr=(window.__liveErr||'')+e.message}LRAF=requestAnimationFrame(step)};
+ const step=n=>{if(!LM)return;if(ST.fps===30&&n-(window.__lt||0)<30){LRAF=requestAnimationFrame(step);return}window.__lt=n;const dt=Math.min(.04,(n-last)/1000);last=n;try{let padSlow=false;if(navigator.getGamepads){const pads=navigator.getGamepads();for(let gi=0;gi<pads.length;gi++){const gp=pads[gi];if(!gp||!gp.connected)continue;
+  /* full gamepad control: left stick moves, LB sprint, A pass, B shoot, X through, Y switch, RB skill, LT tackle, RT slow-mo */
+  const ax=gp.axes[0]||0,ay=gp.axes[1]||0,al=Math.hypot(ax,ay);
+  if(!IN.touchJ){if(al>.18){const m=Math.min(1,(al-.18)/.82);IN.x=ax/al*m;IN.y=ay/al*m;IN.pad=true}else if(IN.pad){IN.x=IN.y=0;IN.pad=false}}
+  const btn=i=>!!(gp.buttons[i]&&(gp.buttons[i].pressed||gp.buttons[i].value>.35));
+  const prev=IN._padPrev||(IN._padPrev=[]);const hit=i=>btn(i)&&!prev[i];
+  if(hit(0))IN.pass=true;if(hit(1))IN.shoot=true;if(hit(2))IN.pthr=true;if(hit(3))IN.switch=true;
+  if(hit(5))IN.sk1=true;if(hit(6))IN.tackle=true;
+  if(btn(4))IN.sprint=true;else if(IN.pad&&!IN.sprintBtn)IN.sprint=false;
+  for(let bi=0;bi<8;bi++)prev[bi]=btn(bi);
+  if(btn(7))padSlow=true;break}}const slow=!!(IN.slowBtn||padSlow);const fx=document.getElementById('slowmoFx');if(fx)fx.style.display=slow?'flex':'none';if(!window.__pause)liveStep(dt*(slow?.24:1));liveDraw()}catch(e){console.error(e);window.__liveErr=(window.__liveErr||'')+e.message}LRAF=requestAnimationFrame(step)};
  cancelAnimationFrame(LRAF);LRAF=requestAnimationFrame(step)}
 function resetKick(team){
  const M=LM;M.P.forEach(p=>{p.x=p.t?PW*(1-p.bx):PW*p.bx;p.y=p.t?PH*(1-p.by):PH*p.by;p.vx=p.vy=0;
@@ -1294,7 +1304,7 @@ function resetKick(team){
  const k=M.P.filter(p=>p.t===team&&!p.gk).sort((a,b)=>Math.abs(a.x-PW/2)+Math.abs(a.y-PH/2)-Math.abs(b.x-PW/2)-Math.abs(b.y-PH/2))[0];
  k.x=PW/2;k.y=PH/2+(team?-18:18);
  M.ball.x=PW/2;M.ball.y=PH/2;M.ball.vx=M.ball.vy=0;M.ball.own=k;M.state='kick';M.st=1.1;M.P.forEach(q=>{q.cel=0;q.sad=0;q.hit=0;q.lunge=0;q.slide=0})}
-function liveStep(dt){if(LM&&LM.cfg.drill&&window.DRL&&DRL.pre(LM,dt))return;liveStep0(dt);if(LM&&!LM.over&&LM.cfg.drill&&window.DRL)DRL.post(LM,dt)}
+function liveStep(dt){if(LM&&LM.cfg.drill&&window.DRL&&DRL.pre(LM,dt))return;const n=Math.max(1,Math.min(8,Math.ceil(dt/(1/120))));for(let i=0;i<n;i++){if(!LM||LM.over)break;liveStep0(dt/n)}if(LM&&!LM.over&&LM.cfg.drill&&window.DRL)DRL.post(LM,dt)}
 function liveStep0(dt){
  const M=LM,B=M.ball;
  if(M.over)return;
@@ -1314,30 +1324,31 @@ function liveStep0(dt){
  M.P.forEach(p=>{if(p.park){p.vx=p.vy=0;return}
   let tx=0,ty=0,sprint=false;
   if(p.i===M.ctrl&&p.t===0&&!p.gk){const l=Math.hypot(IN.x,IN.y);if(l>.15){tx=IN.x/Math.max(1,l);ty=IN.y/Math.max(1,l)};sprint=IN.sprint;
-   if(l>.15){p.fx=tx;p.fy=ty}
+   /* facing is derived from velocity below: snapping it to the stick made the body spin before the feet moved */
    if(p.lunge>0){const lx=B.x-p.x,ly=B.y-p.y,ll=Math.hypot(lx,ly)||1;tx=lx/ll*1.6;ty=ly/ll*1.6}
   } else ai(p);
   if(p.aiv){tx=p.aiv.x;ty=p.aiv.y;sprint=p.aiv.s;p.aiv=null}
-  const sprinting=!!sprint&&p.stamina>1;if(sprinting)p.stamina=cl(p.stamina-dt*(p.i===M.ctrl&&p.t===0?2.8:2.1),0,100);else p.stamina=cl(p.stamina+dt*(p.i===M.ctrl&&p.t===0?1.6:2.0),0,100);const staminaFactor=.82+.18*p.stamina/100;if(p.t===0&&p.i===M.ctrl){const sf=document.getElementById('staminaFill');if(sf){sf.style.width=p.stamina+'%';sf.style.background=p.stamina<22?'#ff6464':p.stamina<48?'#ffd45a':'#9cff57'}}const sp=p.sp*staminaFactor*(sprinting?1.25:1)*(B.own===p?.93:1)*(p.skT>0?1.35:1)*(p===M.P[M.ctrl]&&p.t===0&&M.pwOn&&M.pwOn.tb>0?1.4:1);
+  const sprinting=!!sprint&&p.stamina>1;if(sprinting)p.stamina=cl(p.stamina-dt*(p.i===M.ctrl&&p.t===0?3.6:2.6),0,100);else p.stamina=cl(p.stamina+dt*(p.i===M.ctrl&&p.t===0?1.6:2.0),0,100);const staminaFactor=.82+.18*p.stamina/100;if(p.t===0&&p.i===M.ctrl){const sf=document.getElementById('staminaFill');if(sf){sf.style.width=p.stamina+'%';sf.style.background=p.stamina<22?'#ff6464':p.stamina<48?'#ffd45a':'#9cff57'}}const sp=p.sp*staminaFactor*(sprinting?1.38:1)*(B.own===p?.93:1)*(p.skT>0?1.35:1)*(p===M.P[M.ctrl]&&p.t===0&&M.pwOn&&M.pwOn.tb>0?1.4:1);
   const ax=tx*sp,ay=ty*sp;const mine=p.t===0&&p.i===M.ctrl;
   const curS=Math.hypot(p.vx,p.vy),tgtL=Math.hypot(ax,ay);
   if(tgtL>1&&curS>18){
    // momentum turn: keep the run going and rotate it toward the new direction at a
    // limited rate instead of letting the velocity fall through zero and reverse.
-   const turnRate=mine?9.5:7.5;
+   const turnRate=(mine?6.4:5.4)*cl(40/Math.max(curS,40),.42,1);
    const curA=Math.atan2(p.vx,p.vy),tgtA=Math.atan2(ax,ay);
    let dA=tgtA-curA;while(dA>Math.PI)dA-=2*Math.PI;while(dA<-Math.PI)dA+=2*Math.PI;
    const step=cl(Math.abs(dA),0,turnRate*dt)*Math.sign(dA);
    const na=curA+step;
    const penalty=1-Math.min(.42,Math.abs(dA)/Math.PI*.30);
-   const want=Math.min(sp,Math.max(curS*penalty,sp*penalty*.82));
-   const ns=curS+(want-curS)*Math.min(1,dt*4.5);
+   /* tgtL carries the analogue stick magnitude: a light tilt must stay a slow dribble, not full pace */
+   const want=Math.min(tgtL,Math.max(curS*penalty,tgtL*penalty));
+   const ns=curS+(want-curS)*Math.min(1,dt*5);
    p.vx=Math.sin(na)*ns;p.vy=Math.cos(na)*ns;
   }else{
-   const k=Math.min(1,dt*((tgtL>1?(mine?7.5:6):(mine?5.0:4.2))));
+   const k=Math.min(1,dt*((tgtL>1?(mine?8.5:6):(mine?6.0:4.2))));
    p.vx+=(ax-p.vx)*k;p.vy+=(ay-p.vy)*k;
   }
-  if(Math.hypot(p.vx,p.vy)>25){p.fx=p.vx;p.fy=p.vy;const l=Math.hypot(p.fx,p.fy);p.fx/=l;p.fy/=l}
+  if(Math.hypot(p.vx,p.vy)>12){p.fx=p.vx;p.fy=p.vy;const l=Math.hypot(p.fx,p.fy);p.fx/=l;p.fy/=l}
   p.x=cl(p.x+p.vx*dt,8,PW-8);p.y=cl(p.y+p.vy*dt,8,PH-8)});
  // separation
  for(let i=0;i<M.P.length;i++)for(let j=i+1;j<M.P.length;j++){const a=M.P[i],b=M.P[j];if(a.park||b.park)continue;const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);if(d<22&&d>.01){const o=(22-d)/2;a.x-=dx/d*o;a.y-=dy/d*o;b.x+=dx/d*o;b.y+=dy/d*o}}
@@ -1360,7 +1371,7 @@ function liveStep0(dt){
  if(B.lob>0)B.lob-=dt;
  if(IN.pass){IN.pass=false;if(B.own===c)doPass(c,IN.x,IN.y);else if(!M.cfg.career){const mine=M.P.filter(p=>p.t===0&&!p.gk&&p!==c).sort((a,b)=>dist(a,B)-dist(b,B))[0];if(mine)M.ctrl=mine.i}}
  // ball
- if(B.own){const o=B.own;const pace=Math.hypot(o.vx,o.vy),cadence=pace>12?M.t*(4.5+pace*.035)+o.i*.9:0;const stride=9+Math.min(5,pace*.035)+(o.skT>0?3:0)+(pace>12?Math.sin(cadence)*1.4:0),lateral=pace>12?Math.cos(cadence)*1.1:0;const bx=o.x+o.fx*stride-o.fy*lateral,by=o.y+o.fy*stride+o.fx*lateral;const follow=pace>85?13:pace>12?17:24;B.x+=(bx-B.x)*Math.min(1,dt*follow);B.y+=(by-B.y)*Math.min(1,dt*follow);B.vx=o.vx;B.vy=o.vy;B.last=o;
+ if(B.own){const o=B.own;const pace=Math.hypot(o.vx,o.vy);o._touchPh=(o._touchPh||0)+dt*(4.5+pace*.035);const cadence=pace>12?o._touchPh+o.i*.9:0;const stride=8+Math.min(9,pace*.09)+(o.skT>0?3:0)+(pace>12?Math.sin(cadence)*1.4:0),lateral=pace>12?Math.cos(cadence)*1.1:0;const bx=o.x+o.fx*stride-o.fy*lateral,by=o.y+o.fy*stride+o.fx*lateral;const follow=pace>85?11:pace>12?16:24;B.x+=(bx-B.x)*Math.min(1,dt*follow);B.y+=(by-B.y)*Math.min(1,dt*follow);B.vx=o.vx;B.vy=o.vy;B.last=o;
   // tackles
   const defenders=M.P.filter(q=>q.t!==o.t&&!q.gk).sort((a,b)=>dist(a,B)-dist(b,B));
   const controlled=M.P[M.ctrl];
@@ -1419,7 +1430,7 @@ function pwTick(dt){const M=LM;if(!M)return;for(const k in M.pwCd){if(M.pwCd[k]>
  if(M.pwOn.mg>0){const c=M.P[M.ctrl],B=M.ball;if(c&&!c.gk&&!B.own&&Math.hypot(B.x-c.x,B.y-c.y)<70)take(c)}}
 function take(p){const M=LM,B=M.ball;const prev=B.own;B.h=0;B.vh=0;if(offsideCheck(p))return;
  if(B.last&&B.last.t===p.t&&B.last!==p&&M.t-B.lastT<6){p.passer=B.last;p.pgot=M.t}else p.passer=null;
- B.own=p;B.last=p;B.x=p.x+p.fx*13;B.y=p.y+p.fy*13;B.vx=B.vy=0;
+ B.own=p;B.last=p;if(Math.hypot(B.x-p.x,B.y-p.y)>34){B.x=p.x+p.fx*13;B.y=p.y+p.fy*13}B.vx=p.vx;B.vy=p.vy;
  if(p.user){M.stats.touch++;if(p.passer&&p.passer.t===0)M.stats.pc++}
  if(p.t===0&&!M.cfg.career&&!p.gk)M.ctrl=p.i;
  if(prev&&prev.t!==p.t&&prev.user)M.stats.lost++}
@@ -1608,7 +1619,7 @@ function drawP(c,p,M){
  jz.addEventListener('pointerdown',e=>{jid=e.pointerId;try{jz.setPointerCapture(e.pointerId)}catch(_){};ox=e.clientX;oy=e.clientY;spr=false;IN.touchJ=true;mv(e);e.preventDefault()});
  const mv=e=>{let dx=e.clientX-ox,dy=e.clientY-oy;const l=Math.hypot(dx,dy),m=48;
   if(l<7){IN.x=IN.y=0;knob.style.transform='';IN.sprint=!!IN.sprintBtn;spr=false;return}
-  const k=Math.min(1,l/m)*(typeof ST!=='undefined'&&ST.joy||1);
+  const k=Math.min(1,Math.max(0,(l-7)/(m-7)))*(typeof ST!=='undefined'&&ST.joy||1);
   IN.x=dx/l*Math.min(1,k);IN.y=dy/l*Math.min(1,k);
   if(spr){if(l<46)spr=false}else if(l>58)spr=true;
   IN.sprint=spr||!!IN.sprintBtn;
@@ -2107,7 +2118,7 @@ applySet();
 <script src="save-io.js?v=1"></script>
 <script src="commentary.js?v=1"></script>
 <script defer src="events.js?v=2"></script>
-<script type="module" src="g3d.js?v=el6-gameplay-25"></script>
+<script type="module" src="g3d.js?v=el6-gameplay-26"></script>
 <script src="prematch.js?v=1"></script>
 <script type="module" src="locker.js?v=1"></script>
 <script type="module" src="vip.js?v=1"></script>

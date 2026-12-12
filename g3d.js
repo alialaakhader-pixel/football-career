@@ -62,16 +62,30 @@ function makeQ(hex,av){
  let rleg=null;o.traverse(n=>{if(n.isBone&&n.name==='UpperLeg.R')rleg=n});
  const sh=new THREE.Mesh(new THREE.CircleGeometry(1.5,16),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.35,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.03;g.add(sh);
   return{g,mixer,A,q:true,rleg,hex,ang:0,run:A.Run,walk:A.Walk,la:null,ra:null}}
-const QV=new THREE.Vector3();
-function qAnim(c,p,sp,dt){const A=c.A;let w={Idle:0,Walk:0,Run:0,Victory:0,Roll:0,Defeat:0,RecieveHit:0,Kick:0,Pass:0,Skill:0,Tackle:0};
+const QV=new THREE.Vector3();const BAX=new THREE.Vector3(1,0,0);
+function qAnim(c,p,sp,dt){const A=c.A;let w={Idle:0,Walk:0,Jog:0,Run:0,Sprint:0,Victory:0,Roll:0,Defeat:0,RecieveHit:0,Kick:0,Pass:0,Skill:0,Tackle:0};
  const ov=(n,t0,ts,du)=>{const a=A[n];if(!a)return;c.ov=n;c.ovT=du;a.reset();a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;a.time=t0;a.timeScale=ts;a.play()};
- if(p.skT>0&&!c.skOn)ov('Skill',0,1.8,.9);c.skOn=p.skT>0;
- if(p.kk>.25&&!c.kkOn){if(p.kd===2)ov('Pass',.3,1.3,.7);else ov('Kick',.35,1.4,.75)}c.kkOn=p.kk>.05;
+ if(p.skT>0&&!c.skOn)ov('Skill',0,1.5,.95);c.skOn=p.skT>0;
+ if(p.kk>.25&&!c.kkOn){if(p.kd===2)ov('Pass',0,1.45,.8);else ov('Kick',0,1.55,.85)}c.kkOn=p.kk>.05;
  if(c.ovT>0){c.ovT-=dt}
  const down=p.lunge>0&&!!p.slide;if(down&&!c.downOn&&A.Roll){A.Roll.reset();A.Roll.setLoop(THREE.LoopOnce,1);A.Roll.clampWhenFinished=true;A.Roll.timeScale=1.35;A.Roll.play()}c.downOn=down;
- if(p.cel>0)w.Victory=1;else if(c.ovT>0&&!(p.sad>0||p.hit>0))w[c.ov]=1;else if(p.sad>0&&A.Defeat)w.Defeat=1;else if(p.hit>0&&A.RecieveHit)w.RecieveHit=1;else if(p.lunge>0&&p.slide)w.Roll=1;else if(sp<=12)w.Idle=1;else if(A.Jog&&sp<56){const jw=cl2((sp-13)/26,0,1);w.Jog=jw;w.Walk=1-jw}else{const rw=cl2((sp-56)/40,0,1);w.Run=rw;if(A.Jog)w.Jog=1-rw;else w.Walk=1-rw}
- for(const k in w){const a=A[k];if(!a)continue;const cur=a.getEffectiveWeight();a.setEffectiveWeight(cur+(w[k]-cur)*Math.min(1,dt*10))}
- A.Run&&(A.Run.timeScale=cl2(sp/82,.72,1.45));if(A.Roll)A.Roll.timeScale=1.45;A.Jog&&(A.Jog.timeScale=cl2(sp/46,.75,1.5));A.Walk&&(A.Walk.timeScale=cl2(sp/62,.7,1.4));
+ if(p.cel>0)w.Victory=1;else if(c.ovT>0&&!(p.sad>0||p.hit>0))w[c.ov]=1;else if(p.sad>0&&A.Defeat)w.Defeat=1;else if(p.hit>0&&A.RecieveHit)w.RecieveHit=1;else if(p.lunge>0&&p.slide)w.Roll=1;else{/* gait bands matched to engine speeds (u/s): walk ~19, jog ~38, run ~62, sprint ~88.
+   The old bands left a sprinting player mostly in Jog and never used the Sprint clip at all. */
+  const band=(a,b)=>cl2((sp-a)/(b-a),0,1);
+  if(sp<=9)w.Idle=1;
+  else if(sp<30){w.Walk=band(9,17);w.Idle=1-w.Walk}
+  else if(sp<52){w.Jog=band(30,44);w.Walk=1-w.Jog}
+  else if(sp<78){w.Run=band(52,66);w.Jog=1-w.Run}
+  else if(A.Sprint){w.Sprint=band(78,92);w.Run=1-w.Sprint}
+  else w.Run=1;
+  if(!A.Jog){w.Walk+=w.Jog;w.Jog=0}if(!A.Run){w.Jog+=w.Run;w.Run=0}}
+ for(const k in w){const a=A[k];if(!a)continue;const cur=a.getEffectiveWeight();a.setEffectiveWeight(cur+(w[k]-cur)*Math.min(1,dt*9))}
+ /* keep every gait on the same stride phase so blends do not pop the legs */
+ if(A.Walk){const ph=(A.Walk.time/(A.Walk.getClip().duration||1))%1;
+  ['Jog','Run','Sprint'].forEach(k=>{if(A[k])A[k].time=ph*(A[k].getClip().duration||1)})}
+ A.Walk&&(A.Walk.timeScale=cl2(sp/19,.75,1.35));A.Jog&&(A.Jog.timeScale=cl2(sp/38,.78,1.35));
+ A.Run&&(A.Run.timeScale=cl2(sp/62,.8,1.35));A.Sprint&&(A.Sprint.timeScale=cl2(sp/88,.82,1.3));
+ if(A.Roll)A.Roll.timeScale=1.45;
  c.mixer.update(dt);if(c.fbones&&c.fbones.length){c.g.updateMatrixWorld(true);let by=1e9;const v=QV;c.fbones.forEach(b=>{b.getWorldPosition(v);c.g.worldToLocal(v);if(v.y<by)by=v.y});const sole=by+G.rpK*c.sc;c.o.position.y+=(c.o.position.y-sole-c.o.position.y)*Math.min(1,dt*14)}}
 
 const RMAP={Idle:'qidle',Walk:'qwalk',Jog:'qjog',Sprint:'qsprint',Run:'mocaprun01',Kick:'885b149d',Pass:'c573490f',Skill:'d8b03a7a',Victory:'qcel',Defeat:'qtired',Roll:'qslide2',RecieveHit:'c40123a0'};
@@ -616,13 +630,13 @@ function renderCore(M){
   c.g.position.set(p.x*SC,0,p.y*SC);
   if(!G.noLod){if(!c._lod){const t=[];c.g.traverse(n=>{if(n.isMesh&&n.isSkinnedMesh){const gm=n.geometry;if(!gm.boundingSphere)gm.computeBoundingSphere();if(gm.boundingSphere&&gm.boundingSphere.radius<.02)t.push(n)}});c._lod=t}
   {const dcam=c.g.position.distanceTo(cam.position),hide=dcam>12;if(c._h!==hide){c._h=hide;for(let li=0;li<c._lod.length;li++)c._lod[li].visible=!hide}const shc=dcam<34;if(c._s!==shc){c._s=shc;c.g.traverse(n=>{if(n.isMesh)n.castShadow=shc})}}}
-  const target=Math.atan2(p.fx,p.fy);let d=target-c.ang;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;c.ang+=d*Math.min(1,dt*12);c.g.rotation.y=c.ang+(p.skT>0&&p.skty===1?(1-p.skT/.9)*Math.PI*2*(p.sd||1):0);
+  const target=Math.atan2(p.fx,p.fy);let d=target-c.ang;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;c.ang+=cl2(d*Math.min(1,dt*9),-dt*7,dt*7);c.g.rotation.y=c.ang+(p.skT>0&&p.skty===1?(1-p.skT/.9)*Math.PI*2*(p.sd||1):0);
   // EL6 locomotion response: translate velocity changes into subtle body lean.
   // This is presentation-only; match movement and saved career state remain untouched.
   if(c._lvx===undefined){c._lvx=p.vx||0;c._lvy=p.vy||0;c._leanX=0;c._leanZ=0}
   const avx=((p.vx||0)-c._lvx)/Math.max(dt,.001),avy=((p.vy||0)-c._lvy)/Math.max(dt,.001);
   const along=avx*(p.fx||0)+avy*(p.fy||1),side=avx*(p.fy||1)-avy*(p.fx||0);
-  const leanX=cl2(-along/1900,-.105,.13),leanZ=cl2(-side/2300,-.085,.085);
+  const leanX=cl2(along/1900,-.13,.16),leanZ=cl2(-side/2300,-.085,.085);
   const blend=Math.min(1,dt*7);
   c._leanX+=(leanX-c._leanX)*blend;c._leanZ+=(leanZ-c._leanZ)*blend;
   c._lvx=p.vx||0;c._lvy=p.vy||0;
@@ -634,10 +648,10 @@ function renderCore(M){
   // Only explicit slide actions may lower the fallback rig; routine AI tackles must not tip the whole player over.
   if(p.lunge>0&&p.slide){c.g.rotation.x=Math.max(c.g.rotation.x,-.28);c.g.position.y=-.04}}
   if(!c.q&&p.cel>0){const t=2-p.cel;c.g.position.y=Math.abs(Math.sin(t*6))*1.1;c.g.rotation.y=c.ang+t*5;if(c.la){c.la.rotation.z=2.4;c.ra.rotation.z=-2.4}}
-  if(c.rleg&&p.kk>0){p.kk-=dt;const k=Math.sin((1-p.kk/.3)*Math.PI);c.rleg.rotateX(-k*1.3)}
+  if(p.kk>0){p.kk-=dt;if(c.rleg&&!c.q){const k=Math.sin((1-p.kk/.3)*Math.PI);c.rleg.rotateX(-k*1.3)}}
  });
  {const B0=M.ball,sp0=Math.hypot(B0.vx,B0.vy);G.th.unshift([B0.x*SC,.3,B0.y*SC]);if(G.th.length>20)G.th.pop();G.trail.forEach((m,i)=>{const h=G.th[(i+1)*2];m.visible=!!(h&&sp0>430&&G.fx!==false);if(m.visible)m.position.set(h[0],h[1],h[2])})}
- const B=M.ball;ballM.position.set(B.x*SC,.12*FIELD_UNITS_PER_METER+(B.h||0)*SC,B.y*SC);{const bs=Math.hypot(B.vx||0,B.vy||0);const spin=bs*SC*dt*1.35;ballM.rotation.x+=(B.vy||0)>=0?spin:-spin;ballM.rotation.z-=(B.vx||0)*SC*dt*1.35;if(B.cv&&B.cv.w)ballM.rotation.y+=B.cv.w*dt*2.2;ballM.rotation.x+=.006;}ballShadow.position.x=B.x*SC;ballShadow.position.z=B.y*SC;{const bh=B.h||0;ballShadow.scale.setScalar(1+bh/45);ballShadow.material.opacity=Math.max(.05,.4/(1+bh/28))}
+ const B=M.ball;ballM.position.set(B.x*SC,.12*FIELD_UNITS_PER_METER+(B.h||0)*SC,B.y*SC);{const bs=Math.hypot(B.vx||0,B.vy||0);if(bs>1){BAX.set((B.vy||0)/bs,0,-(B.vx||0)/bs);ballM.rotateOnWorldAxis(BAX,bs*SC*dt/(.155*FIELD_UNITS_PER_METER)*((B.h||0)>2?.55:1))}if(B.cv&&B.cv.w)ballM.rotation.y+=B.cv.w*dt*2.2;}ballShadow.position.x=B.x*SC;ballShadow.position.z=B.y*SC;{const bh=B.h||0;ballShadow.scale.setScalar(1+bh/45);ballShadow.material.opacity=Math.max(.05,.4/(1+bh/28))}
  const c=M.P[M.ctrl];if(c){markerM.position.set(c.x*SC,2.9+Math.sin(performance.now()/180)*.18,c.y*SC);markerM.visible=markerM.position.distanceTo(cam.position)>6;markerM.rotation.y+=.08;if(G._ctrlRing){G._ctrlRing.visible=true;G._ctrlRing.position.set(c.x*SC,.24,c.y*SC);const rs=1+.06*Math.sin(performance.now()/220);G._ctrlRing.scale.set(rs,rs,1)}}else if(G._ctrlRing)G._ctrlRing.visible=false;if(false){}
  const fx=B.own?B.own.x:B.x,fy=B.own?B.own.y:B.y;
  const tx=fx*SC*.85+PW*SC*.15,tz=fy*SC;
