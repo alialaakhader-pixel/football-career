@@ -128,7 +128,7 @@ function kindFor(k){
  return{k:k,title:TITLES[k]}}
 function run(k,cb){
  const m=kindFor(k);
- if(!D[m.k]||typeof startLive!=='function'||typeof S==='undefined'||!S||!S.clubs||(window.G3D&&G3D.failed)||localStorage.getItem('legend_3d')==='off'){const o=old();return o&&o.run0?o.run0(k,cb):cb(.4,{score:0,actions:0,success:0,seconds:0})}
+ if(!D[m.k]||typeof startLive!=='function'||typeof S==='undefined'||!S||!S.clubs||(window.G3D&&G3D.failed)){const o=old();return o&&o.run0?o.run0(k,cb):cb(.4,{score:0,actions:0,success:0,seconds:0})}
  let best=null;
  const go=()=>{const c=myClub();
   startLive({homeName:m.title,homeKit:c.kit,homeStr:c.str,awayName:'',awayKit:'#d52b3d',awayStr:50,dur:9999,diff:1,career:true,userSlot:SLOT[S.pos]!=null?SLOT[S.pos]:9,attrs:Object.assign({pace:60,shoot:60,pass:60,drib:60,def:60,phys:60},S.a),drill:m.k,lv:lvOf(m.k),drillTitle:m.title,box:m.box,mates:m.mates},r=>{

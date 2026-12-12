@@ -176,5 +176,15 @@ ok('touch hold/double handlers', ui4.includes('function fireHold') && ui4.includ
 ok('charge meter present', ui4.includes('chargeBar'));
 ok('jockey contain on skill hold without ball', ui4.includes('IN.jockey=true') && idx.includes('IN.jockey&&'));
 
+
+// --- landscape-only + no 2D mode option ---
+const manifest = fs.readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8');
+ok('manifest forces landscape', manifest.includes('"orientation": "landscape"'));
+ok('orientation lock on first gesture', idx.includes("screen.orientation") && idx.includes("o.lock('landscape')"));
+ok('portrait rotate hint present', idx.includes('rotateHint') && idx.includes('دوّر الموبايل بالعرض للعب'));
+ok('no play-in-2D option anywhere', !idx.includes('وضع 2D') && !idx.includes('الجودة: 2D') && !g3d.includes('وضع 2D'));
+ok('quality cycles 3D levels only', idx.includes('let n=(G3D.quality()+1)%3'));
+ok('no legend_3d off switch', !idx.includes('legend_3d'));
+
 console.log(fails?`\n${fails} FAILURES (part 2)`:'\nALL PASS (part 2)');
 process.exit(fails?1:0);
