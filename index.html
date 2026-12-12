@@ -1652,40 +1652,12 @@ function endLive(){
  const res={tg:M.sc[0],og:M.sc[1],stats:M.stats,drill:M.drill};
  setTimeout(()=>{$('#mo').classList.remove('show');const cb=M.cb;LM=null;cb(res)},900);flash('صافرة النهاية',true);try{window.COMM&&COMM.emit('full')}catch(e){}}
 function liveDraw(){
- const M=LM,B=M.ball,c=mx;
- if(window.G3D&&G3D.ready&&!G3D.off){$('#mc').style.display='none';$('#m3').style.display='block';G3D.render(M);if(M.flT>0){$('#msg3').textContent=M.fl}else $('#msg3').textContent='';$('#mh0').textContent=M.cfg.drill&&window.DRL?DRL.hud(M):`${M.sc[0]} - ${M.sc[1]}  •  ${Math.min(90,Math.floor(M.t/M.dur*90))}'`;return}
- $('#mc').style.display='block';$('#m3').style.display='none';
- const vw=360/ZOOM,vh=600/ZOOM;
- const focus=B.own?{x:B.own.x,y:B.own.y}:{x:B.x,y:B.y};
- M.cam.x+=(focus.x-M.cam.x)*.08;M.cam.y+=(focus.y-M.cam.y)*.08;
- const cx=cl(M.cam.x,vw/2,PW-vw/2),cy=cl(M.cam.y,vh/2,PH-vh/2);
- c.setTransform(1,0,0,1,0,0);c.fillStyle='#0b5a28';c.fillRect(0,0,360,600);
- c.setTransform(ZOOM,0,0,ZOOM,-(cx-vw/2)*ZOOM,-(cy-vh/2)*ZOOM);
- for(let i=0;i<20;i++){c.fillStyle=i%2?'#1f8a42':'#1b7a3a';c.fillRect(0,i*50,PW,50)}
- c.strokeStyle='#ffffffaa';c.lineWidth=3;c.strokeRect(0,0,PW,PH);
- c.beginPath();c.moveTo(0,PH/2);c.lineTo(PW,PH/2);c.stroke();c.beginPath();c.arc(PW/2,PH/2,70,0,7);c.stroke();
- c.strokeRect(PW/2-150,0,300,140);c.strokeRect(PW/2-150,PH-140,300,140);c.strokeRect(GX0,-18,GW,18);c.strokeRect(GX0,PH,GW,18);
- c.fillStyle='#fff3';c.fillRect(GX0,-18,GW,18);c.fillRect(GX0,PH,GW,18);
- const all=M.P.slice().sort((a,b)=>a.y-b.y);
- // draw with global ctx swap
- const save=ctx;
- all.forEach(p=>{drawP(c,p,M)});
- // ball
- c.fillStyle='#0004';c.beginPath();c.ellipse(B.x+3,B.y+5,8,5,0,0,7);c.fill();
- c.fillStyle='#fff';c.beginPath();c.arc(B.x,B.y,8,0,7);c.fill();c.strokeStyle='#222';c.lineWidth=2;c.stroke();
- c.setTransform(1,0,0,1,0,0);
- if(M.flT>0){c.fillStyle='#000b';c.fillRect(0,230,360,70);c.fillStyle='#ffcf3a';c.font='bold 26px sans-serif';c.textAlign='center';c.fillText(M.fl,180,274)}
- const min=Math.min(90,Math.floor(M.t/M.dur*90));
- $('#mh0').textContent=`${M.sc[0]} - ${M.sc[1]}  •  ${min}'`;
-}
-function drawP(c,p,M){
- const kit=p.t?M.cfg.awayKit:M.cfg.homeKit,r=p.gk?14:13;
- c.fillStyle='#0004';c.beginPath();c.ellipse(p.x+3,p.y+r*.8,r,r*.55,0,0,7);c.fill();
- c.fillStyle=p.gk?'#8a6cff':kit;c.beginPath();c.arc(p.x,p.y,r,0,7);c.fill();c.strokeStyle='#0008';c.lineWidth=2;c.stroke();
- c.fillStyle='#e8b98a';c.beginPath();c.arc(p.x+p.fx*4,p.y+p.fy*4-2,6,0,7);c.fill();
- c.fillStyle='#2a1a0e';c.beginPath();c.arc(p.x+p.fx*3,p.y+p.fy*3-4,5.5,Math.PI,0);c.fill();
- const me=(p.t===0&&p.i===M.ctrl);
- if(me){c.strokeStyle='#ffe84a';c.lineWidth=3;c.beginPath();c.arc(p.x,p.y,r+6,0,7);c.stroke();c.fillStyle='#ffe84a';c.beginPath();c.moveTo(p.x,p.y-r-18);c.lineTo(p.x-7,p.y-r-28);c.lineTo(p.x+7,p.y-r-28);c.fill()}
+ const M=LM;
+ if(window.G3D&&G3D.ready){$('#mc').style.display='none';$('#m3').style.display='block';G3D.render(M);$('#msg3').textContent=M.flT>0?M.fl:'';$('#mh0').textContent=M.cfg.drill&&window.DRL?DRL.hud(M):`${M.sc[0]} - ${M.sc[1]}  \u2022  ${Math.min(90,Math.floor(M.t/M.dur*90))}'`;return}
+ /* 3D only: never fall back to a 2D match. Show loading/retry instead. */
+ $('#mc').style.display='none';$('#m3').style.display='block';
+ ld3(true,.7,'تحميل الحركات');
+ const r=document.getElementById('ld3r');if(r){r.style.display='block';r.textContent='إعادة المحاولة';r.onclick=()=>location.reload()}
 }
 /* input */
 (function(){
@@ -2072,7 +2044,7 @@ try{slotInit()}catch(e){console.warn('slot init',e)};try{load()}catch(e){console
 try{loadU()}catch(e){console.warn('loadU failed',e);U=null}
 if(!U){try{localStorage.setItem(UK+'_bak',localStorage.getItem(UK))}catch(_){}localStorage.removeItem(UK);loadU()}
 homeScreen();
-if('serviceWorker' in navigator){(function(){var reg=function(){navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(function(e){console.warn('EL6 offline cache unavailable',e)})};if(document.readyState==='complete')reg();else window.addEventListener('load',reg,{once:true})})();}
+if('serviceWorker' in navigator){(function(){var had=!!navigator.serviceWorker.controller;var reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!reloaded){reloaded=true;location.reload()}});var reg=function(){navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).then(function(r){r.update();setInterval(function(){r.update()},60000)}).catch(function(e){console.warn('EL6 offline cache unavailable',e)})};if(document.readyState==='complete')reg();else window.addEventListener('load',reg,{once:true})})();}
 /* ===== settings, themes, fx ===== */
 const ST=Object.assign({theme:0,tactic:0,fps:60,res:1,sh:1,master:.8,crowd:.6,sfx:1,cam:0,joy:1,assist:1,ai:1,offside:0,half:0,fx:1,comm:1},JSON.parse(localStorage.getItem('legend_set')||'{}'));
 window.ST=ST;
@@ -2199,7 +2171,7 @@ applySet();
 <script src="ui2.js?v=7"></script>
 <script src="match-sound.js?v=1"></script>
 <script src="ui3.js?v=15"></script>
-<script src="ui4.js?v=15"></script>
+<script src="ui4.js?v=16"></script>
 <script src="ui5.js?v=1"></script>
 <script src="ui6.js?v=1"></script>
 <script src="ui7.js?v=22"></script>
@@ -2214,7 +2186,7 @@ applySet();
 <script src="save-io.js?v=1"></script>
 <script src="commentary.js?v=1"></script>
 <script defer src="events.js?v=2"></script>
-<script type="module" src="g3d.js?v=el6-gameplay-26"></script>
+<script type="module" src="g3d.js?v=el6-gameplay-27"></script>
 <script src="prematch.js?v=1"></script>
 <script type="module" src="locker.js?v=1"></script>
 <script type="module" src="vip.js?v=1"></script>

@@ -94,8 +94,12 @@ function rClip(c,bones,rest){const tr=c.tr.map(t=>{const k=t.n.split('.');const 
   if(k[1]==='position'){const v=new Float32Array(t.v.length);for(let i=0;i<v.length;i+=3){v[i]=rest[0];v[i+1]=t.v[i+1]*.01;v[i+2]=rest[2]}return new THREE.VectorKeyframeTrack(b+'.position',t.t,v)}
   return new THREE.QuaternionKeyframeTrack(b+'.quaternion',t.t,Float32Array.from(t.v))}).filter(Boolean);return new THREE.AnimationClip(c.id,c.dur,tr)}
 const FIXROT={'mocaprun01':-1,'885b149d':-1};const TRIMT={Idle:.60,Walk:.60,Jog:.60,Sprint:.60,Victory:.60,Defeat:.60,RecieveHit:.34};
+function withTimeout(p,ms,label){return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error(label+' timeout')),ms))])}
 async function loadReal(){
- const [gl,cj]=await Promise.all([new Promise((res,rej)=>new GLTFLoader().load('assets/p/player_lo.gltf',res,undefined,rej)),fetch('assets/p/clips.json').then(r=>r.json())]);
+ const attempt=()=>Promise.all([
+  withTimeout(new Promise((res,rej)=>new GLTFLoader().load('assets/p/player_lo.gltf',res,undefined,rej)),20000,'player model'),
+  withTimeout(fetch('assets/p/clips.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('clips '+r.status);return r.json()}),20000,'clips')]);
+ let gl,cj;try{[gl,cj]=await attempt()}catch(e){console.warn('loadReal retry',e);[gl,cj]=await attempt()}
  const bones={};let hips=null;gl.scene.traverse(n=>{if(n.isBone){const k=n.name.replace(/^mixamorig5/,'').replace(/_\d+$/,'');bones[k]=n.name;if(k==='Hips')hips=n}});
  const rest=hips.position.toArray();const clips={};
  for(const k in RMAP){const c=cj.find(x=>x.id===RMAP[k]);if(!c)continue;const cl=rClip(c,bones,rest);cl.name=k;
@@ -583,8 +587,8 @@ G.init=async function(cb){
   G._ball=ballM;ballShadow=new THREE.Mesh(new THREE.CircleGeometry(.19*FIELD_UNITS_PER_METER,12),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.4,depthWrite:false}));ballShadow.rotation.x=-Math.PI/2;ballShadow.position.y=.04;scene.add(ballShadow);
   markerM=new THREE.Mesh(new THREE.ConeGeometry(.34,.8,4),new THREE.MeshBasicMaterial({color:0xffe84a}));markerM.rotation.x=Math.PI;scene.add(markerM);
   {const rg=new THREE.Mesh(new THREE.RingGeometry(1.5,1.95,40),new THREE.MeshBasicMaterial({color:0xffe84a,transparent:true,opacity:.95,depthWrite:false,side:THREE.DoubleSide}));rg.rotation.x=-Math.PI/2;rg.renderOrder=3;scene.add(rg);G._ctrlRing=rg;}
-  P(.5,'تحميل اللاعبين');gltf=await new Promise((res,rej)=>new GLTFLoader().load('assets/player.glb',res,undefined,rej));
-  P(.7,'تحميل الحركات');try{await loadReal()}catch(e){console.warn('realistic player failed',e);G.rp=null}if(!G.rp)try{G.qg=await new Promise((res,rej)=>new GLTFLoader().load('assets/Casual_Male.glb',res,undefined,rej));G.qg.animations.forEach(c=>{c.tracks=c.tracks.filter(t=>!/Head\.scale$/.test(t.name))})}catch(e){G.qg=null}
+  P(.5,'تحميل اللاعبين');gltf=await withTimeout(new Promise((res,rej)=>new GLTFLoader().load('assets/player.glb',res,undefined,rej)),25000,'player.glb');
+  P(.7,'تحميل الحركات');try{await loadReal()}catch(e){console.warn('realistic player failed',e);G.rp=null}if(!G.rp)try{G.qg=await withTimeout(new Promise((res,rej)=>new GLTFLoader().load('assets/Casual_Male.glb',res,undefined,rej)),20000,'Casual_Male');G.qg.animations.forEach(c=>{c.tracks=c.tracks.filter(t=>!/Head\.scale$/.test(t.name));const lim={Idle:.6,Walk:.6,Run:.6,Victory:.6,Defeat:.6,RecieveHit:.34}[c.name];if(lim&&c.duration>lim){c.tracks.forEach(tr=>{const keep=[];for(let i=0;i<tr.times.length;i++)if(tr.times[i]<=lim)keep.push(i);const V=tr.getValueSize(),nt=new Float32Array(keep.length),nv=new Float32Array(keep.length*V);keep.forEach((ix,j)=>{nt[j]=tr.times[ix];for(let k=0;k<V;k++)nv[j*V+k]=tr.values[ix*V+k]});tr.times=nt;tr.values=nv});c.duration=lim}})}catch(e){G.qg=null}
   baseMap=null;gltf.scene.traverse(n=>{if(n.isMesh&&n.material.map)baseMap=n.material.map});
   if(!baseMap)throw new Error('no map');
   G.setStadium(localStorage.getItem('legend_st')||0);P(.95,'تشغيل');calcIdle();G.setQuality(+(localStorage.getItem('legend_q')??(/Mobi|Android|iPhone/i.test(navigator.userAgent)||(navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)?0:2)));G.ready=true;
@@ -651,7 +655,7 @@ function renderCore(M){
   const ts=sp>12?cl2(sp/24,.45,3.2):0;c.mixer.timeScale=ts;if(sp<=12){c.walk.time=idleT;c.run.time=0}c.mixer.update(dt);if(sp<=12)c.walk.time=idleT;
   // Only explicit slide actions may lower the fallback rig; routine AI tackles must not tip the whole player over.
   if(p.lunge>0&&p.slide){c.g.rotation.x=Math.max(c.g.rotation.x,-.28);c.g.position.y=-.04}}
-  if(p.cel>0){const t=2-p.cel;c.g.position.y=Math.abs(Math.sin(t*6))*(c.q?.55:1.1);if(!c.q){c.g.rotation.y=c.ang+t*5;if(c.la){c.la.rotation.z=2.4;c.ra.rotation.z=-2.4}}}
+  if(p.cel>0){const t=2-p.cel;c.g.position.y=Math.abs(Math.sin(t*6))*(c.q?.28:.5);if(!c.q){c.g.rotation.y=c.ang+t*5;if(c.la){c.la.rotation.z=2.4;c.ra.rotation.z=-2.4}}}
   if(p.kk>0){p.kk-=dt;if(c.rleg&&!c.q){const k=Math.sin((1-p.kk/.3)*Math.PI);c.rleg.rotateX(-k*1.3)}}
  });
  {const B0=M.ball,sp0=Math.hypot(B0.vx,B0.vy);G.th.unshift([B0.x*SC,.3,B0.y*SC]);if(G.th.length>20)G.th.pop();G.trail.forEach((m,i)=>{const h=G.th[(i+1)*2];m.visible=!!(h&&sp0>430&&G.fx!==false);if(m.visible)m.position.set(h[0],h[1],h[2])})}
