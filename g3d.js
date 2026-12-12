@@ -471,8 +471,8 @@ function buildRingStadium(L,Wd){
   const kitB=[0xd93a4a,0xf2c200,0x2bb36a,0xffffff,0xf08a2a];
   const mkTier=(r0,y0,r1,y1,rows,per)=>{
    const N=rows*per;
-   const body=new THREE.InstancedMesh(new THREE.BoxGeometry(.42,.8,.26),new THREE.MeshLambertMaterial(),N);
-   const head=new THREE.InstancedMesh(new THREE.SphereGeometry(.135,6,5),new THREE.MeshLambertMaterial(),N);
+   const body=new THREE.InstancedMesh(new THREE.BoxGeometry(.55,1.05,.34),new THREE.MeshLambertMaterial({emissive:0x1a2233}),N);
+   const head=new THREE.InstancedMesh(new THREE.SphereGeometry(.17,6,5),new THREE.MeshLambertMaterial({emissive:0x1a1a22}),N);
    const dm2=new THREE.Object3D();const cA=new THREE.Color(),cB=new THREE.Color();
    let i=0;
    for(let r=0;r<rows;r++){
@@ -482,7 +482,7 @@ function buildRingStadium(L,Wd){
      const p=ell(th,rad+rnd()*.5,yy+rnd()*.25);
      dm2.position.copy(p);
      dm2.rotation.set(0,-th+Math.PI/2,0);
-     const sc=.9+rnd()*.25;dm2.scale.set(sc,sc,sc);
+     const sc=1.15+rnd()*.35;dm2.scale.set(sc,sc,sc);
      dm2.updateMatrix();
      body.setMatrixAt(i,dm2.matrix);head.setMatrixAt(i,dm2.matrix);
      const team=rnd()<.62?0:1;
@@ -497,8 +497,8 @@ function buildRingStadium(L,Wd){
    if(body.instanceColor)body.instanceColor.needsUpdate=true;if(head.instanceColor)head.instanceColor.needsUpdate=true;
    const g=new THREE.Group();g.add(body);g.add(head);grp.add(g);return g;
   };
-  const lower=mkTier(1.6,1.9,15.4,10.6,9,150);
-  const upper=mkTier(19.0,13.6,33.4,24.4,10,150);
+  const lower=mkTier(1.6,1.9,15.4,10.6,16,190);
+  const upper=mkTier(19.0,13.6,33.4,24.4,16,190);
   G.crowdGroups=[lower,upper];
   G.crowdBase=0;
  }catch(e){window.__crowdErr=String(e&&e.message||e)}
