@@ -1,9 +1,10 @@
 /* FIFA-style touch controls: remap, size, position, opacity, sensitivity. Saved per device. */
 (function(){
 const KEY='legend_ctl2';
-const ACT={shoot:['تسديد','⚽','#ff6a3d'],pass:['تمرير','➜','#3fd37a'],lob:['لوب','⤴','#45b8ff'],skill:['مراوغة','✦','#b06cff'],sprint:['ركض','⚡','#e6f060'],power:['باور شوت','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 5 14h6l-1 8 9-13h-6z" fill="#fff"/></svg>','#ff3d3d'],curve:['كورة منحنية','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20C4 8 14 4 20 5"/><path d="M15 2l5 3-4 4"/></svg>','#3dd9ff'],through:['تمريرة بينية','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 20 4"/><path d="M11 4h9v9"/><circle cx="5" cy="19" r="1.2" fill="#fff"/></svg>','#7be0a0'],driven:['تمريرة قوية','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l7 6-7 6M12 6l7 6-7 6"/></svg>','#ffa13d'],short:['تمريرة قصيرة','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>','#8fd0ff']};
-const DEF={joy:{s:1,x:0,y:-46,o:1,sens:1},b:{bShoot:{a:'shoot',s:1,x:0,y:0,o:1},bPass:{a:'pass',s:1,x:0,y:0,o:1},bSk1:{a:'skill',s:1,x:0,y:0,o:1},bSk2:{a:'lob',s:1,x:0,y:0,o:1,h:1},bRun:{a:'sprint',s:1,x:0,y:0,o:1},bPow:{a:'power',s:.9,x:0,y:0,o:1,h:1},bCur:{a:'curve',s:.9,x:0,y:0,o:1,h:1},bThr:{a:'through',s:.9,x:0,y:0,o:1,h:1}}};
-const CTX={shoot:[['تسديد','⚽'],['افتكاك','🦵']],pass:[['تمرير','➜'],['تبديل','🔄']],skill:[['مراوغة','✦'],['احتواء','🛡']],lob:[['لوب','⤴'],['ضغط','🔥']],through:[['بينية','🎯'],['ضغط','🔥']]};
+const ACT={shoot:['تسديد','<svg width="26" height="26" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#fff"/><path d="M12 7l3 2.2-1.1 3.6h-3.8L9 9.2z" fill="#14181f"/><path d="M12 3v4M20 9l-5 .2M17 19l-3.1-3.2M7 19l3.1-3.2M4 9l5 .2" stroke="#14181f" stroke-width="1.6"/></svg>','#ff6a3d'],pass:['تمرير','<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h14M13 5l7 7-7 7"/></svg>','#3fd37a'],lob:['لوب','⤴','#45b8ff'],skill:['مهارة','<svg width="24" height="24" viewBox="0 0 24 24"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z" fill="#fff"/></svg>','#b06cff'],sprint:['سرعة','<svg width="24" height="24" viewBox="0 0 24 24"><path d="M13 2 5 14h6l-1 8 9-13h-6z" fill="#fff"/></svg>','#e6f060'],power:['باور شوت','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 5 14h6l-1 8 9-13h-6z" fill="#fff"/></svg>','#ff3d3d'],curve:['كورة منحنية','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20C4 8 14 4 20 5"/><path d="M15 2l5 3-4 4"/></svg>','#3dd9ff'],through:['بينية','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 20 4"/><path d="M11 4h9v9"/><circle cx="5" cy="19" r="1.2" fill="#fff"/></svg>','#7be0a0'],driven:['تمريرة قوية','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l7 6-7 6M12 6l7 6-7 6"/></svg>','#ffa13d'],short:['تمريرة قصيرة','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>','#8fd0ff']};
+ACT.switch=['تبديل','🔄','#667aab'];ACT.slow=['تبطيء','⏱','#58a9d6'];
+const DEF={joy:{s:1,x:0,y:-46,o:1,sens:1},b:{bShoot:{a:'shoot',s:1,x:0,y:0,o:1},bPass:{a:'pass',s:1,x:0,y:0,o:1},bSk1:{a:'skill',s:1,x:0,y:0,o:1},bSk2:{a:'lob',s:1,x:0,y:0,o:1,h:1},bRun:{a:'sprint',s:1,x:0,y:0,o:1},bPow:{a:'power',s:.9,x:0,y:0,o:1,h:1},bCur:{a:'curve',s:.9,x:0,y:0,o:1,h:1},bThr:{a:'through',s:.9,x:0,y:0,o:1,h:1},bThrough:{a:'through',s:1,x:0,y:0,o:1},bSwitch:{a:'switch',s:1,x:0,y:0,o:1},bSlow:{a:'slow',s:1,x:0,y:0,o:1}}};
+const CTX={shoot:[['تسديد','⚽'],['افتكاك','🦵']],pass:[['تمرير','➜'],['ضغط','🔥']],skill:[['مهارة','✦'],['احتواء','🛡']],lob:[['لوب','⤴'],['ضغط','🔥']],through:[['بينية','🎯'],['انزلاق','🦵']],switch:[['تبديل','🔄'],['تبديل','🔄']],slow:[['تبطيء','⏱'],['تبطيء','⏱']]};
 function ownBall(){try{return typeof LM!=='undefined'&&!!LM&&LM.ball.own===LM.P[LM.ctrl]}catch(e){return true}}
 function ctxLabel(a){const c=CTX[a];if(!c)return[ACT[a][0],ACT[a][1]];const v=c[ownBall()?0:1];return[v[0],v[1]]}
 let C;try{C=JSON.parse(localStorage.getItem(KEY));}catch(e){}
@@ -26,11 +27,14 @@ function apply(){
 function fire(a,down){
  const own=ownBall();
  if(a==='sprint'){if(down){IN.sprintBtn=true;IN.sprint=true}else{IN.sprintBtn=false;if(!IN.touchJ)IN.sprint=false}return}
+ if(a==='slow'){IN.slowBtn=!!down;return}
+ if(a==='switch'){if(down)IN.switch=true;return}
  if(!down)return;
  if(!own){ /* defending */
   if(a==='shoot')IN.tackle=true;
-  else if(a==='pass'||a==='skill'||a==='through')IN.switch=true;
-  else if(a==='lob')IN.press=true;
+  else if(a==='through')IN.slideTackle=true;
+  else if(a==='pass'||a==='lob')IN.press=true;
+  else if(a==='skill')IN.switch=true;
   return}
  if(a==='shoot')IN.shoot=true;else if(a==='pass')IN.pass=true;else if(a==='lob')IN.sk2=true;else if(a==='skill')IN.sk1=true;
  else if(a==='through')IN.pthr=true;else if(a==='driven')IN.pdrv=true;else if(a==='short')IN.pshort=true;else if(a==='power')IN.pow=true;else if(a==='curve')IN.crv=true;
@@ -85,6 +89,8 @@ function wire(){
  for(const id in C.b){const b=document.getElementById(id);if(!b||b.__w)continue;b.__w=1;
   const dn=e=>{e.stopImmediatePropagation();e.preventDefault();if(edit)return;b.classList.add('dn');b.style.filter='brightness(1.35)';b.__a=C.b[id].a;b.__downAt=performance.now();
    try{navigator.vibrate&&navigator.vibrate(10)}catch(_){}
+   if(b.__a==='slow'){fire('slow',true);return}
+   if(b.__a==='switch'){fire('switch',true);return}
    if(b.__a==='sprint'){const now=performance.now();if(now-(b.__lastTap||0)<340){if(ownBall())IN.skill2='push';else IN.press=true;b.__lastTap=0}else b.__lastTap=now;fire('sprint',true);return}
    if(b.__a==='skill'&&!ownBall()){IN.jockey=true;return}
    if(/^(shoot|pass|through|lob)$/.test(b.__a))IN.chargeAt=performance.now();
@@ -93,6 +99,8 @@ function wire(){
    if(b.__fl){endFlick(b,e,e.type==='pointerup');return}
    if(!a)return;
    if(a==='sprint'){fire('sprint',false);return}
+   if(a==='slow'){fire('slow',false);return}
+   if(a==='switch')return;
    pressEnd(b,a,e.type==='pointerup')};
   b.addEventListener('pointermove',e=>{if(b.__fl)moveFlick(b,e)},true);
   /* drag in edit mode */
@@ -131,7 +139,7 @@ let chargeEl=null;
 function tickCtx(){
  const mo=document.getElementById('mo');if(!mo)return;
  if(!chargeEl){chargeEl=document.createElement('div');chargeEl.id='chargeBar';
-  chargeEl.style.cssText='position:absolute;right:26px;bottom:196px;width:96px;height:10px;border-radius:6px;background:#0009;border:1px solid #ffffff88;overflow:hidden;display:none;z-index:9;pointer-events:none';
+  chargeEl.style.cssText='position:absolute;right:22px;bottom:196px;width:96px;height:10px;border-radius:6px;background:#0009;border:1px solid #ffffff88;overflow:hidden;display:none;z-index:9;pointer-events:none';
   chargeEl.innerHTML='<i style="display:block;height:100%;width:0;background:linear-gradient(90deg,#3fd37a,#ffd23f,#ff5d3d)"></i>';mo.appendChild(chargeEl)}
  const ca=window.IN&&IN.chargeAt;
  if(ca){const f=Math.min(1,(performance.now()-ca)/600);chargeEl.style.display='block';chargeEl.firstChild.style.width=(f*100)+'%'}
