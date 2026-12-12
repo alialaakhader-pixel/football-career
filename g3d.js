@@ -65,7 +65,7 @@ function makeQ(hex,av){
 const QV=new THREE.Vector3();const BAX=new THREE.Vector3(1,0,0);
 function qAnim(c,p,sp,dt){const A=c.A;let w={Idle:0,Walk:0,Jog:0,Run:0,Sprint:0,Victory:0,Roll:0,Defeat:0,RecieveHit:0,Kick:0,Pass:0,Skill:0,Tackle:0};
  const ov=(n,t0,ts,du)=>{const a=A[n];if(!a)return;c.ov=n;c.ovT=du;a.reset();a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;a.time=t0;a.timeScale=ts;a.play()};
- if(p.skT>0&&!c.skOn)ov('Skill',0,1.5,.95);c.skOn=p.skT>0;
+ if(p.skT>0&&!c.skOn)ov('Skill',0,1.5,p.skDur||.55);c.skOn=p.skT>0;
  if(p.kk>.25&&!c.kkOn){if(p.kd===2)ov('Pass',0,1.45,.8);else ov('Kick',0,1.55,.85)}c.kkOn=p.kk>.05;
  if(c.ovT>0){c.ovT-=dt}
  const down=p.lunge>0&&!!p.slide;if(down&&!c.downOn&&A.Roll){A.Roll.reset();A.Roll.setLoop(THREE.LoopOnce,1);A.Roll.clampWhenFinished=true;A.Roll.timeScale=1.35;A.Roll.play()}c.downOn=down;
@@ -80,19 +80,20 @@ function qAnim(c,p,sp,dt){const A=c.A;let w={Idle:0,Walk:0,Jog:0,Run:0,Sprint:0,
   else w.Run=1;
   if(!A.Jog){w.Walk+=w.Jog;w.Jog=0}if(!A.Run){w.Jog+=w.Run;w.Run=0}}
  for(const k in w){const a=A[k];if(!a)continue;const cur=a.getEffectiveWeight();a.setEffectiveWeight(cur+(w[k]-cur)*Math.min(1,dt*9))}
- /* keep every gait on the same stride phase so blends do not pop the legs */
- if(A.Walk){const ph=(A.Walk.time/(A.Walk.getClip().duration||1))%1;
-  ['Jog','Run','Sprint'].forEach(k=>{if(A[k])A[k].time=ph*(A[k].getClip().duration||1)})}
- A.Walk&&(A.Walk.timeScale=cl2(sp/19,.75,1.35));A.Jog&&(A.Jog.timeScale=cl2(sp/38,.78,1.35));
- A.Run&&(A.Run.timeScale=cl2(sp/62,.8,1.35));A.Sprint&&(A.Sprint.timeScale=cl2(sp/88,.82,1.3));
+ /* NOTE: the q* gait clips are all truncations of ONE source take in which the
+    character starts tipping over after ~0.65s (hips up-vector Y drops from .99
+    to below 0 by 1.3s). They are trimmed to the upright segment in loadReal
+    and ping-ponged in makeR; never phase-sync them into the falling part. */
+ A.Walk&&(A.Walk.timeScale=cl2(sp/15,.8,1.55));A.Jog&&(A.Jog.timeScale=cl2(sp/31,.85,1.5));
+ A.Run&&(A.Run.timeScale=cl2(sp/62,.8,1.35));A.Sprint&&(A.Sprint.timeScale=cl2(sp/62,.9,1.45));
  if(A.Roll)A.Roll.timeScale=1.45;
- c.mixer.update(dt);if(c.fbones&&c.fbones.length){c.g.updateMatrixWorld(true);let by=1e9;const v=QV;c.fbones.forEach(b=>{b.getWorldPosition(v);c.g.worldToLocal(v);if(v.y<by)by=v.y});const sole=by+G.rpK*c.sc;c.o.position.y+=(c.o.position.y-sole-c.o.position.y)*Math.min(1,dt*14)}}
+ c.mixer.update(dt);if(c.fbones&&c.fbones.length){c.g.updateMatrixWorld(true);let by=1e9;const v=QV;c.fbones.forEach(b=>{b.getWorldPosition(v);c.g.worldToLocal(v);if(v.y<by)by=v.y});const sole=by+G.rpK*c.sc;if(isFinite(sole)){const ty=cl2(c.o.position.y-sole,(c.baseY||0)-.3,(c.baseY||0)+.3);c.o.position.y+=(ty-c.o.position.y)*Math.min(1,dt*14)}}}
 
 const RMAP={Idle:'qidle',Walk:'qwalk',Jog:'qjog',Sprint:'qsprint',Run:'mocaprun01',Kick:'885b149d',Pass:'c573490f',Skill:'d8b03a7a',Victory:'qcel',Defeat:'qtired',Roll:'qslide2',RecieveHit:'c40123a0'};
 function rClip(c,bones,rest){const tr=c.tr.map(t=>{const k=t.n.split('.');const b=bones[k[0].replace('mixamorig','')];if(!b)return null;
   if(k[1]==='position'){const v=new Float32Array(t.v.length);for(let i=0;i<v.length;i+=3){v[i]=rest[0];v[i+1]=t.v[i+1]*.01;v[i+2]=rest[2]}return new THREE.VectorKeyframeTrack(b+'.position',t.t,v)}
   return new THREE.QuaternionKeyframeTrack(b+'.quaternion',t.t,Float32Array.from(t.v))}).filter(Boolean);return new THREE.AnimationClip(c.id,c.dur,tr)}
-const FIXROT={'mocaprun01':-1,'885b149d':-1};const TRIMT={Idle:.70,Walk:.92,RecieveHit:.34};
+const FIXROT={'mocaprun01':-1,'885b149d':-1};const TRIMT={Idle:.60,Walk:.60,Jog:.60,Sprint:.60,Victory:.60,Defeat:.60,RecieveHit:.34};
 async function loadReal(){
  const [gl,cj]=await Promise.all([new Promise((res,rej)=>new GLTFLoader().load('assets/p/player_lo.gltf',res,undefined,rej)),fetch('assets/p/clips.json').then(r=>r.json())]);
  const bones={};let hips=null;gl.scene.traverse(n=>{if(n.isBone){const k=n.name.replace(/^mixamorig5/,'').replace(/_\d+$/,'');bones[k]=n.name;if(k==='Hips')hips=n}});
@@ -151,7 +152,7 @@ function makeR(hex,av){
  const s=2.254/2.25;const vb=av?av.b:.90+((kN*13)%9)/45,vh=av?av.h:.93+((kN*11)%10)/55;o.scale.set(s*vb,s*vh,s*vb);o.position.y=-G.rpFoot*s*vh+.01;
  const g=new THREE.Group();g.add(o);
  const mixer=new THREE.AnimationMixer(o);const A={};
- for(const k in G.rp.clips){const a=mixer.clipAction(G.rp.clips[k]);a.play();a.setEffectiveWeight(k==='Idle'?1:0);if(/^(Idle|Walk|Jog|Run|Defeat|RecieveHit)$/.test(k)){const d=G.rp.clips[k].duration||1;a.time=Math.random()*d}A[k]=a}
+ for(const k in G.rp.clips){const a=mixer.clipAction(G.rp.clips[k]);a.play();a.setEffectiveWeight(k==='Idle'?1:0);if(/^(Idle|Walk|Jog|Sprint|Victory|Defeat)$/.test(k))a.setLoop(THREE.LoopPingPong,Infinity);if(/^(Idle|Walk|Jog|Run|Defeat|RecieveHit)$/.test(k)){const d=G.rp.clips[k].duration||1;a.time=Math.random()*d}A[k]=a}
  if(!A.Tackle){try{
   const FB=nm=>{let r=null;o.traverse(x=>{if(!r&&x.isBone&&x.name.indexOf(nm)>=0)r=x});return r};
   const tq=(b,seq)=>{const times=[0,.1,.24,.42,.55];const v=[];seq.forEach(([x,z])=>{const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(x,0,z||0));v.push(q.x,q.y,q.z,q.w)});return new THREE.QuaternionKeyframeTrack(b.name+'.quaternion',times,v)};
@@ -169,7 +170,7 @@ function makeR(hex,av){
  const sh=new THREE.Mesh(new THREE.CircleGeometry(1.0,16),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.5,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.03;g.add(sh);
 
  const fbones=[];o.traverse(n=>{if(n.isBone&&/(Left|Right)(Foot|ToeBase)_/.test(n.name))fbones.push(n)});
- return{g,o,fbones,sc:s*vh,mixer,A,q:true,rleg,hex,ang:0,run:A.Run,walk:A.Walk,la:null,ra:null}}
+ return{g,o,fbones,sc:s*vh,baseY:o.position.y,mixer,A,q:true,rleg,hex,ang:0,run:A.Run,walk:A.Walk,la:null,ra:null}}
 function makeChar(hex,av){
  if(G.rp)return makeR(hex,av);
  if(G.qg)return makeQ(hex,av);
@@ -630,24 +631,27 @@ function renderCore(M){
   c.g.position.set(p.x*SC,0,p.y*SC);
   if(!G.noLod){if(!c._lod){const t=[];c.g.traverse(n=>{if(n.isMesh&&n.isSkinnedMesh){const gm=n.geometry;if(!gm.boundingSphere)gm.computeBoundingSphere();if(gm.boundingSphere&&gm.boundingSphere.radius<.02)t.push(n)}});c._lod=t}
   {const dcam=c.g.position.distanceTo(cam.position),hide=dcam>12;if(c._h!==hide){c._h=hide;for(let li=0;li<c._lod.length;li++)c._lod[li].visible=!hide}const shc=dcam<34;if(c._s!==shc){c._s=shc;c.g.traverse(n=>{if(n.isMesh)n.castShadow=shc})}}}
-  const target=Math.atan2(p.fx,p.fy);let d=target-c.ang;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;c.ang+=cl2(d*Math.min(1,dt*9),-dt*7,dt*7);c.g.rotation.y=c.ang+(p.skT>0&&p.skty===1?(1-p.skT/.9)*Math.PI*2*(p.sd||1):0);
+  const target=Math.atan2(p.fx,p.fy);let d=target-c.ang;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;c.ang+=cl2(d*Math.min(1,dt*9),-dt*7,dt*7);
+  const skP=p.skT>0?cl2(1-p.skT/(p.skDur||.55),0,1):0;
+  c.g.rotation.y=c.ang+(p.skty===1?skP*Math.PI*2*(p.sd||1):p.skty===9?Math.sin(skP*Math.PI)*.55*(p.sd||1):0);
+  if(p.skty===7&&p.skT>0)c.g.position.y=Math.sin(skP*Math.PI)*.5;
   // EL6 locomotion response: translate velocity changes into subtle body lean.
   // This is presentation-only; match movement and saved career state remain untouched.
   if(c._lvx===undefined){c._lvx=p.vx||0;c._lvy=p.vy||0;c._leanX=0;c._leanZ=0}
   const avx=((p.vx||0)-c._lvx)/Math.max(dt,.001),avy=((p.vy||0)-c._lvy)/Math.max(dt,.001);
   const along=avx*(p.fx||0)+avy*(p.fy||1),side=avx*(p.fy||1)-avy*(p.fx||0);
-  const leanX=cl2(along/1900,-.13,.16),leanZ=cl2(-side/2300,-.085,.085);
+  const leanX=cl2(along/2600,-.06,.08),leanZ=cl2(-side/3200,-.05,.05);
   const blend=Math.min(1,dt*7);
   c._leanX+=(leanX-c._leanX)*blend;c._leanZ+=(leanZ-c._leanZ)*blend;
   c._lvx=p.vx||0;c._lvy=p.vy||0;
-  c.g.rotation.x=c._leanX;c.g.rotation.z=c._leanZ;
+  c.g.rotation.x=c._leanX;c.g.rotation.z=c._leanZ+(p.skty===10&&p.skT>0?Math.sin(skP*Math.PI)*.1*(p.sd||1):0);
   if(p.skT>0)c.ang+=dt*0;c.g.rotation.order='YXZ';const rw=cl2((sp-42)/48,0,1),ww=sp>12?1-rw:0;
   if(c.q){qAnim(c,p,sp,dt)}else{
   c.run.setEffectiveWeight(rw);c.walk.setEffectiveWeight(sp>12?Math.max(ww,.001):1);
   const ts=sp>12?cl2(sp/24,.45,3.2):0;c.mixer.timeScale=ts;if(sp<=12){c.walk.time=idleT;c.run.time=0}c.mixer.update(dt);if(sp<=12)c.walk.time=idleT;
   // Only explicit slide actions may lower the fallback rig; routine AI tackles must not tip the whole player over.
   if(p.lunge>0&&p.slide){c.g.rotation.x=Math.max(c.g.rotation.x,-.28);c.g.position.y=-.04}}
-  if(!c.q&&p.cel>0){const t=2-p.cel;c.g.position.y=Math.abs(Math.sin(t*6))*1.1;c.g.rotation.y=c.ang+t*5;if(c.la){c.la.rotation.z=2.4;c.ra.rotation.z=-2.4}}
+  if(p.cel>0){const t=2-p.cel;c.g.position.y=Math.abs(Math.sin(t*6))*(c.q?.55:1.1);if(!c.q){c.g.rotation.y=c.ang+t*5;if(c.la){c.la.rotation.z=2.4;c.ra.rotation.z=-2.4}}}
   if(p.kk>0){p.kk-=dt;if(c.rleg&&!c.q){const k=Math.sin((1-p.kk/.3)*Math.PI);c.rleg.rotateX(-k*1.3)}}
  });
  {const B0=M.ball,sp0=Math.hypot(B0.vx,B0.vy);G.th.unshift([B0.x*SC,.3,B0.y*SC]);if(G.th.length>20)G.th.pop();G.trail.forEach((m,i)=>{const h=G.th[(i+1)*2];m.visible=!!(h&&sp0>430&&G.fx!==false);if(m.visible)m.position.set(h[0],h[1],h[2])})}

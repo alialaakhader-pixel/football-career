@@ -13,8 +13,8 @@ ok('physics substepped at 120Hz', idx.includes('Math.ceil(dt/(1/120))'));
 ok('ball receive does not teleport', idx.includes('if(Math.hypot(B.x-p.x,B.y-p.y)>34)'));
 ok('gamepad stick + buttons polled', idx.includes('full gamepad control'));
 ok('sprint gait band exists', g3d.includes("w.Sprint=band(78,92)"));
-ok('gaits phase-synced', g3d.includes('same stride phase'));
-ok('forward lean sign fixed', g3d.includes('const leanX=cl2(along/1900'));
+ok('gaits ping-pong, not phase-synced into the fall', g3d.includes('LoopPingPong') && !g3d.includes('same stride phase'));
+ok('forward lean small and capped', g3d.includes('const leanX=cl2(along/2600,-.06,.08)'));
 ok('kick leg not double-driven', g3d.includes('if(c.rleg&&!c.q)'));
 ok('ball rolls on world axis', g3d.includes('rotateOnWorldAxis(BAX'));
 
@@ -71,5 +71,110 @@ for(let t=0;t<3;t+=1/60){ step(q,0,0,72,1/60); if(Math.hypot(q.vx,q.vy)<3){stopT
 console.log('stop time', stopT.toFixed(2),'s, distance', Math.abs(q.y).toFixed(1),'u');
 ok('stops in under a second', stopT>0 && stopT<1);
 
-console.log(fails?`\n${fails} FAILURES`:'\nALL PASS');
+console.log(fails?`\n${fails} FAILURES (part 1)`:'\nALL PASS (part 1)');
+
+
+// --- camera-relative analogue directions ---
+const cm = idx.match(/function camMap\(ix,iy,fx,fy\)\{[^\n]*\}/);
+ok('camMap found', !!cm);
+const camMap = eval('(' + cm[0].replace('function camMap','function') + ')');
+const near=(a,b)=>Math.abs(a-b)<1e-6;
+// default behind camera: forward = -y. Right stick must go screen-right (+x), never left.
+let v=camMap(1,0,0,-1);  ok('analog right -> screen right (behind cam)', near(v.x,1)&&near(v.y,0), JSON.stringify(v));
+v=camMap(-1,0,0,-1);     ok('analog left -> screen left (behind cam)', near(v.x,-1)&&near(v.y,0));
+v=camMap(0,-1,0,-1);     ok('analog up -> away from camera', near(v.x,0)&&near(v.y,-1));
+v=camMap(0,1,0,-1);      ok('analog down -> toward camera', near(v.x,0)&&near(v.y,1));
+// side camera: forward approx (-0.97,-0.26); right stick must follow screen-right basis
+v=camMap(1,0,-0.97,-0.26); ok('analog right -> screen right (side cam)', v.x>0 && v.y<-0.9, JSON.stringify(v));
+v=camMap(0,-1,-0.97,-0.26); ok('analog up -> away (side cam)', v.x<-0.9 && v.y<0);
+// first-person facing +y (toward default camera): screen-right is world -x
+v=camMap(1,0,0,1);       ok('analog right -> screen right (first person)', near(v.x,-1)&&near(v.y,0));
+v=camMap(0,-1,0,1);      ok('analog up -> facing direction (first person)', near(v.x,0)&&near(v.y,1));
+
+// --- players must not fall: gait clips stay upright inside their trim ---
+const clips = JSON.parse(fs.readFileSync(new URL('../assets/p/clips.json', import.meta.url),'utf8'));
+const byId = Object.fromEntries(clips.map(c=>[c.id,c]));
+const trimM = g3d.match(/const TRIMT=\{([^}]*)\}/);
+ok('TRIMT found', !!trimM);
+const TRIM = Object.fromEntries([...trimM[1].matchAll(/(\w+):([\d.]+)/g)].map(m=>[m[1],+m[2]]));
+const RMAP = {Idle:'qidle',Walk:'qwalk',Jog:'qjog',Sprint:'qsprint',Victory:'qcel',Defeat:'qtired'};
+function hipsUpY(q){ // rotate local +Y by quaternion (x,y,z,w)
+  const [x,y,z,w]=q;
+  return 1-2*(x*x+z*z);
+}
+for (const [name,id] of Object.entries(RMAP)){
+  const c=byId[id], tr=c.tr.find(t=>t.n.endsWith('Hips.quaternion'));
+  const lim=TRIM[name] ?? c.dur;
+  let minUp=1;
+  tr.t.forEach((t,i)=>{ if(t<=lim) minUp=Math.min(minUp, hipsUpY(tr.v.slice(i*4,i*4+4))); });
+  ok(name+' clip upright within trim (no falling)', minUp>0.9, 'minUpY='+minUp.toFixed(3)+' trim='+lim);
+}
+// and prove the untrimmed source really does fall (regression guard)
+{
+  const c=byId['qwalk'], tr=c.tr.find(t=>t.n.endsWith('Hips.quaternion'));
+  let minUp=1; tr.t.forEach((t,i)=>{ minUp=Math.min(minUp, hipsUpY(tr.v.slice(i*4,i*4+4))); });
+  ok('untrimmed qwalk source does tip over (why trim exists)', minUp<0, 'minUpY='+minUp.toFixed(3));
+}
+ok('roulette spin uses real skill duration', g3d.includes('1-p.skT/(p.skDur||.55)') && !g3d.includes('1-p.skT/.9'));
+
+// --- FC-style skills ---
+const skM = idx.match(/function skillMove\(c,mode,ci,sprinting\)\{[\s\S]*?\n return true\}/);
+ok('skillMove found', !!skM);
+function runSkill({mode=null, ci={x:0,y:-1}, sprinting=false, own=true, cd=0}={}){
+  const c={t:0,i:4,x:324,y:500,vx:0,vy:-60,fx:0,fy:-1,skCd:cd,user:true};
+  const def={t:1,i:3,x:340,y:470,vx:10,vy:10,gk:false,tcd:0};
+  globalThis.LM={P:[c,def],ball:{own:own?c:def},stats:{}};
+  globalThis.flash=()=>{}; globalThis.beep=()=>{};
+  globalThis.dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  const fn=eval('('+skM[0].replace('function skillMove','function')+')');
+  const r=fn(c,mode,ci,sprinting);
+  return {c,r};
+}
+let r1=runSkill({ci:{x:0,y:-1},sprinting:true});
+ok('rainbow flick triggers sprinting forward', r1.r===true && r1.c.skty===7 && r1.c.skBallH>0 && r1.c.vy<-150, JSON.stringify(r1.c));
+let r2=runSkill({ci:{x:1,y:0}});
+ok('lane change goes to analogue side', r2.c.skty===10 && r2.c.vx>150, JSON.stringify(r2.c));
+let r3=runSkill({ci:{x:0,y:1}});
+ok('pull-back analogue -> heel to heel burst forward', r3.c.skty===8 && r3.c.vy<-100);
+let r4=runSkill({mode:'roulette',ci:{x:0,y:-1}});
+ok('roulette mode works', r4.c.skty===1 && Math.abs(r4.c.skDur-.62)<1e-9);
+let r5=runSkill({own:false});
+ok('skill blocked without the ball', r5.r===false);
+let r6=runSkill({cd:.8});
+ok('skill blocked during cooldown', r6.r===false);
+let r7=runSkill({mode:'sl',ci:{x:0,y:0,basis:{rx:1,ry:0}}});
+ok('flick left goes screen-left', r7.c.vx<-150, JSON.stringify(r7.c));
+let r8=runSkill({mode:'sr',ci:{x:0,y:0,basis:{rx:1,ry:0}}});
+ok('flick right goes screen-right', r8.c.vx>150);
+ok('skill sets cooldown', r1.c.skCd>1);
+
+// --- FC-style buttons: tap / hold / double, with and without ball ---
+const baM = idx.match(/function btnAction\(a,kind\)\{[\s\S]*?\}\n(?=function liveStep)/);
+ok('btnAction found', !!baM);
+function runBtn(a,kind,own){
+  const c={i:4}; globalThis.LM={ctrl:4,P:[,,,,c],ball:{own:own?c:{i:9}}};
+  globalThis.IN={};
+  eval('('+baM[0].replace('function btnAction','function')+')')(a,kind);
+  return globalThis.IN;
+}
+ok('shoot tap with ball shoots', runBtn('shoot','tap',true).shoot===true);
+ok('shoot hold with ball = power shot', runBtn('shoot','hold',true).pow===true);
+ok('shoot double with ball = chip', runBtn('shoot','double',true).shot2==='chip');
+ok('shoot tap without ball = tackle', runBtn('shoot','tap',false).tackle===true);
+ok('shoot hold without ball = slide tackle', runBtn('shoot','hold',false).slideTackle===true);
+ok('pass tap with ball passes', runBtn('pass','tap',true).pass===true);
+ok('pass hold with ball = lob/cross', runBtn('pass','hold',true).pass2==='lob');
+ok('pass double with ball = short pass', runBtn('pass','double',true).pass2==='short');
+ok('pass tap without ball = switch player', runBtn('pass','tap',false).switch===true);
+ok('pass hold without ball = team pressure', runBtn('pass','hold',false).press===true);
+ok('skill hold with ball = rainbow', runBtn('skill','hold',true).skill2==='rainbow');
+ok('skill double with ball = roulette', runBtn('skill','double',true).skill2==='roulette');
+ok('through hold with ball = high through ball', runBtn('through','hold',true).pass2==='hlob');
+const ui4 = fs.readFileSync(new URL('../ui4.js', import.meta.url),'utf8');
+ok('touch buttons context labels', ui4.includes('CTX=') && ui4.includes('ctxLabel'));
+ok('touch hold/double handlers', ui4.includes('function fireHold') && ui4.includes('function fireDouble') && ui4.includes('function pressEnd'));
+ok('charge meter present', ui4.includes('chargeBar'));
+ok('jockey contain on skill hold without ball', ui4.includes('IN.jockey=true') && idx.includes('IN.jockey&&'));
+
+console.log(fails?`\n${fails} FAILURES (part 2)`:'\nALL PASS (part 2)');
 process.exit(fails?1:0);
