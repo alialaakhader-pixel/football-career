@@ -669,7 +669,7 @@ function renderCore(M){
  if(G.led)G.led.offset.x=(performance.now()/9000)%1;if(G.flashM&&G.fx!==false){const fp=G.flashPos;if(Math.random()<.07){G.flashM.opacity=.85;G._fl=2;G.flashM.size=1+Math.random()*1.4}if(G._fl>0){G._fl--}else G.flashM.opacity*=.7}
  crowdTex.forEach((t,i)=>{t.offset.y=Math.abs(Math.sin(performance.now()/(380+i*37)))*.01});
  if(composer)composer.render();else renderer.render(scene,cam);
- G.rainTick(Math.min(dt,.05));fpsN++;fpsA=fpsA*.95+(1/Math.max(dt,.001))*.05;if(QL===0&&fpsN>240&&fpsA<13&&!G.noAuto){G.ready=false;G.off=true;G.fallbackMsg='الجهاز بطيء على 3D، تم التحويل لوضع 2D الخفيف';fpsN=0}if(fpsN>120&&fpsA<26&&!G.noAuto){if((G.rs||1)>0.74){G.rs=Math.max(0.72,(G.rs||1)*0.86);G.setQuality(QL)}else if(QL>0){QL--;G.setQuality(QL);G.autoDrop=QL}fpsN=0;fpsA=60}};
+ G.rainTick(Math.min(dt,.05));fpsN++;fpsA=fpsA*.95+(1/Math.max(dt,.001))*.05;if(QL===0&&fpsN>240&&fpsA<13&&!G.noAuto&&(G.rs||1)>0.5){G.rs=Math.max(0.5,(G.rs||1)*0.85);G.setQuality(QL);fpsN=0}if(fpsN>120&&fpsA<26&&!G.noAuto){if((G.rs||1)>0.74){G.rs=Math.max(0.72,(G.rs||1)*0.86);G.setQuality(QL)}else if(QL>0){QL--;G.setQuality(QL);G.autoDrop=QL}fpsN=0;fpsA=60}};
 let hist=[],rpBadge=null,rpLast=null;
 function badge(on){if(!rpBadge){rpBadge=document.createElement('div');rpBadge.style.cssText='position:absolute;top:44px;right:12px;z-index:6;background:#e22;color:#fff;font:900 14px sans-serif;padding:4px 10px;border-radius:6px;letter-spacing:1px;pointer-events:none';rpBadge.textContent='🎬 إعادة';(cvs.parentNode||document.body).appendChild(rpBadge)}rpBadge.style.display=on?'block':'none'}
 G.render=function(M){
