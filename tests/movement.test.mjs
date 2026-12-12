@@ -13,7 +13,7 @@ ok('physics substepped at 120Hz', idx.includes('Math.ceil(dt/(1/120))'));
 ok('ball receive does not teleport', idx.includes('if(Math.hypot(B.x-p.x,B.y-p.y)>34)'));
 ok('gamepad stick + buttons polled', idx.includes('full gamepad control'));
 ok('sprint gait band exists', g3d.includes("w.Sprint=band(78,92)"));
-ok('gaits ping-pong, not phase-synced into the fall', g3d.includes('LoopPingPong') && !g3d.includes('same stride phase'));
+ok('no phase-sync into a falling take', !g3d.includes('same stride phase'));
 ok('forward lean small and capped', g3d.includes('const leanX=cl2(along/2600,-.06,.08)'));
 ok('kick leg not double-driven', g3d.includes('if(c.rleg&&!c.q)'));
 ok('ball rolls on world axis', g3d.includes('rotateOnWorldAxis(BAX'));
@@ -91,30 +91,48 @@ v=camMap(0,-1,-0.97,-0.26); ok('analog up -> away (side cam)', v.x<-0.9 && v.y<0
 v=camMap(1,0,0,1);       ok('analog right -> screen right (first person)', near(v.x,-1)&&near(v.y,0));
 v=camMap(0,-1,0,1);      ok('analog up -> facing direction (first person)', near(v.x,0)&&near(v.y,1));
 
-// --- players must not fall: gait clips stay upright inside their trim ---
+// --- players must not fall: locomotion clips are real upright Mixamo takes ---
+// Regression: the old q* clips were all ONE tripping/falling take; even trimmed
+// to 0.6s the pose reads as falling (arms windmilling, chest 28deg off vertical).
 const clips = JSON.parse(fs.readFileSync(new URL('../assets/p/clips.json', import.meta.url),'utf8'));
 const byId = Object.fromEntries(clips.map(c=>[c.id,c]));
-const trimM = g3d.match(/const TRIMT=\{([^}]*)\}/);
-ok('TRIMT found', !!trimM);
-const TRIM = Object.fromEntries([...trimM[1].matchAll(/(\w+):([\d.]+)/g)].map(m=>[m[1],+m[2]]));
-const RMAP = {Idle:'qidle',Walk:'qwalk',Jog:'qjog',Sprint:'qsprint',Victory:'qcel',Defeat:'qtired'};
-function hipsUpY(q){ // rotate local +Y by quaternion (x,y,z,w)
-  const [x,y,z,w]=q;
-  return 1-2*(x*x+z*z);
+const rmapM = g3d.match(/const RMAP=\{([^}]*)\}/);
+ok('RMAP found', !!rmapM);
+const RMAP = Object.fromEntries([...rmapM[1].matchAll(/(\w+):'([^']+)'/g)].map(m=>[m[1],m[2]]));
+ok('no tripping q* clip used for locomotion/idle/celebration',
+   !['Idle','Walk','Jog','Sprint','Victory','Defeat'].some(k=>RMAP[k].startsWith('q')),
+   JSON.stringify(RMAP));
+const qmul=(a,b)=>[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],
+                    a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],
+                    a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],
+                    a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]];
+function chestWorst(id, fixRot){
+  const c=byId[id];
+  const tr=n=>c.tr.find(t=>t.n.endsWith(n+'.quaternion'));
+  const sample=(t,time)=>{let bi=0;for(let i=0;i<t.t.length;i++)if(Math.abs(t.t[i]-time)<Math.abs(t.t[bi]-time))bi=i;
+    return t.v.slice(bi*4,bi*4+4)};
+  let worst=0;
+  for(let i=0;i<=60;i++){
+    const time=c.dur*i/60; let q=[0,0,0,1];
+    for(const bn of ['Hips','Spine','Spine1','Spine2']){const t=tr(bn); if(t)q=qmul(q,sample(t,time));}
+    if(fixRot){const s=Math.sin(-Math.PI/4); q=qmul([s,0,0,Math.cos(-Math.PI/4)],q);}
+    const upY=1-2*(q[0]*q[0]+q[2]*q[2]);
+    worst=Math.max(worst, Math.acos(Math.max(-1,Math.min(1,upY)))*180/Math.PI);
+  }
+  return worst;
 }
-for (const [name,id] of Object.entries(RMAP)){
-  const c=byId[id], tr=c.tr.find(t=>t.n.endsWith('Hips.quaternion'));
-  const lim=TRIM[name] ?? c.dur;
-  let minUp=1;
-  tr.t.forEach((t,i)=>{ if(t<=lim) minUp=Math.min(minUp, hipsUpY(tr.v.slice(i*4,i*4+4))); });
-  ok(name+' clip upright within trim (no falling)', minUp>0.9, 'minUpY='+minUp.toFixed(3)+' trim='+lim);
+for (const name of ['Idle','Walk','Jog','Run','Sprint','Defeat']){
+  const w=chestWorst(RMAP[name], RMAP[name]==='mocaprun01');
+  ok(name+' clip chest stays upright (<20deg) whole clip', w<20, 'worst='+w.toFixed(1)+'deg clip='+RMAP[name]);
 }
-// and prove the untrimmed source really does fall (regression guard)
 {
-  const c=byId['qwalk'], tr=c.tr.find(t=>t.n.endsWith('Hips.quaternion'));
-  let minUp=1; tr.t.forEach((t,i)=>{ minUp=Math.min(minUp, hipsUpY(tr.v.slice(i*4,i*4+4))); });
-  ok('untrimmed qwalk source does tip over (why trim exists)', minUp<0, 'minUpY='+minUp.toFixed(3));
+  const w=chestWorst(RMAP.Victory,false);
+  ok('Victory clip is a jump celebration (<50deg, never horizontal)', w<50, 'worst='+w.toFixed(1)+'deg');
+  const old=chestWorst('qidle',false);
+  ok('old qidle source really falls (regression guard)', old>90, 'worst='+old.toFixed(1)+'deg');
 }
+ok('duplicate source clips cloned into distinct actions', g3d.includes('rClip(c,bones,rest).clone()'));
+ok('locomotion loops repeat (no ping-pong moonwalk)', g3d.includes('/^(Idle|Victory|Defeat)$/.test(k))a.setLoop(THREE.LoopPingPong'));
 ok('roulette spin uses real skill duration', g3d.includes('1-p.skT/(p.skDur||.55)') && !g3d.includes('1-p.skT/.9'));
 
 // --- FC-style skills ---
@@ -188,19 +206,24 @@ ok('no legend_3d off switch', !idx.includes('legend_3d'));
 
 // --- cache / 2D removal / loading / FIFA flick map ---
 const sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-ok('sw cache version bumped', sw.includes("el6-media-v5"));
+ok('sw cache version bumped', sw.includes("el6-media-v6"));
 ok('sw code is network-only (never cached)', sw.includes('NETWORK-ONLY') && sw.includes('if(!isMedia)return'));
 ok('sw skipWaiting + claim + delete old', sw.includes('skipWaiting') && sw.includes('clients.claim') && sw.includes('caches.delete'));
 ok('sw registration checks updates', idx.includes("updateViaCache:'none'") && idx.includes('controllerchange'));
 ok('no 2D match fallback draw', !idx.includes('function drawP') && idx.includes('3D only: never fall back'));
 ok('loading clips has timeout + retry', g3d.includes('withTimeout') && g3d.includes('loadReal retry'));
 ok('fallback gait clips trimmed', g3d.includes("RecieveHit:.34}[c.name]"));
+ok('no R2 label on touch buttons', !idx.includes('R2<br>') && !idx.includes('R2 •'));
+ok('FC cluster: shoot biggest bottom-right', idx.includes('#bShoot{right:18px;bottom:16px;width:92px'));
+ok('duplicate tackle button hidden (shoot becomes tackle)', idx.includes('#bTackle{display:none}'));
+ok('through/switch/slow wired in ui4', ui4.includes("bThrough:{a:'through'") && ui4.includes("a==='slow'") && ui4.includes("a==='switch'"));
+ok('loading log does not clobber frame timestamp', idx.includes('window.__ldLog') && !idx.includes('window.__lt=window.__lt||[]'));
 const fl = ui4.match(/const FLICK=\{[^}]*\}[^;]*;/);
 ok('flick map includes through button', ui4.includes("through:{up:['hlob'"));
 ok('flick right on pass = short pass', ui4.includes("right:['short','قصيرة']"));
 ok('flick through routes to pass2', ui4.includes("f.act==='through')IN.pass2=m"));
-ok('script versions bumped for cache busting', idx.includes('aaa-20261213-1'));
-ok('visible build badge', idx.includes('EL6 AAA') && idx.includes('v2026.12.13-1'));
+ok('script versions bumped for cache busting', idx.includes('aaa-20261213-2'));
+ok('visible build badge', idx.includes('EL6 AAA') && idx.includes('v2026.12.13-2'));
 ok('broadcast camera default', g3d.includes('[19,31,0,7]') && g3d.includes('legend_cm_v4'));
 ok('checker mow pitch', g3d.includes('(i+j)%2'));
 ok('sky dome present', g3d.includes('SphereGeometry(380'));
