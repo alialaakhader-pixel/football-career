@@ -471,8 +471,9 @@ function buildRingStadium(L,Wd){
   const kitB=[0xd93a4a,0xf2c200,0x2bb36a,0xffffff,0xf08a2a];
   const mkTier=(r0,y0,r1,y1,rows,per)=>{
    const N=rows*per;
-   const body=new THREE.InstancedMesh(new THREE.BoxGeometry(.55,1.05,.34),new THREE.MeshLambertMaterial({emissive:0x1a2233}),N);
-   const head=new THREE.InstancedMesh(new THREE.SphereGeometry(.17,6,5),new THREE.MeshLambertMaterial({emissive:0x1a1a22}),N);
+   const body=new THREE.InstancedMesh(new THREE.BoxGeometry(.46,1.02,.28),new THREE.MeshLambertMaterial({emissive:0x151b2b}),N);
+   const shoul=new THREE.InstancedMesh(new THREE.BoxGeometry(.64,.22,.32),new THREE.MeshLambertMaterial({emissive:0x151b2b}),N);
+   const head=new THREE.InstancedMesh(new THREE.SphereGeometry(.145,8,6),new THREE.MeshLambertMaterial({emissive:0x201a18}),N);
    const dm2=new THREE.Object3D();const cA=new THREE.Color(),cB=new THREE.Color();
    let i=0;
    for(let r=0;r<rows;r++){
@@ -480,25 +481,27 @@ function buildRingStadium(L,Wd){
     for(let k=0;k<per;k++){
      const th=(k/per)*TAU+((r%2)*.5/per)*TAU+rnd()*0.02;
      const p=ell(th,rad+rnd()*.5,yy+rnd()*.25);
-     dm2.position.copy(p);
+     const sc=1.12+rnd()*.4;
      dm2.rotation.set(0,-th+Math.PI/2,0);
-     const sc=1.15+rnd()*.35;dm2.scale.set(sc,sc,sc);
-     dm2.updateMatrix();
-     body.setMatrixAt(i,dm2.matrix);head.setMatrixAt(i,dm2.matrix);
+     dm2.scale.set(sc,sc,sc);
+     dm2.position.set(p.x,p.y+.52*sc,p.z);dm2.updateMatrix();body.setMatrixAt(i,dm2.matrix);
+     dm2.position.set(p.x,p.y+1.06*sc,p.z);dm2.updateMatrix();shoul.setMatrixAt(i,dm2.matrix);
+     dm2.position.set(p.x,p.y+1.26*sc,p.z);dm2.updateMatrix();head.setMatrixAt(i,dm2.matrix);
      const team=rnd()<.62?0:1;
      cA.setHex((team?kitB:kitA)[(rnd()*5)|0]);
      if(rnd()<.12)cA.setHex(0x22283a);
-     body.setColorAt(i,cA);
+     cA.offsetHSL(0,0,(rnd()-.5)*.13);
+     body.setColorAt(i,cA);shoul.setColorAt(i,cA);
      cB.setHex(skin[(rnd()*skin.length)|0]);head.setColorAt(i,cB);
      i++;
     }
    }
-   body.instanceMatrix.needsUpdate=true;head.instanceMatrix.needsUpdate=true;
-   if(body.instanceColor)body.instanceColor.needsUpdate=true;if(head.instanceColor)head.instanceColor.needsUpdate=true;
-   const g=new THREE.Group();g.add(body);g.add(head);grp.add(g);return g;
+   body.instanceMatrix.needsUpdate=true;shoul.instanceMatrix.needsUpdate=true;head.instanceMatrix.needsUpdate=true;
+   if(body.instanceColor)body.instanceColor.needsUpdate=true;if(shoul.instanceColor)shoul.instanceColor.needsUpdate=true;if(head.instanceColor)head.instanceColor.needsUpdate=true;
+   const g=new THREE.Group();g.add(body);g.add(shoul);g.add(head);grp.add(g);return g;
   };
-  const lower=mkTier(1.6,1.9,15.4,10.6,16,190);
-  const upper=mkTier(19.0,13.6,33.4,24.4,16,190);
+  const lower=mkTier(1.6,1.9,15.4,10.6,20,240);
+  const upper=mkTier(19.0,13.6,33.4,24.4,20,240);
   G.crowdGroups=[lower,upper];
   G.crowdBase=0;
  }catch(e){window.__crowdErr=String(e&&e.message||e)}
