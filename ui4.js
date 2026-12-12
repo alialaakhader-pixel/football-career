@@ -64,13 +64,13 @@ function pressEnd(b,a,ok){
 }
 
 /* 4-arrow flick menu on pass and shoot buttons */
-const FLICK={pass:{up:['lob','لوب'],down:['drv','أرضية'],left:['hlob','لوب قوي'],right:['short','قصيرة']},skill:{up:['push','انطلاقة'],down:['back','سحب'],left:['sl','يسار'],right:['sr','يمين']},shoot:{up:['chip','مرفوعة'],right:['drv','أرضية'],left:['feint','تمويه'],down:['crv','منحنية']}};
+const FLICK={pass:{up:['lob','لوب/عرضية'],down:['drv','قوية أرضية'],left:['hlob','عالية قوية'],right:['short','قصيرة']},through:{up:['hlob','بينية عالية'],down:['drv','بينية قوية'],left:['short','بينية قصيرة'],right:['thr','بينية سريعة']},skill:{up:['push','انطلاقة'],down:['back','كعب لكعب'],left:['sl','تغيير يسار'],right:['sr','تغيير يمين']},shoot:{up:['chip','لوب مرفوعة'],right:['drv','أرضية قوية'],left:['feint','تمويه'],down:['crv','منحنية']}};
 let flk=null;
 function flDir(f,e){const dx=e.clientX-f.x0,dy=e.clientY-f.y0;if(Math.hypot(dx,dy)<18)return null;return Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up')}
 function showFl(f){if(f.el)return;const r=f.b.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,m=FLICK[f.act],R=r.width/2+22,S=40;const el=document.createElement('div');el.style.cssText='position:fixed;left:0;top:0;z-index:90;pointer-events:none;font-family:inherit';
  const rot={up:0,right:90,down:180,left:270},P={up:[0,-R],down:[0,R],left:[-R,0],right:[R,0]};const W=innerWidth,H=innerHeight;
  el.innerHTML=Object.keys(P).map(k=>{const x=Math.max(2,Math.min(W-S-2,cx+P[k][0]-S/2)),y=Math.max(2,Math.min(H-S-2,cy+P[k][1]-S/2));
- return `<div data-k="${k}" style="position:fixed;left:${x}px;top:${y}px;width:${S}px;height:${S}px;border-radius:50%;background:#0b1630d9;border:2px solid #ffffffcc;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 2px 6px #0008"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffd24a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" style="transform:rotate(${rot[k]}deg)"><path d="M12 20V5M5 11l7-7 7 7"/></svg><span style="font-size:8px;line-height:1;margin-top:1px">${m[k][1]}</span></div>`}).join('');
+ return `<div data-k="${k}" style="position:fixed;left:${x}px;top:${y}px;width:${S+14}px;height:${S+14}px;border-radius:50%;background:#0b1630d9;border:2px solid #ffffffcc;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 2px 6px #0008"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffd24a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" style="transform:rotate(${rot[k]}deg)"><path d="M12 20V5M5 11l7-7 7 7"/></svg><span style="font-size:9px;font-weight:800;line-height:1;margin-top:1px">${m[k][1]}</span></div>`}).join('');
  document.body.appendChild(el);f.el=el}
 function hiFl(f,k){if(!f.el)return;f.el.querySelectorAll('[data-k]').forEach(d=>{const on=d.dataset.k===k;d.style.background=on?'#ffd24a':'#0b1630d9';d.style.color=on?'#000':'#fff';d.firstChild.style.stroke=on?'#000':'#ffd24a';d.style.transform=on?'scale(1.2)':''})}
 function startFlick(b,e){flk={b,act:b.__a,x0:e.clientX,y0:e.clientY,el:null,tm:0};b.__fl=flk;try{b.setPointerCapture(e.pointerId)}catch(_){}}
@@ -80,7 +80,7 @@ function endFlick(b,e,ok){const f=b.__fl;b.__fl=null;flk=null;if(!f)return;clear
  if(!k){pressEnd(f.b,f.act,true);return}
  const m=FLICK[f.act][k][0];
  if(!own){if(f.act==='shoot')IN.slideTackle=true;else if(f.act==='pass')IN.press=true;else IN.switch=true;return}
- if(f.act==='pass')IN.pass2=m;else if(f.act==='skill')IN.skill2=m;else IN.shot2=m}
+ if(f.act==='pass'||f.act==='through')IN.pass2=m;else if(f.act==='skill')IN.skill2=m;else IN.shot2=m}
 function wire(){
  for(const id in C.b){const b=document.getElementById(id);if(!b||b.__w)continue;b.__w=1;
   const dn=e=>{e.stopImmediatePropagation();e.preventDefault();if(edit)return;b.classList.add('dn');b.style.filter='brightness(1.35)';b.__a=C.b[id].a;b.__downAt=performance.now();

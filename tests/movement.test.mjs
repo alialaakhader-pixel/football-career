@@ -186,5 +186,20 @@ ok('no play-in-2D option anywhere', !idx.includes('وضع 2D') && !idx.includes(
 ok('quality cycles 3D levels only', idx.includes('let n=(G3D.quality()+1)%3'));
 ok('no legend_3d off switch', !idx.includes('legend_3d'));
 
+// --- cache / 2D removal / loading / FIFA flick map ---
+const sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+ok('sw cache version bumped', sw.includes("legend-shell-v4"));
+ok('sw code is network-first', sw.includes("cache:'no-cache'") && sw.includes('isCode'));
+ok('sw skipWaiting + claim + delete old', sw.includes('skipWaiting') && sw.includes('clients.claim') && sw.includes('caches.delete'));
+ok('sw registration checks updates', idx.includes("updateViaCache:'none'") && idx.includes('controllerchange'));
+ok('no 2D match fallback draw', !idx.includes('function drawP') && idx.includes('3D only: never fall back'));
+ok('loading clips has timeout + retry', g3d.includes('withTimeout') && g3d.includes('loadReal retry'));
+ok('fallback gait clips trimmed', g3d.includes("RecieveHit:.34}[c.name]"));
+const fl = ui4.match(/const FLICK=\{[^}]*\}[^;]*;/);
+ok('flick map includes through button', ui4.includes("through:{up:['hlob'"));
+ok('flick right on pass = short pass', ui4.includes("right:['short','قصيرة']"));
+ok('flick through routes to pass2', ui4.includes("f.act==='through')IN.pass2=m"));
+ok('script versions bumped for cache busting', idx.includes('ui4.js?v=16') && idx.includes('el6-gameplay-27'));
+
 console.log(fails?`\n${fails} FAILURES (part 2)`:'\nALL PASS (part 2)');
 process.exit(fails?1:0);
