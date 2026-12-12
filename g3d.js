@@ -465,6 +465,7 @@ function buildRingStadium(L,Wd){
  const rim2=new THREE.DirectionalLight(0x9fc0ff,.28);rim2.position.set(80,35,65);grp.add(rim2);
  // ---- real low-poly spectators (instanced, two draw calls per tier) ----
  try{
+  const rnd=Math.random;
   const skin=[0xe8b98f,0xd6a077,0xb87b52,0x8d5a38,0x5e3a24];
   const kitA=[0x3d80f0,0x1b3fa0,0xffffff,0xeef4ff,0x2b3a5c];
   const kitB=[0xd93a4a,0xf2c200,0x2bb36a,0xffffff,0xf08a2a];
