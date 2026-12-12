@@ -463,6 +463,44 @@ function buildRingStadium(L,Wd){
  // night blue light
  const rim=new THREE.DirectionalLight(0x6f9dff,.5);rim.position.set(-70,45,-55);grp.add(rim);
  const rim2=new THREE.DirectionalLight(0x9fc0ff,.28);rim2.position.set(80,35,65);grp.add(rim2);
+ // ---- real low-poly spectators (instanced, two draw calls per tier) ----
+ try{
+  const skin=[0xe8b98f,0xd6a077,0xb87b52,0x8d5a38,0x5e3a24];
+  const kitA=[0x3d80f0,0x1b3fa0,0xffffff,0xeef4ff,0x2b3a5c];
+  const kitB=[0xd93a4a,0xf2c200,0x2bb36a,0xffffff,0xf08a2a];
+  const mkTier=(r0,y0,r1,y1,rows,per)=>{
+   const N=rows*per;
+   const body=new THREE.InstancedMesh(new THREE.BoxGeometry(.42,.8,.26),new THREE.MeshLambertMaterial(),N);
+   const head=new THREE.InstancedMesh(new THREE.SphereGeometry(.135,6,5),new THREE.MeshLambertMaterial(),N);
+   const dm2=new THREE.Object3D();const cA=new THREE.Color(),cB=new THREE.Color();
+   let i=0;
+   for(let r=0;r<rows;r++){
+    const t=(r+1)/rows, rad=r0+(r1-r0)*t, yy=y0+(y1-y0)*t;
+    for(let k=0;k<per;k++){
+     const th=(k/per)*TAU+((r%2)*.5/per)*TAU+rnd()*0.02;
+     const p=ell(th,rad+rnd()*.5,yy+rnd()*.25);
+     dm2.position.copy(p);
+     dm2.rotation.set(0,-th+Math.PI/2,0);
+     const sc=.9+rnd()*.25;dm2.scale.set(sc,sc,sc);
+     dm2.updateMatrix();
+     body.setMatrixAt(i,dm2.matrix);head.setMatrixAt(i,dm2.matrix);
+     const team=rnd()<.62?0:1;
+     cA.setHex((team?kitB:kitA)[(rnd()*5)|0]);
+     if(rnd()<.12)cA.setHex(0x22283a);
+     body.setColorAt(i,cA);
+     cB.setHex(skin[(rnd()*skin.length)|0]);head.setColorAt(i,cB);
+     i++;
+    }
+   }
+   body.instanceMatrix.needsUpdate=true;head.instanceMatrix.needsUpdate=true;
+   if(body.instanceColor)body.instanceColor.needsUpdate=true;if(head.instanceColor)head.instanceColor.needsUpdate=true;
+   const g=new THREE.Group();g.add(body);g.add(head);grp.add(g);return g;
+  };
+  const lower=mkTier(1.6,1.9,15.4,10.6,9,150);
+  const upper=mkTier(19.0,13.6,33.4,24.4,10,150);
+  G.crowdGroups=[lower,upper];
+  G.crowdBase=0;
+ }catch(e){window.__crowdErr=String(e&&e.message||e)}
  G.stadDetail=detail;
  G.stadLod=v=>{detail.visible=!!v};
  return {grp,detail,center:new THREE.Vector3(L/2,0,Wd/2)};
@@ -556,6 +594,20 @@ function resize(){const w=cvs.clientWidth||360,h=cvs.clientHeight||600;const k=w
 function renderCore(M){
  if(curKey!==M)G.setup(M);
  resize();const dt=Math.min(.05,clock.getDelta());
+ try{
+  if(G.crowdGroups){
+   const tt=performance.now()/1000;
+   if(G._sc0===undefined&&M.sc)G._sc0=(M.sc[0]||0)+(M.sc[1]||0);
+   if(M.sc){const now=(M.sc[0]||0)+(M.sc[1]||0);if(now!==G._sc0){G._sc0=now;G.crowdJump=1}}
+   if(G.crowdJump>0)G.crowdJump=Math.max(0,G.crowdJump-dt*.4);
+   const jp=G.crowdJump||0;
+   for(let ci=0;ci<G.crowdGroups.length;ci++){
+    const g=G.crowdGroups[ci];
+    g.position.y=Math.sin(tt*(jp>.02?8.5:1.1)+ci*1.7)*(.03+jp*.22);
+    g.rotation.y=Math.sin(tt*(.5+jp*1.5)+ci)*(.002+jp*.006);
+   }
+  }
+ }catch(e){}
  M.P.forEach((p,i)=>{const c=pl[i];const sp=Math.hypot(p.vx,p.vy);c.g.visible=!p.hide;if(p.hide)return;
   c.g.position.set(p.x*SC,0,p.y*SC);
   if(!G.noLod){if(!c._lod){const t=[];c.g.traverse(n=>{if(n.isMesh&&n.isSkinnedMesh){const gm=n.geometry;if(!gm.boundingSphere)gm.computeBoundingSphere();if(gm.boundingSphere&&gm.boundingSphere.radius<.02)t.push(n)}});c._lod=t}
