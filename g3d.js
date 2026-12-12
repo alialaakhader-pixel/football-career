@@ -344,23 +344,23 @@ function buildRingStadium(L,Wd){
   for(let i=0;i<N;i++)for(let j=0;j<M-1;j++){const q=base+i*M+j,w2=base+(i+1)*M+j;e.idx.push(q,w2,q+1,w2,w2+1,q+1)}
  }
  const crowdT=el6Tex(512,256,(c,w,h)=>{
-  c.fillStyle='#080d22';c.fillRect(0,0,w,h);
-  const cols=['#3d80f0','#2a56c0','#a8c8ff','#eef4ff','#5b9dff','#1b3270','#ffd9a8','#f0f4ff'];
+  c.fillStyle='#1b2a4e';c.fillRect(0,0,w,h);
+  const cols=['#3d80f0','#eef4ff','#ff5a6e','#ffd24a','#5b9dff','#8dff6a','#ffb27a','#f0f4ff'];
   for(let row=0;row<16;row++){
    const y=8+row*15.5;
    c.fillStyle='rgba(255,255,255,.05)';c.fillRect(0,y+11,w,1.5);
    for(let x=0;x<84;x++){
     const px=x*6+((row%2)*3)+Math.random()*2, py=y+Math.random()*2;
     c.fillStyle=cols[(Math.random()*cols.length)|0];
-    c.beginPath();c.ellipse(px,py,2.6,3.2,0,0,6.3);c.fill();
-    c.fillStyle='rgba(12,18,44,.85)';c.fillRect(px-3,py+3,6,6);
+    c.beginPath();c.ellipse(px,py,3.2,3.9,0,0,6.3);c.fill();
+    c.fillStyle='rgba(28,38,70,.85)';c.fillRect(px-3,py+3,6,6);
    }
   }
  },null);
  crowdTex.push(crowdT);
  const crowdM=new THREE.MeshBasicMaterial({map:crowdT});
- const darkM=new THREE.MeshLambertMaterial({color:0x1a2540,side:THREE.DoubleSide});
- const concM=new THREE.MeshLambertMaterial({color:0x3b4046,side:THREE.DoubleSide});
+ const darkM=new THREE.MeshLambertMaterial({color:0x2b3a5c,side:THREE.DoubleSide});
+ const concM=new THREE.MeshLambertMaterial({color:0x555f6b,side:THREE.DoubleSide});
  const oliveM=new THREE.MeshLambertMaterial({color:0x49523c,side:THREE.DoubleSide});
  const steelM=new THREE.MeshLambertMaterial({color:0x9aa4b1,side:THREE.DoubleSide});
  const neonM=new THREE.MeshBasicMaterial({color:0x3b8cff});
@@ -444,9 +444,9 @@ function buildRingStadium(L,Wd){
   c.fillStyle='#9fc4ff';c.font='bold 19px Arial';c.fillText('BE A LEGEND',w/2,130);
   c.strokeStyle='#2f6fd0';c.lineWidth=5;c.strokeRect(7,7,w-14,h-14);
  });
- const ban=new THREE.InstancedMesh(new THREE.PlaneGeometry(3.6,7.4),new THREE.MeshBasicMaterial({map:banT,side:THREE.DoubleSide}),30);
- for(let i=0;i<30;i++){const th=i/30*TAU,p=ell(th,18.4,17.5);
-  dm.position.copy(p);dm.lookAt(p.x*2,p.y,p.z*2);dm.scale.set(1,1,1);dm.updateMatrix();ban.setMatrixAt(i,dm.matrix)}
+ const ban=new THREE.InstancedMesh(new THREE.PlaneGeometry(2.8,4.6),new THREE.MeshBasicMaterial({map:banT,side:THREE.DoubleSide}),30);
+ for(let i=0;i<30;i++){const th=i/30*TAU,p=ell(th,18.35,12.35);
+  dm.position.copy(p);dm.lookAt(0,12.35,0);dm.scale.set(1,1,1);dm.updateMatrix();ban.setMatrixAt(i,dm.matrix)}
  ban.instanceMatrix.needsUpdate=true;detail.add(ban);
  // player tunnels + logo floor at both ends
  const logoFloor=el6Tex(256,256,(c,w,h)=>{
