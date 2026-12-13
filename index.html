@@ -567,7 +567,7 @@ function rProfile(){
  $('#rs').onclick=()=>{if(confirm('متأكد؟ سيتم حذف كل شيء')){localStorage.removeItem(KEY);S=null;render()}}}
 function rTable(){
  const t=sorted(),fixtures=S.fixtures||[];
- app.innerHTML=`<div class="card"><h3>${TIERS[myClub().tier]} — الموسم ${S.season}</h3><div class="mut">20 نادياً • 38 جولة • ذهاب وإياب</div><table><tr><th>#</th><th>النادي</th><th>لعب</th><th>+/-</th><th>نقاط</th></tr>${t.map((c,i)=>`<tr class="${c.id===S.club?'me':''}"><td>${i+1}</td><td><span style="color:${c.kit}">●</span> ${c.name}</td><td>${c.pl}</td><td>${c.gf-c.ga}</td><td><b>${c.pts}</b></td></tr>`).join('')}</table><div class="mut" style="margin-top:8px">أول مركزين للصعود • آخر مركزين للهبوط</div></div>
+ app.innerHTML=`<div class="card"><h3>${TIERS[myClub().tier]} — الموسم ${S.season}</h3><div class="mut">20 نادياً • 38 جولة • ذهاب وإياب</div><table><tr><th>#</th><th>النادي</th><th>لعب</th><th>+/-</th><th>نقاط</th></tr>${t.map((c,i)=>`<tr class="${c.id===S.club?'me':''}"><td>${i+1}</td><td>${window.crestSVG?crestSVG(c.id,c.kit,17,{name:c.name}):'● '+c.name}</td><td>${c.pl}</td><td>${c.gf-c.ga}</td><td><b>${c.pts}</b></td></tr>`).join('')}</table><div class="mut" style="margin-top:8px">أول مركزين للصعود • آخر مركزين للهبوط</div></div>
  <div class="card"><h3>📅 جدول مباريات الموسم</h3>${fixtures.map((f,i)=>{const o=S.clubs[f.opp],done=i<S.week,sc=f.score;return `<div class="ev" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span>ج${i+1} • ${f.home?myClub().name+' × '+o.name:o.name+' × '+myClub().name}</span><b style="white-space:nowrap;color:${done?'var(--g)':'var(--mut)'}">${sc?sc[0]+' - '+sc[1]:done?'لُعبت':'لم تُلعب'}</b></div>`}).join('')}</div>`}
 function rShop(){
  app.innerHTML=`<div class="card"><h3>💼 مكتبك</h3><div>الرصيد: <b>${fmtMoney(S.money)}</b></div></div>
@@ -723,7 +723,7 @@ function playMatch(){
  const M={min:0,g:0,a:0,conc:0,dr:0,rt:6,res:[],starter};
  const intro=`${starter?'أنت في التشكيلة الأساسية! 🔥':'جلست على دكة البدلاء... ستدخل في الشوط الثاني'}`;
  showOverlay(true);
- $('#hl').textContent=fx.home?c.name:opp.name;$('#hr').textContent=fx.home?opp.name:c.name;
+ (function(){var H=fx.home?c:opp,A=fx.home?opp:c;$('#hl').innerHTML=window.crestSVG?crestSVG(H.id,H.kit,17,{name:H.name}):H.name;$('#hr').innerHTML=window.crestSVG?crestSVG(A.id,A.kit,17,{name:A.name}):A.name})();
  let i=0;
  const mins=moments.map((_,k)=>Math.round((starter?8+k*(80/moments.length):50+k*20)+RI(0,6)));
  let tg=0,og=0;
@@ -2681,10 +2681,18 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')window.close
 const _sl=setInterval(()=>{if(window.G3D&&G3D.ready){clearInterval(_sl);applySet()}},400);
 applySet();
 </script>
+<<<<<<< HEAD
 <script src="ui2.js?v=aaa-20261213-6"></script>
 <script src="match-sound.js?v=aaa-20261213-6"></script>
 <script src="ui3.js?v=aaa-20261213-6"></script>
 <script src="ui4.js?v=aaa-20261213-6"></script>
+=======
+<script src="crests.js?v=1"></script>
+<script src="ui2.js?v=7"></script>
+<script src="match-sound.js?v=1"></script>
+<script src="ui3.js?v=15"></script>
+<script src="ui4.js?v=15"></script>
+>>>>>>> 3026e67 (builder: live 3D player preview in create-career)
 <script src="ui5.js?v=1"></script>
 <script src="ui6.js?v=1"></script>
 <script src="ui7.js?v=22"></script>
@@ -2699,8 +2707,13 @@ applySet();
 <script src="save-io.js?v=1"></script>
 <script src="commentary.js?v=aaa-20261213-6"></script>
 <script defer src="events.js?v=2"></script>
+<<<<<<< HEAD
 <script type="module" src="g3d.js?v=aaa-20261213-6"></script>
 <script src="prematch.js?v=aaa-20261213-6"></script>
+=======
+<script type="module" src="g3d.js?v=el6-gameplay-26"></script>
+<script src="prematch.js?v=1"></script>
+>>>>>>> 3026e67 (builder: live 3D player preview in create-career)
 <script type="module" src="locker.js?v=1"></script>
 <script type="module" src="vip.js?v=1"></script>
 <script src="life.js?v=1"></script>
