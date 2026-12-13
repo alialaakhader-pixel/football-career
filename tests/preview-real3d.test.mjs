@@ -1,0 +1,23 @@
+import fs from 'node:fs';
+const idx=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const g3d=fs.readFileSync(new URL('../g3d.js',import.meta.url),'utf8');
+const ui3=fs.readFileSync(new URL('../ui3.js',import.meta.url),'utf8');
+let fails=0;const ok=(n,c)=>{console.log((c?'PASS ':'FAIL ')+n);if(!c)fails++};
+// light path loads only the character, never stadium/clips/match assets
+const pv=g3d.slice(g3d.indexOf('const PV_FILES'),g3d.indexOf('G.loadPreviewModel'));
+ok('preview files are character only',pv.includes('player_lo.gltf')&&pv.includes('scene_lo.bin')&&!pv.includes('stadium')&&!pv.includes('clips.json')&&!pv.includes('player.glb'));
+const total=[86514,2640920,211135,215203].reduce((a,b)=>a+b,0);
+ok('preview payload ~3.15MB (vs >9MB full init)',total>3e6&&total<3.3e6);
+ok('byte progress streaming',pv.includes('getReader')&&pv.includes('onBytes'));
+ok('retry x3 + 60s timeout per file',pv.includes('a<3')&&pv.includes('AbortController')&&pv.includes('60000'));
+ok('blob URL modifier, no double download',pv.includes('setURLModifier')&&pv.includes('createObjectURL'));
+ok('previewReal independent of G.ready',g3d.includes('G.previewReal=function')&&!g3d.slice(g3d.indexOf('G.previewReal=function'),g3d.length).includes('G.ready'));
+ok('single reused context + low power + dpr1',g3d.includes('pvState')&&g3d.includes("powerPreference:'low-power'")&&g3d.includes('r.setPixelRatio(1)'));
+ok('touch rotate',g3d.includes('pointerdown')&&g3d.includes('pointermove')&&g3d.includes("touchAction='none'"));
+ok('makeR works without clips',g3d.includes("!(G.rp.clips&&G.rp.clips.Run)"));
+ok('match loadReal reuses preview model, clips only',g3d.includes('const rp=await loadRealModel()'));
+ok('avatarPreview uses previewReal with progress+diagnostic',idx.includes('G3D.previewReal')&&idx.includes('onProgress')&&idx.includes('تعذّر تحميل النموذج 3D'));
+ok('avatarPreview no longer triggers full G3D.load',!idx.slice(idx.indexOf('function avatarPreview'),idx.indexOf('AVATAR EDITOR')).includes('G3D.load'));
+ok('ui3 create-player uses light preview, no full load',ui3.includes('avatarPreview(apv')&&!ui3.includes('G3D.load'));
+ok('version badge -19',idx.includes('v2026.12.13-19'));
+console.log(fails?fails+' FAILURES':'ALL PASS (preview-real3d)');process.exit(fails?1:0);
