@@ -51,6 +51,39 @@ Object.assign(POS,{
  RW:{n:'جناح أيمن',w:POS.W.w,base:POS.W.base,m:POS.W.m},
  LW:{n:'جناح أيسر',w:POS.W.w,base:POS.W.base,m:POS.W.m}});
 Object.assign(SLOT,{GK:0,RB:2,LB:1,DM:3,RW:5,LW:4});
+/* Generated stadium moment (original, programmatic SVG: floodlit pitch, crowd lights,
+   pitch lines, ball, gold trophy, celebrating player). No external/copyrighted images. */
+const art3=(()=>{let s=1234567;const rnd=()=>{s=(s*16807)%2147483647;return s/2147483647};
+const cols=['#ffe9a8','#ffffff','#7be495','#ffd23f','#9fd8ff'];const byCol=cols.map(()=>'');
+for(let i=0;i<120;i++)byCol[i%5]+=`<circle cx="${(rnd()*800).toFixed(0)}" cy="${(24+rnd()*112).toFixed(0)}" r="${(1.4+rnd()*2.2).toFixed(1)}" opacity="${(.35+rnd()*.6).toFixed(2)}"/>`;
+const dots=byCol.map((d,i)=>`<g fill="${cols[i]}">${d}</g>`).join('');
+let stripes='';for(let i=0;i<8;i++){const x0=i*100,x1=x0+100,t0=120+i*70,t1=t0+70;
+ stripes+=`<polygon points="${x0},450 ${x1},450 ${t1},212 ${t0},212" fill="${i%2?'#0d6b38':'#095c2f'}"/>`}
+const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450">
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#07122e"/><stop offset=".62" stop-color="#0a2a4a"/><stop offset="1" stop-color="#06351f"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset=".55" stop-color="#ffb800"/><stop offset="1" stop-color="#b97a00"/></linearGradient>
+<radialGradient id="glow"><stop offset="0" stop-color="#fff8d6" stop-opacity=".95"/><stop offset="1" stop-color="#fff8d6" stop-opacity="0"/></radialGradient></defs>
+<rect width="800" height="450" fill="url(#sky)"/>
+<polygon points="60,0 190,0 430,300 210,300" fill="#ffffff" opacity=".06"/><polygon points="610,0 740,0 590,300 370,300" fill="#ffffff" opacity=".06"/>
+<circle cx="105" cy="34" r="95" fill="url(#glow)"/><circle cx="695" cy="34" r="95" fill="url(#glow)"/>
+<rect x="0" y="18" width="800" height="128" fill="#0a1c44" opacity=".88"/>${dots}
+<rect x="0" y="146" width="800" height="7" fill="url(#gold)" opacity=".85"/>
+<polygon points="0,450 800,450 680,212 120,212" fill="#0a5a34"/>${stripes}
+<g fill="none" stroke="#ffffff" stroke-opacity=".8" stroke-width="3">
+<polygon points="28,442 772,442 664,222 136,222"/><line x1="400" y1="222" x2="400" y2="442"/>
+<ellipse cx="400" cy="356" rx="132" ry="40"/><polygon points="268,442 532,442 500,372 300,372"/></g>
+<g transform="translate(96,58)"><path d="M-30,-34 h60 v18 q0,34 -30,40 q-30,-6 -30,-40z" fill="url(#gold)"/>
+<path d="M-30,-26 q-30,2 -22,24 q6,16 28,14 M30,-26 q30,2 22,24 q-6,16 -28,14" fill="none" stroke="url(#gold)" stroke-width="7"/>
+<rect x="-6" y="24" width="12" height="20" fill="url(#gold)"/><rect x="-24" y="44" width="48" height="9" rx="3" fill="url(#gold)"/>
+<path d="M0,-24 l4,9 10,1 -7,7 2,10 -9,-5 -9,5 2,-10 -7,-7 10,-1z" fill="#07122e"/></g>
+<g transform="translate(548,318)" stroke="#04101f" stroke-width="15" stroke-linecap="round" fill="none">
+<path d="M0,-58 L-38,-104 M0,-58 L40,-108"/><path d="M0,-66 L0,-8"/><path d="M0,-8 L-30,58 M0,-8 L34,52"/></g>
+<g transform="translate(548,318)"><circle cx="0" cy="-86" r="17" fill="#04101f"/>
+<path d="M-17,-70 h34 l6,58 h-46z" fill="#0d6b38"/><rect x="-17" y="-70" width="34" height="8" fill="url(#gold)"/></g>
+<g transform="translate(636,386)"><circle r="27" fill="#ffffff"/><polygon points="0,-11 10,-4 6,9 -6,9 -10,-4" fill="#07122e"/>
+<path d="M0,-11 V-26 M10,-4 L24,-12 M6,9 L16,22 M-6,9 L-16,22 M-10,-4 L-25,-10" stroke="#07122e" stroke-width="3"/></g>
+</svg>`;
+return 'data:image/svg+xml;utf8,'+svg.replace(/"/g,"'").replace(/%/g,'%25').replace(/#/g,'%23').replace(/</g,'%3C').replace(/>/g,'%3E')})();
 const st=document.createElement('style');
 st.textContent=`
 .bg3{min-height:calc(100vh / var(--z,1));background:radial-gradient(ellipse at 50% -10%,#1d3a8a55,transparent 60%),#070d1f}
@@ -156,6 +189,40 @@ button:focus-visible,.li:focus-visible,.cc:focus-visible{outline:2px solid #ffb8
 .mchips{margin-bottom:10px}.mchips span{padding:2px 9px;font-size:10px}.org{padding:10px 22px;font-size:15px}
 .li{padding:8px 12px;margin-bottom:7px}.li i{width:32px;height:32px;font-size:16px;border-radius:9px}.li b{font-size:14px}}
 @media(prefers-reduced-motion:reduce){.mn,.mcard,.li,.mdl>div,.sp .lg,.mn .hd b,.mcard .tg,.sp h1 b{animation:none!important}.org,.li,.cc{transition:none}}
+/* ===== Unified identity: deep pitch green / gold / navy / white.
+   Every surface below layers the generated stadium moment (art3) under a
+   contrast overlay, so no screen in this file sits on a flat fill. ===== */
+:root{--fc3:url("${art3}")}
+.bg3,.sp,.scn{background:linear-gradient(180deg,rgba(4,18,38,.66),rgba(3,26,16,.9)),var(--fc3) center/cover no-repeat,#07122e}
+.mn,.cr{background:linear-gradient(180deg,rgba(5,22,44,.84),rgba(3,30,18,.92)),var(--fc3) center top/cover no-repeat,#07122e;border:1px solid rgba(255,184,0,.35);border-radius:22px;padding:14px;box-shadow:inset 0 1px 0 #ffffff2a,0 22px 54px #000a}
+.mn .mut,.cr .mut{color:#c7d6f2}
+.mcard{background:linear-gradient(180deg,rgba(5,22,44,.28),rgba(3,26,16,.9) 82%),var(--fc3) center/cover no-repeat,#0a2a4a;border-color:rgba(255,184,0,.55)}
+.mcard h2{color:#fff}.mcard .msub{color:#eaf2ff}
+.li,.cc,.fm,.mdl>div,.pn3{background:linear-gradient(160deg,rgba(10,28,68,.9),rgba(4,42,24,.93)),var(--fc3) center/cover no-repeat,#0a1c44;border:1px solid rgba(123,228,149,.35)}
+.cc:nth-child(3n){background-position:center,bottom}.cc:nth-child(3n+1){background-position:center,top}
+.cc small,.li small,.fm label,.cr .tp small{color:#c7d6f2}
+.cc.on,.mdl .po.on{border-color:#ffb800}
+.li i{background:radial-gradient(circle at 32% 28%,#ffffff55,transparent 55%),linear-gradient(150deg,#128a4c,#07122e);border-color:rgba(255,184,0,.6);color:#ffe9a8}
+.org,.seg button.on{color:#2a1a00}
+.cr .tp .dk,.bt .dk{background:linear-gradient(160deg,rgba(10,28,68,.88),rgba(4,42,24,.92)),var(--fc3) center/cover no-repeat,#0a1c44;border:1px solid rgba(255,184,0,.5);color:#fff;border-radius:10px;font-family:inherit;font-weight:800;cursor:pointer}
+.lgs button,.seg button{background:linear-gradient(160deg,rgba(10,28,68,.9),rgba(4,42,24,.93)),var(--fc3) center/cover no-repeat,#0a1c44;border:1px solid rgba(123,228,149,.4);color:#eaf2ff}
+.lgs button.on{background:linear-gradient(135deg,#ffb800,#ffe9a8);color:#2a1a00;border-color:#ffb800}
+.srch,.fm input,.fm select,.fm .pk{background:linear-gradient(160deg,rgba(7,18,46,.94),rgba(4,42,24,.94)),var(--fc3) center/cover no-repeat,#07122e!important;border-color:rgba(123,228,149,.45)!important;color:#fff!important}
+.mdl{background:linear-gradient(180deg,rgba(4,18,38,.78),rgba(3,26,16,.9)),var(--fc3) center/cover no-repeat}
+.mdl .po{background:linear-gradient(160deg,rgba(13,90,52,.82),rgba(7,18,46,.92)),var(--fc3) center/cover no-repeat,#0a1c44;border-color:rgba(123,228,149,.4);color:#fff}
+.ppr{background:radial-gradient(circle at 50% -10%,rgba(255,184,0,.35),transparent 55%),repeating-linear-gradient(90deg,rgba(13,107,56,.07) 0 46px,rgba(255,255,255,0) 46px 92px),linear-gradient(180deg,#fffbe8,#f3ead2);border:2px solid #ffb800;box-shadow:0 18px 44px #0009,inset 0 0 0 4px rgba(13,107,56,.18)}
+.ppr h3{color:#06351f;border-bottom-color:#ffb800}
+.scn .qb{background:linear-gradient(180deg,#fffbe8,#f3ead2);color:#07122e}
+.scn .an button{background:linear-gradient(160deg,rgba(10,28,68,.9),rgba(4,42,24,.93)),var(--fc3) center/cover no-repeat,#0a1c44;border-color:rgba(255,184,0,.55);color:#fff}
+.sp .lg{background:radial-gradient(circle at 35% 28%,rgba(255,233,168,.55),transparent 58%),linear-gradient(150deg,#128a4c,#07122e);color:#ffe9a8}
+.sp small{color:#c7d6f2}
+.pn3{border-radius:16px;color:#fff}.pn3 .card{background:linear-gradient(160deg,rgba(10,28,68,.92),rgba(4,42,24,.94)),var(--fc3) center/cover no-repeat,#0a1c44}
+.seg{background:linear-gradient(160deg,rgba(7,18,46,.72),rgba(4,42,24,.78)),var(--fc3) center/cover no-repeat;border:1px solid rgba(255,184,0,.3);border-radius:14px;padding:7px}
+#ckshape{background:linear-gradient(160deg,rgba(10,28,68,.92),rgba(4,42,24,.94)),var(--fc3) center/cover no-repeat!important;border-color:rgba(255,184,0,.45)!important}
+#ckpv{background:linear-gradient(180deg,rgba(5,22,44,.35),rgba(3,26,16,.72)),var(--fc3) center/cover no-repeat!important}
+@media(max-height:540px){.mn,.cr{padding:8px 10px;border-radius:16px}}
+@media(max-width:520px){.mn,.cr{padding:10px}}
+
 `;
 document.head.appendChild(st);
 
@@ -192,7 +259,7 @@ window.createFlow=window.renderStart=function(){
  try{['el6LifeBtn','el6lpBtn','lifeOpen'].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display='none'})}catch(_){}
  $('#nav').style.display='none';$('#nav2').style.display='none';
  const q=CF.q.trim(),list=lows().filter(c=>!q||c.n.includes(q));
- app.innerHTML=`<div class="cr"><div class="tp"><button class="dk org" style="background:#12204f;padding:9px 16px;font-size:14px" id="bk">‹ رجوع</button><div><h2>اختر ناديك</h2><small>الخطوة 1 / 3</small></div></div>
+ app.innerHTML=`<div class="cr"><div class="tp"><button class="dk" style="padding:9px 16px;font-size:14px" id="bk">‹ رجوع</button><div><h2>اختر ناديك</h2><small>الخطوة 1 / 3</small></div></div>
  <div class="lgs"><button data-l="all" class="${CF.lg==='all'?'on':''}">الكل</button>${Object.keys(LG).map(k=>`<button data-l="${k}" class="${CF.lg===k?'on':''}">${LG[k].n}</button>`).join('')}</div>
  <input class="srch" id="sq" placeholder="ابحث عن نادٍ..." value="${CF.q}" style="user-select:text">
  <div class="cg">${list.map(c=>`<div class="cc ${CF.club&&CF.club.n===c.n?'on':''}" data-n="${c.n}" data-k="${c.k}"><div style="display:flex;justify-content:center;margin-bottom:6px">${clubBadge({kit:col(c.n)},44)}</div>${c.n}<small>${LG[c.k].t[2]} • OVR ${c.o}</small></div>`).join('')}</div>
@@ -207,7 +274,7 @@ function posName(k){return POS[k].n}
 function form(){
  const L=LG[CF.club.k];
  try{window.__kitNow=col(CF.club.n);window.__kitName=CF.club.n;window.__numNow=(typeof SLOT!=='undefined'&&SLOT&&SLOT[CF.pos]!=null)?SLOT[CF.pos]:9}catch(e){}
- app.innerHTML=`<div class="cr" style="max-width:640px"><div class="tp"><button class="dk org" style="background:#12204f;padding:9px 16px;font-size:14px" id="bk">‹ رجوع</button><div><h2>بيانات اللاعب</h2><small>الخطوة 2 / 3</small></div></div>
+ app.innerHTML=`<div class="cr" style="max-width:640px"><div class="tp"><button class="dk" style="padding:9px 16px;font-size:14px" id="bk">‹ رجوع</button><div><h2>بيانات اللاعب</h2><small>الخطوة 2 / 3</small></div></div>
  <div class="fm"><label>اكتب اسم لاعبك</label><input id="nm" maxlength="18" placeholder="اسم اللاعب" value="${CF.name}" style="user-select:text">
  <div class="g2"><div><label>الدولة</label><select id="nt">${NATS.map(n=>`<option value="${n}" ${n===CF.nat?'selected':''}>${natName(n)}</option>`).join('')}</select></div><div><label>الدوري</label><div class="pk">🏆 ${L.t[2]} • ${L.n}</div></div></div>
  <label>النادي</label><div class="pk">${CF.club.n}</div>
@@ -291,7 +358,8 @@ function pressScene(P,done){
  }
  const d=document.createElement('div');d.className='scn';
  const person=(x,shirt,hair)=>`<g transform="translate(${x},0)"><rect x="-34" y="250" width="68" height="150" rx="16" fill="${shirt}"/><circle cx="0" cy="215" r="34" fill="#e0ac69"/><path d="M-34 205 Q0 160 34 205 L34 195 Q0 150 -34 195Z" fill="${hair}"/></g>`;
- d.innerHTML=`<div class="qb">🎙️ ${P.q}</div><svg viewBox="0 0 720 420" preserveAspectRatio="xMidYMax meet"><rect x="150" y="10" width="420" height="110" rx="10" fill="#1d3a8a55"/>${[0,1,2,3,4].map(i=>`<path d="M${195+i*82} 22 h34 v24 q-17 16 -34 0z" fill="#2a7de1"/>`).join('')}
+ let pd='';for(let i=0;i<90;i++)pd+=`<circle cx="${(i*47)%720}" cy="${18+(i*29)%86}" r="${1.5+(i%3)}" fill="${['#ffe9a8','#fff','#7be495','#ffd23f'][i%4]}" opacity=".75"/>`;
+ d.innerHTML=`<div class="qb">🎙️ ${P.q}</div><svg viewBox="0 0 720 420" preserveAspectRatio="xMidYMax meet"><rect width="720" height="420" fill="#07122e"/><rect width="720" height="118" fill="#0a1c44"/>${pd}<rect y="118" width="720" height="6" fill="#ffb800"/><polygon points="0,420 720,420 600,250 120,250" fill="#0a5a34"/><polygon points="0,420 180,420 300,250 120,250" fill="#0d6b38"/><polygon points="360,420 540,420 480,250 390,250" fill="#0d6b38"/><g fill="none" stroke="#ffffff" stroke-opacity=".75" stroke-width="3"><ellipse cx="360" cy="392" rx="120" ry="30"/><line x1="360" y1="250" x2="360" y2="420"/></g><rect x="150" y="10" width="420" height="110" rx="10" fill="#07122e" fill-opacity=".55" stroke="#ffb800" stroke-opacity=".6"/>${[0,1,2,3,4].map(i=>`<path d="M${195+i*82} 22 h34 v24 q-17 16 -34 0z" fill="${i%2?'#128a4c':'#ffb800'}"/>`).join('')}
  ${person(80,'#2f5fb0','#222')}${person(640,'#8a3a63','#222')}
  <g><rect x="270" y="300" width="180" height="120" fill="#6a4423"/><rect x="250" y="292" width="220" height="16" rx="4" fill="#7a5230"/>
  <rect x="296" y="196" width="128" height="104" rx="30" fill="#2a8ae8"/><circle cx="360" cy="160" r="38" fill="#e0ac69"/><path d="M322 150 Q360 100 398 150 L398 140 Q360 92 322 140Z" fill="#2a1a10"/><circle cx="347" cy="160" r="4" fill="#222"/><circle cx="373" cy="160" r="4" fill="#222"/><path d="M345 175 q15 14 30 0" stroke="#222" stroke-width="3" fill="none"/><rect x="330" y="250" width="10" height="38" fill="#222"/><rect x="380" y="250" width="10" height="38" fill="#222"/></g></svg>
@@ -312,9 +380,10 @@ window.rTable=function(){
   else if(sub==='news'){body=`<div class="pn nb">${(S.log.slice(-15).reverse()).map(t=>`<div style="font-size:13px;margin:8px 0">• ${String(t).replace(/^\[\d+\]\s*/,'')}</div>`).join('')||'<div class="mut">لا أخبار</div>'}</div>`}
   else{if(!S.tOff||S.tOffWk!==S.week){const o=genOffers();S.tOff=o.map(f=>({cid:f.club.id,wage:f.wage,years:f.years,role:f.role}));S.tOffWk=S.week}
    const tl=S.tOff.map(f=>{const c=S.clubs[f.cid];if(!c)return'';const ri=roleInfo({club:c}),on=S.fav===f.cid;return `<div class="card" style="border-top:3px solid ${c.kit};margin:8px 0"><div class="row" style="gap:10px">${clubBadge(c,40)}<div style="flex:1"><b style="color:${c.kit}">${c.name}</b><div class="mut" style="font-size:12px">${TIERS[c.tier]} • قوة ${c.str} • ${f.years} مواسم</div></div><div style="text-align:left"><b class="pos">${fmtMoney(f.wage)}</b><div class="mut" style="font-size:11px">أسبوعياً</div></div></div><div style="display:flex;gap:6px;margin-top:8px;align-items:center"><span class="chip" style="color:${ri[1]}">${ri[0]}</span><button class="chip ${on?'on':''}" data-fav="${f.cid}" style="margin-right:auto">${on?'✓ مفضّل لنهاية الموسم':'☆ ضعه في المفضلة'}</button></div></div>`}).join('');
-   body=`<div class="pn nb"><div style="background:#14392e;border-radius:8px;padding:10px;font-size:13px;color:#9fe3c0;margin-bottom:10px">سوق الانتقالات: أندية مهتمة بك الآن. اختر نادياً مفضلاً ليظهر أول عرض في نهاية الموسم، والانتقال الرسمي يتم عند انتهاء العقد.</div><div style="font-size:13px;margin-bottom:6px">عقدك الحالي: ${myClub().name} • ${S.contract} موسم متبقي • راتب ${fmtMoney(S.wage)} أسبوعياً</div>${tl||'<div class="mut">لا توجد أندية مهتمة بعد. ارفع تقييمك وشهرتك.</div>'}</div>`;if(0){body=`<div class="pn nb"><div style="background:#14392e;border-radius:8px;padding:10px;font-size:13px;color:#9fe3c0;margin-bottom:10px">سوق الانتقالات مفتوح في نهاية كل موسم — تأتيك العروض حسب تقييمك ووكيلك</div><div style="font-size:13px">عقدك الحالي: ${myClub().name} • ${S.contract} موسم متبقي • راتب ${fmtMoney(S.wage)} أسبوعياً</div></div>`}}
+   body=`<div class="pn nb"><div style="background:linear-gradient(135deg,#0d6b38,#07122e);border:1px solid rgba(255,184,0,.5);border-radius:10px;padding:10px;font-size:13px;color:#9fe3c0;margin-bottom:10px">سوق الانتقالات: أندية مهتمة بك الآن. اختر نادياً مفضلاً ليظهر أول عرض في نهاية الموسم، والانتقال الرسمي يتم عند انتهاء العقد.</div><div style="font-size:13px;margin-bottom:6px">عقدك الحالي: ${myClub().name} • ${S.contract} موسم متبقي • راتب ${fmtMoney(S.wage)} أسبوعياً</div>${tl||'<div class="mut">لا توجد أندية مهتمة بعد. ارفع تقييمك وشهرتك.</div>'}</div>`;if(0){body=`<div class="pn nb"><div style="background:linear-gradient(135deg,#0d6b38,#07122e);border:1px solid rgba(255,184,0,.5);border-radius:10px;padding:10px;font-size:13px;color:#9fe3c0;margin-bottom:10px">سوق الانتقالات مفتوح في نهاية كل موسم — تأتيك العروض حسب تقييمك ووكيلك</div><div style="font-size:13px">عقدك الحالي: ${myClub().name} • ${S.contract} موسم متبقي • راتب ${fmtMoney(S.wage)} أسبوعياً</div></div>`}}
   app.innerHTML=`${seg}${body}`;
  }
+ app.querySelectorAll('.pn').forEach(e=>e.classList.add('pn3'));
  app.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{S.sub=b.dataset.s;rTable()});
  app.querySelectorAll('[data-fav]').forEach(b=>b.onclick=()=>{const v=+b.dataset.fav;S.fav=S.fav===v?null:v;if(window.save)save();rTable()});
  if(window.topbar)topbar()};
@@ -331,7 +400,7 @@ window.__anySlot=function(){try{for(let i=1;i<=3;i++){if(slotRead(i))return true
 window.slotsUI=function(){
  $('#nav').style.display='none';$('#nav2').style.display='none';
  const act=slotAct();
- app.innerHTML=`<div class="cr" style="max-width:640px"><div class="tp"><button class="dk org" style="background:#12204f;padding:9px 16px;font-size:14px" id="sbk">‹ رجوع</button><div><h2>المسيرات</h2><small>ثلاث مسيرات مستقلة</small></div></div>
+ app.innerHTML=`<div class="cr" style="max-width:640px"><div class="tp"><button class="dk" style="padding:9px 16px;font-size:14px" id="sbk">‹ رجوع</button><div><h2>المسيرات</h2><small>ثلاث مسيرات مستقلة</small></div></div>
  ${[1,2,3].map(i=>{const m=slotMeta(slotRead(i));const cur=i===act;return `<div class="fm" style="margin-bottom:10px;border:1px solid ${cur?'#ffb800':'#2a3f8a'}"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><b>المسيرة ${i}</b> ${cur?'<span class="tg" style="font-size:11px">الحالية</span>':''}<div class="mut" style="font-size:12px">${m?(m.name+' • '+m.club+' • الموسم '+m.season+' • الجولة '+m.week+' • '+m.goals+' هدف'):'خانة فارغة'}</div></div>
  <div style="display:flex;gap:6px">${m&&!cur?`<button class="org" data-open="${i}" style="padding:8px 12px;font-size:13px">فتح</button>`:''}${!m?`<button class="org" data-new="${i}" style="padding:8px 12px;font-size:13px">ابدأ</button>`:''}${m&&!cur?`<button class="dk" data-del="${i}" style="padding:8px 12px;font-size:13px">حذف</button>`:''}</div></div></div>`}).join('')}
  <div class="mut" style="font-size:12px;text-align:center">كل مسيرة تحفظ تقدمها لوحدها. الحذف نهائي.</div></div>`;

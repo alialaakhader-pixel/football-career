@@ -167,7 +167,7 @@ ok('flick right goes screen-right', r8.c.vx>150);
 ok('skill sets cooldown', r1.c.skCd>1);
 
 // --- FC-style buttons: tap / hold / double, with and without ball ---
-const baM = idx.match(/function btnAction\(a,kind\)\{[\s\S]*?\}\n(?=function liveStep)/);
+const baM = idx.match(/function btnAction\(a,kind\)\{[\s\S]*?\}\n(?=\/\* a defensive face)/);
 ok('btnAction found', !!baM);
 function runBtn(a,kind,own){
   const c={i:4}; globalThis.LM={ctrl:4,P:[,,,,c],ball:{own:own?c:{i:9}}};
@@ -183,13 +183,15 @@ ok('shoot hold without ball = slide tackle', runBtn('shoot','hold',false).slideT
 ok('pass tap with ball passes', runBtn('pass','tap',true).pass===true);
 ok('pass hold with ball = lob/cross', runBtn('pass','hold',true).pass2==='lob');
 ok('pass double with ball = short pass', runBtn('pass','double',true).pass2==='short');
-ok('pass tap without ball = switch player', runBtn('pass','tap',false).switch===true);
+ok('pass tap without ball = team press (matches ضغط face)', runBtn('pass','tap',false).press===true);
+ok('through tap without ball = slide (matches انزلاق face)', runBtn('through','tap',false).slideTackle===true);
+ok('lob tap without ball = clear (matches تشتيت face)', runBtn('lob','tap',false).clearBall===true);
 ok('pass hold without ball = team pressure', runBtn('pass','hold',false).press===true);
 ok('skill hold with ball = rainbow', runBtn('skill','hold',true).skill2==='rainbow');
 ok('skill double with ball = roulette', runBtn('skill','double',true).skill2==='roulette');
 ok('through hold with ball = high through ball', runBtn('through','hold',true).pass2==='hlob');
 const ui4 = fs.readFileSync(new URL('../ui4.js', import.meta.url),'utf8');
-ok('touch buttons context labels', ui4.includes('CTX=') && ui4.includes('ctxLabel'));
+ok('touch buttons context labels', ui4.includes('const CTX=') && ui4.includes('ctxFace') && ui4.includes('تشتيت') && ui4.includes('IN.clearBall=true'));
 ok('touch hold/double handlers', ui4.includes('function fireHold') && ui4.includes('function fireDouble') && ui4.includes('function pressEnd'));
 ok('charge meter present', ui4.includes('chargeBar'));
 ok('jockey contain on skill hold without ball', ui4.includes('IN.jockey=true') && idx.includes('IN.jockey&&'));
@@ -206,7 +208,7 @@ ok('no legend_3d off switch', !idx.includes('legend_3d'));
 
 // --- cache / 2D removal / loading / FIFA flick map ---
 const sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-ok('sw cache version bumped', sw.includes("el6-media-v7"));
+ok('sw cache version bumped', sw.includes("el6-media-v9"));
 ok('sw code is network-only (never cached)', sw.includes('NETWORK-ONLY') && sw.includes('if(!isMedia)return'));
 ok('sw skipWaiting + claim + delete old', sw.includes('skipWaiting') && sw.includes('clients.claim') && sw.includes('caches.delete'));
 ok('sw registration checks updates', idx.includes("updateViaCache:'none'") && idx.includes('controllerchange'));
@@ -222,8 +224,8 @@ const fl = ui4.match(/const FLICK=\{[^}]*\}[^;]*;/);
 ok('flick map includes through button', ui4.includes("through:{up:['hlob'"));
 ok('flick right on pass = short pass', ui4.includes("right:['short','قصيرة']"));
 ok('flick through routes to pass2', ui4.includes("f.act==='through')IN.pass2=m"));
-ok('script versions bumped for cache busting', idx.includes('aaa-20261213-4'));
-ok('visible build badge', idx.includes('EL6 AAA') && idx.includes('v2026.12.13-4'));
+ok('script versions bumped for cache busting', idx.includes('aaa-20261213-5'));
+ok('visible build badge', idx.includes('EL6 AAA') && idx.includes('v2026.12.13-5'));
 ok('broadcast camera default', g3d.includes('[19,31,0,7]') && g3d.includes('legend_cm_v4'));
 ok('checker mow pitch', g3d.includes('(i+j)%2'));
 ok('sky dome present', g3d.includes('SphereGeometry(380'));

@@ -1,53 +1,190 @@
-/* EL6 intro video — first thing on load, once per page load */
+/* EL6 intro — broadcast opening. Plays assets/intro.mp4 when present;
+   otherwise (or if it fails) runs a fully procedural SVG stadium scene.
+   Interface kept: side-effect on load, window.__el6Intro, session flag. */
 (function(){
   if(window.__el6Intro)return;window.__el6Intro=1;
-  if(sessionStorage.getItem('el6_intro_done')==='1')return;
+  var store={get:function(){try{return sessionStorage.getItem('el6_intro_done')}catch(e){return null}},
+             set:function(){try{sessionStorage.setItem('el6_intro_done','1')}catch(e){}}};
+  if(store.get()==='1')return;
+  var reduced=false;try{reduced=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)}catch(e){}
+
+  /* ---------- procedural stadium scene (no external images) ---------- */
+  function crowdDots(){
+    var s='',seed=7,cols=['#d9e0ea','#e5c46e','#3f78a9','#a84945','#7be495','#eee'];
+    var rnd=function(){seed=(seed*16807)%2147483647;return seed/2147483647};
+    for(var i=0;i<420;i++){
+      var x=rnd()*900,y=118+rnd()*150-Math.abs(x-450)*.06,r=.9+rnd()*1.9;
+      s+='<circle cx="'+x.toFixed(0)+'" cy="'+y.toFixed(0)+'" r="'+r.toFixed(1)+'" fill="'+cols[i%6]+'" opacity="'+(.25+rnd()*.6).toFixed(2)+'"/>';
+    }
+    return s;
+  }
+  function confetti(){
+    var s='',cols=['#e5c46e','#26c06a','#ffffff','#7be495'];
+    for(var i=0;i<36;i++){
+      var x=(i*97)%900,d=(i%9)*.35;
+      s+='<rect class="cf" x="'+x+'" y="-14" width="6" height="10" rx="1" fill="'+cols[i%4]+'" style="animation-delay:'+d+'s"/>';
+    }
+    return s;
+  }
+  var SCENE='<svg class="scene" viewBox="0 0 900 506" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'
+   +'<defs>'
+   +'<linearGradient id="el6sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050b18"/><stop offset=".55" stop-color="#0a1730"/><stop offset="1" stop-color="#07130c"/></linearGradient>'
+   +'<linearGradient id="el6pitch" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14532d"/><stop offset="1" stop-color="#0d3b22"/></linearGradient>'
+   +'<linearGradient id="el6gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0b1"/><stop offset=".5" stop-color="#e5c46e"/><stop offset="1" stop-color="#c9a24a"/></linearGradient>'
+   +'<radialGradient id="el6glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff4d2" stop-opacity=".9"/><stop offset="1" stop-color="#fff4d2" stop-opacity="0"/></radialGradient>'
+   +'<clipPath id="el6pc"><polygon points="210,318 690,318 900,506 0,506"/></clipPath>'
+   +'</defs>'
+   +'<rect width="900" height="506" fill="url(#el6sky)"/>'
+   /* roof + tiers */
+   +'<polygon points="0,0 150,34 750,34 900,0 900,150 700,112 200,112 0,150" fill="#0d1626"/>'
+   +'<polygon points="0,118 450,168 900,118 900,268 450,238 0,268" fill="#1b2a42"/>'
+   +'<polygon points="0,238 450,262 900,238 900,330 450,312 0,330" fill="#101d2e"/>'
+   +'<path d="M0 160 L450 206 L900 160" stroke="#e5c46e" stroke-width="3" fill="none" opacity=".65"/>'
+   +'<path d="M0 214 L450 248 L900 214" stroke="#7d91a9" stroke-width="2" fill="none" opacity=".5"/>'
+   +crowdDots()
+   /* floodlights + beams */
+   +[90,330,570,810].map(function(x){
+       return '<polygon points="'+(x-6)+',26 '+(x+6)+',26 '+(x+120)+',430 '+(x-120)+',430" fill="#fff4d2" opacity=".07"/>'
+        +'<circle cx="'+x+'" cy="34" r="46" fill="url(#el6glow)"/>'
+        +'<rect x="'+(x-16)+'" y="28" width="32" height="10" rx="3" fill="#fff4d2"/>';
+     }).join('')
+   /* pitch */
+   +'<g clip-path="url(#el6pc)"><rect x="0" y="300" width="900" height="206" fill="url(#el6pitch)"/>'
+   +[0,1,2,3,4,5].map(function(i){return '<rect x="'+(i*150)+'" y="300" width="75" height="206" fill="#ffffff" opacity="'+(i%2?'.045':'0')+'"/>'}).join('')
+   +'<ellipse cx="450" cy="428" rx="118" ry="34" fill="none" stroke="#e8f3e8" stroke-width="3" opacity=".8"/>'
+   +'<line x1="450" y1="318" x2="450" y2="506" stroke="#e8f3e8" stroke-width="3" opacity=".8"/>'
+   +'<rect x="368" y="318" width="164" height="42" fill="none" stroke="#e8f3e8" stroke-width="3" opacity=".7"/></g>'
+   +'<polygon points="210,318 690,318 900,506 0,506" fill="none" stroke="#e8f3e8" stroke-width="2" opacity=".55"/>'
+   /* goal */
+   +'<g stroke="#fff" stroke-width="4" fill="none" opacity=".9"><path d="M392 318 V282 H508 V318"/><path d="M392 282 L404 300 M508 282 L496 300" stroke-width="2" opacity=".6"/></g>'
+   /* celebrating player silhouette (left) */
+   +'<g class="hero" fill="#060b14"><circle cx="212" cy="330" r="17"/>'
+   +'<path d="M196 348 L228 348 L236 404 L188 404 Z"/>'
+   +'<path d="M198 352 L158 306 L170 296 L206 338 Z"/><path d="M226 352 L266 306 L254 296 L218 338 Z"/>'
+   +'<path d="M192 404 L210 404 L206 462 L186 462 Z"/><path d="M216 404 L234 404 L244 462 L224 462 Z"/></g>'
+   +'<path d="M196 348 L228 348 L232 392 L192 392 Z" fill="#26c06a" opacity=".9"/>'
+   +'<text x="212" y="384" text-anchor="middle" font-size="24" font-weight="900" fill="#04120a">6</text>'
+   /* trophy (right) */
+   +'<g class="trophy"><path d="M648 300 h84 v34 q0 44 -42 44 q-42 0 -42 -44 Z" fill="url(#el6gold)"/>'
+   +'<path d="M648 308 q-34 2 -28 28 q5 24 36 22" fill="none" stroke="#c9a24a" stroke-width="8"/>'
+   +'<path d="M732 308 q34 2 28 28 q-5 24 -36 22" fill="none" stroke="#c9a24a" stroke-width="8"/>'
+   +'<rect x="682" y="378" width="16" height="26" fill="#c9a24a"/><rect x="656" y="404" width="68" height="12" rx="3" fill="url(#el6gold)"/>'
+   +'<path d="M690 318 l6 13 14 2 -10 10 2 14 -12 -7 -12 7 2 -14 -10 -10 14 -2 Z" fill="#7a5b14"/></g>'
+   /* ball on the spot */
+   +'<g class="ball"><circle cx="450" cy="452" r="27" fill="#f4f7f4" stroke="#0a1730" stroke-width="2"/>'
+   +'<polygon points="450,436 465,447 459,464 441,464 435,447" fill="#0a1730"/>'
+   +'<path d="M450 436 V426 M465 447 L476 442 M459 464 L466 474 M441 464 L434 474 M435 447 L424 442" stroke="#0a1730" stroke-width="2"/></g>'
+   +confetti()
+   +'</svg>';
+
+  var CSS=''
+   +'#el6Intro .scene{position:absolute;inset:0;width:100%;height:100%}'
+   +'#el6Intro.playing .scene{animation:el6push 6s ease-out forwards}'
+   +'@keyframes el6push{from{transform:scale(1)}to{transform:scale(1.09) translateY(-1.5%)}}'
+   +'#el6Intro .cf{opacity:0}'
+   +'#el6Intro.playing .cf{animation:el6fall 2.6s linear infinite}'
+   +'@keyframes el6fall{0%{transform:translateY(0) rotate(0);opacity:0}12%{opacity:.95}100%{transform:translateY(540px) rotate(340deg);opacity:0}}'
+   +'#el6Intro .lb{position:absolute;left:0;right:0;height:0;background:#000;z-index:3;transition:height .9s cubic-bezier(.2,.8,.2,1);pointer-events:none}'
+   +'#el6Intro .lb.t{top:0}#el6Intro .lb.b{bottom:0}'
+   +'#el6Intro.playing .lb{height:6.5vh}'
+   +'#el6Intro .cap{position:absolute;left:0;right:0;bottom:11vh;text-align:center;z-index:4;color:#f0d99d;font-size:clamp(15px,3.4vw,22px);font-weight:900;text-shadow:0 4px 22px #000;opacity:0;transform:translateY(14px);transition:all .7s ease;pointer-events:none;padding:0 18px}'
+   +'#el6Intro.cap-on .cap{opacity:1;transform:none}'
+   +'@keyframes el6cta{50%{box-shadow:0 14px 44px rgba(46,224,111,.75),inset 0 1px 0 #ffffff88;transform:scale(1.04)}}'
+   +'#el6IntroGo{animation:el6cta 1.7s ease-in-out infinite}'
+   +'@media (prefers-reduced-motion: reduce){#el6Intro.playing .scene,#el6Intro.playing .cf,#el6IntroGo{animation:none}}';
+
   var root=document.createElement('div');
   root.id='el6Intro';
-  root.style.cssText='position:fixed;left:0;top:0;z-index:999999;background:#03060f;display:flex;align-items:center;justify-content:center;overflow:hidden;direction:rtl;transition:opacity .45s ease';
+  root.style.cssText='position:fixed;left:0;top:0;z-index:999999;background:#03060f;overflow:hidden;direction:rtl;transition:opacity .45s ease;color:#fff;font-family:inherit';
   function fitIntro(){
-    var w=innerWidth,h=innerHeight;
+    var w=window.innerWidth||0,h=window.innerHeight||0;
     if(h>w){root.style.width=h+'px';root.style.height=w+'px';root.style.transformOrigin='0 0';root.style.transform='translate('+w+'px,0) rotate(90deg)'}
     else{root.style.width=w+'px';root.style.height=h+'px';root.style.transformOrigin='';root.style.transform=''}
   }
-  fitIntro();addEventListener('resize',fitIntro);
+  fitIntro();window.addEventListener('resize',fitIntro);
+
+  var st=document.createElement('style');st.textContent=CSS;root.appendChild(st);
+  var scene=document.createElement('div');scene.innerHTML=SCENE;
+  scene.style.cssText='position:absolute;inset:0';root.appendChild(scene);
+
   var v=document.createElement('video');
-  v.src='assets/intro.mp4';v.playsInline=true;v.preload='metadata';v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');
-  v.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;background:#03060f;display:block';
+  v.src='assets/intro.mp4';v.playsInline=true;v.preload='metadata';
+  v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');
+  v.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;background:transparent;display:none';
   root.appendChild(v);
-  // poster / start layer
+
+  var lbT=document.createElement('div');lbT.className='lb t';root.appendChild(lbT);
+  var lbB=document.createElement('div');lbB.className='lb b';root.appendChild(lbB);
+  var cap=document.createElement('div');cap.className='cap';root.appendChild(cap);
+
   var start=document.createElement('div');
-  start.style.cssText='position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(circle at 50% 40%,#12204f,#03060f 70%)';
-  start.innerHTML='<div style="font-size:11px;letter-spacing:.45em;color:#e5c46e;font-weight:900">EL6</div>'
-   +'<div style="font-size:clamp(26px,7vw,44px);font-weight:1000;color:#fff;text-shadow:0 8px 30px #000">كن أسطورة</div>'
-   +'<div style="font-size:12px;color:#9fb2d0;letter-spacing:.2em">BE A LEGEND</div>'
-   +'<button id="el6IntroGo" style="margin-top:10px;padding:14px 34px;border-radius:999px;border:0;background:linear-gradient(180deg,#2a6bff,#1742b8);color:#fff;font-size:17px;font-weight:900;font-family:inherit;box-shadow:0 10px 30px rgba(42,107,255,.45)">▶ ابدأ</button>'
-   +'<div style="font-size:11px;color:#6f81a0">19 ثانية • صوت</div>';
+  start.style.cssText='position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:linear-gradient(180deg,rgba(3,6,15,.55),transparent 38%,transparent 55%,rgba(3,6,15,.82));text-align:center;padding:0 18px';
+  start.innerHTML='<div style="font-size:11px;letter-spacing:.5em;color:#e5c46e;font-weight:900;text-shadow:0 2px 14px #000">EL6 • ليلة كروية</div>'
+   +'<div style="font-size:clamp(34px,8vw,58px);font-weight:1000;line-height:1.05;text-shadow:0 8px 34px #000">كن <span style="color:#e5c46e">أسطورة</span></div>'
+   +'<div style="font-size:12px;color:#c4cede;letter-spacing:.34em;text-shadow:0 2px 12px #000">BE A LEGEND</div>'
+   +'<button id="el6IntroGo" style="margin-top:12px;padding:15px 40px;border-radius:999px;border:1px solid #fff0b1;background:linear-gradient(180deg,#2ee06f,#14753a);color:#04120a;font-size:18px;font-weight:1000;font-family:inherit;cursor:pointer;box-shadow:0 14px 36px rgba(20,117,58,.55),inset 0 1px 0 #ffffff88">▶ ادخل الملعب</button>'
+   +'<div style="font-size:11px;color:#9fb2d0;text-shadow:0 2px 10px #000">مشهد افتتاحي قصير • اضغط في أي وقت للتخطي</div>';
   root.appendChild(start);
+
   var skip=document.createElement('button');
   skip.textContent='تخطي ▸';
-  skip.style.cssText='position:absolute;top:12px;left:12px;padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(4,8,18,.6);color:#fff;font-size:12px;font-family:inherit;display:none;z-index:2';
+  skip.style.cssText='position:absolute;top:14px;left:14px;z-index:5;padding:9px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:rgba(4,8,18,.62);color:#fff;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer;backdrop-filter:blur(8px)';
   root.appendChild(skip);
-  (document.body||document.documentElement).appendChild(root);
 
-  var closed=false;
+  var host=document.body||document.documentElement;
+  if(host)host.appendChild(root);
+  else document.addEventListener('DOMContentLoaded',function(){try{(document.body||document.documentElement).appendChild(root)}catch(e){}});
+
+  var closed=false,started=false,timers=[];
+  var later=function(fn,ms){timers.push(setTimeout(fn,ms))};
   function close(){
-    if(closed)return;closed=true;
-    try{sessionStorage.setItem('el6_intro_done','1')}catch(e){}
+    if(closed)return;closed=true;store.set();
+    timers.forEach(clearTimeout);
+    try{window.removeEventListener('resize',fitIntro)}catch(e){}
+    try{document.removeEventListener('keydown',onKey)}catch(e){}
     try{v.pause()}catch(e){}
-    root.style.opacity='0';
-    setTimeout(function(){try{root.remove()}catch(e){}},500);
+    root.style.opacity='0';root.style.pointerEvents='none';
+    setTimeout(function(){try{root.remove()}catch(e){}},480);
+  }
+  /* Procedural fallback: captions over the drawn stadium, then out. */
+  function fallback(){
+    if(closed)return;
+    try{v.pause()}catch(e){} v.style.display='none';
+    start.style.display='none';root.classList.add('playing');
+    var lines=['أضواء الملعب تشتعل… والجمهور يهتف باسمك','من أول لمسة… تبدأ حكاية الأسطورة'];
+    var step=reduced?650:1500;
+    lines.forEach(function(t,i){
+      later(function(){cap.textContent=t;root.classList.add('cap-on')},i*step+120);
+      later(function(){root.classList.remove('cap-on')},(i+1)*step-260);
+    });
+    later(close,lines.length*step+420);
   }
   function play(){
-    start.style.display='none';skip.style.display='block';
-    var pr=v.play();
-    if(pr&&pr.catch)pr.catch(function(){/* blocked: let the skip/close path work */});
+    if(started||closed)return;started=true;
+    start.style.display='none';root.classList.add('playing');
+    v.style.display='block';
+    var settled=false;
+    var noVideo=function(){if(!settled){settled=true;fallback()}};
+    v.addEventListener('error',noVideo);
+    v.addEventListener('playing',function(){settled=true});
+    v.addEventListener('ended',close);
+    /* Missing/blocked file must never trap the player on a black screen. */
+    later(function(){if(!closed&&v.readyState<2&&v.paused)noVideo()},2600);
+    try{
+      var pr=v.play();
+      if(pr&&pr.catch)pr.catch(noVideo);
+    }catch(e){noVideo()}
   }
-  v.addEventListener('ended',close);
-  v.addEventListener('error',close);
-  skip.addEventListener('click',function(e){e.stopPropagation();close()});
-  var go=document.getElementById('el6IntroGo');
-  if(go)go.addEventListener('click',function(e){e.stopPropagation();play()});
-  // safety: if metadata never arrives in 12s, let the game through
-  setTimeout(function(){if(!closed&&v.readyState===0){try{v.load()}catch(e){};setTimeout(function(){if(!closed&&v.readyState===0)close()},6000)}},12000);
+  function onKey(e){
+    if(e.key==='Escape')close();
+    else if((e.key==='Enter'||e.key===' ')&&!started)play();
+    else if(e.key===' '&&started)close();
+  }
+  document.addEventListener('keydown',onKey);
+  later(function(){if(!started)close()},10000); /* idle on the title: hand over to the menu */
+  skip.addEventListener('pointerdown',function(e){if(e.stopPropagation)e.stopPropagation();close()});
+  var go=start.querySelector?start.querySelector('#el6IntroGo'):null;
+  if(go)go.addEventListener('click',function(e){if(e.stopPropagation)e.stopPropagation();play()});
+  root.addEventListener('pointerdown',function(){if(started)close()});
+  root.addEventListener('click',function(){if(!started)play()});
 })();
