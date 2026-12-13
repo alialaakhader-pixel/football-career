@@ -293,15 +293,11 @@ function form(){
   <label>البنية <span id="ckbv">${A.b}</span></label><input type="range" id="ckb" min=".8" max="1.15" step=".01" value="${A.b}" style="width:100%"></div>`);
   const pick=(id,key,num)=>$(id).onclick=e=>{const c=e.target.closest('[data-k]');if(!c)return;A[key]=num?+c.dataset.k:c.dataset.k;$(id).querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===c));sv()};
   let apT=0,stopAp=null;const apv=$('#ckpv');
-  const apDraw=()=>{clearTimeout(apT);apT=setTimeout(()=>{try{if(stopAp)stopAp();stopAp=(window.G3D&&G3D.ready&&apv)?G3D.preview(apv,{...A,on:true},A.kit||'#26c06a'):null}catch(e){}},160)};
+  const apDraw=()=>{clearTimeout(apT);apT=setTimeout(()=>{try{if(stopAp)stopAp();stopAp=(apv&&typeof avatarPreview==='function')?avatarPreview(apv,{...A,on:true},null):null}catch(e){}},160)};
   const shp=$('#ckshape');if(shp)shp.addEventListener('click',()=>setTimeout(apDraw,30));
   pick('#cksk','skin');pick('#ckhr','hair');pick('#ckst','style',1);
   $('#ckh').oninput=e=>{A.h=+e.target.value;$('#ckhv').textContent=A.h;sv();apDraw()};$('#ckb').oninput=e=>{A.b=+e.target.value;$('#ckbv').textContent=A.b;sv();apDraw()};
-  let apTry=0;const apWait=()=>{const G=window.G3D;
-   if(G&&G.ready)return apDraw();
-   if(G&&G.load&&!G._p){try{const pr=G.load();if(pr&&pr.then)pr.then(()=>apDraw()).catch(()=>{if(apv)apv.style.display='none'})}catch(e){}}
-   if(apTry++<50)return setTimeout(apWait,300);
-   if(apv&&!G)apv.style.display='none'};
+  const apWait=()=>apDraw();
   setTimeout(apWait,150);window.__stopAp=()=>{try{stopAp&&stopAp()}catch(e){}}}
  $('#nm').oninput=e=>CF.name=e.target.value;$('#nt').onchange=e=>CF.nat=e.target.value;
  $('#pp').onclick=()=>{const m=document.createElement('div');m.className='mdl';m.innerHTML=`<div><h4 style="text-align:center;font-size:15px">اختر المركز</h4>${POSG.map(([g,a])=>`<h4>${g}</h4><div class="pg">${a.map(([k,n])=>`<div class="po ${k===CF.pos?'on':''}" data-k="${k}"><span>${n}</span><em>${k}</em></div>`).join('')}</div>`).join('')}</div>`;m.onclick=e=>{const o=e.target.closest('.po');if(o){CF.pos=o.dataset.k;m.remove();form()}else if(e.target===m)m.remove()};document.body.appendChild(m)};

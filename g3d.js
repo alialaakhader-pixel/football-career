@@ -157,13 +157,53 @@ function rClip(c,bones,rest){const tr=c.tr.map(t=>{const k=t.n.split('.');const 
   return new THREE.QuaternionKeyframeTrack(b+'.quaternion',t.t,Float32Array.from(t.v))}).filter(Boolean);return new THREE.AnimationClip(c.id,c.dur,tr)}
 const FIXROT={'mocaprun01':-1,'885b149d':-1};const TRIMT={RecieveHit:.34};
 function withTimeout(p,ms,label){return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error(label+' timeout')),ms))])}
+/* ---- light preview model path ----
+   Character preview must NOT wait for the full match init (stadium 1.36MB
+   with no timeout + grass + player.glb + clips.json 1.29MB + ... >9MB),
+   which timed out / hung forever on weak devices and left only the 2D
+   drawing. This loads ONLY the one realistic character (~3.15MB total:
+   gltf 86KB + scene_lo.bin 2.64MB + body.jpg 211KB + hair.png 215KB),
+   streaming bytes for true progress, retrying each file, then handing
+   GLTFLoader blob URLs so nothing downloads twice. No clips: the preview
+   poses procedurally (arms down + breathing sway). */
+const PV_FILES=[['assets/p/player_lo.gltf',86514],['assets/p/scene_lo.bin',2640920],['assets/p/body.jpg',211135],['assets/p/hair.png',215203]];
+let rpModelP=null;
+async function pvFetch(url,expect,onBytes){
+ for(let a=0;a<3;a++){try{
+  const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),60000);
+  const r=await fetch(url,{signal:ctl.signal});if(!r.ok)throw new Error(url+' '+r.status);
+  if(!r.body||!r.body.getReader){const b=await r.blob();clearTimeout(to);onBytes(b.size);return b}
+  const rd=r.body.getReader(),parts=[];let got=0;
+  for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;onBytes(value.length)}
+  clearTimeout(to);return new Blob(parts);
+ }catch(e){if(a===2)throw e;await new Promise(r=>setTimeout(r,800*(a+1)))}}
+}
+function loadRealModel(onP){
+ if(G.rp&&G.rp.scene)return Promise.resolve(G.rp);
+ if(rpModelP)return rpModelP;
+ const total=PV_FILES.reduce((a,f)=>a+f[1],0);let loaded=0;
+ const report=()=>{try{onP&&onP(Math.min(loaded,total),total)}catch(e){}};
+ rpModelP=(async()=>{
+  const blobs={};
+  for(const[url,sz]of PV_FILES){blobs[url.split('/').pop()]=await pvFetch(url,sz,n=>{loaded+=n;report()})}
+  loaded=total;report();
+  const mgr=new THREE.LoadingManager();
+  mgr.setURLModifier(u=>{const b=blobs[u.split('/').pop().split('?')[0]];return b?URL.createObjectURL(b):u});
+  const gl=await withTimeout(new Promise((res,rej)=>new GLTFLoader(mgr).load('assets/p/player_lo.gltf',res,undefined,rej)),60000,'player model');
+  if(!G.rp)G.rp={scene:gl.scene,clips:{}};else if(!G.rp.scene)G.rp.scene=gl.scene;
+  return G.rp;
+ })().catch(e=>{rpModelP=null;throw e});
+ return rpModelP;
+}
+G.loadPreviewModel=loadRealModel;
 async function loadReal(){
- const attempt=()=>Promise.all([
-  withTimeout(new Promise((res,rej)=>new GLTFLoader().load('assets/p/player_lo.gltf',res,undefined,rej)),20000,'player model'),
-  withTimeout(fetch('assets/p/clips.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('clips '+r.status);return r.json()}),20000,'clips')]);
- let gl,cj;try{[gl,cj]=await attempt()}catch(e){console.warn('loadReal retry',e);[gl,cj]=await attempt()}
+ const rp=await loadRealModel();
+ if(rp.clips&&rp.clips.Idle)return;
+ const attempt=()=>withTimeout(fetch('assets/p/clips.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('clips '+r.status);return r.json()}),20000,'clips');
+ let cj;try{cj=await attempt()}catch(e){console.warn('loadReal retry',e);cj=await attempt()}
+ const gl={scene:rp.scene};
  const bones={};let hips=null;gl.scene.traverse(n=>{if(n.isBone){const k=n.name.replace(/^mixamorig5/,'').replace(/_\d+$/,'');bones[k]=n.name;if(k==='Hips')hips=n}});
- const rest=hips.position.toArray();const clips={};
+ const rest=hips.position.toArray();const clips=rp.clips||(rp.clips={});
  for(const k in RMAP){const c=cj.find(x=>x.id===RMAP[k]);if(!c)continue;const cl=rClip(c,bones,rest).clone();cl.name=k;
   if(FIXROT[c.id]){const _q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),FIXROT[c.id]*Math.PI/2);
    cl.tracks.forEach(t=>{if(!/Hips_\d+\.quaternion$/.test(t.name))return;const v=t.values;
@@ -174,10 +214,7 @@ async function loadReal(){
     T.forEach((ix,j)=>{nt[j]=t.times[ix];for(let c2=0;c2<V;c2++)nv[j*V+c2]=t.values[ix*V+c2]});
     t.times=nt;t.values=nv});
    cl.duration=md>0?md:cl.duration}
-
-  if(k==='IdleHold'){cl.tracks.forEach(t=>{const n=t.getValueSize();const v=t.values.slice(0,n);const nv=new Float32Array(n*2);nv.set(v,0);nv.set(v,n);t.times=new Float32Array([0,1]);t.values=nv});cl.duration=1;cl.resetDuration&&cl.resetDuration()}
-  clips[k]=cl}
- G.rp={scene:gl.scene,clips}}
+  clips[k]=cl}}
 /* ---- hairstyles: one merged low-poly mesh per player, parented to the Head
    bone so it follows every clip rigidly (no clip changes). Parts are authored
    in model metres around the original hair bbox centre (0,1.672,.008),
@@ -748,6 +785,7 @@ function makeR(hex,av,num){
  o.traverse(n=>{if(!n.isMesh)return;n.frustumCulled=false;n.castShadow=QL>=1;const RN={Object_8:'Body',Object_10:'Lash',Object_12:'Hair',Object_14:'Shirt',Object_16:'Shoes',Object_18:'Shorts',Object_20:'Socks'};const own=RN[n.name]||n.name;
   if(/Shirt/.test(own)){n.material=flat(0xffffff,.72);n.material.map=kitTexture(hex)}else if(/Shorts/.test(own))n.material=flat(L>.4?'#16203a':'#f4f4f4',.85);else if(/Socks/.test(own)){n.material=flat(0xffffff,.85);n.material.map=kitTexture(hex)}else if(/Shoes/.test(own)){n.material=flat(boot,.28);n.material.emissive=new THREE.Color(boot).multiplyScalar(.34)}
   else{n.material=n.material.clone();if(/Body/.test(own)){n.material.color.copy(skinTint(skinHex));n.material.roughness=.58;n.material.metalness=0;try{enhanceSkinMaterial(n.material,skinHex)}catch(e){}}if(/Lash/.test(own)){n.material.color.set(hcol).multiplyScalar(.45);n.material.roughness=.6}if(/Hair/.test(own)){hairMesh=n;n.material.color.set(hcol);n.material.roughness=.92;if(QL>=1){n.material.bumpMap=strandTexture();n.material.bumpScale=.3}n.visible=hst<2;if(hst<2)styleHairMesh(n,hst)}}});
+ if(G.rpFoot===undefined&&!(G.rp.clips&&G.rp.clips.Run)){G.rpFoot=-1.04;G.rpK=-.05}
  if(G.rpFoot===undefined){const tm=new THREE.AnimationMixer(o);const R=tm.clipAction(G.rp.clips.Run);R.play();o.position.set(0,0,0);o.scale.set(1,1,1);o.updateMatrixWorld(true);const v=new THREE.Vector3();let sum=0,cnt=0,lo=1e9,ksum=0;const sk=[];const fb=[];o.traverse(n=>{if(n.isBone&&/(Left|Right)(Foot|ToeBase)_/.test(n.name))fb.push(n)});o.traverse(n=>{if(n.isSkinnedMesh&&n.name==='Object_16')sk.push(n)});
   const d=G.rp.clips.Run.duration;for(let i=0;i<8;i++){tm.setTime(d*i/8);o.updateMatrixWorld(true);let mn=1e9;sk.forEach(n=>{n.skeleton.update();const pa=n.geometry.attributes.position;for(let k=0;k<pa.count;k+=2){n.getVertexPosition(k,v);v.applyMatrix4(n.matrixWorld);if(v.y<mn)mn=v.y}});let by=1e9;fb.forEach(b=>{b.getWorldPosition(v);by=Math.min(by,v.y)});if(mn<1e8){ksum+=mn-by;sum+=mn;cnt++;lo=Math.min(lo,mn);G._fr=(G._fr||[]);G._fr.push(+mn.toFixed(3))}}
   G.rpFoot=cnt?lo:-1.04;G.rpK=cnt?ksum/cnt:-.05;tm.stopAllAction();tm.uncacheRoot(o);}
@@ -1466,3 +1504,64 @@ G.preview=function(canvas,av,hex,opts){
  const fl=new THREE.Mesh(new THREE.CircleGeometry(2.5,32),new THREE.MeshBasicMaterial({color:0x14502a}));fl.rotation.x=-Math.PI/2;sc.add(fl);
  let on=true;const loop=()=>{if(!on||!canvas.isConnected){try{r.dispose();r.forceContextLoss&&r.forceContextLoss()}catch(e){}return}c.g.rotation.y+=.012;if(c.q)c.mixer.update(.016);else{c.walk.time=idleT;c.mixer.update(0)}r.setSize(canvas.clientWidth,canvas.clientHeight,false);cm.aspect=canvas.clientWidth/canvas.clientHeight;cm.updateProjectionMatrix();r.render(sc,cm);requestAnimationFrame(loop)};loop();
  return()=>{on=false}};
+
+/* ---- REAL 3D character preview, independent of match init ----
+   One cached renderer/context reused across redraws (slider drags used to
+   spawn a fresh WebGL context each time, exhausting weak GPUs). Loads only
+   the character model via loadRealModel, reflects skin/face/hair/kit/
+   height/build via makeR, drag to rotate, idle auto-rotate + breathing. */
+let pvState=null;
+G.previewReal=function(canvas,av,hex,opts){
+ opts=opts||{};const onP=opts.onProgress,onS=opts.onState;
+ let st=pvState;
+ if(st&&st.canvas!==canvas){try{st.stop(true)}catch(e){}st=null}
+ if(!st){
+  let r;try{r=new THREE.WebGLRenderer({canvas,antialias:false,alpha:true,powerPreference:'low-power'})}
+  catch(e){onS&&onS('error',new Error('WebGL غير متاح على الجهاز: '+e.message));return()=>{}}
+  r.setPixelRatio(1);r.outputColorSpace=THREE.SRGBColorSpace;
+  r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.08;
+  const sc=new THREE.Scene();
+  sc.add(new THREE.HemisphereLight(0xd8e6ff,0x2a4a30,1.5));
+  const dl=new THREE.DirectionalLight(0xfff1d8,2.2);dl.position.set(3,6,5);sc.add(dl);
+  const rl=new THREE.DirectionalLight(0x9fc8ff,.8);rl.position.set(-4,4,-5);sc.add(rl);
+  const fl=new THREE.Mesh(new THREE.CircleGeometry(1.5,28),new THREE.MeshBasicMaterial({color:0x14502a}));
+  fl.rotation.x=-Math.PI/2;sc.add(fl);
+  const pivot=new THREE.Group();sc.add(pivot);
+  st=pvState={canvas,r,sc,pivot,cm:new THREE.PerspectiveCamera(30,1,.1,100),char:null,rot:.5,tRot:.5,vel:0,drag:false,lx:0,on:false,raf:0,dead:false,t0:performance.now()};
+  st.cm.position.set(0,1.35,4.6);st.cm.lookAt(0,1.05,0);
+  canvas.style.touchAction='none';
+  canvas.addEventListener('pointerdown',e=>{st.drag=true;st.lx=e.clientX;st.vel=0;try{canvas.setPointerCapture(e.pointerId)}catch(_){}});
+  canvas.addEventListener('pointermove',e=>{if(!st.drag)return;const dx=e.clientX-st.lx;st.lx=e.clientX;st.tRot+=dx*.012;st.vel=dx*.012});
+  const end=()=>{st.drag=false};canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);
+  st.stop=(final)=>{st.on=false;cancelAnimationFrame(st.raf);
+   if(final){st.dead=true;try{st.r.dispose();st.r.forceContextLoss&&st.r.forceContextLoss()}catch(e){}if(pvState===st)pvState=null}};
+ }
+ st.on=true;
+ const build=()=>{
+  if(st.dead||!canvas.isConnected)return;
+  if(st.char){st.pivot.remove(st.char.g);st.char.g.traverse(n=>{if(n.material&&n.material.dispose)n.material.dispose()});st.char=null}
+  const c=makeR(normHex(hex||(av&&av.kit)||'#26c06a'),av,av&&av.num);
+  c.g.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(c.g);
+  const h=Math.max(.1,bb.max.y-bb.min.y),k=2.05/h;c.g.scale.setScalar(k);
+  c.g.position.y=-bb.min.y*k;c.g.position.x=-(bb.min.x+bb.max.x)/2*k;c.g.position.z=-(bb.min.z+bb.max.z)/2*k;
+  st.pivot.add(c.g);st.char=c;
+  for(let i=0;i<6;i++)fixArms(c);
+  onS&&onS('ready');
+ };
+ const loop=()=>{
+  if(!st.on||st.dead)return;
+  if(!canvas.isConnected){st.stop(true);return}
+  const t=(performance.now()-st.t0)/1000;
+  if(!st.drag){st.tRot+=st.vel;st.vel*=.94;if(Math.abs(st.vel)<.0015)st.tRot+=.006}
+  st.rot+=(st.tRot-st.rot)*.12;st.pivot.rotation.y=st.rot;
+  st.pivot.position.y=Math.sin(t*1.7)*.012;
+  if(st.char){if(st.char.A&&st.char.A.Idle){st.char.A.Idle.timeScale=.5;st.char.mixer.update(.016)}fixArms(st.char)}
+  const w=canvas.clientWidth||320,h=canvas.clientHeight||300;
+  if(canvas.width!==w||canvas.height!==h){st.r.setSize(w,h,false);st.cm.aspect=w/h;st.cm.updateProjectionMatrix()}
+  st.r.render(st.sc,st.cm);st.raf=requestAnimationFrame(loop);
+ };
+ onS&&onS('loading');
+ loadRealModel((l,t)=>onP&&onP(t?l/t:0,l,t)).then(()=>{if(st.dead)return;try{build()}catch(e){onS&&onS('error',e)}cancelAnimationFrame(st.raf);loop()})
+  .catch(e=>{onS&&onS('error',e)});
+ return()=>st.stop(false);
+};

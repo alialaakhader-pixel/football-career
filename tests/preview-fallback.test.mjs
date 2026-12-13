@@ -4,7 +4,7 @@ const g3d=fs.readFileSync(new URL('../g3d.js',import.meta.url),'utf8');
 let fails=0;const ok=(n,c)=>{console.log((c?'PASS ':'FAIL ')+n);if(!c)fails++};
 ok('no dead-end preview message',!idx.includes('المعاينة ثلاثية الأبعاد غير متاحة على هذا الجهاز'));
 ok('2D fallback exists',idx.includes('function drawAvatar2D'));
-ok('retrying light preview exists',idx.includes('function avatarPreview')&&idx.includes('{light:true}'));
+ok('real 3D preview wired',idx.includes('function avatarPreview')&&idx.includes('G3D.previewReal'));
 ok('g3d light preview low power',g3d.includes("powerPreference:'low-power'")&&g3d.includes('forceContextLoss'));
 // extract and run drawAvatar2D + avatarPreview with mocked canvas (WebGL absent)
 const src=idx.slice(idx.indexOf('function drawAvatar2D'),idx.indexOf('/* ============ AVATAR EDITOR'));

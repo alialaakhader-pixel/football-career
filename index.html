@@ -2603,16 +2603,23 @@ function drawAvatar2D(cv,A){try{const dpr=Math.min(window.devicePixelRatio||1,2)
  x.strokeStyle='rgba(90,40,30,.8)';x.lineWidth=2;x.beginPath();x.arc(cx,top+hr*1.35,hr*.28,.15*Math.PI,.85*Math.PI);x.stroke();
  if(A.name){x.fillStyle='rgba(255,255,255,.92)';x.font='bold '+Math.round(H*.045)+'px sans-serif';x.fillText(A.name,cx,H*.985)}
  return true}catch(e){return false}}
-function avatarPreview(cv,A,note){ /* 2D فورًا + محاولة 3D خفيفة بإعادة */
- drawAvatar2D(cv,A);let stop=null,tries=0,dead=false;
- const attempt=()=>{if(dead||!cv.isConnected)return;
-   if(window.G3D&&G3D.ready){try{stop=G3D.preview(cv,{...A,on:true},A.kit||'#26c06a',{light:true});if(note)note.textContent='';return}catch(e){}}
-   if(window.G3D&&G3D.load&&!G3D.failed)G3D.load().catch(()=>{});
-   tries++;if(note)note.textContent=tries<4?'معاينة سريعة — جارِ تجهيز 3D الخفيفة…':'معاينة سريعة (جهازك يعمل بالوضع الخفيف) — تقدر تبني وتحفظ عادي ✔';
-   if(tries<4)setTimeout(attempt,[1500,3000,6000][tries-1]||6000)};
- setTimeout(attempt,60);
+function avatarPreview(cv,A,note){ /* 3D حقيقية خفيفة مستقلة؛ 2D أثناء التحميل فقط */
+ drawAvatar2D(cv,A);let stop=null,dead=false,state='loading';
+ const setNote=t=>{if(note)note.textContent=t};
+ setNote('جارِ تحميل شخصيتك 3D الحقيقية… 0%');
+ const start=()=>{
+  if(dead||!cv.isConnected)return;
+  if(!window.G3D||!G3D.previewReal){setTimeout(start,300);return}
+  try{stop=G3D.previewReal(cv,{...A,on:true},A.kit||'#26c06a',{
+   onProgress:(f,l,t)=>{if(state==='loading')setNote('جارِ تحميل شخصيتك 3D الحقيقية… '+Math.round(f*100)+'% ('+(l/1048576).toFixed(1)+'MB)')},
+   onState:(st,e)=>{
+    if(st==='ready'){state='ready';setNote('✔ شخصية 3D حقيقية — اسحب بإصبعك للتدوير')}
+    else if(st==='error'){state='error';setNote('تعذّر تحميل النموذج 3D ('+String(e&&e.message||e).slice(0,90)+') — المس المعاينة لإعادة المحاولة')}
+   }})}catch(e){state='error';setNote('تعذّر بدء المعاينة 3D — المس المعاينة لإعادة المحاولة')}
+ };
+ cv.onclick=()=>{if(state==='error'){state='loading';drawAvatar2D(cv,A);setNote('إعادة محاولة تحميل 3D…');if(stop)stop();stop=null;start()}};
+ start();
  return()=>{dead=true;if(stop)stop()}}
-
 /* ============ AVATAR EDITOR ============ */
 const AVK='legend_av_v1';
 window.AVATAR=(()=>{try{return JSON.parse(localStorage.getItem(AVK))}catch(e){return null}})()||{on:true,skin:'#d2a679',hair:'#1c120c',style:0,h:1,b:.92,num:10,name:''};
@@ -2784,7 +2791,7 @@ applySet();
 <script src="save-io.js?v=1"></script>
 <script src="commentary.js?v=aaa-20261213-16"></script>
 <script defer src="events.js?v=2"></script>
-<script type="module" src="g3d.js?v=aaa-20261213-17"></script>
+<script type="module" src="g3d.js?v=aaa-20261213-19"></script>
 <script src="prematch.js?v=aaa-20261213-7"></script>
 <script type="module" src="locker.js?v=1"></script>
 <script type="module" src="vip.js?v=1"></script>
@@ -2852,7 +2859,7 @@ body.matchOn #el6Build{bottom:118px;left:8px;opacity:.9}
 #mh0,#mh1,#mh2{text-shadow:0 2px 8px #000c}
 #mo .mbtn, #mo button{backdrop-filter:blur(4px)}
 </style>
-<div id="el6Build">EL6 AAA • v2026.12.13-18</div>
+<div id="el6Build">EL6 AAA • v2026.12.13-19</div>
 <script>window.EL6_BUILD='2026.12.13-15';</script>
 <script src="face-editor.js?v=aaa-20261213-16"></script>
 <script src="audit-core.js?v=aaa-20261213-7"></script>
