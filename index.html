@@ -1659,7 +1659,7 @@ const GP={
   return{x:c.x+gx*60+(PW/2-c.x)*.22,y:c.y+gyv*60}},
  /* formation shape: wide + pushed up with the ball, compact + dropped without it,
     shifted toward the ball side, centre players staggered so they never stack */
- form(p,B,tb,PW,PH){const dir=p.t?1:-1;
+ form(p,B,tb,PW,PH,ctx){const dir=p.t?1:-1;
   let fx=p.t?PW*(1-p.bx):PW*p.bx,fy=p.t?PH*(1-p.by):PH*p.by;
   const width=tb?(p.role==='DF'?1.02:p.role==='MF'?1.14:1.18):(p.role==='FW'?.90:.84);
   fx=PW/2+(fx-PW/2)*width;
@@ -1668,6 +1668,39 @@ const GP={
   if(tb&&p.role!=='DF'&&(p.bx<.26||p.bx>.74))fx=fx<PW/2?Math.min(fx,70):Math.max(fx,PW-70);
   fy+=(B.y-PH/2)*(p.role==='DF'?.32:p.role==='MF'?.42:.36);
   fy+=dir*(tb?(p.role==='FW'?105:p.role==='MF'?68:36):-(p.role==='FW'?48:p.role==='MF'?42:18));
+  /* team shape: defenders hold a flat line and mark goal-side, midfielders sit in
+     the widest passing lane, forwards run beyond the last defender. */
+  try{
+   const opps=ctx&&ctx.opps;
+   if(opps&&opps.length){
+    const ownY=p.t===0?PH:0;
+    if(!tb){
+     if(p.role==='DF'){
+      const lineY=B.y+(ownY-B.y)*.34;
+      let m=null,md=1e9;
+      for(const o of opps){if(o.gk)continue;const d=Math.abs(o.x-fx)*.55+Math.abs(o.y-lineY);if(d<md){md=d;m=o}}
+      if(m){fx=PW/2+(m.x-PW/2)*.86;fy=lineY}
+     }else if(p.role==='MF'){
+      const xs=opps.filter(o=>!o.gk).map(o=>o.x).sort((a,b)=>a-b);
+      let gapX=PW/2,best=-1;
+      for(let i=0;i<xs.length-1;i++){const g=xs[i+1]-xs[i];if(g>best){best=g;gapX=(xs[i]+xs[i+1])/2}}
+      if(best>55){fx=PW/2+(gapX-PW/2)*.88}
+      fy=B.y+(ownY-B.y)*.20;
+     }
+    }else{
+     if(p.role==='FW'){
+      let lastDef=dir<0?PH:0;
+      for(const o of opps){if(o.gk)continue;lastDef=dir<0?Math.min(lastDef,o.y):Math.max(lastDef,o.y)}
+      const target=lastDef+dir*24;
+      if((B.y-target)*dir>40)fy=target;
+      fx=PW/2+(p.x-PW/2)*.92;
+     }else if(p.role==='MF'){
+      fx=GP.clamp(B.x+(p.i%2?92:-92),60,PW-60);
+      if((B.y-fy)*dir>130)fy=B.y+dir*95;
+     }
+    }
+   }
+  }catch(e){}
   return{x:GP.clamp(fx,34,PW-34),y:GP.clamp(fy,58,PH-58)}},
  /* fatigue by effort, not just sprinting: walking/jogging recover, running
     drains slowly, sprinting drains fast; keepers barely tire. Same rates for
@@ -1952,7 +1985,7 @@ function ai(p){
   p.aiv={x:p._dx*mag,y:p._dy*mag,s:sprint};return}
  if(p.i===M.ctrl&&p.t===0)return;
  const rank=mates.slice().sort((a,b)=>dist(a,B)-dist(b,B)).indexOf(p);
- const form=GP.form(p,B,teamBall,PW,PH);
+ const form=GP.form(p,B,teamBall,PW,PH,{opps});
  if(teamBall&&p.t===0&&(M.callCd||0)<=0&&rank<4){
   const nopp=opps.reduce((m,o)=>Math.min(m,dist(o,p)),999);
   if(nopp>70&&(p.y-B.y)*dir>35&&dist(p,B)<330){M.callCd=9;
