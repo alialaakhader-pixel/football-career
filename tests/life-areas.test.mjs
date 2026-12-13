@@ -39,7 +39,7 @@ ok('nearest is null without player', LA.nearest() === null && LA.tryInteract() =
 
 // ---------- 2) area definitions: sane, bounded, inside world ----------
 const areas = LA.areas();
-ok('10 areas defined', areas.length === 10, areas.map(a => a.id).join(','));
+ok('12 areas defined', areas.length === 12, areas.map(a => a.id).join(','));
 ok('ids unique', new Set(areas.map(a => a.id)).size === areas.length);
 for (const a of areas) {
   ok(a.id + ': xp/cooldown sane', a.xp >= 5 && a.xp <= 60 && a.cool >= 120 && a.cool <= 1800, `xp=${a.xp} cool=${a.cool}`);
@@ -48,7 +48,7 @@ for (const a of areas) {
   const carOk = Object.values(a.career).every(v => Math.abs(v) <= 20);
   ok(a.id + ': effects balanced', lifeOk && carOk, JSON.stringify({ life: a.life, career: a.career }));
 }
-for (const id of ['home_sleep', 'home_phone', 'home_study', 'home_wardrobe', 'home_kitchen', 'home_recovery', 'medical', 'press', 'trophies', 'contract'])
+for (const id of ['home_sleep', 'home_phone', 'home_study', 'home_wardrobe', 'home_kitchen', 'home_recovery', 'medical', 'press', 'trophies', 'contract', 'fan_zone', 'media_studio'])
   ok('area present: ' + id, areas.some(a => a.id === id));
 
 // ---------- 3) backward compat + cooldown persistence across reload ----------
@@ -154,7 +154,7 @@ resetGlobals();
 globalThis.localStorage = new FakeStorage({ el6_life_v1: JSON.stringify({ ...oldSave, fitness: 30, morale: 30, popularity: 0 }) });
 LA = await loadAreas();
 let routine = LA.routine();
-ok('routine lists all areas with readiness', routine.total === 10 && routine.areas.length === 10 &&
+ok('routine lists all areas with readiness', routine.total === 12 && routine.areas.length === 12 &&
    routine.percent >= 0 && routine.percent <= 100);
 ok('routine suggests recovery when fitness low',
    ['medical', 'home_recovery', 'home_kitchen', 'home_sleep'].includes(routine.suggest.id), routine.suggest.id);

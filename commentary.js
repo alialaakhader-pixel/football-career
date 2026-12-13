@@ -15,12 +15,13 @@
 const MAN='commentary/manifest.json';
 /* card outranks foul so the caption for one incident upgrades foul -> card instead of
    the card being swallowed by the anti-spam gap; attack/clearance never interrupt. */
-const PRI={goal:5,full:4,half:3,penalty:3,kickoff:2,card:2,corner:1,save:1,foul:1,offside:1,miss:1,sub:1,attack:0,clearance:0};
+const PRI={goal:5,full:4,half:3,penalty:3,var:3,kickoff:2,card:2,corner:1,save:1,foul:1,offside:1,miss:1,woodwork:1,sub:1,skill:0,tackle:0,attack:0,clearance:0};
 /* per-category cooldowns (ms): frequent events cannot machine-gun captions */
 const CD={foul:7000,offside:9000,corner:9000,sub:12000,miss:3500,save:3500,card:6000,
-          attack:30000,clearance:30000,kickoff:8000,half:8000,penalty:6000};
-const CATS=['kickoff','goal','miss','save','foul','offside','corner','half','full','penalty','card','sub','attack','clearance'];
-const LBL={goal:'هدف!',miss:'قريب جداً!',save:'تصدّى الحارس',foul:'خطأ',offside:'تسلل',corner:'ركلة ركنية',kickoff:'انطلاق المباراة',half:'نهاية الشوط الأول',full:'صافرة النهاية',penalty:'ركلة جزاء',card:'بطاقة',sub:'تبديل',attack:'هجمة خطيرة',clearance:'تشتيت'};
+          attack:30000,clearance:30000,kickoff:8000,half:8000,penalty:6000,
+          woodwork:6000,skill:25000,tackle:25000,var:8000};
+const CATS=['kickoff','goal','miss','save','foul','offside','corner','half','full','penalty','card','sub','attack','clearance','woodwork','skill','tackle','var'];
+const LBL={goal:'هدف!',miss:'قريب جداً!',save:'تصدّى الحارس',foul:'خطأ',offside:'تسلل',corner:'ركلة ركنية',kickoff:'انطلاق المباراة',half:'نهاية الشوط الأول',full:'صافرة النهاية',penalty:'ركلة جزاء',card:'بطاقة',sub:'تبديل',attack:'هجمة خطيرة',clearance:'تشتيت',woodwork:'القائم!',skill:'مهارة',tackle:'افتكاك',var:'مراجعة VAR'};
 const LINES={
 goal:['جوووول! ⚽ الشباك اهتزت والجماهير انفجرت!','هدف! تسديدة لا تُصد ولا تُرد!','يا سلام عليك! كورة في المرمى والفرحة في المدرجات!','جووول! لحظة تستاهل تتعاد ميت مرة!','هدف جميل! الدفاع اتفرج والكورة عدّت!','في الشباك! ⚽ إنهاء من طراز الكبار!','جوووول! المدرجات ولّعت من الفرحة!','هدف! دي كورة بتتدرس في مدارس الكورة!','جوووول! ⚽⚽ دي ما بتتوقفش!','هدف عالمي! الحارس ما شافهاش أصلاً!'],
 goalLate:['جوووول في الوقت القاتل! ⚽⏰ دي ما بتتنسيش!','هدف في آخر الأنفاس! الجماهير مش مصدقة!','في الدقائق الأخيرة… جوووول! جنون في الملعب!'],
@@ -67,7 +68,17 @@ foulLate:['خطأ في وقت حساس! ⏰ الحكم وقّف اللعب!','ف
 subLate:['تبديل في الدقائق الأخيرة… ورقة أخيرة من المدرب 🔄','دم جديد في وقت الحسم! نشوف تأثيره!'],
 fullBigWin:['صافرة النهاية وفوز عريض! 🏆🏆 ليلة استعراضية!','انتصار كبير بأداء يليق بالكبار! الجماهير في قمة السعادة!'],
 halfDraw:['نهاية الشوط الأول بالتعادل… كل شيء مفتوح في الثاني!','شوط متكافئ، والحسم مؤجل للشوط الثاني!'],
-kickoffSecond:['انطلق الشوط الثاني! ⚽ ٤٥ دقيقة للحسم!','رجعنا للملعب… الشوط الثاني بدأ والحماس أعلى!']};
+kickoffSecond:['انطلق الشوط الثاني! ⚽ ٤٥ دقيقة للحسم!','رجعنا للملعب… الشوط الثاني بدأ والحماس أعلى!'],
+woodwork:['القائم! 🥅 الكورة خبطت في الخشب وطلعت!','العارضة بترفض الهدف! يا للحرمان!','في القائم! سنتيمترات حرمتنا من الاحتفال!','الخشب قال لأ! فرصة كانت هدف أكيد!'],
+skill:['مهارة عالمية! ✨ عدّى من المدافع كأنه مش موجود!','مراوغة من كتاب السحر! الجماهير قامت تصفق!','لمسة فنان! كسر ضهر الدفاع بحركة واحدة!','يا سلام على المهارة! دي لقطة هتتعاد كتير!','كوبري! عدّاها من بين رجليه بكل ثقة!','رقصة بالكورة على الخط… الدفاع تاه!'],
+tackle:['افتكاك نظيف في الوقت المناسب! 🛡️','قطعها بذكاء! قراءة ممتازة للهجمة!','تدخل حاسم… الكورة رجعت لينا!','افتكاك من الطراز الأول، من غير فاول!','ضغط عالٍ وافتكاك… الهجمة ماتت بدري!','رجع بسرعة وقطعها قبل ما تكبر!'],
+var:['مراجعة VAR! 📺 الكل مستني قرار الحكم…','الفار بيراجع اللقطة… لحظات من الترقب!','الحكم راح للشاشة! القرار قرب يطلع!','توقف للمراجعة… الأعصاب مشدودة في المدرجات!','اللقطة بتتعاد من كل الزوايا… القرار قرب!'],
+goalHeader:['جوووول بالرأس! ⚽ ارتقاء وتوجيه مثالي!','رأسية لا تُصد! طار فوق الكل وحطها في الشباك!','هدف رأسي جميل! العرضية اتقابلت صح!'],
+goalFreeKick:['جوووول من ركلة حرة! 🎯 حطها في المقص!','ركلة حرة عالمية! الكورة لفت ودخلت!','من الثبات… هدف يدرّس في تنفيذ الكرات الثابتة!'],
+goalPenalty:['جوووول من نقطة الجزاء! ⚽ أعصاب حديد!','بينالتي في الشباك! الحارس راح في ناحية والكورة في ناحية!','هدف من ركلة جزاء بثقة الكبار!'],
+goalReduce:['جوووول تقليص الفارق! ⚽ لسه في أمل… العودة قربت!','قلّصنا الفارق! الماتش لسه مفتوح يا أبطال!','هدف يرجّعنا في الصورة! الضغط هيزيد دلوقتي!'],
+savePenalty:['تصدّي لركلة جزاء! 🧤🧤 الحارس بطل اللحظة!','شال البينالتي! الملعب انفجر من الفرحة!','الحارس قال لأ من نقطة الجزاء! تصدّي تاريخي!'],
+kickoffDerby:['ديربي! 🔥 أجواء مشتعلة والكل عايز الفوز!','مباراة قمة… صافرة البداية والحماس في السما!','ليلة الديربي بدأت! تسعين دقيقة من النار!']};
 const EXTRA={
 goal:['جوووول! ⚽ دي لمسة فنان!','هدف! الزاوية المستحيلة اتفتحت!','في الشباك! إنهاء بارد بثقة الكبار!','جوووول! الكورة رقصت في الشباك!','هدف يليق بليلة كبيرة! ⚽','جوووول! الصوت في المدرجات ما بيوقفش!'],
 miss:['أوووه! فوق العارضة بشعرة!','تسديدة صاروخية… بس برّه الإطار!','يا خسارة! اللمسة الأخيرة خانتنا!','قريبة! القائم كان أقرب من الشباك!'],
@@ -99,6 +110,7 @@ function liveCtx(opt){
  const ctx={minute:opt.minute,name:opt.name,score:opt.score,diff:opt.diff,
    equalizer:opt.equalizer,winner:opt.winner,late:opt.late,against:opt.against,
    tally:opt.tally,hattrick:opt.hattrick,comeback:opt.comeback,red:opt.red,counter:opt.counter,secondHalf:opt.secondHalf,
+   kind:opt.kind,woodwork:opt.woodwork,derby:opt.derby,
    impact:opt.impact,subOut:opt.subOut,star:opt.star,streak:opt.streak};
  try{
   const M=(typeof LM!=='undefined'&&LM)||(window.__M&&window.__M());
@@ -151,7 +163,11 @@ function poolKey(cat,ctx){
   if(ctx.against)return'goalAgainst';
   if(ctx.hattrick||ctx.tally>=3)return'goalHat';
   if(ctx.comeback)return'goalComeback';
+  if(ctx.kind==='header')return'goalHeader';
+  if(ctx.kind==='freekick')return'goalFreeKick';
+  if(ctx.kind==='penalty')return'goalPenalty';
   if(ctx.winner)return'goalWin';
+  if(ctx.diff===-1)return'goalReduce';
   if(ctx.tally===2)return'goalBrace';
   if(ctx.equalizer)return'goalEq';
   if(ctx.counter)return'goalCounter';
@@ -160,6 +176,9 @@ function poolKey(cat,ctx){
   if(ctx.diff===1&&(ctx.score==='1 - 0'||ctx.score==='0 - 1'))return'goalOpener';
   return'goal'}
  const st=ctx.streak||{};
+ if((cat==='miss'&&ctx.woodwork)||cat==='woodwork')return'woodwork';
+ if(cat==='save'&&ctx.kind==='penalty')return'savePenalty';
+ if(cat==='kickoff'&&ctx.derby)return'kickoffDerby';
  if(cat==='miss'&&st.chances>=3)return'missStreak';
  if(cat==='save'&&st.saves>=3)return'saveStreak';
  if(cat==='corner'&&st.corners>=3)return'cornerStreak';
@@ -185,7 +204,7 @@ function poolKey(cat,ctx){
  if(cat==='full'&&ctx.diff===0)return'fullDraw';
  return cat}
 function pickLine(cat,opt){
- const ctx=liveCtx(opt);const key=poolKey(cat,ctx);
+ const ctx=liveCtx(opt);STORY.lastCtx=ctx;const key=poolKey(cat,ctx);
  const pool=LINES[key]||LINES[cat]||[LBL[cat]||''];
  if(!bags[key]||!bags[key].length){
   bags[key]=shuffled(pool);
@@ -196,11 +215,23 @@ function pickLine(cat,opt){
  /* cross-pool guard: avoid anything said recently, and avoid opening two
     captions in a row with the same word (the classic repeat tic) */
  const opener=t=>String(t||'').split(/[!؟…\s]/)[0];
- for(let guard=0;guard<3&&bags[key].length;guard++){
-  const bad=STORY.recent.indexOf(line)>=0||
-    (STORY.lastOpener&&opener(line)===STORY.lastOpener&&pool.length>3);
-  if(!bad)break;
-  const alt=bags[key].shift();bags[key].push(line);line=alt}
+ /* hard rule: never the same line twice in a row. Soft rules (recent
+    window, same opener) yield when a small pool makes them unsatisfiable:
+    scan the bag for a soft-good line, else keep the first non-repeat. */
+ const softBad=t=>STORY.recent.indexOf(t)>=0||
+   (STORY.lastOpener&&opener(t)===STORY.lastOpener&&pool.length>3);
+ if(line===lastLine[key]||softBad(line)){
+  let fallback=(line!==lastLine[key])?line:null,chosen=null;
+  for(let guard=0;guard<bags[key].length;guard++){
+   const alt=bags[key][guard];
+   if(alt===lastLine[key])continue;
+   if(!fallback)fallback=alt;
+   if(!softBad(alt)){chosen=alt;break}}
+  const pick=chosen||fallback;
+  if(pick&&pick!==line){
+   bags[key].splice(bags[key].indexOf(pick),1);
+   bags[key].unshift(line); /* rejected line drawn last, never next */
+   line=pick}}
  lastLine[key]=line;STORY.lastOpener=opener(line);
  STORY.recent.push(line);if(STORY.recent.length>10)STORY.recent.shift();
  if(ctx.name&&(cat==='goal'||cat==='miss'||cat==='save'||cat==='sub'))
@@ -215,7 +246,9 @@ function pickLine(cat,opt){
    const ph=[' — الدقيقة '+ctx.minute+(ctx.score?' والنتيجة '+ctx.score:''),
      ' (الدقيقة '+ctx.minute+')',
      ctx.score?' — والنتيجة لسه '+ctx.score+' في الدقيقة '+ctx.minute:' — الدقيقة '+ctx.minute,
-     ' — وصلنا للدقيقة '+ctx.minute];
+     ctx.diff>0?' — واحنا متقدمين '+ctx.score+' في الدقيقة '+ctx.minute
+       :ctx.diff<0?' — واحنا متأخرين '+ctx.score+' ولازم نرجع'
+       :ctx.score?' — التعادل '+ctx.score+' لسه قائم في الدقيقة '+ctx.minute:' — الدقيقة '+ctx.minute];
    line=line+ph[(STORY.phraseN/3-1)%ph.length]}
  }
  return line}
@@ -239,7 +272,9 @@ function escHtml(t){return String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp
 function cap(){if(S.cap)return S.cap;
  const st=document.createElement('style');st.textContent=
   '@keyframes commPop{0%{transform:translateX(-50%) translateY(14px) scale(.94);opacity:0}55%{transform:translateX(-50%) translateY(0) scale(1.03);opacity:1}100%{transform:translateX(-50%) scale(1);opacity:1}}'
-  +'#commcap .ccChip{display:inline-block;background:linear-gradient(135deg,#fff3c4,#c9a24a);color:#0a1220;font-size:10.5px;font-weight:1000;letter-spacing:.14em;border-radius:999px;padding:2px 12px;margin-bottom:5px;box-shadow:0 6px 16px #0009}'
+  +'#commcap .ccChip{display:inline-block;background:linear-gradient(135deg,#7dd3fc,#2563eb);color:#fff;font-size:10.5px;font-weight:1000;letter-spacing:.14em;border-radius:999px;padding:2px 12px;margin-bottom:5px;box-shadow:0 6px 16px #0009,0 0 14px #0ea5e955}'
+  +'#commcap.goal .ccChip{background:linear-gradient(135deg,#fff3c4,#c9a24a);color:#0a1220}'
+  +'#commcap .ccMeta{display:inline-block;background:rgba(148,163,184,.22);color:#e2e8f0;border:1px solid rgba(203,213,225,.4);font-size:10.5px;font-weight:900;border-radius:999px;padding:2px 10px;margin:0 6px 5px}'
   +'#commcap .ccTxt{display:block}'
   +'#commcap:before{content:"";position:absolute;top:0;bottom:0;right:0;width:5px;border-radius:14px;background:linear-gradient(180deg,#26c06a,#e5c46e)}'
   +'#commcap.goal:before{background:linear-gradient(180deg,#ffd23f,#ff8a3d)}'
@@ -253,7 +288,10 @@ function showCap(t,cat){if(!t)return;const d=cap();
  const lq=commLowQ();
  /* broadcast lower-third: event chip over the line; weak devices get the
     same readable card with no blur and no pop animation */
- d.innerHTML='<span class="ccChip">'+escHtml(LBL[cat]||'تعليق')+'</span><span class="ccTxt">'+escHtml(t)+'</span>';
+ const lc=STORY.lastCtx||{};
+ const meta=(lc.minute!=null||lc.score)?'<span class="ccMeta" dir="rtl">'+(lc.minute!=null?lc.minute+"'":'')
+   +(lc.minute!=null&&lc.score?'  •  ':'')+(lc.score||'')+'</span>':'';
+ d.innerHTML='<span class="ccChip">'+escHtml(LBL[cat]||'تعليق')+'</span>'+meta+'<span class="ccTxt">'+escHtml(t)+'</span>';
  S.capText=t;
  d.className=cat==='goal'?'goal':'';
  d.style.backdropFilter=lq?'none':'blur(9px)';

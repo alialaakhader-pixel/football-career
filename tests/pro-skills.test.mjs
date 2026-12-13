@@ -44,8 +44,8 @@ function runSkill(M, p, secs) {
 const queueRng = vals => { let i = 0; return () => vals[Math.min(i++, vals.length - 1)]; };
 
 /* ---------- catalogue ---------- */
-ok('10 pro skills in catalogue', PSK.SKILLS.length === 10, PSK.SKILLS.map(s => s.id).join(','));
-for (const id of ['dragSpin', 'heelOverHead', 'bodyDribble', 'sharpCut', 'doubleTouch', 'doubleRoulette', 'reverseElastico', 'nutmeg', 'laCroqueta', 'scoopTurn'])
+ok('13 pro skills in catalogue', PSK.SKILLS.length === 13, PSK.SKILLS.map(s => s.id).join(','));
+for (const id of ['dragSpin', 'heelOverHead', 'bodyDribble', 'sharpCut', 'doubleTouch', 'doubleRoulette', 'reverseElastico', 'nutmeg', 'laCroqueta', 'scoopTurn', 'stepOver', 'elastico', 'ballRoll'])
   ok(`skill ${id} defined with mechanics`, !!PSK.byId[id] &&
      PSK.byId[id].cd > 0 && PSK.byId[id].cost > 0 && PSK.byId[id].dur > .3 &&
      PSK.byId[id].range.length === 4 && PSK.byId[id].exit > 140);
@@ -262,7 +262,7 @@ for (const s of PSK.SKILLS) {
      g('skill', 'double', { x: 0, y: 0 }, false) === null && g('shoot', 'double') === null);
   const covered = new Set();
   for (const a of ['skill', 'lob']) for (const k of ['tap', 'double', 'hold', 'flickUp', 'flickDown', 'flickLeft', 'flickRight'])
-    for (const stick of [{ x: 0, y: 0 }, { x: 0, y: -.9 }, { x: 0, y: .9 }, { x: .9, y: 0 }, { x: .8, y: -.8 }, { x: .85, y: -.3 }, { x: .8, y: .8 }]) {
+    for (const stick of [{ x: 0, y: 0 }, { x: 0, y: -.9 }, { x: 0, y: .9 }, { x: .9, y: 0 }, { x: .8, y: -.8 }, { x: .85, y: -.3 }, { x: .8, y: .8 }, { x: .35, y: -.9 }, { x: .9, y: .25 }, { x: .42, y: 0 }]) {
       const r = g(a, k, stick); if (r && r.id !== 'context') covered.add(r.id);
     }
   ok('every pro skill reachable from existing buttons', PSK.SKILLS.every(s => covered.has(s.id)),
@@ -634,6 +634,82 @@ function match11(ballPos, ownerTeam) {
   ok('keeper holds soft central shots, parries rockets to the corner',
      soft.holdChance > .55 && rocket.holdChance < soft.holdChance - .3,
      `${soft.holdChance.toFixed(2)} vs ${rocket.holdChance.toFixed(2)}`);
+}
+
+
+/* ---------- v17: stepOver / elastico / ballRoll mechanics ---------- */
+{
+  const base = { defDist: 38, space: 120, margin: 160, stamina: 100, speed: 60 };
+  for (const id of ['stepOver', 'elastico']) {
+    const lunging = PSK.chance({ skill: id, ...base, closing: 90 }).p;
+    const set = PSK.chance({ skill: id, ...base, defenderSet: true }).p;
+    const plain = PSK.chance({ skill: 'doubleTouch', ...base, defenderSet: true }).p;
+    const plainNoSet = PSK.chance({ skill: 'doubleTouch', ...base }).p;
+    ok(`${id}: dummy sells vs lunging, not vs set defender`,
+       lunging > set + .08 && (plainNoSet - plain) < (PSK.chance({ skill: id, ...base }).p - set),
+       `lunging=${lunging.toFixed(2)} set=${set.toFixed(2)}`);
+  }
+  const crowded = id => PSK.chance({ skill: id, defDist: 30, extraMen: 2, space: 120, margin: 160, speed: 30 }).p;
+  const open = id => PSK.chance({ skill: id, defDist: 30, extraMen: 0, space: 120, margin: 160, speed: 30 }).p;
+  ok('ballRoll resists crowd pressure better than doubleTouch',
+     (open('ballRoll') - crowded('ballRoll')) < (open('doubleTouch') - crowded('doubleTouch')) - .03,
+     `roll drop=${(open('ballRoll') - crowded('ballRoll')).toFixed(3)} dt drop=${(open('doubleTouch') - crowded('doubleTouch')).toFixed(3)}`);
+  ok('ballRoll works tight (too-close penalty halved)',
+     PSK.chance({ skill: 'ballRoll', defDist: 6, speed: 30 }).factors.tooClose >
+     PSK.chance({ skill: 'doubleTouch', defDist: 6, speed: 30 }).factors.tooClose);
+  {
+    const { M, c } = scenario(40);
+    const r = PSK.trySkill(M, c, 'stepOver', { input: { x: 1, y: -.4 }, rng: () => 0 });
+    const ev = runSkill(M, c, .62);
+    ok('stepOver: dummy right, burst exits left past the man',
+       r.ok && ev[0] && ev[0].beat >= 1 && c.vx < -60 && c.vy < -80,
+       JSON.stringify({ ev: ev[0], vx: +c.vx.toFixed(0), vy: +c.vy.toFixed(0) }));
+  }
+  {
+    const { M, c } = scenario(36);
+    PSK.trySkill(M, c, 'elastico', { input: { x: 1, y: -.5 }, rng: () => 0 });
+    let minSide = 1e9, maxSide = -1e9; const dt = 1 / 60;
+    for (let t = 0; t < .56; t += dt) {
+      M.t += dt; c.x += c.vx * dt; c.y += c.vy * dt; PSK.tick(M, dt);
+      const side = M.ball.x - c.x;
+      minSide = Math.min(minSide, side); maxSide = Math.max(maxSide, side);
+    }
+    ok('elastico ball fakes inside then snaps outside',
+       minSide < -4 && maxSide > 8 && M.ball.own === c,
+       `side ${minSide.toFixed(1)}..${maxSide.toFixed(1)}`);
+  }
+  {
+    const probe = scenario(30);
+    const baseCh = PSK.context(probe.c, probe.M, 'ballRoll', {}).chance;
+    const { M, c } = scenario(30);
+    const helper = mkP(1, 5, 'DF', 324 + 130, 560); M.P.push(helper);
+    PSK.trySkill(M, c, 'ballRoll', { input: { x: 1, y: 0 }, rng: queueRng([baseCh - .05, .99]) });
+    helper.x = c.x + 24; helper.y = c.y - 8;
+    const ev = runSkill(M, c, .54);
+    ok('ballRoll survives the arriving second man (halved cut)',
+       ev[0] && ev[0].arrived === 1 && (ev[0].quality === 'success' || ev[0].quality === 'perfect'),
+       JSON.stringify(ev[0]));
+  }
+  {
+    const { M, c } = scenario(34);
+    M.P.push(mkP(1, 5, 'DF', 372, 584));
+    ok('context picks ballRoll escape under double pressure',
+       PSK.pickContextual(c, M, {}) === 'ballRoll', PSK.pickContextual(c, M, {}));
+  }
+  {
+    const { M, c } = scenario(44);
+    c.vy = -92;
+    PSK.state(c).cdUntil = { nutmeg: 99, laCroqueta: 99, doubleTouch: 99, dragSpin: 99, sharpCut: 99, heelOverHead: 99, bodyDribble: 99 };
+    const pick = PSK.pickContextual(c, M, {});
+    ok('context picks a fake skill at pace vs front man',
+       pick === 'stepOver' || pick === 'elastico', pick);
+  }
+  const g = (stick) => PSK.gesture('skill', 'tap', stick, true);
+  ok('new gesture stick variants map to new skills',
+     g({ x: .35, y: -.9 }).id === 'elastico' &&
+     g({ x: .9, y: .25 }).id === 'stepOver' &&
+     g({ x: .42, y: 0 }).id === 'ballRoll' &&
+     g({ x: 0, y: -.9 }).id === 'nutmeg' && g({ x: .9, y: 0 }).id === 'doubleTouch');
 }
 
 

@@ -157,8 +157,10 @@ const seqRng = seed => { let a = seed; return () => { a = (a * 1103515245 + 1234
                          { rng: () => 0.99 });
   const c = rich.depth.contract;
   const cap = c.goalBonus * 3 + c.assistBonus * 2 + c.winBonus + c.appearanceFee;
+  const weeklyPaid = res.events.filter(e => e.type === 'weeklyChallenge').reduce((a, e) => a + e.paid, 0);
   ok('match bonuses exactly contract components (no runaway)', res.paid === cap &&
-     rich.money - before === cap, 'paid=' + res.paid + ' cap=' + cap);
+     rich.money - before === cap + weeklyPaid && weeklyPaid <= rich.wage * 2.2,
+     'paid=' + res.paid + ' cap=' + cap + ' weekly=' + weeklyPaid);
   ok('duplicate onMatch guarded', CD.onMatch(rich,
      { gf: 4, ga: 0, goals: 3, assists: 2, rating: 9.4, starter: true }).duplicate === true);
 }

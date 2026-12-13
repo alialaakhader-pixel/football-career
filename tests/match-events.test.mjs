@@ -125,6 +125,10 @@ function makeEnv({ withAudit = true, withGame = true } = {}) {
     xg: 0.03, bigChances: 0, keyPasses: 1, assists: 1,
     skills: 0, skillsWon: 0, skillPerfect: 0, beats: 0,
     possSamples: 0, poss: 0, finalThird: 0, momentum: 60,
+    onTargetAcc: 50, xgPerShot: 0.02, throughAcc: 0, skillAcc: 0,
+    longestChain: 0, duelsWon: 2, duels: 4, duelAcc: 50,
+    halves: { h1: { goals: 1, shots: 2, xg: 0.03 }, h2: { goals: 0, shots: 0, xg: 0 } },
+    topSkill: null,
   });
   eq('away stats exact', st.a, {
     shots: 2, onTarget: 1, goals: 0, passes: 1, passesOk: 1, passAcc: 100,
@@ -133,6 +137,10 @@ function makeEnv({ withAudit = true, withGame = true } = {}) {
     xg: 0.02, bigChances: 0, keyPasses: 1, assists: 0,
     skills: 0, skillsWon: 0, skillPerfect: 0, beats: 0,
     possSamples: 0, poss: 0, finalThird: 0, momentum: 40,
+    onTargetAcc: 50, xgPerShot: 0.01, throughAcc: 0, skillAcc: 0,
+    longestChain: 0, duelsWon: 1, duels: 1, duelAcc: 100,
+    halves: { h1: { goals: 0, shots: 2, xg: 0.02 }, h2: { goals: 0, shots: 0, xg: 0 } },
+    topSkill: null,
   });
 
   // base fields must agree with audit-core statsFromEvents on the same log
@@ -288,6 +296,54 @@ function makeEnv({ withAudit = true, withGame = true } = {}) {
   // momentum swings to the team creating chances late
   ok('momentum favours home after late goal+skill', ME.stats().h.momentum > 50,
      'mom=' + ME.stats().h.momentum);
+}
+
+
+/* ---------- 7) v17: deeper derived stats (halves, duels, chains, rating) ---------- */
+{
+  const { sandbox: g, players: pl, LM, ME } = makeEnv();
+  g.openLive0({ homeName: 'الأهلي', awayName: 'الزمالك' });
+  LM.half = 1; LM.t = 20; pl.fwH.x = 324; pl.fwH.y = 120;
+  g.doShoot(pl.fwH); g.goal(0);
+  LM.half = 2; LM.t = 120; pl.fwA.x = 324; pl.fwA.y = 880;
+  g.doShoot(pl.fwA); g.out();
+  pl.fwH._psk = { lastResult: { seq: 1, skill: 'stepOver', quality: 'success', beat: 1, chain: 2, timing: 0.95 } };
+  LM.ball.own = pl.fwH; LM.t = 130; g.liveStep(.016);
+  pl.fwH._psk.lastResult = { seq: 2, skill: 'stepOver', quality: 'perfect', beat: 1, chain: 3, timing: 1 };
+  LM.t = 140; g.liveStep(.016);
+  pl.fwH._psk.lastResult = { seq: 3, skill: 'elastico', quality: 'fail', beat: 0, chain: 0, timing: 0.4 };
+  LM.t = 150; g.liveStep(.016);
+  const st = ME.stats();
+  ok('halves split goals/shots/xG', st.h.halves.h1.goals === 1 && st.h.halves.h1.shots === 1 &&
+     st.a.halves.h2.shots === 1 && st.a.halves.h1.shots === 0 && st.h.halves.h1.xg > 0.3,
+     JSON.stringify(st.h.halves));
+  ok('skill depth: acc, longest chain, top skill',
+     st.h.skills === 3 && st.h.skillsWon === 2 && st.h.skillAcc === 67 &&
+     st.h.longestChain === 3 && st.h.topSkill && st.h.topSkill.id === 'stepOver' &&
+     st.h.topSkill.name === 'ستيب أوفر' && st.h.topSkill.won === 2,
+     JSON.stringify({ acc: st.h.skillAcc, chain: st.h.longestChain, top: st.h.topSkill }));
+  ok('duels from tackles+skills vs fouls+lost skills',
+     st.h.duelsWon === 2 && st.h.duels === 3 && st.h.duelAcc === 67,
+     JSON.stringify({ w: st.h.duelsWon, d: st.h.duels }));
+  ok('shot depth: onTargetAcc + xgPerShot',
+     st.h.onTargetAcc === 100 && st.h.xgPerShot > 0.3 && st.a.onTargetAcc === 0,
+     JSON.stringify({ acc: st.h.onTargetAcc, xgps: st.h.xgPerShot }));
+  const skEv = ME.events().find(e => e.type === 'skill' && e.chain === 3);
+  ok('skill event carries chain/timing from PSK', !!skEv && skEv.timing === 1);
+  const ratings = ME.playerRatings();
+  const star = ratings[0];
+  ok('player rating 0-10 + richer record',
+     star.player === 'مهاجمنا' && star.rating >= 7 && star.rating <= 10 &&
+     star.skills === 3 && star.skillsWon === 2 && star.shots === 1,
+     JSON.stringify(star));
+  const host = { innerHTML: '' }; ME.renderInto(host);
+  ok('card shows halves, top skill, duels, chain and rating',
+     host.innerHTML.includes('الشوط الثاني') && host.innerHTML.includes('أنجح مهارة') &&
+     host.innerHTML.includes('ستيب أوفر') && host.innerHTML.includes('الالتحامات الناجحة') &&
+     host.innerHTML.includes('أطول سلسلة مراوغات') && host.innerHTML.includes(star.rating.toFixed(1)));
+  const empty = ME.statsFrom([]);
+  ok('statsFrom([]) safe zeros', empty.h.duelAcc === 0 && empty.h.xgPerShot === 0 &&
+     empty.h.topSkill === null && empty.h.halves.h2.xg === 0);
 }
 
 

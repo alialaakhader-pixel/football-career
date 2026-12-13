@@ -7,7 +7,11 @@
      لزر التفاعل: LIFE_AREAS.actionLabel()  (نص الزر عند الاقتراب أو null)
    المؤتمر/العقد: إن وُجد window.PRESS_PLUS.openPress()/openContract() يُطلَق دفاعيًا؛
    خزانة الملابس home_wardrobe: إن وُجد window.WARDROBE.open() تُفتح فورًا بلا cooldown؛
-   أثر هذه المناطق المحفوظ يُطبَّق كاحتياط دائمًا إلا إن أعاد المُطلِق true (أي منح مكافآته بنفسه). */
+   أثر هذه المناطق المحفوظ يُطبَّق كاحتياط دائمًا إلا إن أعاد المُطلِق true (أي منح مكافآته بنفسه).
+   ربط المسيرة العميقة: fan_zone/media_studio/home_study/medical تنادي
+   CAREER_DEPTH.applyLife(S,'fan'|'media'|'study'|'medical') دفاعيًا (سقف أسبوعي هناك).
+   أنظمة محفوظة في el6_life_v1 بحقول إضافية: areaStreak/areaCombos/areaWeekly
+   (سلسلة روتين يومي، كومبوهات يومية، هدف أسبوعي) — مكافآتها تُمنح مرة واحدة. */
 (() => {
   'use strict';
   const W = globalThis, STORE = 'el6_life_v1';
@@ -30,7 +34,10 @@
     { id: 'medical',  kind: 'medical',  name: 'غرفة العلاج والتأهيل', icon: '🩺', action: '🩺 جلسة علاج وتأهيل',   x: 25.2, z: 53.0, radius: 2.6, color: 0x2ee6a8, cool: 420, xp: 20, life: { fitness: 8, morale: 3 },    career: { energy: 12, morale: 3 }, msg: 'أنهيت جلسة علاج وتأهيل مع الطاقم الطبي' },
     { id: 'press',    kind: 'press',    name: 'قاعة المؤتمرات الصحفية', icon: '🎙️', action: '🎙️ مؤتمر صحفي',      x: 25.2, z: 56.8, radius: 2.6, color: 0x35c4ff, cool: 360, xp: 25, life: { morale: 4, popularity: 30 }, career: { energy: -3, morale: 5 }, msg: 'أجبت على أسئلة الصحفيين بثقة' },
     { id: 'trophies', kind: 'trophies', name: 'غرفة الجوائز والكؤوس', icon: '🏆', action: '🏆 تأمل الكؤوس والجوائز', x: 25.2, z: 60.6, radius: 2.6, color: 0xffd35b, cool: 300, xp: 18, life: { morale: 7, popularity: 12 }, career: { morale: 6 },             msg: 'تأملت كؤوس النادي واستعدت الحافز' },
-    { id: 'contract', kind: 'contract', name: 'مكتب توقيع العقد',     icon: '✍️', action: '✍️ اجتماع توقيع العقد',  x: 25.2, z: 64.2, radius: 2.6, color: 0xd7ad55, cool: 900, xp: 40, life: { morale: 6, popularity: 20, cash: 150 }, career: { energy: 5, morale: 8 }, msg: 'وقّعت على بنود عقدك مع إدارة النادي' }
+    { id: 'contract', kind: 'contract', name: 'مكتب توقيع العقد',     icon: '✍️', action: '✍️ اجتماع توقيع العقد',  x: 25.2, z: 64.2, radius: 2.6, color: 0xd7ad55, cool: 900, xp: 40, life: { morale: 6, popularity: 20, cash: 150 }, career: { energy: 5, morale: 8 }, msg: 'وقّعت على بنود عقدك مع إدارة النادي' },
+    // --- ساحة الملحق: أكشاك خارجية بين المداخل (نصف قطر أصغر حتى لا تتداخل مع نقاط المداخل) ---
+    { id: 'fan_zone',    kind: 'fan',    name: 'منطقة الجماهير',       icon: '🧣', action: '🧣 توقيعات وصور مع الجماهير', x: 23.4, z: 54.9, radius: 1.9, color: 0xff7ab8, cool: 600, xp: 20, life: { morale: 5, popularity: 25, cash: 60 }, career: { energy: -2, morale: 5 }, msg: 'وقّعت للجماهير والتقطت صوراً معهم' },
+    { id: 'media_studio',kind: 'media',  name: 'استوديو المحتوى والرعاة', icon: '🎬', action: '🎬 تصوير محتوى للرعاة',   x: 23.4, z: 62.4, radius: 1.9, color: 0xb78bff, cool: 900, xp: 25, life: { morale: 3, popularity: 18, cash: 90 }, career: { energy: -3, morale: 3 }, msg: 'صوّرت محتوى للرعاة ومتابعيك' }
   ];
   const byId = id => AREAS.find(a => a.id === id) || null;
   /* مستطيلات تصادم الملحق (للمنسّق إن مرّر obstacles عبر attach) */
@@ -57,6 +64,12 @@
     base.areas = areas;
     base.areaVisits = (base.areaVisits && typeof base.areaVisits === 'object') ? base.areaVisits
       : (stored.areaVisits && typeof stored.areaVisits === 'object' ? stored.areaVisits : {});
+    // حقول إضافية فقط: سلسلة الروتين/الكومبوهات/الهدف الأسبوعي (حفظ قديم يبدأ من الصفر)
+    const pick = k => (base[k] && typeof base[k] === 'object') ? base[k]
+      : (stored[k] && typeof stored[k] === 'object' ? stored[k] : null);
+    base.areaStreak = pick('areaStreak') || { lastDay: '', count: 0, rewardedDay: '' };
+    base.areaCombos = pick('areaCombos') || {};
+    base.areaWeekly = pick('areaWeekly') || { key: '', visits: 0, distinct: [], rewarded: false };
     state = base; liveState = !!live;
     return state;
   }
@@ -116,7 +129,7 @@
   }
   const FP_GESTURES = { contract: 'sign', press: 'gesture', home_phone: 'phone', home_study: 'reach',
     home_sleep: 'reach', home_wardrobe: 'reach', home_kitchen: 'reach', home_recovery: 'reach',
-    medical: 'reach', trophies: 'gesture' };
+    medical: 'reach', trophies: 'gesture', fan_zone: 'gesture', media_studio: 'phone' };
   const fpGesture = id => FP_GESTURES[id] || 'reach';
   /* روتين اليوم: حالة كل منطقة + اقتراح تالٍ مبني على احتياج اللاعب الفعلي */
   function routine(now = Date.now()) {
@@ -135,10 +148,26 @@
     if (num(state.morale, 60) < 45) need.push('trophies', 'home_sleep', 'home_phone');
     if (num(state.popularity, 0) < 120) need.push('press', 'home_phone');
     need.push('home_study', 'home_kitchen', 'press', 'trophies', 'medical');
-    for (const id of need) { const it = list.find(x => x.id === id && x.ready && !x.doneToday); if (it) { suggest = it; break } }
+    // إكمال كومبو اليوم يتقدم على الاقتراح العام
+    const todayIds = doneTodayIds(now);
+    for (const c of COMBOS) {
+      if (state.areaCombos[c.id] === dayKey(now)) continue;
+      const missing = c.need.filter(n => !todayIds.includes(n));
+      if (missing.length === 1) {
+        const it = list.find(x => x.id === missing[0] && x.ready);
+        if (it) { suggest = it; break }
+      }
+    }
+    if (!suggest) for (const id of need) { const it = list.find(x => x.id === id && x.ready && !x.doneToday); if (it) { suggest = it; break } }
     if (!suggest) suggest = list.find(x => x.ready) || null;
     return { areas: list, doneToday: done, total: list.length,
-      percent: Math.round(done / list.length * 100), suggest };
+      percent: Math.round(done / list.length * 100), suggest,
+      streak: { count: num(state.areaStreak.count, 0),
+        activeToday: state.areaStreak.rewardedDay === dayKey(now) },
+      combos: COMBOS.map(c => ({ id: c.id, name: c.name, icon: c.icon,
+        need: c.need.slice(), doneToday: state.areaCombos[c.id] === dayKey(now),
+        progress: c.need.filter(n => todayIds.includes(n)).length, of: c.need.length })),
+      weekly: weeklyGoal(now) };
   }
   /* إرشاد عربي للمنطقة المقترحة/الأقرب الجاهزة: اتجاه ومسافة من موضع اللاعب */
   function guide(pos) {
@@ -154,6 +183,72 @@
     return { id: a.id, name: a.name, icon: a.icon, distance: Math.round(dist * 10) / 10,
       direction: dir, text: dist <= a.radius ? 'أنت عند ' + a.name + ' — اضغط «تفاعل»'
         : a.icon + ' ' + a.name + ': ' + Math.round(dist) + 'م ' + dir };
+  }
+  /* ===== روتين أعمق: سلسلة يومية + كومبوهات + هدف أسبوعي (مكافأة مرة واحدة لكلٍّ) ===== */
+  const dayKey = (now = Date.now()) => { const d = new Date(now);
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate() };
+  const COMBOS = [
+    { id: 'recovery_day', name: 'يوم استشفاء كامل', icon: '🧊', need: ['home_sleep', 'home_kitchen', 'home_recovery'],
+      xp: 40, cash: 0, career: { energy: 6, morale: 2 } },
+    { id: 'match_ready', name: 'جاهزية مباراة', icon: '⚽', need: ['home_study', 'home_kitchen', 'medical'],
+      xp: 45, cash: 0, career: { energy: 3, morale: 4 } },
+    { id: 'star_day', name: 'يوم النجم', icon: '⭐', need: ['press', 'fan_zone', 'media_studio'],
+      xp: 50, cash: 120, career: { morale: 5 } }
+  ];
+  function doneTodayIds(now = Date.now()) {
+    const start = new Date(now); start.setHours(0, 0, 0, 0);
+    return AREAS.filter(a => num(state.areas[a.id], 0) >= start.getTime()).map(a => a.id);
+  }
+  function weeklyGoal(now = Date.now()) {
+    const d = new Date(now), jan1 = new Date(d.getFullYear(), 0, 1);
+    const wk = Math.floor((d - jan1) / 6048e5);
+    const key = d.getFullYear() + 'w' + wk;
+    if (state.areaWeekly.key !== key)
+      state.areaWeekly = { key, visits: 0, distinct: [], rewarded: false };
+    const target = 14, distinctTarget = 6;
+    return { key, visits: state.areaWeekly.visits, target,
+      distinct: state.areaWeekly.distinct.length, distinctTarget,
+      rewarded: !!state.areaWeekly.rewarded,
+      done: state.areaWeekly.visits >= target && state.areaWeekly.distinct.length >= distinctTarget };
+  }
+  /* يُنادى بعد كل تفاعل ناجح: يمنح مكافآت الكومبو/السلسلة/الأسبوع مرة واحدة ويعيد وصفها */
+  function progressSystems(id) {
+    const notes = [], today = dayKey(), done = doneTodayIds();
+    for (const c of COMBOS) {
+      if (state.areaCombos[c.id] === today) continue;
+      if (c.need.every(n => done.includes(n))) {
+        state.areaCombos[c.id] = today;
+        state.xp = num(state.xp, 0) + c.xp;
+        if (c.cash) state.cash = num(state.cash, 0) + c.cash;
+        const car = careerApply(c.career.energy || 0, c.career.morale || 0);
+        notes.push(c.icon + ' كومبو «' + c.name + '» +' + c.xp + ' XP' +
+          (c.cash ? ' +' + c.cash + ' 💰' : '') +
+          (car && car.energy ? ' طاقة مسيرة +' + car.energy : ''));
+      }
+    }
+    const st = state.areaStreak;
+    if (done.length >= 4 && st.rewardedDay !== today) {
+      const y = new Date(Date.now() - 864e5);
+      const yKey = y.getFullYear() + '-' + (y.getMonth() + 1) + '-' + y.getDate();
+      st.count = st.lastDay === yKey ? num(st.count, 0) + 1 : 1;
+      st.lastDay = today; st.rewardedDay = today;
+      const bonus = Math.min(120, 30 + st.count * 15); // متناقص السقف: لا زراعة لا نهائية
+      state.xp = num(state.xp, 0) + bonus;
+      state.cash = num(state.cash, 0) + Math.min(200, st.count * 25);
+      notes.push('🔥 سلسلة روتين ' + st.count + ' يوم +' + bonus + ' XP');
+    }
+    const wg = weeklyGoal();
+    state.areaWeekly.visits++;
+    if (!state.areaWeekly.distinct.includes(id)) state.areaWeekly.distinct.push(id);
+    const wg2 = weeklyGoal();
+    if (wg2.done && !state.areaWeekly.rewarded) {
+      state.areaWeekly.rewarded = true;
+      state.xp = num(state.xp, 0) + 150;
+      state.cash = num(state.cash, 0) + 300;
+      state.popularity = clamp(num(state.popularity, 0) + 40, 0, 1000);
+      notes.push('🏆 هدف الأسبوع اكتمل +150 XP +300 💰');
+    }
+    return notes;
   }
   function interact(id) {
     try {
@@ -208,6 +303,19 @@
       bump('popularity', a.life.popularity || 0, '⭐ شهرة', 1000);
       if (a.life.cash) { state.cash = num(state.cash, 0) + a.life.cash; changes.cash = a.life.cash; parts.push('💰 +' + a.life.cash) }
       state.xp = num(state.xp, 0) + a.xp; changes.xp = a.xp; parts.push('+' + a.xp + ' XP');
+      // ربط عمق المسيرة (سقف أسبوعي هناك): جماهير/إعلام/دراسة/علاج
+      const lifeKind = { fan_zone: 'fan', media_studio: 'media', home_study: 'study', medical: 'medical' }[a.id];
+      if (lifeKind) {
+        try {
+          const cs = (typeof S !== 'undefined' && S && typeof S === 'object') ? S : null;
+          if (cs && W.CAREER_DEPTH && typeof W.CAREER_DEPTH.applyLife === 'function') {
+            const applied = W.CAREER_DEPTH.applyLife(cs, lifeKind);
+            if (applied && applied.ok) { changes.depth = applied; parts.push('🎯 أثر مسيرة') }
+          }
+        } catch (_) { /* غياب العمق لا يكسر المنطقة */ }
+      }
+      const sysNotes = progressSystems(a.id);
+      if (sysNotes.length) { changes.systems = sysNotes; parts.push(...sysNotes) }
       const next = Math.floor(state.xp / 250) + 1, leveled = next > state.level;
       if (leveled) state.level = next;
       persist();
@@ -492,9 +600,45 @@
       cyl(g, 26.5, .3, a.z - 1.35, .24, .3, .6, mat(0x9b593b));                  // نبتة
       const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(.45, 1), mat(0x327b50));
       leaf.position.set(26.5, .95, a.z - 1.35); leaf.castShadow = true; g.add(leaf);
+    },
+    fan(g, a) { // كشك توقيعات على الساحة: طاولة + حاجز جماهير + لافتة + أعلام
+      box(g, a.x + .9, .55, a.z, .8, 1.1, 2.6, mats.panel);
+      box(g, a.x + .9, 1.14, a.z, .95, .08, 2.8, mats.white);
+      for (const dz of [-1.3, 1.3]) cyl(g, a.x - .7, .5, a.z + dz, .05, .05, 1, mats.concrete);
+      box(g, a.x - .7, .92, a.z, .05, .08, 2.6, mat(0xff7ab8, .6));
+      const sign = signPlane(2.6, .8, (c, w, h) => {
+        c.fillStyle = '#2a0a2e'; c.fillRect(0, 0, w, h);
+        c.strokeStyle = '#ff7ab8'; c.lineWidth = 8; c.strokeRect(8, 8, w - 16, h - 16);
+        c.fillStyle = '#ffe6f4'; c.textAlign = 'center'; c.font = '900 64px system-ui,Tahoma,sans-serif';
+        c.fillText('🧣 منطقة الجماهير', w / 2, h * .62);
+      });
+      sign.position.set(a.x + 1.35, 2.2, a.z); sign.rotation.y = -Math.PI / 2; g.add(sign);
+      for (const dz of [-1, 0, 1]) { // أعلام صغيرة
+        cyl(g, a.x + 1.2, 1.6, a.z + dz, .03, .03, 2.2, mats.concrete);
+        box(g, a.x + 1.2, 2.5, a.z + dz + .28, .04, .45, .55, mat([0x35c4ff, 0xffd35b, 0xff7ab8][dz + 1], .7));
+      }
+    },
+    media(g, a) { // استوديو محتوى: خلفية بنفسجية + إضاءة حلقية + كاميرا على حامل
+      box(g, a.x + 1.25, 1.5, a.z, .25, 3, 3, mat(0x2a1650, .7));
+      const sign = signPlane(2.7, .85, (c, w, h) => {
+        const grad = c.createLinearGradient(0, 0, w, 0);
+        grad.addColorStop(0, '#2a1650'); grad.addColorStop(1, '#5b2ea6');
+        c.fillStyle = grad; c.fillRect(0, 0, w, h);
+        c.fillStyle = '#f1e8ff'; c.textAlign = 'center'; c.font = '900 60px system-ui,Tahoma,sans-serif';
+        c.fillText('🎬 استوديو EL6', w / 2, h * .62);
+      });
+      sign.position.set(a.x + 1.1, 2.45, a.z); sign.rotation.y = -Math.PI / 2; g.add(sign);
+      const ringLight = new THREE.Mesh(new THREE.TorusGeometry(.42, .05, 8, 24),
+        new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      ringLight.position.set(a.x + .35, 1.65, a.z); ringLight.rotation.y = Math.PI / 2; g.add(ringLight);
+      cyl(g, a.x + .35, .7, a.z, .04, .04, 1.4, mats.dark);
+      box(g, a.x - .55, 1.3, a.z + .9, .4, .28, .5, mats.dark);          // كاميرا
+      cyl(g, a.x - .55, .6, a.z + .9, .04, .04, 1.1, mats.dark);
+      box(g, a.x - .82, 1.3, a.z + .9, .12, .16, .28, mats.glass);
+      box(g, a.x + .7, .45, a.z - 1.15, .7, .9, .7, mats.wood);          // صندوق معدات
     }
   };
-  const ANNEX = new Set(['medical', 'press', 'trophies', 'contract']);
+  const ANNEX = new Set(['medical', 'press', 'trophies', 'contract', 'fan_zone', 'media_studio']);
   function buildArea(a) {
     if (!scene || !THREE || builtMap[a.id]) return false;
     builtMap[a.id] = true; // العلم قبل البناء: لا تكرار أبدًا
@@ -593,7 +737,7 @@
 
   adoptState();
   W.LIFE_AREAS = {
-    version: 'el6-life-areas-2',
+    version: 'el6-life-areas-3',
     areas: () => AREAS.map(a => ({ ...a, life: { ...a.life }, career: { ...a.career }, built: !!builtMap[a.id], cooldownLeft: cooldownLeft(a) })),
     built: () => AREAS.filter(a => builtMap[a.id]).map(a => a.id),
     interact,

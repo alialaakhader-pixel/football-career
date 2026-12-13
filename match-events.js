@@ -15,6 +15,10 @@
    إحصائيات مشتقة من السجل نفسه: استحواذ٪، ثلث أخير٪، xG وفرص كبيرة،
    تمريرات مفتاحية وصناعة، مراوغات ناجحة/محاولات ومثالية، زخم آخر ١٥ دقيقة،
    ونجم المباراة (playerRatings) + شريط أبرز اللحظات في البطاقة.
+   عمق إضافي (v17): دقة تسديد وxG/تسديدة ودقة بينيات ومراوغات٪، أطول
+   سلسلة مراوغات (chain من PSK)، الالتحامات الناجحة٪ (افتكاك+مراوغة ضد
+   خطأ+مراوغة ضائعة)، تقسيم الشوطين (أهداف/تسديدات/xG)، أنجح مهارة لكل
+   فريق، وتقييم لاعب ٠-١٠ (rating) بجانب النقاط في playerRatings.
    ملحوظة: تمريرة تنفيذ ركنية/ركلة حرة تُسجَّل بعلامة setPiece ولا تُحتسب
    في عدّاد التمريرات. مباريات التدريب (cfg.drill) لا تُحقن فيها البطاقة. */
 (function () {
@@ -142,6 +146,7 @@
       ex.skill = lr.skill; ex.quality = lr.quality; ex.beat = lr.beat || 0;
       ex.won = lr.quality === 'success' || lr.quality === 'perfect';
       ex.perfect = lr.quality === 'perfect';
+      ex.chain = lr.chain || 0; ex.timing = lr.timing;
       push('skill', p.t, ex);
     }
   }
@@ -160,6 +165,13 @@
     if (pendingPass && now - pendingPass.t > 6) resolvePass(false);
   }
 
+  var SKILL_AR = {
+    dragSpin: 'سحب ولف', heelOverHead: 'كعب فوق الرأس', bodyDribble: 'مراوغة بالجسم',
+    sharpCut: 'تغيير اتجاه حاد', doubleTouch: 'لمسة مزدوجة', doubleRoulette: 'روليت مزدوج',
+    reverseElastico: 'إلاستيكو عكسي', nutmeg: 'بين القدمين', laCroqueta: 'لا كروكيتا',
+    scoopTurn: 'سكوب تيرن', stepOver: 'ستيب أوفر', elastico: 'إلاستيكو', ballRoll: 'دحرجة بالباطن'
+  };
+
   /* ---------- الإحصائيات: statsFromEvents موسّعة ---------- */
   function blankExt() {
     return {
@@ -169,7 +181,11 @@
       saves: 0, blocked: 0,
       xg: 0, bigChances: 0, keyPasses: 0, assists: 0,
       skills: 0, skillsWon: 0, skillPerfect: 0, beats: 0,
-      possSamples: 0, poss: 0, finalThird: 0, momentum: 0
+      possSamples: 0, poss: 0, finalThird: 0, momentum: 0,
+      onTargetAcc: 0, xgPerShot: 0, throughAcc: 0, skillAcc: 0,
+      longestChain: 0, duelsWon: 0, duels: 0, duelAcc: 0,
+      halves: { h1: { goals: 0, shots: 0, xg: 0 }, h2: { goals: 0, shots: 0, xg: 0 } },
+      topSkill: null
     };
   }
   function statsFrom(evts) {
@@ -225,13 +241,28 @@
         case 'corner': s.corners++; break;
         case 'offside': s.offsides++; break;
         case 'block': s.blocked++; break;
-        case 'shot':
-          if (typeof ev.xg === 'number') { s.xg += ev.xg; if (ev.xg >= 0.35) s.bigChances++; }
+        case 'shot': {
+          var half = ev.half === 2 ? s.halves.h2 : s.halves.h1;
+          half.shots++;
+          if (typeof ev.xg === 'number') {
+            s.xg += ev.xg; half.xg += ev.xg;
+            if (ev.xg >= 0.35) s.bigChances++;
+          }
+          break;
+        }
+        case 'goal':
+          (ev.half === 2 ? s.halves.h2 : s.halves.h1).goals++;
           break;
         case 'skill':
           s.skills++; if (ev.won) s.skillsWon++;
           if (ev.perfect) s.skillPerfect++;
           s.beats += ev.beat || 0;
+          if ((ev.chain || 0) > s.longestChain) s.longestChain = ev.chain;
+          if (ev.skill) {
+            var tally = s._skillTally || (s._skillTally = {});
+            var rec2 = tally[ev.skill] || (tally[ev.skill] = { id: ev.skill, tries: 0, won: 0 });
+            rec2.tries++; if (ev.won) rec2.won++;
+          }
           break;
         case 'possession':
           s.possSamples++;
@@ -282,6 +313,28 @@
       s.finalThird = s.possSamples ? Math.round((s._final || 0) / s.possSamples * 100) : 0;
       delete s._final;
       s.momentum = momTot ? Math.round(Math.max(0, momRaw[k]) / momTot * 100) : 0;
+      s.onTargetAcc = s.shots ? Math.round(s.onTarget / s.shots * 100) : 0;
+      s.xgPerShot = s.shots ? Math.round(s.xg / s.shots * 100) / 100 : 0;
+      s.throughAcc = s.through ? Math.round(s.throughOk / s.through * 100) : 0;
+      s.skillAcc = s.skills ? Math.round(s.skillsWon / s.skills * 100) : 0;
+      // الالتحامات: فاز بها (افتكاك + مراوغة ناجحة) من مجموعها مع الأخطاء والمراوغات الضائعة
+      s.duelsWon = s.tackles + s.skillsWon;
+      s.duels = s.duelsWon + s.fouls + (s.skills - s.skillsWon);
+      s.duelAcc = s.duels ? Math.round(s.duelsWon / s.duels * 100) : 0;
+      ['h1', 'h2'].forEach(function (hk) {
+        s.halves[hk].xg = Math.round(s.halves[hk].xg * 100) / 100;
+      });
+      if (s._skillTally) {
+        var best = null;
+        for (var sid in s._skillTally) {
+          var t2 = s._skillTally[sid];
+          if (!best || t2.won > best.won || (t2.won === best.won && t2.tries > best.tries)) best = t2;
+        }
+        if (best && best.won > 0) {
+          s.topSkill = { id: best.id, name: SKILL_AR[best.id] || best.id, won: best.won, tries: best.tries };
+        }
+        delete s._skillTally;
+      }
     });
     return out;
   }
@@ -294,7 +347,8 @@
       if (!ev || ev.pi == null) return null;
       var key = ev.team + ':' + ev.pi;
       if (!map[key]) map[key] = { player: ev.player || ('لاعب ' + (ev.pi + 1)), team: ev.team,
-        user: !!ev.user, pts: 0, goals: 0, assists: 0, saves: 0, skillsWon: 0, tackles: 0 };
+        user: !!ev.user, pts: 0, goals: 0, assists: 0, saves: 0, skillsWon: 0, tackles: 0,
+        shots: 0, skills: 0, keyPasses: 0, fouls: 0 };
       return map[key];
     }
     for (var i = 0; i < list.length; i++) {
@@ -302,13 +356,18 @@
       if (!r) continue;
       switch (ev.type) {
         case 'goal': if (!ev.ownGoal) { r.pts += 3; r.goals++; } break;
-        case 'shot': r.pts += ev.onTarget ? 0.5 : 0.15; break;
+        case 'shot': r.pts += ev.onTarget ? 0.5 : 0.15; r.shots++; break;
         case 'save': r.pts += 1.2; r.saves++; break;
         case 'tackle': r.pts += 0.5; r.tackles++; break;
         case 'clearance': r.pts += 0.25; break;
-        case 'skill': r.pts += ev.perfect ? 1 : ev.won ? 0.6 : -0.3; if (ev.won) r.skillsWon++; break;
+        case 'skill':
+          r.pts += ev.perfect ? 1 : ev.won ? 0.6 : -0.3;
+          if (ev.won) r.skillsWon++;
+          r.skills++;
+          if ((ev.chain || 0) >= 2 && ev.won) r.pts += 0.25; // سلسلة مراوغات متصلة
+          break;
         case 'pass': if (ev.success && ev.through) r.pts += 0.35; break;
-        case 'foul': r.pts -= 0.4; break;
+        case 'foul': r.pts -= 0.4; r.fouls++; break;
         case 'card': r.pts -= ev.kind === 'red' ? 2.5 : 1; break;
       }
     }
@@ -316,17 +375,26 @@
     for (var j = 0; j < list.length; j++) {
       var pv = list[j];
       if (!pv || pv.type !== 'pass' || !pv.success || pv.setPiece) continue;
+      var kpCredited = false;
       for (var m2 = j + 1; m2 < list.length; m2++) {
         var nv = list[m2];
         if (!nv || (nv.t || 0) - (pv.t || 0) > 9) break;
-        if (nv.team === pv.team && nv.type === 'goal' && nv.pi !== pv.pi) {
+        if (nv.team !== pv.team || nv.pi === pv.pi) continue;
+        if (nv.type === 'shot' && !kpCredited) {
+          kpCredited = true;
+          var kr = rec(pv); if (kr) { kr.pts += 0.4; kr.keyPasses++; }
+        }
+        if (nv.type === 'goal') {
           var pr = rec(pv); if (pr) { pr.pts += 2; pr.assists++; }
           break;
         }
       }
     }
     return Object.keys(map).map(function (k) {
-      var r = map[k]; r.pts = Math.round(r.pts * 10) / 10; return r;
+      var r = map[k];
+      r.pts = Math.round(r.pts * 10) / 10;
+      r.rating = Math.round(Math.max(3, Math.min(10, 6 + r.pts * 0.45)) * 10) / 10;
+      return r;
     }).sort(function (x, y) { return y.pts - x.pts; });
   }
 
@@ -351,8 +419,14 @@
     ['تمريرات مفتاحية', function (s) { return s.keyPasses; }],
     ['الصناعة', function (s) { return s.assists; }],
     ['المراوغات الناجحة', function (s) { return s.skillsWon + '/' + s.skills; },
-     function (s) { return s.skillsWon; },
-     function (s) { return s.skillPerfect ? '🌟' + s.skillPerfect : ''; }],
+     function (s) { return s.skillAcc; },
+     function (s) { return (s.skills ? s.skillAcc + '%' : '') + (s.skillPerfect ? ' 🌟' + s.skillPerfect : ''); }],
+    ['أطول سلسلة مراوغات', function (s) { return s.longestChain; }],
+    ['الالتحامات الناجحة', function (s) { return s.duelsWon + '/' + s.duels; },
+     function (s) { return s.duelAcc; },
+     function (s) { return s.duels ? s.duelAcc + '%' : ''; }],
+    ['دقة التسديد', function (s) { return s.onTargetAcc + '%'; }, function (s) { return s.onTargetAcc; }],
+    ['xG لكل تسديدة', function (s) { return s.xgPerShot.toFixed(2); }, function (s) { return s.xgPerShot; }],
     ['الافتكاكات', function (s) { return s.tackles; }],
     ['الانزلاقات', function (s) { return s.slides; }],
     ['التشتيتات', function (s) { return s.clearances; }],
@@ -385,7 +459,24 @@
     var starHTML = star && star.pts > 0
       ? '<div style="text-align:center;margin-top:8px;padding-top:8px;border-top:1px solid #1f63e033">' +
         '⭐ نجم المباراة: <b>' + esc(star.player) + '</b> <small style="color:#7db4ff">(' +
-        (star.team === 'h' ? esc(names.h) : esc(names.a)) + ')</small></div>' : '';
+        (star.team === 'h' ? esc(names.h) : esc(names.a)) + ')</small>' +
+        (star.rating ? ' <b style="color:#ffd24a">' + star.rating.toFixed(1) + '</b>' : '') + '</div>' : '';
+    // تقسيم الشوطين + أنجح مهارة (تظهر فقط إن وُجدت بياناتها)
+    var halfLine = function (label, hk) {
+      var hh = st.h.halves[hk], aa = st.a.halves[hk];
+      return label + ': أهداف ' + hh.goals + '-' + aa.goals +
+        ' · تسديدات ' + hh.shots + '-' + aa.shots +
+        ' · xG ' + hh.xg.toFixed(2) + '-' + aa.xg.toFixed(2);
+    };
+    var halvesHTML = (st.h.halves.h2.shots + st.a.halves.h2.shots + st.h.halves.h2.goals + st.a.halves.h2.goals) > 0
+      ? '<div style="margin-top:6px;text-align:center;color:#aebdd8;font-size:12px;line-height:1.9">' +
+        halfLine('الشوط الأول', 'h1') + '<br>' + halfLine('الشوط الثاني', 'h2') + '</div>' : '';
+    var topSkillHTML = (st.h.topSkill || st.a.topSkill)
+      ? '<div style="margin-top:4px;text-align:center;color:#aebdd8;font-size:12px">🎩 أنجح مهارة: ' +
+        (st.h.topSkill ? esc(names.h) + ' — ' + esc(st.h.topSkill.name) + ' (' + st.h.topSkill.won + '/' + st.h.topSkill.tries + ')' : '') +
+        (st.h.topSkill && st.a.topSkill ? ' · ' : '') +
+        (st.a.topSkill ? esc(names.a) + ' — ' + esc(st.a.topSkill.name) + ' (' + st.a.topSkill.won + '/' + st.a.topSkill.tries + ')' : '') +
+        '</div>' : '';
     var ICON = { goal: '⚽', save: '🧤', card: '🟨', corner: '🚩' };
     var moments = logArr.filter(function (e) {
       return e && (ICON[e.type] || (e.type === 'skill' && e.perfect));
@@ -400,7 +491,7 @@
       '<div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin-bottom:6px">' +
       '<b style="text-align:center;color:#5b9bff">' + esc(names.h) + '</b>' +
       '<span style="color:#aebdd8;font-size:12px;letter-spacing:1px">إحصائيات المباراة</span>' +
-      '<b style="text-align:center;color:#dbe7ff">' + esc(names.a) + '</b></div>' + rows + starHTML + momentsHTML + '</div>';
+      '<b style="text-align:center;color:#dbe7ff">' + esc(names.a) + '</b></div>' + rows + starHTML + halvesHTML + topSkillHTML + momentsHTML + '</div>';
   }
   function legacyHTML() {
     var L = lastLegacy;

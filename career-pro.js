@@ -465,7 +465,11 @@ function dFresh(ctx){
   news:[],pressQ:null,awards:[],rivals:[],form5:[],ledger:[],
   month:{key:'',apps:0,goals:0,assists:0,rating:0,cleanSheets:0,awarded:[]},
   seasonStats:{cleanSheets:0,clutchGoals:0,appsSinceInjury:0,wins:0,draws:0,losses:0},
-  totals:{bonusPaid:0,spent:0,matches:0,pressAnswered:0},
+  totals:{bonusPaid:0,spent:0,matches:0,pressAnswered:0,challengesDone:0,sponsorPaid:0,fanActions:0},
+  weekly:{key:'',challenges:[]},sponsor:null,sponsorOffers:[],sponsorOfferWeek:-99,
+  agent:{lastScoutWeek:-99,interests:[],transferRequest:false,interestedClub:null},
+  fan:{last:{}},load:'balanced',captain:false,captainOffer:false,captainDeclinedWeek:-99,
+  lifeWeek:{key:'',counts:{}},
   lastMatchKey:'',lastWeekKey:'',lastSeasonKey:''};
  D.contract=dGenContract(ctx||{});
  D.objectives=dGenObjectives(ctx||{},D);
@@ -523,6 +527,29 @@ function dMigrate(ctx){
     r.goalRate=dCl(r.goalRate,.01,.6);r.astRate=dCl(r.astRate,.01,.6);return r;});
    if(!D.rivals.length)D.rivals=dGenRivals(ctx,D);
   }
+  if(raw.weekly&&typeof raw.weekly==='object'&&Array.isArray(raw.weekly.challenges))
+   D.weekly={key:String(raw.weekly.key||''),challenges:raw.weekly.challenges.filter(function(c){return c&&c.kind&&c.t}).slice(0,3)
+    .map(function(c){c.target=Math.max(.01,dNum(c.target,1));c.cur=Math.max(0,dNum(c.cur,0));
+     c.reward=Math.max(0,dNum(c.reward,0));c.done=!!c.done;return c})};
+  if(raw.sponsor&&typeof raw.sponsor==='object'&&raw.sponsor.name&&dNum(raw.sponsor.weeksLeft,0)>0)
+   D.sponsor={name:String(raw.sponsor.name),pay:Math.max(0,Math.round(dNum(raw.sponsor.pay,0))),
+    weeksLeft:Math.round(dNum(raw.sponsor.weeksLeft,1)),fameMin:dCl(raw.sponsor.fameMin,0,100)};
+  if(Array.isArray(raw.sponsorOffers))D.sponsorOffers=raw.sponsorOffers.filter(function(o){return o&&o.name}).slice(0,3)
+   .map(function(o){return{name:String(o.name),pay:Math.max(0,Math.round(dNum(o.pay,0))),
+    weeks:Math.max(1,Math.round(dNum(o.weeks,8))),bonus:Math.max(0,Math.round(dNum(o.bonus,0))),fameMin:dCl(o.fameMin,0,100)}});
+  D.sponsorOfferWeek=Math.round(dNum(raw.sponsorOfferWeek,-99));
+  if(raw.agent&&typeof raw.agent==='object'){
+   D.agent.lastScoutWeek=Math.round(dNum(raw.agent.lastScoutWeek,-99));
+   if(Array.isArray(raw.agent.interests))D.agent.interests=raw.agent.interests.filter(function(x){return x&&x.club}).slice(0,3)
+    .map(function(x){return{club:String(x.club),clubId:x.clubId==null?null:x.clubId,
+     wage:Math.max(0,Math.round(dNum(x.wage,0))),expiresWeek:Math.round(dNum(x.expiresWeek,0))}});
+   D.agent.transferRequest=!!raw.agent.transferRequest&&D.agent.interests.length>0;
+   D.agent.interestedClub=raw.agent.interestedClub==null?null:raw.agent.interestedClub;}
+  if(raw.fan&&raw.fan.last&&typeof raw.fan.last==='object')
+   Object.keys(raw.fan.last).forEach(function(k){D.fan.last[k]=Math.round(dNum(raw.fan.last[k],-99))});
+  if(D_LOAD[raw.load])D.load=raw.load;
+  D.captain=!!raw.captain;D.captainOffer=!!raw.captainOffer&&!D.captain;
+  D.captainDeclinedWeek=Math.round(dNum(raw.captainDeclinedWeek,-99));
   D.lastMatchKey=String(raw.lastMatchKey||'');D.lastWeekKey=String(raw.lastWeekKey||'');
   D.lastSeasonKey=String(raw.lastSeasonKey||'');
  }
@@ -531,7 +558,27 @@ function dMigrate(ctx){
  ctx.depth=D;
  return D;
 }
-function dEnsure(ctx){return (ctx&&ctx.depth&&ctx.depth.v===DEPTH_V&&Array.isArray(ctx.depth.objectives))?ctx.depth:dMigrate(ctx)}
+function dEnsure(ctx){
+ if(ctx&&ctx.depth&&ctx.depth.v===DEPTH_V&&Array.isArray(ctx.depth.objectives)){
+  var D=ctx.depth; /* حقول طبقة العمق الإضافية: تُستكمل دون مسح أي تقدم محفوظ */
+  if(!D.weekly||!Array.isArray(D.weekly.challenges))D.weekly={key:'',challenges:[]};
+  if(D.sponsor===undefined)D.sponsor=null;
+  if(!Array.isArray(D.sponsorOffers))D.sponsorOffers=[];
+  if(D.sponsorOfferWeek==null)D.sponsorOfferWeek=-99;
+  if(!D.agent||typeof D.agent!=='object')D.agent={lastScoutWeek:-99,interests:[],transferRequest:false,interestedClub:null};
+  if(!Array.isArray(D.agent.interests))D.agent.interests=[];
+  if(!D.fan||typeof D.fan!=='object'||!D.fan.last)D.fan={last:{}};
+  if(!D_LOAD[D.load])D.load='balanced';
+  if(D.captain==null)D.captain=false;
+  if(D.captainOffer==null)D.captainOffer=false;
+  if(D.captainDeclinedWeek==null)D.captainDeclinedWeek=-99;
+  if(!D.lifeWeek||typeof D.lifeWeek!=='object')D.lifeWeek={key:'',counts:{}};
+  if(!D.lifeWeek.counts)D.lifeWeek.counts={};
+  ['challengesDone','sponsorPaid','fanActions'].forEach(function(k){if(D.totals[k]==null)D.totals[k]=0});
+  return D;
+ }
+ return dMigrate(ctx);
+}
 function dPersist(ctx){
  try{if(typeof S!=='undefined'&&ctx===S&&typeof window!=='undefined'&&typeof window.save==='function')window.save()}catch(e){}
 }
@@ -569,7 +616,7 @@ function dOnMatch(ctx,result,opts){
  paid+=dPay(ctx,D,'بدل مشاركة',c.appearanceFee);
  if(paid)events.push({type:'bonuses',paid:paid});
  /* XP وأسلوب لعب */
- var xp=18+r.minutes*.35+Math.max(0,r.rating-6)*14+r.goals*22+r.assists*16+(win?10:0);
+ var xp=(18+r.minutes*.35+Math.max(0,r.rating-6)*14+r.goals*22+r.assists*16+(win?10:0))*(D_LOAD[D.load]||D_LOAD.balanced).xp;
  dGainXp(ctx,D,xp,events);
  var pp=D.playstyle.points,st=r.stats;
  pp.poacher+=r.goals*6+dNum(st.sh,0)*.8;
@@ -588,6 +635,11 @@ function dOnMatch(ctx,result,opts){
  if(r.goals>=2)dNews(D,'⚽','ليلة كبيرة: '+r.goals+' أهداف','الصحافة تتحدث عن أدائك بعد الفوز/المباراة الأخيرة وتقييم '+r.rating.toFixed(1)+'.','match');
  else if(win)dNews(D,'🏆','فوز يرفع المعنويات','غرفة الملابس في حالة ممتازة والكيمياء وصلت '+Math.round(D.chemistry)+'%.','match');
  else if(!draw&&r.rating<5.8)dNews(D,'📉','ضغط إعلامي متزايد','أداء باهت وضعك تحت المجهر؛ المباراة القادمة فرصة للرد.','match');
+ dWeeklyProgress(ctx,D,'goals',r.goals,events);
+ dWeeklyProgress(ctx,D,'assists',r.assists,events);
+ dWeeklyProgress(ctx,D,'rating',r.rating,events);
+ if(win)dWeeklyProgress(ctx,D,'win',1,events);
+ if(cs)dWeeklyProgress(ctx,D,'cleanSheet',1,events);
  dMaybePress(ctx,D,rng,r,events);
  dRollInjury(ctx,D,rng,r.starter,events);
  if(dNum(ctx.week,0)>=17&&dNum(ctx.week,0)<=20)dReviewObjectives(ctx,D,events);
@@ -634,10 +686,20 @@ function dOnWeek(ctx,opts){
  /* تركيز تدريبي: نمو صغير متناقص نحو الإمكانات */
  if(D.focus&&ctx.a&&dNum(ctx.injury,0)===0){
   var cur=dNum(ctx.a[D.focus],50),pot=dNum(ctx.pot,85),age=dNum(ctx.age,18);
-  var gain=age<=23?.16:age<=28?.09:.04;
+  var gain=(age<=23?.16:age<=28?.09:.04)*(D_LOAD[D.load]||D_LOAD.balanced).focus;
   if(cur<pot){ctx.a[D.focus]=Math.round(Math.min(pot,cur+gain)*10)/10;
    events.push({type:'focusGain',attr:D.focus,value:ctx.a[D.focus]});}
  }
+ dSponsorWeek(ctx,D,events);
+ if(D.agent.interests.length&&dNum(ctx.week,0)>Math.max.apply(null,D.agent.interests.map(function(x){return x.expiresWeek}))){
+  D.agent.interests=[];
+  if(D.agent.transferRequest){D.agent.transferRequest=false;D.agent.interestedClub=null;
+   D.boardTrust=dCl(D.boardTrust+1,0,100);
+   dNews(D,'⌛','انتهى اهتمام الأندية','لم يتحول الاهتمام لعرض رسمي؛ تركيزك يعود لفريقك الحالي.','contract');}
+  events.push({type:'agentInterestExpired'});
+ }
+ dMaybeCaptain(ctx,D,events);
+ dEnsureWeekly(ctx,D); /* تحديات الأسبوع الجديد جاهزة فور نهاية المباراة */
  dSimRivals(ctx,D,rng);
  /* جائزة شهرية كل 4 جولات */
  var monthIdx=Math.floor(Math.max(0,dNum(ctx.week,0)-1)/4);
@@ -729,6 +791,7 @@ function dAnswerPress(ctx,choice){
  ctx.fanTrust=dCl(dNum(ctx.fanTrust,50)+dNum(e.fan,0),0,100);
  if(e.fan>0)ctx.followers=Math.max(0,dNum(ctx.followers,1200)+e.fan*45);
  var answer=D.pressQ.answers[choice];D.pressQ=null;D.totals.pressAnswered++;
+ dWeeklyProgress(ctx,D,'press',1,[]);
  dNews(D,'🎙️','تصريحك يتصدر العناوين','«'+answer+'» — رد فعل الجماهير وغرفة الملابس ظهر فوراً في مؤشراتك.','press');
  dPersist(ctx);return{ok:true,answer:answer,effects:e};
 }
@@ -799,7 +862,229 @@ function dOnTraining(ctx,kind,quality){
  if(map[kind])D.playstyle.points[map[kind]]=dCl(D.playstyle.points[map[kind]]+2+q*4,0,999);
  D.playstyle.archetype=dArchetype(D);
  D.coachTrust=dCl(D.coachTrust+q*1.5,0,100);
+ if(q>=.55)dWeeklyProgress(ctx,D,'training',1,events);
  dPersist(ctx);return{events:events,depth:D};
+}
+
+
+/* ================= طبقة عمق إضافية: تحديات أسبوعية • رعايات • وكيل • جماهير • حمل • كابتن =================
+   كلها محفوظة داخل S.depth بحقول إضافية فقط (حفظ قديم يُستكمل في dEnsure/dMigrate).
+   الخطافات القائمة: onMatch/onWeek/onTraining/answerPress تحدّث التحديات تلقائياً؛
+   applyLife(kind) خطاف life-areas؛ transferState() خطاف شاشة الانتقالات عند المنسّق. */
+var D_LOAD={full:{n:'حمل كامل',risk:1.25,stam:.03,focus:1.3,xp:1.1,d:'نمو أسرع وXP أكثر، لكن خطر الإصابة أعلى'},
+ balanced:{n:'حمل متوازن',risk:1,stam:0,focus:1,xp:1,d:'الوضع الطبيعي'},
+ managed:{n:'إدارة حمل',risk:.62,stam:-.02,focus:.6,xp:.95,d:'حماية من الإصابة على حساب سرعة النمو'}};
+var D_SPONSORS=[{name:'سبورت لاين',mul:.8,weeks:8},{name:'نجوم الملاعب',mul:1,weeks:12},{name:'قمة برو',mul:1.3,weeks:16}];
+var D_FAN={meet:{n:'لقاء الجماهير والتوقيعات',icon:'✍️',cool:2,cost:0,fan:4,morale:3,followers:260},
+ charity:{n:'زيارة خيرية لمستشفى الأطفال',icon:'❤️',cool:4,cost:1.5,fan:6,morale:5,press:4,followers:420},
+ social:{n:'بث مباشر مع المتابعين',icon:'📱',cool:1,cost:0,fan:2,morale:1,fame:1,followers:180},
+ academy:{n:'تدريب ناشئي الأكاديمية',icon:'🌱',cool:3,cost:.5,fan:3,morale:4,coach:3,followers:150}};
+function dWeekKey(ctx){return dNum(ctx.season,1)+':'+dNum(ctx.week,0)}
+function dWeekNum(ctx){return dNum(ctx.season,1)*100+dNum(ctx.week,0)}
+/* --- تحديات الأسبوع: 3 مهام بذرة ثابتة، تُدفع مكافأتها فور إكمالها مرة واحدة --- */
+function dGenWeekly(ctx,D){
+ var rng=dRng((ctx.name||'player')+'|weekly|'+dWeekKey(ctx));
+ var wage=dWage(ctx),pos=ctx.pos||'ST',def=['GK','CB','RB','LB','DM'].indexOf(pos)>=0;
+ var pool=[
+  {kind:'goals',t:'سجّل هدفاً هذا الأسبوع',target:1,reward:Math.round(wage*.7)},
+  {kind:'assists',t:'اصنع هدفاً هذا الأسبوع',target:1,reward:Math.round(wage*.6)},
+  {kind:'rating',t:'حقق تقييم 7.2+ في مباراة الأسبوع',target:7.2,reward:Math.round(wage*.55)},
+  {kind:'win',t:'اخرج فائزاً من مباراة الأسبوع',target:1,reward:Math.round(wage*.45)},
+  {kind:'training',t:'أكمل حصة تدريبية بجودة عالية',target:1,reward:Math.round(wage*.35)},
+  {kind:'fan',t:'تواصل مع جماهيرك هذا الأسبوع',target:1,reward:Math.round(wage*.3)},
+  {kind:'press',t:'رد على الصحافة هذا الأسبوع',target:1,reward:Math.round(wage*.3)}];
+ if(def)pool.push({kind:'cleanSheet',t:'حافظ على شباك نظيفة هذا الأسبوع',target:1,reward:Math.round(wage*.6)});
+ var picked=[];
+ while(picked.length<3&&pool.length){var i=Math.floor(rng()*pool.length);picked.push(pool.splice(i,1)[0])}
+ D.weekly={key:dWeekKey(ctx),challenges:picked.map(function(c){
+  return{kind:c.kind,t:c.t,target:c.target,cur:0,reward:c.reward,done:false}})};
+ return D.weekly;
+}
+function dEnsureWeekly(ctx,D){
+ if(!D.weekly||D.weekly.key!==dWeekKey(ctx))dGenWeekly(ctx,D);
+ return D.weekly;
+}
+function dWeeklyProgress(ctx,D,kind,amount,events){
+ dEnsureWeekly(ctx,D);
+ D.weekly.challenges.forEach(function(c){
+  if(c.done||c.kind!==kind)return;
+  c.cur=kind==='rating'?Math.max(c.cur,amount):c.cur+amount;
+  if(c.cur>=c.target){
+   c.done=true;D.totals.challengesDone++;
+   var paid=dPay(ctx,D,'تحدي أسبوعي: '+c.t,c.reward);
+   D.coachTrust=dCl(D.coachTrust+1.5,0,100);
+   dGainXp(ctx,D,25,events||[]);
+   dNews(D,'🏅','أكملت تحدياً أسبوعياً',c.t+' — مكافأة '+dMoney(paid)+' و25 XP.','objective');
+   if(events)events.push({type:'weeklyChallenge',kind:kind,paid:paid});
+  }
+ });
+}
+/* --- الرعايات: عروض حسب الشهرة، دفع أسبوعي مشروط بالحفاظ على الشهرة --- */
+function dSponsorOffers(ctx){
+ var D=dEnsure(ctx);
+ if(D.sponsor)return{ok:false,reason:'عندك راعٍ نشط: '+D.sponsor.name};
+ if(D.sponsorOffers.length)return{ok:true,offers:D.sponsorOffers};
+ if(dWeekNum(ctx)-D.sponsorOfferWeek<4)return{ok:false,reason:'الشركات تراجع ملفك — جرّب بعد أسابيع قليلة'};
+ var fame=dCl(ctx.fame,0,100),wage=dWage(ctx);
+ D.sponsorOfferWeek=dWeekNum(ctx);
+ D.sponsorOffers=D_SPONSORS.map(function(sp,i){
+  var pay=Math.min(Math.round(wage*.45),Math.round(wage*(.10+fame/100*.22)*sp.mul/10)*10);
+  return{name:sp.name,pay:Math.max(30,pay),weeks:sp.weeks,bonus:Math.max(30,pay)*2,
+   fameMin:Math.max(0,Math.round(fame*.55)+i*6)};
+ });
+ dNews(D,'🤝','عروض رعاية جديدة','ثلاث شركات تريد اسمك على منتجاتها. قارن الدفع والمدة وشرط الشهرة في تبويب العقد.','contract');
+ dPersist(ctx);return{ok:true,offers:D.sponsorOffers};
+}
+function dAcceptSponsor(ctx,idx){
+ var D=dEnsure(ctx),o=D.sponsorOffers[idx];
+ if(D.sponsor)return{ok:false,reason:'عندك راعٍ نشط بالفعل'};
+ if(!o)return{ok:false,reason:'عرض غير موجود — اطلب عروضاً أولاً'};
+ D.sponsor={name:o.name,pay:o.pay,weeksLeft:o.weeks,fameMin:o.fameMin};
+ D.sponsorOffers=[];
+ var bonus=dPay(ctx,D,'مكافأة توقيع رعاية '+o.name,o.bonus);
+ ctx.fame=dNum(ctx.fame,0)+2;
+ ctx.followers=Math.max(0,dNum(ctx.followers,1200)+300);
+ ctx.morale=dCl(dNum(ctx.morale,60)+3,0,100);
+ dNews(D,'✍️','وقّعت عقد رعاية مع '+o.name,dMoney(o.pay)+' أسبوعياً لمدة '+o.weeks+' أسابيع، بشرط بقاء شهرتك '+o.fameMin+'+ وإلا يُخفَّض الدفع للنصف.','contract');
+ dPersist(ctx);return{ok:true,sponsor:D.sponsor,bonus:bonus};
+}
+function dTerminateSponsor(ctx){
+ var D=dEnsure(ctx);if(!D.sponsor)return{ok:false,reason:'لا راعٍ نشط'};
+ var penalty=Math.min(dNum(ctx.money,0),D.sponsor.pay*2),name=D.sponsor.name;
+ if(penalty)dPay(ctx,D,'شرط إنهاء رعاية '+name,-penalty);
+ D.sponsor=null;D.pressRep=dCl(D.pressRep-3,0,100);
+ dNews(D,'↩️','أنهيت عقد رعاية '+name,'دفعت شرط الإنهاء '+dMoney(penalty)+' وتأثرت صورتك الإعلامية قليلاً.','contract');
+ dPersist(ctx);return{ok:true,penalty:penalty};
+}
+function dSponsorWeek(ctx,D,events){
+ if(!D.sponsor)return;
+ var full=dCl(ctx.fame,0,100)>=D.sponsor.fameMin;
+ var pay=Math.round(D.sponsor.pay*(full?1:.5));
+ dPay(ctx,D,'رعاية '+D.sponsor.name+(full?'':' (مخفّضة: الشهرة تحت الشرط)'),pay);
+ D.totals.sponsorPaid+=pay;
+ if(!full)dNews(D,'📉','راعيك خفّض الدفع','شهرتك تحت شرط '+D.sponsor.fameMin+'+ — العب وتألق أو تواصل مع الجماهير لاستعادتها.','contract');
+ events.push({type:'sponsorPay',paid:pay,full:full});
+ D.sponsor.weeksLeft--;
+ if(D.sponsor.weeksLeft<=0){
+  dNews(D,'🏁','انتهى عقد رعاية '+D.sponsor.name,'يمكنك طلب عروض جديدة من تبويب العقد.','contract');
+  D.sponsor=null;D.sponsorOfferWeek=dWeekNum(ctx)-4; /* عروض جديدة متاحة فوراً بعد الانتهاء الطبيعي */
+ }
+}
+/* --- الوكيل: اهتمام أندية حقيقي يرفع قوتك التفاوضية، وطلب انتقال له ثمن --- */
+function dAgentScout(ctx,opts){
+ opts=opts||{};var D=dEnsure(ctx),rng=opts.rng||Math.random;
+ if(dWeekNum(ctx)-D.agent.lastScoutWeek<6)return{ok:false,reason:'وكيلك جسّ السوق مؤخراً — انتظر قبل إعادة المحاولة'};
+ D.agent.lastScoutWeek=dWeekNum(ctx);
+ var tier=dTier(ctx),ovr=dOvr(ctx);
+ var pool=(Array.isArray(ctx.clubs)?ctx.clubs:[]).filter(function(c){
+  return c.id!==ctx.club&&dNum(c.tier,2)<=tier&&dNum(c.str,55)>=dNum(dClub(ctx).str,55)-4});
+ pool.sort(function(a,b){return dNum(b.str,0)-dNum(a.str,0)});
+ var count=ovr>=72?3:ovr>=62?2:1;
+ D.agent.interests=pool.slice(0,Math.max(count,pool.length?1:0)).slice(0,3).map(function(c){
+  var cap=[9000,3800,1500][dCl(c.tier,0,2)]*(0.7+ovr/100);
+  return{club:c.name,clubId:c.id==null?null:c.id,
+   wage:Math.min(Math.round(cap),Math.round(dWage(ctx)*(1.25+rng()*.6)/10)*10),
+   expiresWeek:dNum(ctx.week,0)+4};
+ });
+ if(D.agent.interests.length)
+  dNews(D,'📞','وكيلك: أندية تراقبك',D.agent.interests.map(function(x){return x.club}).join('، ')+
+   ' — الاهتمام يرفع قوتك التفاوضية، وإبداء الرغبة في الرحيل يهز ثقة الإدارة.','contract');
+ else dNews(D,'📞','وكيلك: لا اهتمام جدي بعد','ارفع مستواك وتقييمك وسيتحرك السوق.','contract');
+ dPersist(ctx);return{ok:true,interests:D.agent.interests};
+}
+function dSetTransferRequest(ctx,on,clubId){
+ var D=dEnsure(ctx);
+ if(on&&!D.agent.interests.length)return{ok:false,reason:'لا اهتمام من أندية بعد — اطلب من وكيلك جسّ السوق'};
+ if(on&&!D.agent.transferRequest){
+  D.agent.transferRequest=true;D.agent.interestedClub=clubId==null?null:clubId;
+  D.boardTrust=dCl(D.boardTrust-4,0,100);D.coachTrust=dCl(D.coachTrust-3,0,100);
+  ctx.fanTrust=dCl(dNum(ctx.fanTrust,50)-2,0,100);
+  ctx.morale=dCl(dNum(ctx.morale,60)+2,0,100);
+  dNews(D,'🧳','أبديت رغبتك في خطوة جديدة','الإدارة والمدرب لم يعجبهما التوقيت، لكن موقفك التفاوضي صار أقوى.','contract');
+ }else if(!on&&D.agent.transferRequest){
+  D.agent.transferRequest=false;D.agent.interestedClub=null;
+  D.boardTrust=dCl(D.boardTrust+2,0,100);
+  dNews(D,'🏠','أعلنت بقاءك وتركيزك','سحبت طلب الانتقال واستعدت بعض ثقة الإدارة.','contract');
+ }
+ dPersist(ctx);return{ok:true,transferRequest:D.agent.transferRequest};
+}
+function dTransferState(ctx){ /* خطاف المنسّق: شاشة الانتقالات تقرأ الاهتمام/الطلب من هنا */
+ var D=dEnsure(ctx);
+ return{interests:D.agent.interests.slice(),transferRequest:!!D.agent.transferRequest,
+  interestedClub:D.agent.interestedClub,leverage:dContractOutlook(ctx,D).leverage};
+}
+/* --- أفعال الجماهير: تكلفة/انتظار/عائد متناقص عند القمة --- */
+function dFanAction(ctx,kind){
+ var D=dEnsure(ctx),a=D_FAN[kind];
+ if(!a)return{ok:false,reason:'نشاط غير معروف'};
+ var last=D.fan.last[kind]==null?-99:D.fan.last[kind];
+ if(dWeekNum(ctx)-last<a.cool)return{ok:false,reason:a.n+' متاح بعد '+(a.cool-(dWeekNum(ctx)-last))+' أسبوع'};
+ var cost=Math.round(dWage(ctx)*a.cost);
+ if(cost>dNum(ctx.money,0))return{ok:false,reason:'رصيدك لا يكفي ('+dMoney(cost)+')'};
+ if(cost)dPay(ctx,D,a.n,-cost);
+ D.fan.last[kind]=dWeekNum(ctx);D.totals.fanActions++;
+ var scale=(100-dCl(ctx.fanTrust,0,100))/70+.25; /* مكاسب متناقصة كلما اقتربت من القمة */
+ var fanGain=Math.max(1,Math.round(a.fan*scale));
+ ctx.fanTrust=dCl(dNum(ctx.fanTrust,50)+fanGain,0,100);
+ ctx.morale=dCl(dNum(ctx.morale,60)+a.morale,0,100);
+ if(a.press)D.pressRep=dCl(D.pressRep+a.press,0,100);
+ if(a.coach)D.coachTrust=dCl(D.coachTrust+a.coach,0,100);
+ if(a.fame)ctx.fame=dNum(ctx.fame,0)+a.fame;
+ var fol=Math.round(a.followers*(0.6+dCl(ctx.fame,0,100)/100));
+ ctx.followers=Math.max(0,dNum(ctx.followers,1200)+fol);
+ var events=[];dWeeklyProgress(ctx,D,'fan',1,events);
+ dNews(D,a.icon,a.n,'ثقة الجماهير +'+fanGain+' و+'+fol.toLocaleString('en-US')+' متابع.','press');
+ dPersist(ctx);return{ok:true,kind:kind,cost:cost,fanGain:fanGain,followers:fol};
+}
+/* --- إدارة الحمل وشارة الكابتن --- */
+function dSetLoad(ctx,plan){
+ var D=dEnsure(ctx);
+ if(!D_LOAD[plan])return{ok:false,reason:'خطة حمل غير معروفة'};
+ D.load=plan;dPersist(ctx);return{ok:true,load:plan};
+}
+function dMaybeCaptain(ctx,D,events){
+ if(D.captain||D.captainOffer)return;
+ var apps=Math.max(dNum((ctx.st||{}).apps,0),dNum((ctx.career||{}).apps,0));
+ if(apps>=20&&D.chemistry>=68&&D.coachTrust>=65&&dNum(ctx.age,18)>=21&&
+    dWeekNum(ctx)-D.captainDeclinedWeek>=10){
+  D.captainOffer=true;
+  dNews(D,'©️','المدرب يعرض عليك شارة الكابتن','قيادتك في غرفة الملابس لفتت الأنظار. اقبل أو ارفض من خطة الأسبوع.','objective');
+  events.push({type:'captainOffer'});
+ }
+}
+function dRespondCaptain(ctx,accept){
+ var D=dEnsure(ctx);
+ if(!D.captainOffer)return{ok:false,reason:'لا عرض شارة الآن'};
+ D.captainOffer=false;
+ if(accept){
+  D.captain=true;D.chemistry=dCl(D.chemistry+4,0,100);D.coachTrust=dCl(D.coachTrust+3,0,100);
+  ctx.fanTrust=dCl(dNum(ctx.fanTrust,50)+3,0,100);
+  ctx.morale=dCl(dNum(ctx.morale,60)+4,0,100);
+  dNews(D,'©️','أنت كابتن الفريق','شارة القيادة على ذراعك: كيمياء وثقة أعلى وأداء أثبت في اللحظات الصعبة.','objective');
+ }else{
+  D.captainDeclinedWeek=dWeekNum(ctx);D.coachTrust=dCl(D.coachTrust-2,0,100);
+  dNews(D,'↩️','اعتذرت عن شارة الكابتن','فضّلت التركيز على لعبك؛ المدرب تفهم لكنه خاب أمله قليلاً.','objective');
+ }
+ dPersist(ctx);return{ok:true,captain:D.captain};
+}
+/* --- خطاف مناطق الحياة: أثر مسيرة محدود بسقف أسبوعي حتى لا يُزرع --- */
+function dApplyLife(ctx,kind){
+ var D=dEnsure(ctx),key=dWeekKey(ctx);
+ if(D.lifeWeek.key!==key)D.lifeWeek={key:key,counts:{}};
+ var used=D.lifeWeek.counts[kind]||0;
+ if(used>=2)return{ok:false,reason:'سقف الأسبوع لهذا النشاط',kind:kind};
+ var out={ok:true,kind:kind};
+ if(kind==='fan'){ctx.fanTrust=dCl(dNum(ctx.fanTrust,50)+2,0,100);out.fanTrust=2}
+ else if(kind==='media'){ctx.fame=dNum(ctx.fame,0)+1;D.pressRep=dCl(D.pressRep+2,0,100);out.fame=1;out.pressRep=2}
+ else if(kind==='study'){D.coachTrust=dCl(D.coachTrust+1,0,100);out.coachTrust=1}
+ else if(kind==='medical'){
+  dSyncInjury(ctx,D);
+  if(D.injury){D.injury.progress=dCl(D.injury.progress+4,0,100);
+   D.injury.fitness=dCl(D.injury.fitness+3,20,100);out.rehabProgress=4}
+  else{ctx.energy=dCl(dNum(ctx.energy,70)+2,0,100);out.energy=2}
+ }else return{ok:false,reason:'نوع غير معروف',kind:kind};
+ D.lifeWeek.counts[kind]=used+1;
+ dPersist(ctx);return out;
 }
 
 /* --- معدّلات المباراة والحياة --- */
@@ -809,7 +1094,7 @@ function dModifiers(ctx){
  var teamXg=1+chem*.035+mor*.025;
  var oppXg=1-chem*.02-mor*.012;
  var rating=chem*.12+coach*.10;
- var stamina=1+(D.traits.indexOf('engine')>=0?.06:0);
+ var stamina=1+(D.traits.indexOf('engine')>=0?.06:0)+(D_LOAD[D.load]||D_LOAD.balanced).stam;
  var shoot=1,pass=1,drib=1,def=1,pace=1;
  if(D.traits.indexOf('finisher')>=0)shoot+=.05;
  if(D.traits.indexOf('creator')>=0)pass+=.05;
@@ -819,6 +1104,7 @@ function dModifiers(ctx){
  if(D.traits.indexOf('leader')>=0){teamXg+=.015;rating+=.05}
  if(D.traits.indexOf('clutch')>=0)rating+=.06;
  if(D.traits.indexOf('veteran')>=0)rating+=.05;
+ if(D.captain){rating+=.06;teamXg+=.01}
  var arch=D.playstyle.archetype;
  if(arch==='poacher')shoot+=.03;else if(arch==='creator')pass+=.03;
  else if(arch==='dribbler')drib+=.03;else if(arch==='wall')def+=.03;
@@ -829,7 +1115,8 @@ function dModifiers(ctx){
   ratingBonus:Math.round(dCl(rating,-.35,.45)*100)/100,
   staminaMul:Math.round(dCl(stamina,.9,1.15)*1000)/1000,
   shootMul:shoot,passMul:pass,dribMul:drib,defMul:def,paceMul:pace,
-  injuryRisk:dInjuryRisk(ctx,D,true),
+  injuryRisk:Math.round(dCl(dInjuryRisk(ctx,D,true)*(D_LOAD[D.load]||D_LOAD.balanced).risk,.003,.2)*1000)/1000,
+  load:D.load,captain:!!D.captain,
   starterTrust:Math.round(D.coachTrust),chemistry:Math.round(D.chemistry),
   teamMorale:Math.round(D.teamMorale),archetype:arch,archetypeAr:D_ARCH[arch]};
 }
@@ -843,7 +1130,9 @@ function dSnapshot(ctx){
   contract:dContractSync(ctx,D),news:D.news,pressQ:D.pressQ,awards:D.awards,
   traits:D.traits.map(function(t){return{id:t,n:D_TRAITS[t].n,d:D_TRAITS[t].d}}),
   injury:D.injury,level:D.level,xp:D.xp,xpNeed:120+D.level*80,skillPoints:D.skillPoints,
-  plan:dWeeklyPlan(ctx,D),legacy:dLegacy(ctx,D),contractOutlook:dContractOutlook(ctx,D),awardOutlook:dAwardOutlook(ctx,D)};
+  plan:dWeeklyPlan(ctx,D),legacy:dLegacy(ctx,D),contractOutlook:dContractOutlook(ctx,D),awardOutlook:dAwardOutlook(ctx,D),
+  weekly:dEnsureWeekly(ctx,D),sponsor:D.sponsor,sponsorOffers:D.sponsorOffers,
+  agent:D.agent,fan:D.fan,load:D.load,captain:!!D.captain,captainOffer:!!D.captainOffer};
 }
 
 
@@ -866,7 +1155,8 @@ function dContractOutlook(ctx,D){
  var apps=Math.max(1,dNum(st.apps,0)),avg=dNum(st.rat,0)/apps;
  var contrib=(dNum(st.goals,0)+dNum(st.ast,0))/apps;
  var leverage=Math.round(dCl(18+(avg-6)*22+contrib*26+(D.boardTrust-50)*.35+(D.coachTrust-50)*.25+
-   (c.yearsLeft<=1?16:c.yearsLeft===2?7:0)-Math.max(0,dNum(ctx.age,20)-31)*3,0,100));
+   (c.yearsLeft<=1?16:c.yearsLeft===2?7:0)-Math.max(0,dNum(ctx.age,20)-31)*3+
+   ((D.agent&&D.agent.interests.length)?8:0)+((D.agent&&D.agent.transferRequest)?5:0),0,100));
  var market=Math.max(60,Math.round(dWage(ctx)*(0.72+leverage/100*0.85)/10)*10);
  return{leverage:leverage,marketWage:market,yearsLeft:c.yearsLeft,releaseClause:c.releaseClause,
   expiryRisk:c.yearsLeft<=1?'عالٍ — عقدك يقترب من النهاية':c.yearsLeft===2?'متوسط':'منخفض',
@@ -903,6 +1193,11 @@ function dWeeklyPlan(ctx,D){
  var sc=dScout(ctx,D);
  if(sc&&sc.threat>=70)add('scout','🔭','خصم خطير قادم: '+sc.opp,'مؤشر الخطورة '+sc.threat+'% — '+sc.focus,'overview',60);
  if(!D.focus&&!D.injury)add('focus','🧭','اختر تركيزاً تدريبياً','التركيز ينمّي قدرة أسبوعياً نحو إمكاناتك','develop',45);
+ if(D.captainOffer)add('captain','©️','المدرب يعرض عليك شارة الكابتن','قرار قيادي يرفع الكيمياء وثقة المدرب والجماهير','plan',92);
+ var wk=dEnsureWeekly(ctx,D).challenges.filter(function(c){return !c.done});
+ if(wk.length)add('weekly','🏅','تحديات الأسبوع: '+(3-wk.length)+'/3 منجزة',wk.map(function(c){return c.t}).join(' • '),'plan',58);
+ if(D.sponsor&&D.sponsor.weeksLeft<=2)add('sponsor-end','🤝','عقد رعايتك يقترب من النهاية',D.sponsor.name+' — متبقي '+D.sponsor.weeksLeft+' أسبوع','contract',62);
+ if(D.agent&&D.agent.interests.length)add('agent','📞','أندية تراقبك: '+D.agent.interests.map(function(x){return x.club}).join('، '),'الاهتمام ينتهي في الجولة '+(Math.max.apply(null,D.agent.interests.map(function(x){return x.expiresWeek}))+1)+' — استخدمه في التفاوض أو أبدِ رغبتك','contract',66);
  var ao=dAwardOutlook(ctx,D);
  if(ao.topScorerChance>=55)add('race','👟','أنت #'+ao.racePos+' في سباق الهدافين','فرصة اللقب التقديرية '+ao.topScorerChance+'% — '+ao.verdict,'awards',55);
  if(!items.length)add('steady','✅','أسبوع مستقر','لا مهام عاجلة — العب، تدرّب، وحافظ على كيمياء الفريق','overview',10);
@@ -995,7 +1290,16 @@ function openDepth(view){
   if(c.counter)body+='<div class="proPlayer" style="border-color:#ffd23f"><b>عرض الإدارة المضاد:</b> '+dMoney(c.counter.wage)+' أسبوعياً × '+c.counter.years+' سنوات<div style="margin-top:8px;display:flex;gap:8px"><button class="proBtn" id="depthAcceptCounter">قبول وتوقيع ✍️</button><button class="proBtn dark" id="depthRejectCounter">رفض</button></div></div>';
   else body+='<button class="proBtn" id="depthDemandRaise">طلب زيادة راتب من الإدارة</button><p class="proMuted">نجاح الطلب يعتمد على تقييمك ومساهماتك وثقة الإدارة والمدرب، وله فترة انتظار 8 جولات.</p>';
   body+='</div><div class="proCard"><h3>🧾 سجل المكافآت والمصروفات</h3>'+
-   (D.ledger.length?D.ledger.slice(0,15).map(function(x){return '<div style="display:flex;justify-content:space-between;margin:5px 0"><span>'+phoneEsc(x.label)+'</span><b style="color:'+(x.amount>=0?'#7fd4a8':'#ff8a94')+'">'+(x.amount>=0?'+':'')+dMoney(x.amount)+'</b></div>'}).join(''):'<p class="proMuted">لا حركات بعد.</p>')+'</div>';
+   (D.ledger.length?D.ledger.slice(0,15).map(function(x){return '<div style="display:flex;justify-content:space-between;margin:5px 0"><span>'+phoneEsc(x.label)+'</span><b style="color:'+(x.amount>=0?'#7fd4a8':'#ff8a94')+'">'+(x.amount>=0?'+':'')+dMoney(x.amount)+'</b></div>'}).join(''):'<p class="proMuted">لا حركات بعد.</p>')+'</div>'+
+   '<div class="proCard"><h3>🤝 الرعاية</h3>'+
+   (D.sponsor?'<p><b>'+phoneEsc(D.sponsor.name)+'</b> — '+dMoney(D.sponsor.pay)+' أسبوعياً • متبقي '+D.sponsor.weeksLeft+' أسبوع<br><small class="proMuted">شرط الشهرة '+D.sponsor.fameMin+'+ وإلا يُخفَّض الدفع للنصف. إجمالي ما قبضته من الرعايات: '+dMoney(D.totals.sponsorPaid)+'</small></p><button class="proBtn dark" id="depthEndSponsor">إنهاء الرعاية (شرط '+dMoney(D.sponsor.pay*2)+')</button>'
+    :D.sponsorOffers.length?D.sponsorOffers.map(function(o,i){return '<div class="proPlayer"><b>'+phoneEsc(o.name)+'</b><br><small class="proMuted">'+dMoney(o.pay)+' أسبوعياً × '+o.weeks+' أسابيع • مكافأة توقيع '+dMoney(o.bonus)+' • شرط شهرة '+o.fameMin+'+</small><br><button class="proBtn" data-sponsor="'+i+'" style="margin-top:6px">توقيع مع '+phoneEsc(o.name)+'</button></div>'}).join('')
+    :'<p class="proMuted">لا راعٍ حالياً. العروض تكبر مع شهرتك ('+Math.round(dCl(ctx.fame,0,100))+').</p><button class="proBtn" id="depthSponsorOffers">طلب عروض رعاية</button>')+'</div>'+
+   '<div class="proCard"><h3>📞 وكيلك وسوق الانتقالات</h3>'+
+   (D.agent.interests.length?D.agent.interests.map(function(x){return '<div class="proPlayer"><b>'+phoneEsc(x.club)+'</b> يراقبك<br><small class="proMuted">راتب تقديري '+dMoney(x.wage)+' أسبوعياً • الاهتمام حتى الجولة '+(x.expiresWeek+1)+'</small>'+(D.agent.transferRequest?'':'<br><button class="proBtn alt" data-interest="'+(x.clubId==null?'':x.clubId)+'" style="margin-top:6px">إبداء رغبة في الانتقال</button>')+'</div>'}).join('')+
+     (D.agent.transferRequest?'<p class="proMuted">طلب الانتقال معلن — قوتك التفاوضية أعلى وثقة الإدارة أقل.</p><button class="proBtn dark" id="depthWithdrawTransfer">سحب طلب الانتقال وإعلان البقاء</button>':'<p class="proMuted">الاهتمام وحده يرفع قوتك التفاوضية دون إغضاب الإدارة.</p>')
+    :'<p class="proMuted">لا اهتمام مسجل من أندية أخرى.</p>')+
+   '<div style="margin-top:8px"><button class="proBtn" id="depthAgentScout">اطلب من وكيلك جسّ السوق</button></div></div>';
  }
  else if(view==='rehab'){
   if(D.injury){
@@ -1009,6 +1313,11 @@ function openDepth(view){
    body+='<div class="proCard"><h3>✅ سليم وجاهز</h3><p class="proMuted">لياقتك '+Math.round(dNum(ctx.energy,100))+'% • خطر إصابتك في المباراة القادمة '+Math.round(mod.injuryRisk*100)+'% (يرتفع مع الإرهاق وينخفض مع القوة البدنية وسمة رجل حديدي).</p>'+
     '<p class="proMuted">مشاركات متتالية دون إصابة: '+D.seasonStats.appsSinceInjury+'/25 نحو سمة «رجل حديدي».</p></div>';
   }
+ }
+ if(view==='rehab'){
+  body+='<div class="proCard"><h3>⚖️ خطة الحمل التدريبي</h3><p class="proMuted">توازن حقيقي بين النمو وخطر الإصابة — ينعكس على معدّلات المباراة ونمو تركيزك.</p><div class="proGrid">'+
+   Object.keys(D_LOAD).map(function(k){var L=D_LOAD[k];
+    return '<div class="proPlayer"><b>'+L.n+'</b><br><small class="proMuted">'+L.d+'<br>خطر إصابة ×'+L.risk+' • نمو تركيز ×'+L.focus+'</small><br><button class="proBtn '+(D.load===k?'':'dark')+'" data-load="'+k+'" '+(D.load===k?'disabled':'')+' style="margin-top:6px">'+(D.load===k?'خطتك الحالية ✓':'اختيار '+L.n)+'</button></div>'}).join('')+'</div></div>';
  }
  else if(view==='develop'){
   body+='<div class="proCard"><h3>📈 المستوى '+D.level+' • نقاط مهارة: '+D.skillPoints+'</h3>'+
@@ -1029,6 +1338,12 @@ function openDepth(view){
   var lg=snap.legacy,co2=snap.contractOutlook,ao2=snap.awardOutlook;
   body+='<div class="proCard"><h3>🧭 خطة أسبوعك — مرتبة بالأولوية</h3><p class="proMuted">كل بند زر حقيقي ينقلك لمكان تنفيذه.</p>'+
    snap.plan.map(function(it){return '<button class="proBtn dark" data-dplan="'+it.tab+'" style="display:block;width:100%;margin:7px 0;text-align:right">'+it.icon+' <b>'+phoneEsc(it.title)+'</b><br><small>'+phoneEsc(it.detail)+'</small></button>'}).join('')+'</div>'+
+   (D.captainOffer?'<div class="proCard" style="border-color:#ffd23f"><h3>©️ عرض شارة الكابتن</h3><p class="proMuted">المدرب يثق في قيادتك. القبول يرفع الكيمياء وثقة المدرب والجماهير ويمنحك ثباتاً في المباريات.</p><div style="display:flex;gap:8px"><button class="proBtn" id="depthCaptainYes">أقبل الشارة ©️</button><button class="proBtn dark" id="depthCaptainNo">أعتذر</button></div></div>':'')+
+   '<div class="proCard"><h3>🏅 تحديات هذا الأسبوع</h3><p class="proMuted">ثلاث مهام تتجدد كل جولة — مكافأتها و25 XP تُدفع فور إكمالها.</p>'+
+   snap.weekly.challenges.map(function(c){return '<div class="proPlayer"><b>'+(c.done?'✅':'⬜')+' '+phoneEsc(c.t)+'</b><br><small class="proMuted">المكافأة '+dMoney(c.reward)+(c.kind==='rating'?' • أفضل تقييم: '+c.cur:' • التقدم '+Math.min(c.cur,c.target)+'/'+c.target)+'</small>'+dBar(c.done?100:c.cur/c.target*100)+'</div>'}).join('')+'</div>'+
+   '<div class="proCard"><h3>❤️ جماهيرك (ثقة '+Math.round(dNum(ctx.fanTrust,50))+'%)</h3><p class="proMuted">أنشطة حقيقية بتكلفة وانتظار — العائد يتناقص كلما اقتربت من قمة الثقة.</p>'+
+   Object.keys(D_FAN).map(function(k){var a=D_FAN[k],last=D.fan.last[k]==null?-99:D.fan.last[k],wait=a.cool-(dWeekNum(ctx)-last),cost=Math.round(dWage(ctx)*a.cost);
+    return '<button class="proBtn dark" data-fan="'+k+'" '+(wait>0||cost>dNum(ctx.money,0)?'disabled':'')+' style="display:block;width:100%;margin:7px 0;text-align:right">'+a.icon+' <b>'+a.n+'</b><br><small>'+(cost?'التكلفة '+dMoney(cost)+' • ':'مجاني • ')+(wait>0?'متاح بعد '+wait+' أسبوع':'متاح الآن')+'</small></button>'}).join('')+'</div>'+
    '<div class="proGrid"><div class="proCard"><h3>👑 إرثك: '+lg.tier+'</h3><p class="proMuted">نقاط الإرث '+lg.score.toLocaleString('en-US')+' • '+lg.apps+' مباراة • '+lg.goals+' هدف • '+lg.assists+' صناعة • '+lg.awards+' جائزة • '+lg.traits+' سمة</p>'+dBar(lg.progress)+
    '<p class="proMuted">'+(lg.next?'اللقب القادم: '+lg.next.name+' عند '+lg.next.at.toLocaleString('en-US')+' نقطة ('+lg.progress+'%)':'وصلت أعلى لقب في التاريخ 🏆')+'</p></div>'+
    '<div class="proCard"><h3>🏅 توقعات الجوائز</h3><p class="proMuted">سباق الهدافين: #'+ao2.racePos+' • فرصة اللقب '+ao2.topScorerChance+'%<br>جائزة الشهر: '+ao2.monthlyChance+'% • متوسط تقييمك '+ao2.avgRating+'<br>'+ao2.verdict+'</p>'+dBar(ao2.topScorerChance,'linear-gradient(90deg,#ffd23f,#ff9d2e)')+'</div>'+
@@ -1077,6 +1392,25 @@ function openDepth(view){
    var res=dSpendSkill(ctx,b.dataset.skill);toast(res.ok?'طوّرت '+D_ATTR_AR[res.attr]+' إلى '+res.value+' 📈':res.reason);openDepth('develop')}});
  d.querySelectorAll('[data-focus]').forEach(function(b){b.onclick=function(){
    dSetFocus(ctx,b.dataset.focus);toast('تركيزك التدريبي: '+D_ATTR_AR[b.dataset.focus]);openDepth('develop')}});
+ d.querySelectorAll('[data-fan]').forEach(function(b){b.onclick=function(){
+   var res=dFanAction(ctx,b.dataset.fan);toast(res.ok?'ثقة الجماهير +'+res.fanGain+' ❤️':res.reason);openDepth('plan')}});
+ var cy=d.querySelector('#depthCaptainYes');if(cy)cy.onclick=function(){dRespondCaptain(ctx,true);toast('أنت كابتن الفريق ©️');openDepth('plan')};
+ var cn=d.querySelector('#depthCaptainNo');if(cn)cn.onclick=function(){dRespondCaptain(ctx,false);toast('اعتذرت عن الشارة');openDepth('plan')};
+ var so=d.querySelector('#depthSponsorOffers');if(so)so.onclick=function(){
+   var res=dSponsorOffers(ctx);toast(res.ok?'وصلتك عروض رعاية 🤝':res.reason);openDepth('contract')};
+ d.querySelectorAll('[data-sponsor]').forEach(function(b){b.onclick=function(){
+   var res=dAcceptSponsor(ctx,+b.dataset.sponsor);toast(res.ok?'وقّعت عقد الرعاية ✍️':res.reason);openDepth('contract')}});
+ var es=d.querySelector('#depthEndSponsor');if(es)es.onclick=function(){
+   var res=dTerminateSponsor(ctx);toast(res.ok?'أنهيت الرعاية':'لا راعٍ نشط');openDepth('contract')};
+ var ag=d.querySelector('#depthAgentScout');if(ag)ag.onclick=function(){
+   var res=dAgentScout(ctx);toast(res.ok?(res.interests.length?'أندية تراقبك 📞':'لا اهتمام جدي بعد'):res.reason);openDepth('contract')};
+ d.querySelectorAll('[data-interest]').forEach(function(b){b.onclick=function(){
+   var res=dSetTransferRequest(ctx,true,b.dataset.interest===''?null:+b.dataset.interest);
+   toast(res.ok?'أبديت رغبتك في الانتقال 🧳':res.reason);openDepth('contract')}});
+ var wt=d.querySelector('#depthWithdrawTransfer');if(wt)wt.onclick=function(){
+   dSetTransferRequest(ctx,false);toast('أعلنت بقاءك 🏠');openDepth('contract')};
+ d.querySelectorAll('[data-load]').forEach(function(b){b.onclick=function(){
+   var res=dSetLoad(ctx,b.dataset.load);toast(res.ok?'خطة الحمل: '+D_LOAD[res.load].n:res.reason);openDepth('rehab')}});
  var cf=d.querySelector('#depthClearFocus');if(cf)cf.onclick=function(){dSetFocus(ctx,null);openDepth('develop')};
 }
 var CAREER_DEPTH={version:DEPTH_V,ensure:dEnsure,migrate:dMigrate,newSeason:dNewSeason,
@@ -1089,6 +1423,11 @@ var CAREER_DEPTH={version:DEPTH_V,ensure:dEnsure,migrate:dMigrate,newSeason:dNew
  weeklyPlan:function(ctx){return dWeeklyPlan(ctx)},legacy:function(ctx){return dLegacy(ctx)},
  pressPack:function(ctx){return dPressPack(ctx)},awardOutlook:function(ctx){return dAwardOutlook(ctx)},
  contractOutlook:function(ctx){return dContractOutlook(ctx)},
+ weeklyChallenges:function(ctx){return dEnsureWeekly(ctx,dEnsure(ctx)).challenges},
+ sponsorOffers:dSponsorOffers,acceptSponsor:dAcceptSponsor,terminateSponsor:dTerminateSponsor,
+ agentScout:dAgentScout,setTransferRequest:dSetTransferRequest,transferState:dTransferState,
+ fanAction:dFanAction,fanActions:D_FAN,setLoad:dSetLoad,loadPlans:D_LOAD,
+ respondCaptain:dRespondCaptain,applyLife:dApplyLife,
  serialize:function(ctx){return JSON.stringify(dEnsure(ctx))},
  restore:function(ctx,json){try{ctx.depth=JSON.parse(json)}catch(e){ctx.depth=null}return dMigrate(ctx)},
  _test:{fresh:dFresh,rng:dRng,traits:D_TRAITS,rehab:D_REHAB,injuryRisk:dInjuryRisk}};

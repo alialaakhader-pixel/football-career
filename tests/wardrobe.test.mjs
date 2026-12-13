@@ -41,7 +41,7 @@ for (const c of ['match', 'tee', 'hoodie', 'suit', 'training', 'bottom', 'shoes'
 for (const kind of ['cap', 'glasses', 'watch', 'bag'])
   ok('accessory kind present: ' + kind, cat.some(i => i.kind === kind));
 ok('all colors are hex', cat.every(i => ['primary', 'secondary', 'accent'].every(k => /^#[0-9a-f]{6}$/i.test(i.colors[k]))));
-ok('patterns valid', cat.every(i => ['solid', 'stripes', 'hoops', 'halves', 'gradient', 'dots', 'check', 'camo', 'bolt', 'pinstripe', 'sash', 'waves'].includes(i.pattern)));
+ok('patterns valid', cat.every(i => ['solid', 'stripes', 'hoops', 'halves', 'gradient', 'dots', 'check', 'camo', 'bolt', 'pinstripe', 'sash', 'waves', 'chevron', 'argyle'].includes(i.pattern)));
 ok('slots valid + top cats map to top slot', cat.every(i =>
   ['top', 'bottom', 'shoes', 'head', 'face', 'wrist', 'bag', 'neck'].includes(i.slot) &&
   (!['match', 'tee', 'hoodie', 'suit', 'training'].includes(i.cat) || i.slot === 'top')));
@@ -259,6 +259,61 @@ for (let i = 0; i < 80; i++) {
 }
 ok('randomize coherent (suit->pants, match->shorts) x80', compat);
 ok('randomize sometimes leaves optional empty, sometimes fills neck', sawOptionalEmpty && sawNeck);
+
+
+// ---------- 10) توسعة تنوّع: نقوش/قطع/أطقم + لقطة patterns/kinds ----------
+resetGlobals();
+WD = await loadWardrobe();
+const cat3 = WD.catalog();
+ok('catalog richer (90+)', cat3.length >= 90, 'n=' + cat3.length);
+for (const pat of ['chevron', 'argyle'])
+  ok('new pattern used: ' + pat, cat3.filter(i => i.pattern === pat).length >= 2);
+for (const kind of ['visor', 'bucket', 'bowtie', 'tie'])
+  ok('new kind present: ' + kind, cat3.some(i => i.kind === kind));
+ok('new free pieces exist (visor/hoodie)', ['visor_white', 'hoodie_sand'].every(id => {
+  const i = cat3.find(x => x.id === id);
+  return i && !i.unlock.coins && !i.unlock.fame && !i.unlock.pop;
+}));
+ok('thumbSVG new kinds', ['visor_white','bucket_khaki','bowtie_black','tie_red','match_chevron']
+  .every(id => WD.thumbSVG(id).includes('<svg')));
+ok('sets listed 10+', WD.sets().length >= 10);
+ok('daily set complete for a new player', WD.setInfo('daily').complete === true);
+r = WD.equipSet('daily');
+ok('equipSet daily applies everything', r.ok && r.skipped.length === 0 &&
+  WD.getOutfit().slots.top.id === 'tee_white' && WD.getOutfit().slots.head.id === 'cap_navy');
+let o3 = WD.getOutfit();
+ok('outfit patterns/kinds maps', o3.patterns.top === 'solid' && o3.kinds.head === 'cap' &&
+  o3.patterns.neck === null && o3.scene.life.pattern === 'solid');
+
+resetGlobals({ legend_av_v1: JSON.stringify({ on:true, skin:'#865434', hair:'#0d0d0d', style:33,
+  kit:'#123a8f', num:7, name:'نجم', face:{ jaw:.4, hairCut:33 } }) });
+globalThis.U = { coins: 5000 }; globalThis.saveU = () => {};
+WD = await loadWardrobe();
+WD.buy('match_chevron'); WD.equip('match_chevron');
+WD.buy('bowtie_black'); WD.equip('bowtie_black');
+avSnap = JSON.parse(globalThis.localStorage.getItem('legend_av_v1'));
+ok('snapshot patterns/kinds + face/skin preserved',
+  avSnap.outfit.patterns.top === 'chevron' && avSnap.outfit.kinds.neck === 'bowtie' &&
+  avSnap.outfit.colors.topSecondary === '#ffd23f' && avSnap.face.hairCut === 33 &&
+  avSnap.skin === '#865434' && avSnap.kit === '#123a8f');
+WD.buy('visor_neon'); WD.equip('visor_neon');
+ok('previewSVG draws visor + bowtie colours',
+  WD.previewSVG().includes('#39ff88') && WD.previewSVG().includes('#14161c'));
+ok('old wardrobe save with new ids migrates',
+  WD.sanitize({ equipped: { top: 'match_chevron', neck: 'tie_red' }, owned: ['tie_red'] })
+    .equipped.top === 'match_chevron');
+
+resetGlobals({ el6_wardrobe_v1: JSON.stringify({ v:1,
+  equipped:{ top:'match_home', bottom:'bottom_jeans', shoes:'shoes_white', head:null, face:null, wrist:null, bag:null, neck:null },
+  owned: WD.catalog().map(i => i.id) }) });
+WD = await loadWardrobe();
+let neckCoherent = true;
+for (let i = 0; i < 80; i++) {
+  const o = WD.randomize();
+  if (o.topCat === 'match' && o.kinds.neck && ['tie','bowtie','scarf'].includes(o.kinds.neck)) neckCoherent = false;
+  if (o.topCat === 'suit' && o.kinds.neck === 'scarf') neckCoherent = false;
+}
+ok('randomize neck coherence (no tie/scarf on match kit) x80', neckCoherent);
 
 console.log(fails ? `\n${fails} FAILURES` : '\nALL PASS');
 process.exit(fails ? 1 : 0);
