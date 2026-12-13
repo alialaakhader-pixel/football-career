@@ -1456,13 +1456,13 @@ G.previewUltra=function(canvas,hex,cb){
   o.traverse(n=>{if(n.isMesh&&base&&base.image){const t=ultraTexture(base.image,normHex(hex||'#26c06a'));n.material.map=t;n.material.needsUpdate=true}});cb&&cb(true)}).catch(e=>{cb&&cb(false)});
  const loop=()=>{if(!on||!canvas.isConnected){r.dispose();return}pivot.rotation.y+=.014;r.setSize(canvas.clientWidth,canvas.clientHeight,false);cm.aspect=canvas.clientWidth/canvas.clientHeight;cm.updateProjectionMatrix();r.render(sc,cm);requestAnimationFrame(loop)};loop();
  return()=>{on=false}};
-G.preview=function(canvas,av,hex){
- if(!G.ready)return null;
- const r=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});r.setPixelRatio(Math.min(window.devicePixelRatio||1,window.__APP?3:2));r.outputColorSpace=THREE.SRGBColorSpace;
+G.preview=function(canvas,av,hex,opts){
+ if(!G.ready)return null;const light=!!(opts&&opts.light);
+ const r=new THREE.WebGLRenderer({canvas,antialias:!light,alpha:true,powerPreference:'low-power'});r.setPixelRatio(light?1:Math.min(window.devicePixelRatio||1,window.__APP?3:2));r.outputColorSpace=THREE.SRGBColorSpace;
  r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.05;
  const sc=new THREE.Scene();const cm=new THREE.PerspectiveCamera(30,canvas.clientWidth/canvas.clientHeight,.1,100);cm.position.set(0,2.6,9.5);cm.lookAt(0,2.2,0);
  sc.add(new THREE.HemisphereLight(0xd8e6ff,0x2a4a30,1.35));const dl=new THREE.DirectionalLight(0xfff1d8,2.0);dl.position.set(3,6,5);sc.add(dl);
  const c=makeChar(normHex(hex||'#26c06a'),av);if(!c.q){c.walk.time=idleT;c.mixer.timeScale=0}sc.add(c.g);
  const fl=new THREE.Mesh(new THREE.CircleGeometry(2.5,32),new THREE.MeshBasicMaterial({color:0x14502a}));fl.rotation.x=-Math.PI/2;sc.add(fl);
- let on=true;const loop=()=>{if(!on||!canvas.isConnected){r.dispose();return}c.g.rotation.y+=.012;if(c.q)c.mixer.update(.016);else{c.walk.time=idleT;c.mixer.update(0)}r.setSize(canvas.clientWidth,canvas.clientHeight,false);cm.aspect=canvas.clientWidth/canvas.clientHeight;cm.updateProjectionMatrix();r.render(sc,cm);requestAnimationFrame(loop)};loop();
+ let on=true;const loop=()=>{if(!on||!canvas.isConnected){try{r.dispose();r.forceContextLoss&&r.forceContextLoss()}catch(e){}return}c.g.rotation.y+=.012;if(c.q)c.mixer.update(.016);else{c.walk.time=idleT;c.mixer.update(0)}r.setSize(canvas.clientWidth,canvas.clientHeight,false);cm.aspect=canvas.clientWidth/canvas.clientHeight;cm.updateProjectionMatrix();r.render(sc,cm);requestAnimationFrame(loop)};loop();
  return()=>{on=false}};

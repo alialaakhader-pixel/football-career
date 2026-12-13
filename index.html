@@ -513,7 +513,7 @@ function renderStart(){
  sel('#ps',k=>pos=k);sel('#ns',k=>nat=k);
  
  if(!AV.kit)AV.kit='#26c06a';
- let stopAp=null;const apDraw=()=>{try{if(stopAp)stopAp();stopAp=(window.G3D&&G3D.ready)?G3D.preview($('#ap_pv'),{...AV,on:true},AV.kit||'#26c06a'):null}catch(e){}};
+ let stopAp=null;const apDraw=()=>{try{if(stopAp)stopAp();stopAp=avatarPreview($('#ap_pv'),AV,null)}catch(e){try{drawAvatar2D($('#ap_pv'),AV)}catch(_){}}};
  sel('#ap_sk',v=>{AV.skin=v;apDraw()});sel('#ap_hr',v=>{AV.hair=v;apDraw()});sel('#ap_bd',v=>{AV.b=+v;apDraw()});
  const apk=$('#ap_kit');if(apk)apk.onclick=e=>{const c=e.target.closest('.chip');if(!c)return;apk.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');AV.kit=c.dataset.k;apDraw()};
  const apht=$('#ap_ht');if(apht)apht.oninput=e=>{AV.h=+e.target.value/100;const hv=$('#ap_hv');if(hv)hv.textContent=Math.round(AV.h*180)+' سم';apDraw()};
@@ -2578,6 +2578,36 @@ function drillsScreen(){
   });
  })}
 
+
+/* معاينة بديلة 2D: تعمل دائمًا حتى لو فشل WebGL/ضعف الجهاز */
+function drawAvatar2D(cv,A){try{const dpr=Math.min(window.devicePixelRatio||1,2),W=cv.clientWidth||320,H=cv.clientHeight||300;cv.width=W*dpr;cv.height=H*dpr;const x=cv.getContext('2d');x.scale(dpr,dpr);
+ const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0b2a5e');g.addColorStop(.7,'#0a3d24');g.addColorStop(1,'#14502a');x.fillStyle=g;x.fillRect(0,0,W,H);
+ x.fillStyle='rgba(255,255,255,.14)';x.beginPath();x.ellipse(W/2,H*.92,W*.34,H*.05,0,0,7);x.fill();
+ const kit=A.kit||'#26c06a',skin=A.skin||'#d2a679',hair=A.hair||'#1c120c',b=A.b||1,h=A.h||1,cx=W/2,top=H*.08,uh=H*.84*h,bw=Math.min(W*.15,H*.2)*b;
+ x.fillStyle=skin; /* legs */ x.fillRect(cx-bw*.62,top+uh*.62,bw*.42,uh*.3);x.fillRect(cx+bw*.2,top+uh*.62,bw*.42,uh*.3);
+ x.fillStyle='#111';x.fillRect(cx-bw*.68,top+uh*.92,bw*.55,uh*.035);x.fillRect(cx+bw*.14,top+uh*.92,bw*.55,uh*.035);
+ x.fillStyle='#fff';x.fillRect(cx-bw*.95,top+uh*.52,bw*1.9,uh*.14); /* shorts */
+ x.fillStyle=kit;x.beginPath();x.moveTo(cx-bw,top+uh*.2);x.lineTo(cx+bw,top+uh*.2);x.lineTo(cx+bw*.88,top+uh*.55);x.lineTo(cx-bw*.88,top+uh*.55);x.closePath();x.fill();
+ x.fillStyle='rgba(255,255,255,.85)';x.fillRect(cx-bw,top+uh*.34,bw*2,uh*.025);
+ x.fillStyle=skin; /* arms */ x.save();x.translate(cx-bw,top+uh*.22);x.rotate(.35);x.fillRect(-bw*.34,0,bw*.34,uh*.3);x.restore();x.save();x.translate(cx+bw,top+uh*.22);x.rotate(-.35);x.fillRect(0,0,bw*.34,uh*.3);x.restore();
+ x.fillStyle='#fff';x.font='bold '+Math.round(H*.09)+'px sans-serif';x.textAlign='center';x.fillText(A.num||10,cx,top+uh*.48);
+ const hr=H*.085; x.fillStyle=skin;x.beginPath();x.ellipse(cx,top+hr,hr*.82,hr,0,0,7);x.fill(); /* head */
+ x.fillStyle=hair; if(A.style!==2){x.beginPath();x.ellipse(cx,top+hr*.55,hr*.86,hr*.62,0,Math.PI,0);x.fill();
+   if(A.style===0){for(let i=-3;i<=3;i++){x.beginPath();x.arc(cx+i*hr*.24,top+hr*.28-Math.abs(i)*2,hr*.2,0,7);x.fill()}}}
+ x.fillStyle='#221610';x.beginPath();x.arc(cx-hr*.3,top+hr*1.05,hr*.07,0,7);x.arc(cx+hr*.3,top+hr*1.05,hr*.07,0,7);x.fill();
+ x.strokeStyle='rgba(90,40,30,.8)';x.lineWidth=2;x.beginPath();x.arc(cx,top+hr*1.35,hr*.28,.15*Math.PI,.85*Math.PI);x.stroke();
+ if(A.name){x.fillStyle='rgba(255,255,255,.92)';x.font='bold '+Math.round(H*.045)+'px sans-serif';x.fillText(A.name,cx,H*.985)}
+ return true}catch(e){return false}}
+function avatarPreview(cv,A,note){ /* 2D فورًا + محاولة 3D خفيفة بإعادة */
+ drawAvatar2D(cv,A);let stop=null,tries=0,dead=false;
+ const attempt=()=>{if(dead||!cv.isConnected)return;
+   if(window.G3D&&G3D.ready){try{stop=G3D.preview(cv,{...A,on:true},A.kit||'#26c06a',{light:true});if(note)note.textContent='';return}catch(e){}}
+   if(window.G3D&&G3D.load&&!G3D.failed)G3D.load().catch(()=>{});
+   tries++;if(note)note.textContent=tries<4?'معاينة سريعة — جارِ تجهيز 3D الخفيفة…':'معاينة سريعة (جهازك يعمل بالوضع الخفيف) — تقدر تبني وتحفظ عادي ✔';
+   if(tries<4)setTimeout(attempt,[1500,3000,6000][tries-1]||6000)};
+ setTimeout(attempt,60);
+ return()=>{dead=true;if(stop)stop()}}
+
 /* ============ AVATAR EDITOR ============ */
 const AVK='legend_av_v1';
 window.AVATAR=(()=>{try{return JSON.parse(localStorage.getItem(AVK))}catch(e){return null}})()||{on:true,skin:'#d2a679',hair:'#1c120c',style:0,h:1,b:.92,num:10,name:''};
@@ -2599,7 +2629,7 @@ function avatarScreen(){
  let ultraOn=false,ukit='#26c06a';const showU=()=>{if(stopPv)stopPv();$('#pvn').textContent='جارِ تحميل النموذج...';stopPv=G3D.previewUltra($('#pv'),ukit,ok=>{$('#pvn').textContent=ok?'':'تعذر تحميل النموذج'})};
  $('#ultra').onclick=()=>{if(!window.G3D||!G3D.ready){toast('3D غير متاح');return}ultraOn=true;showU();$('#pv').scrollIntoView({behavior:'smooth'})};
  $('#ukit').onclick=e=>{const c=e.target.closest('.chip');if(!c)return;ukit=c.dataset.k;if(window.G3D&&G3D.ready){ultraOn=true;showU()}};
- let tm=0;const redraw=()=>{clearTimeout(tm);tm=setTimeout(()=>{ultraOn=false;if(stopPv)stopPv();if(window.G3D&&G3D.ready){stopPv=G3D.preview($('#pv'),{...A,on:true},A.kit||'#26c06a');$('#pvn').textContent=''}else $('#pvn').textContent='المعاينة ثلاثية الأبعاد غير متاحة على هذا الجهاز'},120)};
+ let tm=0;const redraw=()=>{clearTimeout(tm);tm=setTimeout(()=>{ultraOn=false;if(stopPv)stopPv();stopPv=avatarPreview($('#pv'),A,$('#pvn'))},120)};
  const sel=(id,key,fn)=>$(id).onclick=e=>{const c=e.target.closest('.chip');if(!c)return;$(id).querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');A[key]=fn(c.dataset.k);redraw()};
  sel('#sk','skin',v=>v);sel('#hr','hair',v=>v);sel('#st','style',v=>+v);sel('#bd','b',v=>+v);sel('#avkit','kit',v=>v);
  $('#me').addEventListener('click',()=>{ultraOn=false});$('#me').onclick=()=>{Object.assign(A,{on:true,skin:'#d2a679',hair:'#1c120c',style:0,h:1,b:.92});avatarScreen();toast('تم تطبيق لاعبي ✔ اضغط حفظ')};
@@ -2748,7 +2778,7 @@ applySet();
 <script src="save-io.js?v=1"></script>
 <script src="commentary.js?v=aaa-20261213-16"></script>
 <script defer src="events.js?v=2"></script>
-<script type="module" src="g3d.js?v=aaa-20261213-16"></script>
+<script type="module" src="g3d.js?v=aaa-20261213-17"></script>
 <script src="prematch.js?v=aaa-20261213-7"></script>
 <script type="module" src="locker.js?v=1"></script>
 <script type="module" src="vip.js?v=1"></script>
@@ -2816,7 +2846,7 @@ body.matchOn #el6Build{bottom:118px;left:8px;opacity:.9}
 #mh0,#mh1,#mh2{text-shadow:0 2px 8px #000c}
 #mo .mbtn, #mo button{backdrop-filter:blur(4px)}
 </style>
-<div id="el6Build">EL6 AAA • v2026.12.13-16</div>
+<div id="el6Build">EL6 AAA • v2026.12.13-17</div>
 <script>window.EL6_BUILD='2026.12.13-15';</script>
 <script src="face-editor.js?v=aaa-20261213-16"></script>
 <script src="audit-core.js?v=aaa-20261213-7"></script>
