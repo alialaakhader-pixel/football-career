@@ -64,8 +64,9 @@ st.textContent=`
 .mn .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .mn .hd b{font-size:22px}.mn .hd span{color:#ffb800;font-weight:800}
 .mn .gr{display:grid;grid-template-columns:1.25fr 1fr;gap:12px}
-.mcard{background:linear-gradient(160deg,#16286a,#0c1840);border:1px solid #2a3f8a;border-radius:14px;min-height:240px;padding:20px;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start}
-.mcard:before{content:"";position:absolute;width:210px;height:210px;border:2px solid #ffffff18;border-radius:50%;left:30px;top:20px}
+.mcard{background:radial-gradient(420px 200px at 85% -10%,#3fd0ff33,transparent 60%),radial-gradient(520px 260px at 10% 115%,#19c37d2e,transparent 62%),linear-gradient(160deg,#1a3178,#0a1436 70%);border:1px solid #3553b8;border-radius:18px;min-height:240px;padding:20px;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;box-shadow:inset 0 1px 0 #ffffff2a,0 18px 44px #0009}
+.mcard:before{content:"";position:absolute;width:340px;height:340px;border:2px solid #ffffff14;border-radius:50%;left:60px;top:-90px;box-shadow:0 0 0 34px #ffffff06,0 0 90px #3fd0ff22 inset}
+.mcard:after{content:"EL6";position:absolute;left:26px;top:18px;font:italic 900 92px Arial,sans-serif;color:#ffffff10;letter-spacing:2px;pointer-events:none}
 .mcard .tg{background:#ffb800;color:#2a1a00;font-size:11px;font-weight:800;padding:2px 10px;border-radius:5px;margin-bottom:10px}
 .mcard h2{font-size:30px;margin:0 0 16px}
 .org{border:0;background:linear-gradient(135deg,#ff7a00,#ffb800);color:#fff;font-weight:900;font-size:17px;padding:13px 26px;border-radius:10px;font-family:inherit;cursor:pointer;box-shadow:0 6px 18px #ff7a0044}
