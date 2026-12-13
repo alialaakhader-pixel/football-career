@@ -1288,8 +1288,8 @@ function openLive0(cfg,cb){
    const x=t?PW*(1-f[0]):PW*f[0],y=t?PH*(1-f[1]):PH*f[1];
    return{t,i,gk:i===0,role:f[2],bx:f[0],by:f[1],x,y,vx:0,vy:0,fx:0,fy:t?1:-1,sp:62+str*.14,stamina:100,str,nm:'',cd:0,tcd:0,dec:R(0,.5),lunge:0,user:false}});return arr};
  const P=[...mk(0),...mk(1)];
- if(cfg.slots){cfg.slots.forEach((s,i)=>{const p=P[i];p.str=s.ovr;p.sp=62+s.ovr*.14;p.nm=s.name;if(s.a&&i===cfg.formH.findIndex(f=>f[0]==='FW')){p.at=s.a;p.sp=62+s.a.pace*.14}})}
- if(cfg.career){const u=P[cfg.userSlot];u.user=true;u.sp=62+cfg.attrs.pace*.14;u.str=(cfg.attrs.shoot+cfg.attrs.pass+cfg.attrs.drib)/3;u.at=cfg.attrs}
+ if(cfg.slots){cfg.slots.forEach((s,i)=>{const p=P[i];p.str=s.ovr;p.sp=72+(s.ovr-70)*.30;p.nm=s.name;if(s.a&&i===cfg.formH.findIndex(f=>f[0]==='FW')){p.at=s.a;p.sp=72+(s.a.pace-70)*.30}})}
+ if(cfg.career){const u=P[cfg.userSlot];u.user=true;u.sp=72+(cfg.attrs.pace-70)*.30;u.str=(cfg.attrs.shoot+cfg.attrs.pass+cfg.attrs.drib)/3;u.at=cfg.attrs}
  LM={cfg,P,ball:{x:PW/2,y:PH/2,vx:0,vy:0,own:null,last:null,lastT:-9,prev:null,pt:0,pv:null},sc:[0,0],t:0,half:1,
    dur:(ST.half?ST.half*120:cfg.dur),state:'kick',st:1.2,ctrl:cfg.career?cfg.userSlot:(cfg.formH?cfg.formH.findIndex(f=>f[0]==='FW'):4),cam:{x:PW/2,y:PH/2},cb,over:false,
    stats:{g:0,a:0,sh:0,pa:0,pc:0,tk:0,lost:0,touch:0},fl:'',flT:0,swT:0,kick:0,pws:[...new Set([...(cfg.slots||[]).map(x=>x.pw).filter(Boolean),...(cfg.pwsExtra||[])])],pwCd:{ss:0,tb:0,mg:0},pwOn:{ss:0,tb:0,mg:0}};
@@ -2735,7 +2735,7 @@ applySet();
 <script src="save-io.js?v=1"></script>
 <script src="commentary.js?v=aaa-20261213-6"></script>
 <script defer src="events.js?v=2"></script>
-<script type="module" src="g3d.js?v=aaa-20261213-6-cr1-ar1"></script>
+<script type="module" src="g3d.js?v=aaa-20261213-6-cr1"></script>
 <script src="prematch.js?v=aaa-20261213-6"></script>
 <script type="module" src="locker.js?v=1"></script>
 <script type="module" src="vip.js?v=1"></script>
