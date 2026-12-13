@@ -82,14 +82,17 @@ function makeQ(hex,av,num){
  const qStyle=(av&&av.style!=null)?Math.max(0,Math.min(6,Math.round(av.style))):prof.style;
  o.traverse(n=>{if(n.isMesh){n.frustumCulled=false;n.castShadow=QL>=1;if([2,4,9].includes(qStyle)&&(Array.isArray(n.material)?n.material:[n.material]).some(m=>m.name==='Hair'))n.visible=false;n.material=(Array.isArray(n.material)?n.material:[n.material]).map(m=>{m=m.clone();
    if(m.name==='Shirt'){m.color.copy(kit);const KP=window.__KP;if(KP&&KP.pat>0&&normHex(KP.hex)===hex){const sec=new THREE.Color(KP.sec);const pt=KP.pat;m.onBeforeCompile=sh=>{sh.uniforms.kS={value:sec};sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vLP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvLP=position;');sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vLP;uniform vec3 kS;').replace('#include <color_fragment>','#include <color_fragment>\nfloat kk='+(pt===1?'step(.5,fract(vLP.x*4.2))':pt===2?'step(.5,fract(vLP.y*5.0))':'step(0.0,vLP.x+vLP.y*0.5-0.1)*step(vLP.x+vLP.y*0.5-0.1,0.14)')+';diffuseColor.rgb=mix(diffuseColor.rgb,kS,kk);')}}}else if(false){}else if(m.name==='Pants'){const L=kit.r*.3+kit.g*.59+kit.b*.11;m.color.set(L>.4?'#16203a':'#f4f4f4')}else if(m.name==='Belt')m.color.copy(dark);else if(m.name==='Skin'||m.name==='Face')m.color.set(skin);else if(m.name==='Hair')m.color.set(hair);
-   m.roughness=(m.name==='Skin'||m.name==='Face')?.58:.85;m.metalness=0;return m});if(n.material.length===1)n.material=n.material[0]}});
+   m.roughness=(m.name==='Skin'||m.name==='Face')?.58:.85;m.metalness=0;
+   if(m.name==='Skin'||m.name==='Face'){try{enhanceSkinMaterial(m,skin)}catch(e){}}
+   if(m.name==='Hair'&&QL>=1){m.map=strandTexture();m.needsUpdate=true}
+   return m});if(n.material.length===1)n.material=n.material[0]}});
  const bb=new THREE.Box3().setFromObject(o);const hgt=bb.max.y-bb.min.y||1.8;const s=2.254/hgt;const vb=av?av.b:prof.b,vh=av?av.h:prof.h;o.scale.set(s*vb,s*vh,s*vb);
  o.updateMatrixWorld(true);
  try{const ws=new THREE.Vector3();const sockM=new THREE.MeshStandardMaterial({color:kit,roughness:.8});const bootM=new THREE.MeshStandardMaterial({color:['#111','#e8e8e8','#ff5a1f','#19c3ff','#c6ff3d'][kN%5],roughness:.45,metalness:.2});const soleM=new THREE.MeshStandardMaterial({color:0x080808});
   o.traverse(b=>{if(!b.isBone)return;const side=b.name.endsWith('.L')||b.name.endsWith('.R');if(!side&&b.name!=='Head'&&b.name!=='Torso')return;b.getWorldScale(ws);const ch=b.children.find(c=>c.isBone);
    if(b.name.startsWith('LowerLeg')){const len=ch?ch.position.length():.4;const m=new THREE.Mesh(new THREE.CylinderGeometry(.26,.2,1,10),sockM);m.scale.set(1/ws.x*1,len*.62,1/ws.z*1);m.position.y=len*.45;m.castShadow=false;b.add(m)}
    if(b.name.startsWith('Foot')){const len=ch?ch.position.length():.3;const m=new THREE.Mesh(new THREE.BoxGeometry(.3,1,.3),bootM);m.scale.set(.3/ws.x*1,Math.max(len,.3/ws.y*1.1),.22/ws.z*1);m.position.y=Math.max(len,.3)*.4;b.add(m)}
-   if(b.name==='Head'){b.scale.set(.8*prof.headW,.8*prof.headH,.8*prof.headW);b.updateMatrixWorld(true);b.getWorldScale(ws);const hs=HAIR_STYLES[qStyle];const hc=new THREE.MeshStandardMaterial({color:hair,roughness:.9});const add=(geo,x,y,z,sx,sy,sz,rx,rz)=>{const m=new THREE.Mesh(geo,hc);m.scale.set(sx/ws.x,sy/ws.y,sz/ws.z);m.position.set(x/ws.x,y/ws.y,z/ws.z);m.rotation.set(rx||0,0,rz||0);m.castShadow=false;m.userData.noShadow=true;b.add(m)};
+   if(b.name==='Head'){b.scale.set(.8*prof.headW,.8*prof.headH,.8*prof.headW);b.updateMatrixWorld(true);b.getWorldScale(ws);const hs=HAIR_STYLES[qStyle];const hc=new THREE.MeshStandardMaterial({color:hair,roughness:.9});if(QL>=1)hc.map=strandTexture();const add=(geo,x,y,z,sx,sy,sz,rx,rz)=>{const m=new THREE.Mesh(geo,hc);m.scale.set(sx/ws.x,sy/ws.y,sz/ws.z);m.position.set(x/ws.x,y/ws.y,z/ws.z);m.rotation.set(rx||0,0,rz||0);m.castShadow=false;m.userData.noShadow=true;b.add(m)};
     const SP=new THREE.SphereGeometry(1,10,8),CY=new THREE.CylinderGeometry(1,.45,2,7,1,true);
     if(hs==='fade')add(SP,0,.3,-.02,.36,.16,.36);
     else if(hs==='afro')add(SP,0,.26,-.02,.5,.46,.5);
@@ -120,6 +123,7 @@ function makeQ(hex,av,num){
  let rleg=null;o.traverse(n=>{if(n.isBone&&n.name==='UpperLeg.R')rleg=n});
  const sh=new THREE.Mesh(new THREE.CircleGeometry(1.5,16),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.35,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.03;g.add(sh);
   try{if(av&&window.FACE_EDITOR&&window.FACE_EDITOR.applyTo)window.FACE_EDITOR.applyTo(o,THREE)}catch(e){console.warn('face editor',e)}
+ try{let _fe=null;o.traverse(n=>{if(n.name==='FaceEditor')_fe=n});if(_fe)enhanceFaceEditor(_fe,(av&&av.skin)||'#cf9a68')}catch(e){}
  return{g,mixer,A,q:true,rleg,hex,ang:0,run:A.Run,walk:A.Walk,la:null,ra:null,hairStyle:HAIR_STYLES[qStyle],prof,skin}}
 const QV=new THREE.Vector3();const BAX=new THREE.Vector3(1,0,0);
 function qAnim(c,p,sp,dt){const A=c.A;let w={Idle:0,Walk:0,Jog:0,Run:0,Sprint:0,Victory:0,Roll:0,Defeat:0,RecieveHit:0,Kick:0,Pass:0,Skill:0,Tackle:0};
@@ -209,32 +213,31 @@ function hairGeometry(style,beard,face,hcol,skinHex){
  const key=style+'|'+beard+'|'+(face?face.brow+'/'+face.nose.toFixed(2):'')+'|'+hcol+'|'+skinHex;
  if(_hairGeoC[key])return _hairGeoC[key];
  const base={cap:new THREE.SphereGeometry(1,11,7,0,Math.PI*2,0,1.95),ball:new THREE.SphereGeometry(1,10,7),curl:new THREE.SphereGeometry(1,6,4),box:new THREE.BoxGeometry(2,2,2),tail:new THREE.CylinderGeometry(1,.45,2,7,1,true),cone:new THREE.ConeGeometry(1,2,7,1,true)};
- const pos=[],nor=[],col=[],m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler();
+ const pos=[],nor=[],col=[],uvA=[],m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler();
  const cHair=new THREE.Color(hcol||'#1b1512'),cSkin=new THREE.Color(skinHex||'#cf9a68');
  const cStub=cSkin.clone().lerp(cHair,.55);
  hairParts(style,beard,face).forEach(p=>{const g=base[p[0]].clone();e.set(p[7],p[8],p[9]);q.setFromEuler(e);
   m.compose(new THREE.Vector3(p[1],p[2],p[3]),q,new THREE.Vector3(p[4],p[5],p[6]));g.applyMatrix4(m);
   const ng=g.index?g.toNonIndexed():g;pos.push(...ng.attributes.position.array);nor.push(...ng.attributes.normal.array);
   const c=p[10]==='skin'?cSkin:p[10]==='stubble'?cStub:cHair;
-  for(let i=0;i<ng.attributes.position.count;i++)col.push(c.r,c.g,c.b)});
+  const pa=ng.attributes.position;
+  for(let i=0;i<pa.count;i++){col.push(c.r,c.g,c.b);uvA.push(pa.getX(i)*7,pa.getY(i)*7)}});
  const geo=new THREE.BufferGeometry();
  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
  geo.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
  geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+ geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvA,2));
  geo.computeBoundingSphere();_hairGeoC[key]=geo;return geo}
-function attachHair(o,style,beard,hcol,hairMesh,face,skinHex){
- if(!hairParts(style,beard,face).length)return null;
+/* Head-bone anchor shared by the hair mesh and the face-detail mesh: measure
+   where the original skinned hair actually sits in bind-pose world space
+   (sampled skinned vertices) instead of guessing the model scale, then
+   convert that placement through the head bone's inverse world matrix: the
+   mesh becomes a rigid child of the head, so every clip moves it exactly
+   with the skull, never independently. */
+function headAnchor(o,hairMesh){
  let head=null;o.traverse(n=>{if(n.isBone&&/Head_\d+$/.test(n.name))head=n});
  if(!head)return null;
  o.updateMatrixWorld(true);
- const mat=_hairMatC.vc||(_hairMatC.vc=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.88,metalness:0}));
- const mesh=new THREE.Mesh(hairGeometry(style,beard,face,hcol,skinHex),mat);
- mesh.name='HairStyle_'+HAIR_STYLES[style];mesh.castShadow=false;mesh.frustumCulled=false;mesh.userData.noShadow=true;
- /* Measure where the original skinned hair actually sits in bind-pose world
-    space (sampled skinned vertices) instead of guessing the model scale,
-    then convert that placement through the head bone's inverse world
-    matrix: the mesh becomes a rigid child of the head, so every clip moves
-    it exactly with the skull, never independently. */
  let center=null,scaleV=null;
  if(hairMesh&&hairMesh.geometry&&hairMesh.getVertexPosition){
   try{if(hairMesh.skeleton)hairMesh.skeleton.update();
@@ -248,10 +251,18 @@ function attachHair(o,style,beard,hcol,hairMesh,face,skinHex){
   catch(e){center=null;scaleV=null}}
  if(!center){const S=1.263;center=new THREE.Vector3(0,o.position.y+1.672*S*o.scale.y,.008*S*o.scale.z);
   scaleV=new THREE.Vector3(S*o.scale.x,S*o.scale.y,S*o.scale.z)}
- const desired=new THREE.Matrix4().compose(center,new THREE.Quaternion(),scaleV);
- new THREE.Matrix4().copy(head.matrixWorld).invert().multiply(desired)
+ return{head,center,scaleV}}
+function attachHair(o,style,beard,hcol,hairMesh,face,skinHex){
+ if(!hairParts(style,beard,face).length)return null;
+ const placed=headAnchor(o,hairMesh);if(!placed)return null;
+ const mat=_hairMatC.vc||(_hairMatC.vc=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.88,metalness:0}));
+ if(QL>=1&&!mat.map){mat.map=strandTexture();mat.needsUpdate=true}
+ const mesh=new THREE.Mesh(hairGeometry(style,beard,face,hcol,skinHex),mat);
+ mesh.name='HairStyle_'+HAIR_STYLES[style];mesh.castShadow=false;mesh.frustumCulled=false;mesh.userData.noShadow=true;
+ const desired=new THREE.Matrix4().compose(placed.center,new THREE.Quaternion(),placed.scaleV);
+ new THREE.Matrix4().copy(placed.head.matrixWorld).invert().multiply(desired)
   .decompose(mesh.position,mesh.quaternion,mesh.scale);
- head.add(mesh);return mesh}
+ placed.head.add(mesh);return mesh}
 function styleHairMesh(mesh,style){
  if(!mesh||!mesh.geometry)return;
  style=Math.max(0,Math.min(6,Math.round(+style||0)));
@@ -265,6 +276,395 @@ function styleHairMesh(mesh,style){
  for(let i=0;i<p.count;i++){const x=p.getX(i)-cx,y=p.getY(i)-cy,z=p.getZ(i)-cz;p.setXYZ(i,cx+x*scales[0],cy+y*scales[1],cz+z*scales[2])}
  p.needsUpdate=true;g.computeVertexNormals();mesh.geometry=g;mesh.visible=style!==2;u.__legendHairStyle=style;
 }
+/* ================= face realism (procedural, no external assets) =================
+   The realistic model's face is painted into the Body texture and NPCs had no
+   3D eyes at all, so faces read flat in close-ups. This layer adds:
+   1. A per-skin-tone procedural detail texture (mottling, pores, freckles,
+      soft redness) multiplied over the painted Body map, plus a matching
+      bump/roughness map so pores catch the stadium light.
+   2. ONE merged "FaceDetail" mesh per player (eyes with veined sclera,
+      radial iris, pupil, catchlight, upper lid + lash line, strand-textured
+      brows, striated lips, cheek/nose/ear flush, eye-socket shading) sharing
+      one canvas atlas + one material: +1 draw call per player, hidden by the
+      distance LOD in renderCore. It rides the same head-bone anchor as the
+      hair mesh, in the same authored frame (front = +Z, brow y=-.046).
+   3. The same textures applied to the face-editor group of the user's own
+      character (its flat-coloured parts gain skin/eye/lip/hair detail).
+   Quality: QL0 = none of it (painted face + old brow boxes, +0 draw calls);
+   QL1 = overlay + 128px skin detail; QL2 = 256px skin detail, 512px atlas,
+   extra lash cones. Textures/geometries are cached with hard LRU caps.
+   The pure painters/specs between the FACE-REALISM markers take a canvas-like
+   ctx and are unit-tested in Node (tests/realism-face.test.mjs). */
+/* FACE-REALISM-BEGIN */
+const FACE_EYE_COLORS=['#3a2415','#2a1a10','#4a2e1a','#5a3a20','#6b4a26','#7a5a30','#8a6a3a','#5c5a2e','#3f5a3a','#2e4a5e','#4a6a8a','#6a6a6a'];
+function faceRng(seed){let a=(seed>>>0)||1;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function faceHexRGB(hex){const n=parseInt(String(hex||'#cf9a68').replace('#',''),16);return[(n>>16)&255,(n>>8)&255,n&255]}
+function faceMixHex(a,b,t){const A=faceHexRGB(a),B=faceHexRGB(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')}
+function faceLum(hex){const c=faceHexRGB(hex);return(.2126*c[0]+.7152*c[1]+.0722*c[2])/255}
+function faceLipColor(skin){const lum=faceLum(skin);
+ let c=faceMixHex(skin,'#a03a2c',.5+(1-lum)*.18);
+ if(lum<.32)c=faceMixHex(c,'#452118',.55);return c}
+function faceEyeColor(kN,avEye){if(avEye&&/^#[0-9a-f]{6}$/i.test(avEye))return avEye;
+ const h=((kN||1)*2654435761)>>>0;return FACE_EYE_COLORS[h%FACE_EYE_COLORS.length]}
+function faceDetailPlan(ql){if(ql<=0)return{overlay:false,skinSize:0,atlasSize:0,pores:0,lashes:0,drawCallsPerPlayer:0};
+ if(ql===1)return{overlay:true,skinSize:128,atlasSize:256,pores:1100,lashes:0,drawCallsPerPlayer:1};
+ return{overlay:true,skinSize:256,atlasSize:512,pores:2400,lashes:5,drawCallsPerPlayer:1}}
+function faceCacheGet(cache,key,limit,create,onEvict){
+ if(cache.has(key)){const v=cache.get(key);cache.delete(key);cache.set(key,v);return v}
+ const v=create();cache.set(key,v);
+ while(cache.size>limit){const k0=cache.keys().next().value;const old=cache.get(k0);cache.delete(k0);if(onEvict)onEvict(old,k0)}
+ return v}
+function facePoreList(seed,pores,size){const rng=faceRng(seed),out=[];
+ for(let i=0;i<pores;i++)out.push([rng()*size,rng()*size,.6+rng()*1.3,rng()]);
+ return out}
+const _faceWrap=(x,y,size,margin,fn)=>{const xs=[0];if(x<margin)xs.push(size);if(x>size-margin)xs.push(-size);
+ const ys=[0];if(y<margin)ys.push(size);if(y>size-margin)ys.push(-size);
+ for(const dx of xs)for(const dy of ys)fn(x+dx,y+dy)};
+function paintSkinDetail(x,ox,oy,size,skinHex,seed,pores,poreList){
+ const rng=faceRng(seed^0x9e37),lum=faceLum(skinHex);
+ x.fillStyle='rgb(252,247,242)';x.fillRect(ox,oy,size,size);
+ const blotchCols=lum>.5?['214,120,96','196,96,80','226,170,120','205,150,110']
+  :lum>.28?['176,92,64','150,74,52','196,128,84','128,72,48']
+  :['140,76,50','112,58,40','160,102,64','96,54,38'];
+ const blotchA=.05+(1-lum)*.03;
+ for(let i=0;i<38;i++){const cx=rng()*size,cy=rng()*size,r=size*(.08+rng()*.2);
+  const col=blotchCols[(rng()*blotchCols.length)|0],a=blotchA*(.5+rng());
+  _faceWrap(cx,cy,size,r,(wx,wy)=>{const g=x.createRadialGradient(ox+wx,oy+wy,0,ox+wx,oy+wy,r);
+   g.addColorStop(0,'rgba('+col+','+a.toFixed(3)+')');g.addColorStop(1,'rgba('+col+',0)');
+   x.fillStyle=g;x.beginPath();x.arc(ox+wx,oy+wy,r,0,7);x.fill()})}
+ /* soft redness patches (cheek/nose/ear flush is geometric; this is the
+    general subsurface warmth that tiles over arms/legs too) */
+ for(let i=0;i<12;i++){const cx=rng()*size,cy=rng()*size,r=size*(.05+rng()*.09);
+  const a=(.035+rng()*.04)*(1.15-lum*.55);
+  _faceWrap(cx,cy,size,r,(wx,wy)=>{const g=x.createRadialGradient(ox+wx,oy+wy,0,ox+wx,oy+wy,r);
+   g.addColorStop(0,'rgba(198,84,66,'+a.toFixed(3)+')');g.addColorStop(1,'rgba(198,84,66,0)');
+   x.fillStyle=g;x.beginPath();x.arc(ox+wx,oy+wy,r,0,7);x.fill()})}
+ const freckles=lum>.45?240:lum>.25?110:40;
+ for(let i=0;i<freckles;i++){const cx=rng()*size,cy=rng()*size,r=.7+rng()*1.6;
+  x.fillStyle='rgba(120,72,44,'+(.05+rng()*.1).toFixed(3)+')';
+  _faceWrap(cx,cy,size,r+1,(wx,wy)=>{x.beginPath();x.arc(ox+wx,oy+wy,r,0,7);x.fill()})}
+ const list=poreList||facePoreList(seed,pores,size);
+ for(const[px,py,pr,pv]of list){
+  x.fillStyle='rgba(96,58,40,'+(.05+pv*.07).toFixed(3)+')';
+  _faceWrap(px,py,size,3,(wx,wy)=>x.fillRect(ox+wx,oy+wy,pr,pr));
+  x.fillStyle='rgba(255,255,255,'+(.04+pv*.05).toFixed(3)+')';
+  _faceWrap(px,py,size,3,(wx,wy)=>x.fillRect(ox+wx+pr,oy+wy+pr,pr,pr))}
+ x.lineWidth=1;
+ for(let i=0;i<130;i++){const cx=rng()*size,cy=rng()*size,a=rng()*Math.PI,l=3+rng()*7;
+  x.strokeStyle='rgba(110,70,50,'+(.03+rng()*.04).toFixed(3)+')';
+  _faceWrap(cx,cy,size,l+2,(wx,wy)=>{x.beginPath();x.moveTo(ox+wx,oy+wy);
+   x.lineTo(ox+wx+Math.cos(a)*l,oy+wy+Math.sin(a)*l);x.stroke()})}
+}
+function paintSkinBump(x,ox,oy,size,seed,pores,poreList){
+ const rng=faceRng(seed^0x51f7);
+ x.fillStyle='rgb(202,202,202)';x.fillRect(ox,oy,size,size);
+ for(let i=0;i<26;i++){const cx=rng()*size,cy=rng()*size,r=size*(.07+rng()*.18);
+  const v=rng()<.5?168:226,a=.10+rng()*.14;
+  _faceWrap(cx,cy,size,r,(wx,wy)=>{const g=x.createRadialGradient(ox+wx,oy+wy,0,ox+wx,oy+wy,r);
+   g.addColorStop(0,'rgba('+v+','+v+','+v+','+a.toFixed(3)+')');
+   g.addColorStop(1,'rgba('+v+','+v+','+v+',0)');
+   x.fillStyle=g;x.beginPath();x.arc(ox+wx,oy+wy,r,0,7);x.fill()})}
+ const list=poreList||facePoreList(seed,pores,size);
+ for(const[px,py,pr,pv]of list){
+  x.fillStyle='rgba(105,105,105,'+(.35+pv*.4).toFixed(3)+')';
+  _faceWrap(px,py,size,3,(wx,wy)=>x.fillRect(ox+wx,oy+wy,pr,pr));
+  x.fillStyle='rgba(240,240,240,'+(.3+pv*.35).toFixed(3)+')';
+  _faceWrap(px,py,size,3,(wx,wy)=>x.fillRect(ox+wx+pr,oy+wy+pr,pr,pr))}
+ x.lineWidth=1;
+ for(let i=0;i<170;i++){const cx=rng()*size,cy=rng()*size,a=rng()*Math.PI,l=4+rng()*10;
+  x.strokeStyle='rgba(120,120,120,'+(.10+rng()*.16).toFixed(3)+')';
+  _faceWrap(cx,cy,size,l+2,(wx,wy)=>{x.beginPath();x.moveTo(ox+wx,oy+wy);
+   x.quadraticCurveTo(ox+wx+Math.cos(a)*l*.5,oy+wy+Math.sin(a)*l*.5+1.5,
+    ox+wx+Math.cos(a)*l,oy+wy+Math.sin(a)*l);x.stroke()})}
+}
+function paintSclera(x,ox,oy,w,h,seed,full){
+ const rng=faceRng(seed^0x31a5),cx=ox+w/2,cy=oy+h/2;
+ x.save();
+ if(full){x.fillStyle='#f2ede6';x.fillRect(ox,oy,w,h)}
+ else{x.beginPath();x.moveTo(ox+w*.02,cy);
+  x.quadraticCurveTo(cx,oy-h*.06,ox+w*.98,cy);
+  x.quadraticCurveTo(cx,oy+h*1.06,ox+w*.02,cy);x.closePath();
+  const g=x.createRadialGradient(cx,cy,2,cx,cy,w*.52);
+  g.addColorStop(0,'#fbf8f3');g.addColorStop(.72,'#f1eadf');g.addColorStop(1,'#d9cdbd');
+  x.fillStyle=g;x.fill();x.clip()}
+ for(let i=0;i<16;i++){const side=i%2?1:-1,sx=cx+side*w*(.3+rng()*.18),sy=cy+(rng()-.5)*h*.7;
+  x.strokeStyle='rgba(186,72,64,'+(.10+rng()*.16).toFixed(3)+')';x.lineWidth=Math.max(1,w*.004);
+  x.beginPath();x.moveTo(sx,sy);
+  x.quadraticCurveTo(sx-side*w*.14,sy+(rng()-.5)*h*.3,cx+side*w*.1,cy+(rng()-.5)*h*.34);x.stroke()}
+ const sh=x.createLinearGradient(0,oy,0,oy+h);
+ sh.addColorStop(0,'rgba(90,60,48,.34)');sh.addColorStop(.3,'rgba(90,60,48,0)');
+ sh.addColorStop(.82,'rgba(90,60,48,0)');sh.addColorStop(1,'rgba(90,60,48,.20)');
+ x.fillStyle=sh;x.fillRect(ox,oy,w,h);
+ x.fillStyle='rgba(214,130,116,.5)';
+ x.beginPath();x.ellipse(ox+w*.045,cy,w*.028,h*.11,0,0,7);x.fill();
+ x.beginPath();x.ellipse(ox+w*.955,cy,w*.028,h*.11,0,0,7);x.fill();
+ if(!full){x.strokeStyle='rgba(38,26,20,.92)';x.lineWidth=Math.max(1.4,h*.045);
+  x.beginPath();x.moveTo(ox+w*.03,cy);x.quadraticCurveTo(cx,oy-h*.055,ox+w*.97,cy);x.stroke();
+  x.lineWidth=Math.max(1,h*.02);
+  for(let i=0;i<17;i++){const t=i/16,lx=ox+w*(.08+.84*t);
+   const ly=cy-(Math.sin(t*Math.PI)*h*.5)+h*.04;
+   x.beginPath();x.moveTo(lx,ly);x.lineTo(lx+(t-.5)*w*.03,ly-h*.13);x.stroke()}}
+ x.restore();
+}
+function paintIris(x,ox,oy,w,h,seed,cxFrac){
+ const rng=faceRng(seed^0x77c3),cx=ox+w*(cxFrac==null?.5:cxFrac),cy=oy+h/2,r=Math.min(w,h)*.48;
+ x.save();x.beginPath();x.arc(cx,cy,r,0,7);x.clip();
+ const g=x.createRadialGradient(cx,cy,r*.1,cx,cy,r);
+ g.addColorStop(0,'#8f8f8f');g.addColorStop(.45,'#c9c9c9');g.addColorStop(.8,'#a8a8a8');g.addColorStop(1,'#3c3c3c');
+ x.fillStyle=g;x.fillRect(cx-r,cy-r,r*2,r*2);
+ for(let i=0;i<110;i++){const a=rng()*Math.PI*2,r0=r*(.3+rng()*.18),r1=r*(.82+rng()*.15);
+  const dark=rng()<.62;
+  x.strokeStyle=dark?'rgba(30,30,30,'+(.25+rng()*.45).toFixed(3)+')'
+   :'rgba(245,245,245,'+(.2+rng()*.4).toFixed(3)+')';
+  x.lineWidth=Math.max(1,r*.016);
+  x.beginPath();x.moveTo(cx+Math.cos(a)*r0,cy+Math.sin(a)*r0);
+  x.lineTo(cx+Math.cos(a+.03)*r1,cy+Math.sin(a+.03)*r1);x.stroke()}
+ x.strokeStyle='rgba(24,24,24,.85)';x.lineWidth=r*.09;
+ x.beginPath();x.arc(cx,cy,r*.94,0,7);x.stroke();
+ x.strokeStyle='rgba(40,40,40,.5)';x.lineWidth=r*.05;
+ x.beginPath();x.arc(cx,cy,r*.52,0,7);x.stroke();
+ x.fillStyle='rgba(255,255,255,.95)';
+ x.beginPath();x.arc(cx-r*.34,cy-r*.38,r*.13,0,7);x.fill();
+ x.fillStyle='rgba(255,255,255,.35)';
+ x.beginPath();x.arc(cx+r*.4,cy+r*.42,r*.08,0,7);x.fill();
+ x.restore();
+}
+function paintLip(x,ox,oy,w,h,seed,full){
+ const rng=faceRng(seed^0x2b9d),cx=ox+w/2,cy=oy+h/2;
+ x.save();
+ if(full){x.fillStyle='#efe2dc';x.fillRect(ox,oy,w,h)}
+ else{x.beginPath();x.ellipse(cx,cy,w*.49,h*.47,0,0,7);
+  const g=x.createLinearGradient(0,oy,0,oy+h);
+  g.addColorStop(0,'#e8d5cd');g.addColorStop(.42,'#f6ece6');
+  g.addColorStop(.62,'#fbf3ec');g.addColorStop(1,'#dfc8bd');
+  x.fillStyle=g;x.fill();x.clip()}
+ for(let i=0;i<90;i++){const lx=ox+rng()*w;
+  x.strokeStyle='rgba(120,70,60,'+(.06+rng()*.13).toFixed(3)+')';
+  x.lineWidth=Math.max(1,w*.003);
+  x.beginPath();x.moveTo(lx,oy+h*.08);
+  x.quadraticCurveTo(lx+(rng()-.5)*w*.02,cy,lx+(rng()-.5)*w*.015,oy+h*.92);x.stroke()}
+ const sheen=x.createLinearGradient(0,oy+h*.34,0,oy+h*.72);
+ sheen.addColorStop(0,'rgba(255,255,255,0)');sheen.addColorStop(.5,'rgba(255,255,255,.4)');
+ sheen.addColorStop(1,'rgba(255,255,255,0)');
+ x.fillStyle=sheen;x.fillRect(ox,oy,w,h);
+ x.restore();
+}
+function paintBrow(x,ox,oy,w,h,seed){
+ const rng=faceRng(seed^0x64e1);
+ x.save();x.beginPath();
+ x.moveTo(ox+w*.02,oy+h*.62);
+ x.quadraticCurveTo(ox+w*.4,oy+h*.08,ox+w*.98,oy+h*.44);
+ x.quadraticCurveTo(ox+w*.55,oy+h*.78,ox+w*.1,oy+h*.92);
+ x.quadraticCurveTo(ox+w*.02,oy+h*.8,ox+w*.02,oy+h*.62);x.closePath();x.clip();
+ x.fillStyle='rgba(70,70,70,.55)';x.fillRect(ox,oy,w,h);
+ for(let i=0;i<170;i++){const t=rng(),lx=ox+w*(.04+.92*t);
+  const ly=oy+h*(.78-.42*Math.sin(t*Math.PI*.85))+(rng()-.5)*h*.34;
+  const ang=-.9+t*1.15+(rng()-.5)*.35,l=h*(.3+rng()*.42);
+  const v=20+((rng()*70)|0);
+  x.strokeStyle='rgba('+v+','+v+','+v+','+(.5+rng()*.5).toFixed(3)+')';
+  x.lineWidth=Math.max(1,h*.028);
+  x.beginPath();x.moveTo(lx,ly);x.lineTo(lx+Math.cos(ang)*l,ly+Math.sin(ang)*l);x.stroke()}
+ x.restore();
+}
+function paintStrands(x,ox,oy,w,h,seed){
+ const rng=faceRng(seed^0x19f3);
+ x.fillStyle='rgb(216,216,216)';x.fillRect(ox,oy,w,h);
+ for(let i=0;i<340;i++){const lx=ox+rng()*w,drift=(rng()-.5)*w*.06;
+  const dark=rng()<.72,v=dark?70+((rng()*80)|0):235+((rng()*20)|0);
+  x.strokeStyle='rgba('+v+','+v+','+v+','+(.16+rng()*.3).toFixed(3)+')';
+  x.lineWidth=Math.max(1,w*.004);
+  x.beginPath();x.moveTo(lx,oy-2);
+  x.quadraticCurveTo(lx+drift,oy+h*.5,lx+drift*1.6,oy+h+2);x.stroke()}
+}
+/* atlas regions in UV space (v measured from the bottom, CanvasTexture flipY) */
+const FACE_ATLAS={sclera:[0,.75,.5,.25],iris:[.5,.75,.25,.25],lip:[0,.5,.5,.25],
+ brow:[.5,.5,.5,.25],skin:[0,0,.5,.5],strand:[.5,0,.5,.5]};
+const FACE_ROUGH={sclera:44,iris:28,lip:96,brow:228,skin:204,strand:236};
+function faceAtlasRect(region,size){const r=FACE_ATLAS[region];
+ return[r[0]*size,(1-r[1]-r[3])*size,r[2]*size,r[3]*size]}
+function paintFaceAtlas(x,size,skinHex){
+ const seed=0xFACE;
+ let[ox,oy,w,h]=faceAtlasRect('sclera',size);paintSclera(x,ox,oy,w,h,seed,false);
+ [ox,oy,w,h]=faceAtlasRect('iris',size);paintIris(x,ox,oy,w,h,seed,.5);
+ [ox,oy,w,h]=faceAtlasRect('lip',size);paintLip(x,ox,oy,w,h,seed,false);
+ [ox,oy,w,h]=faceAtlasRect('brow',size);paintBrow(x,ox,oy,w,h,seed);
+ [ox,oy,w,h]=faceAtlasRect('skin',size);
+ paintSkinDetail(x,ox,oy,w,skinHex||'#cf9a68',seed,700);
+ [ox,oy,w,h]=faceAtlasRect('strand',size);paintStrands(x,ox,oy,w,h,seed);
+}
+function paintFaceRoughAtlas(x,size){
+ for(const k in FACE_ATLAS){const[ox,oy,w,h]=faceAtlasRect(k,size),v=FACE_ROUGH[k];
+  x.fillStyle='rgb('+v+','+v+','+v+')';x.fillRect(ox,oy,w,h)}
+}
+/* merged face-detail parts in the hair-mesh authored frame. Colours are baked
+   as vertex colours; the atlas supplies shape/alpha/detail per region. */
+function facePartSpecs(o){
+ const skin=o.skin||'#cf9a68',hair=o.hair||'#1b1512',eye=o.eye||'#3a2415';
+ const lum=faceLum(skin),flush=.2-lum*.1,lip=faceLipColor(skin);
+ const P=[];const add=(kind,region,color,x,y,z,sx,sy,sz,rx,ry,rz,flip)=>
+  P.push({kind,region,color,x,y,z,sx,sy,sz,rx:rx||0,ry:ry||0,rz:rz||0,flip:!!flip});
+ const socket=faceMixHex(skin,'#6b4a3a',.3),lid=faceMixHex(skin,'#8a5a44',.17);
+ const cheek=faceMixHex(skin,'#c25a44',flush),noseC=faceMixHex(skin,'#b85a44',flush*.55);
+ const earC=faceMixHex(skin,'#c25a44',flush*.8),browC=faceMixHex(hair,'#000000',.15);
+ const lashC=faceMixHex(hair,'#000000',.4);
+ for(const s of[-1,1]){
+  add('ball','skin',socket,s*.036,-.061,.073,.020,.014,.007,0,-s*.18,0);
+  add('ball','sclera','#ffffff',s*.036,-.062,.079,.0152,.0098,.0062,0,-s*.15,0,s<0);
+  add('ball','iris',eye,s*.036,-.062,.0845,.0069,.0069,.0028);
+  add('ball','skin','#0a0806',s*.036,-.062,.0868,.0034,.0034,.0018);
+  add('ball','skin','#ffffff',s*.036-.0022,-.0594,.088,.0016,.0016,.0009);
+  add('ball','skin',lid,s*.036,-.0542,.0805,.0162,.0062,.0052,-.25,-s*.15,0);
+  add('box','strand',lashC,s*.036,-.0556,.0858,.0148,.0016,.0016,0,-s*.12,-s*.05);
+  const bw=o.brow||1,by=bw===3?-.040:-.0465,bt=bw===2?.0052:.0038,ba=bw===2?.14:.08;
+  add('ball','brow',browC,s*.037,by,.088,.0195,bt,.0045,0,-s*.1,-s*ba,s<0);
+  add('ball','skin',cheek,s*.054,-.096,.056,.027,.019,.012,0,-s*.55,0);
+  add('ball','skin',noseC,s*.0145,-.104,.081,.0095,.007,.007,0,-s*.3,0);
+  add('ball','skin',earC,s*.091,-.072,-.002,.009,.021,.015,0,0,s*.1);
+  const lashes=o.lashes||0;
+  for(let i=0;i<lashes;i++){const t=lashes===1?.5:i/(lashes-1);
+   add('cone','strand',lashC,s*(.0245+.023*t),-.0568+Math.sin(t*Math.PI)*.0022,.0865,
+    .0009,.0034,.0009,2.35,0,s*(t-.5)*.7)}
+ }
+ const nz=o.nose||1;
+ add('ball','skin',noseC,0,-.084,.093,.0155*nz,.026*nz,.019*nz);
+ add('ball','lip',lip,0,-.1375,.070,.024,.0062,.0085);
+ add('ball','lip',faceMixHex(lip,'#ffffff',.07),0,-.149,.069,.020,.0072,.009);
+ add('box','skin',faceMixHex(skin,'#3a1c14',.62),0,-.1432,.0765,.021,.0013,.002);
+ return P;
+}
+/* FACE-REALISM-END */
+/* ---- THREE glue: cached textures, merged geometry, material enhancement ---- */
+const _skinTexC=new Map(),_faceGeoC=new Map();
+let _faceAtlasT=null,_strandT=null,_scleraT=null,_irisT=null,_lipT=null;
+function _faceCanvas(size){const c=document.createElement('canvas');c.width=c.height=size;
+ return[c,c.getContext('2d')]}
+function skinTextures(skinHex){
+ const plan=faceDetailPlan(QL);if(!plan.overlay)return null;
+ const key=String(skinHex).toLowerCase()+'|'+plan.skinSize;
+ return faceCacheGet(_skinTexC,key,10,()=>{
+  const size=plan.skinSize,seed=parseInt(String(skinHex).replace('#',''),16)^0x5eed;
+  const pores=facePoreList(seed,plan.pores,size);
+  const[cc,cx]=_faceCanvas(size);paintSkinDetail(cx,0,0,size,skinHex,seed,plan.pores,pores);
+  const[bc,bx]=_faceCanvas(size);paintSkinBump(bx,0,0,size,seed,plan.pores,pores);
+  const color=new THREE.CanvasTexture(cc);
+  color.colorSpace=THREE.SRGBColorSpace;color.wrapS=color.wrapT=THREE.RepeatWrapping;
+  color.anisotropy=QL>=2?4:2;
+  const bump=new THREE.CanvasTexture(bc);
+  bump.wrapS=bump.wrapT=THREE.RepeatWrapping;bump.repeat.set(9,9);
+  bump.anisotropy=QL>=2?4:2;
+  return{color,bump};
+ },old=>{try{old.color.dispose();old.bump.dispose()}catch(e){}})}
+function strandTexture(){
+ if(_strandT)return _strandT;
+ const[c,x]=_faceCanvas(128);paintStrands(x,0,0,128,128,0x57a1);
+ _strandT=new THREE.CanvasTexture(c);_strandT.wrapS=_strandT.wrapT=THREE.RepeatWrapping;
+ _strandT.anisotropy=2;return _strandT}
+function _standaloneTex(kind){
+ const[c,x]=_faceCanvas(128);
+ if(kind==='sclera')paintSclera(x,0,0,128,128,0x31a5,true);
+ else if(kind==='iris')paintIris(x,0,0,128,128,0x77c3,.25);
+ else paintLip(x,0,0,128,128,0x2b9d,true);
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=2;return t}
+function faceAtlasTextures(){
+ const plan=faceDetailPlan(QL);if(!plan.overlay)return null;
+ if(_faceAtlasT&&_faceAtlasT.size>=plan.atlasSize)return _faceAtlasT;
+ const size=plan.atlasSize;
+ const[c,x]=_faceCanvas(size);paintFaceAtlas(x,size,'#cf9a68');
+ const[rc,rx]=_faceCanvas(size);paintFaceRoughAtlas(rx,size);
+ const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;
+ const rough=new THREE.CanvasTexture(rc);rough.anisotropy=2;
+ const mat=new THREE.MeshStandardMaterial({map,roughnessMap:rough,roughness:1,metalness:0,
+  vertexColors:true,alphaTest:.42,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+ if(_faceAtlasT){try{_faceAtlasT.map.dispose();_faceAtlasT.rough.dispose();
+  _faceAtlasT.mat.dispose()}catch(e){}}
+ _faceAtlasT={size,map,rough,mat};return _faceAtlasT}
+function enhanceSkinMaterial(mat,skinHex){
+ const plan=faceDetailPlan(QL);if(!plan.overlay||!mat)return mat;
+ if(mat.userData&&mat.userData.__faceEnhanced)return mat;
+ if(mat.userData)mat.userData.__faceEnhanced=1;
+ const pair=skinTextures(skinHex);if(!pair)return mat;
+ mat.bumpMap=pair.bump;mat.bumpScale=.28;mat.roughnessMap=pair.bump;
+ if(mat.map){const tex=pair.color;
+  mat.onBeforeCompile=sh=>{sh.uniforms.uSkinDetail={value:tex};
+   sh.fragmentShader=sh.fragmentShader
+    .replace('#include <common>','#include <common>\nuniform sampler2D uSkinDetail;')
+    .replace('#include <map_fragment>',
+     '#include <map_fragment>\n diffuseColor.rgb*=texture2D(uSkinDetail,vMapUv*9.0).rgb;')};
+  mat.customProgramCacheKey=()=>'faceSkinDetail1';
+ }else mat.map=pair.color;
+ mat.needsUpdate=true;return mat}
+function faceDetailGeometry(specs){
+ const base={ball:new THREE.SphereGeometry(1,8,6),box:new THREE.BoxGeometry(2,2,2),
+  cone:new THREE.ConeGeometry(1,2,5,1,true)};
+ const pos=[],nor=[],col=[],uv=[];
+ const m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler();
+ for(const p of specs){
+  const g0=p.kind==='ball'&&Math.max(p.sx,p.sy)<.012
+   ?new THREE.SphereGeometry(1,7,5):base[p.kind];
+  const g=g0.clone();const src=g.index?g.toNonIndexed():g;
+  const sp=src.attributes.position,sn=src.attributes.normal;
+  e.set(p.rx,p.ry,p.rz);q.setFromEuler(e);
+  m.compose(new THREE.Vector3(p.x,p.y,p.z),q,new THREE.Vector3(p.sx,p.sy,p.sz));
+  const nm=new THREE.Matrix3().getNormalMatrix(m);
+  const c=new THREE.Color(p.color),reg=FACE_ATLAS[p.region]||FACE_ATLAS.skin;
+  const v=new THREE.Vector3(),nv=new THREE.Vector3();
+  for(let i=0;i<sp.count;i++){
+   const lx=sp.getX(i),ly=sp.getY(i);
+   v.fromBufferAttribute(sp,i).applyMatrix4(m);pos.push(v.x,v.y,v.z);
+   nv.fromBufferAttribute(sn,i).applyMatrix3(nm).normalize();nor.push(nv.x,nv.y,nv.z);
+   col.push(c.r,c.g,c.b);
+   let fx=Math.max(0,Math.min(1,lx*.5+.5));if(p.flip)fx=1-fx;
+   const fy=Math.max(0,Math.min(1,ly*.5+.5));
+   uv.push(reg[0]+fx*reg[2],reg[1]+fy*reg[3])}
+  if(src!==g)src.dispose();g.dispose();
+ }
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+ geo.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
+ geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+ geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+ geo.computeBoundingSphere();return geo}
+function enhanceFaceEditor(grp,skinHex){
+ if(!grp||QL<1)return;
+ grp.traverse(n=>{if(!n.isMesh||!n.material)return;const mat=n.material;
+  if(n.name==='Face_skin')enhanceSkinMaterial(mat,skinHex);
+  else if(n.name==='Face_eyeW'){mat.map=_scleraT||(_scleraT=_standaloneTex('sclera'));
+   mat.roughness=.18;mat.needsUpdate=true}
+  else if(n.name==='Face_iris'){mat.map=_irisT||(_irisT=_standaloneTex('iris'));
+   mat.roughness=.12;mat.needsUpdate=true}
+  else if(n.name==='Face_pupil'){mat.roughness=.1}
+  else if(n.name==='Face_lip'){mat.map=_lipT||(_lipT=_standaloneTex('lip'));
+   mat.roughness=.34;mat.needsUpdate=true}
+  else if(n.name==='Face_hair'||n.name==='Face_beard'||n.name==='Face_beardLight'){
+   mat.map=strandTexture();mat.needsUpdate=true}
+  else if(n.name==='Face_mouth'){mat.roughness=.5}})}
+function applyFaceRealism(o,opts){
+ const plan=faceDetailPlan(QL);if(!plan.overlay||!o)return null;
+ let editor=null;o.traverse(n=>{if(n.name==='FaceEditor')editor=n});
+ if(editor){enhanceFaceEditor(editor,opts.skin);return editor}
+ const atlas=faceAtlasTextures();if(!atlas)return null;
+ const eye=faceEyeColor(opts.kN,opts.av&&opts.av.face&&opts.av.face.eyeColor);
+ const key=[opts.skin,opts.hair,eye,opts.brow||1,(opts.nose||1).toFixed(2),plan.lashes].join('|');
+ const geo=faceCacheGet(_faceGeoC,key,24,()=>faceDetailGeometry(facePartSpecs(
+  {skin:opts.skin,hair:opts.hair,eye,brow:opts.brow,nose:opts.nose,lashes:plan.lashes})),
+  old=>{try{old.dispose()}catch(e){}});
+ const mesh=new THREE.Mesh(geo,atlas.mat);
+ mesh.name='FaceDetail';mesh.castShadow=false;mesh.frustumCulled=false;
+ mesh.userData.noShadow=true;mesh.userData.faceDetail=true;
+ const anchor=opts.anchor;
+ if(anchor&&anchor.parent){mesh.position.copy(anchor.position);
+  mesh.quaternion.copy(anchor.quaternion);mesh.scale.copy(anchor.scale);
+  anchor.parent.add(mesh);return mesh}
+ const placed=headAnchor(o,opts.hairMesh);
+ if(!placed)return null;
+ const desired=new THREE.Matrix4().compose(placed.center,new THREE.Quaternion(),placed.scaleV);
+ new THREE.Matrix4().copy(placed.head.matrixWorld).invert().multiply(desired)
+  .decompose(mesh.position,mesh.quaternion,mesh.scale);
+ placed.head.add(mesh);return mesh}
+G.faceRealism={plan:faceDetailPlan,skinTextures,atlas:faceAtlasTextures,strand:strandTexture,
+ eyeColor:faceEyeColor,lipColor:faceLipColor,
+ stats:()=>({skinCache:_skinTexC.size,geoCache:_faceGeoC.size,
+  drawCallsPerPlayer:faceDetailPlan(QL).drawCallsPerPlayer})};
 const _kitTexC={};
 function kitTexture(hex){
  if(_kitTexC[hex])return _kitTexC[hex];
@@ -347,7 +747,7 @@ function makeR(hex,av,num){
  const beard=av?(av.beard?1:0):prof.beard;let hairMesh=null;
  o.traverse(n=>{if(!n.isMesh)return;n.frustumCulled=false;n.castShadow=QL>=1;const RN={Object_8:'Body',Object_10:'Lash',Object_12:'Hair',Object_14:'Shirt',Object_16:'Shoes',Object_18:'Shorts',Object_20:'Socks'};const own=RN[n.name]||n.name;
   if(/Shirt/.test(own)){n.material=flat(0xffffff,.72);n.material.map=kitTexture(hex)}else if(/Shorts/.test(own))n.material=flat(L>.4?'#16203a':'#f4f4f4',.85);else if(/Socks/.test(own)){n.material=flat(0xffffff,.85);n.material.map=kitTexture(hex)}else if(/Shoes/.test(own)){n.material=flat(boot,.28);n.material.emissive=new THREE.Color(boot).multiplyScalar(.34)}
-  else{n.material=n.material.clone();if(/Body/.test(own)){n.material.color.copy(skinTint(skinHex));n.material.roughness=.58;n.material.metalness=0}if(/Lash/.test(own)){n.material.color.set(hcol).multiplyScalar(.45)}if(/Hair/.test(own)){hairMesh=n;n.material.color.set(hcol);n.material.roughness=.92;n.visible=hst<2;if(hst<2)styleHairMesh(n,hst)}}});
+  else{n.material=n.material.clone();if(/Body/.test(own)){n.material.color.copy(skinTint(skinHex));n.material.roughness=.58;n.material.metalness=0;try{enhanceSkinMaterial(n.material,skinHex)}catch(e){}}if(/Lash/.test(own)){n.material.color.set(hcol).multiplyScalar(.45);n.material.roughness=.6}if(/Hair/.test(own)){hairMesh=n;n.material.color.set(hcol);n.material.roughness=.92;if(QL>=1){n.material.bumpMap=strandTexture();n.material.bumpScale=.3}n.visible=hst<2;if(hst<2)styleHairMesh(n,hst)}}});
  if(G.rpFoot===undefined){const tm=new THREE.AnimationMixer(o);const R=tm.clipAction(G.rp.clips.Run);R.play();o.position.set(0,0,0);o.scale.set(1,1,1);o.updateMatrixWorld(true);const v=new THREE.Vector3();let sum=0,cnt=0,lo=1e9,ksum=0;const sk=[];const fb=[];o.traverse(n=>{if(n.isBone&&/(Left|Right)(Foot|ToeBase)_/.test(n.name))fb.push(n)});o.traverse(n=>{if(n.isSkinnedMesh&&n.name==='Object_16')sk.push(n)});
   const d=G.rp.clips.Run.duration;for(let i=0;i<8;i++){tm.setTime(d*i/8);o.updateMatrixWorld(true);let mn=1e9;sk.forEach(n=>{n.skeleton.update();const pa=n.geometry.attributes.position;for(let k=0;k<pa.count;k+=2){n.getVertexPosition(k,v);v.applyMatrix4(n.matrixWorld);if(v.y<mn)mn=v.y}});let by=1e9;fb.forEach(b=>{b.getWorldPosition(v);by=Math.min(by,v.y)});if(mn<1e8){ksum+=mn-by;sum+=mn;cnt++;lo=Math.min(lo,mn);G._fr=(G._fr||[]);G._fr.push(+mn.toFixed(3))}}
   G.rpFoot=cnt?lo:-1.04;G.rpK=cnt?ksum/cnt:-.05;tm.stopAllAction();tm.uncacheRoot(o);}
@@ -367,8 +767,14 @@ function makeR(hex,av,num){
    fm.scale.set(.3/Math.abs(ws.x),.3/Math.abs(ws.y),1/Math.abs(ws.z));
    fm.quaternion.copy(bq.invert());
    fm.position.copy(sp.worldToLocal(wp2));fm.castShadow=false;fm.renderOrder=2;sp.add(fm)}}catch(e){console.warn('shirt number',e)}
- try{attachHair(o,hst,beard,hcol,hairMesh,{brow:av?(av.brow||1):prof.brow,nose:prof.nose},skinHex)}catch(e){console.warn('hair',e)}
+ /* QL>=1: brows/nose move into the textured FaceDetail mesh; QL0 keeps the
+    old brow boxes + nose ball riding in the hair mesh. */
+ let hairAttach=null;
+ try{hairAttach=attachHair(o,hst,beard,hcol,hairMesh,
+  faceDetailPlan(QL).overlay?{nose:0}:{brow:av?(av.brow||1):prof.brow,nose:prof.nose},skinHex)}catch(e){console.warn('hair',e)}
  try{if(av&&window.FACE_EDITOR&&window.FACE_EDITOR.applyTo)window.FACE_EDITOR.applyTo(o,THREE)}catch(e){console.warn('face editor',e)}
+ try{applyFaceRealism(o,{av,skin:skinHex,hair:hcol,kN,brow:av?(av.brow||1):prof.brow,
+  nose:prof.nose,anchor:hairAttach,hairMesh})}catch(e){console.warn('face realism',e)}
  const g=new THREE.Group();g.add(o);
  const mixer=new THREE.AnimationMixer(o);const A={};
  for(const k in G.rp.clips){const a=mixer.clipAction(G.rp.clips[k]);a.play();a.setEffectiveWeight(k==='Idle'?1:0);if(/^(Idle|Victory|Defeat)$/.test(k))a.setLoop(THREE.LoopPingPong,Infinity);if(/^(Idle|Walk|Jog|Run|Defeat|RecieveHit)$/.test(k)){const d=G.rp.clips[k].duration||1;a.time=Math.random()*d}A[k]=a}
@@ -403,6 +809,7 @@ function makeChar(hex,av,num){
  let rleg=null,la=null,ra=null;o.traverse(n=>{if(n.isBone&&n.name==='RightUpLeg')rleg=n;if(n.isBone&&n.name==='LeftArm')la=n;if(n.isBone&&n.name==='RightArm')ra=n});
  const sh=new THREE.Mesh(new THREE.CircleGeometry(1.5,16),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.35,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.03;g.add(sh);
  try{if(av&&window.FACE_EDITOR&&window.FACE_EDITOR.applyTo)window.FACE_EDITOR.applyTo(o,THREE)}catch(e){console.warn('face editor',e)}
+ try{let _fe=null;o.traverse(n=>{if(n.name==='FaceEditor')_fe=n});if(_fe)enhanceFaceEditor(_fe,(av&&av.skin)||'#cf9a68')}catch(e){}
  return{g,mixer,run,walk,rleg,la,ra,rotq:rleg?rleg.quaternion.clone():null,hex,ang:0}}
 let idleT=0;
 function calcIdle(){
@@ -778,8 +1185,8 @@ G.setQuality=function(q){
     against a shadow map nobody writes any more, which shows up as black or flat models.
     Quality changes now only touch shadow resolution and render scale. */
  renderer.shadowMap.enabled=!G.noSh;renderer.shadowMap.type=q>=2?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;
- sun.castShadow=!G.noSh;if(!G.noSh){const sh=sun.shadow;const sz=q>=2?2048:1024;if(sh.mapSize.x!==sz){sh.mapSize.set(sz,sz);if(sh.map){sh.map.dispose();sh.map=null}}sh.camera.left=-30;sh.camera.right=30;sh.camera.top=30;sh.camera.bottom=-30;sh.camera.near=10;sh.camera.far=160;sh.bias=-.0006;sh.normalBias=.02;sh.camera.updateProjectionMatrix()}
- pl.forEach(c=>c.g.traverse(n=>{if(n.isSkinnedMesh||n.isMesh&&n.material&&n.material.map)n.castShadow=!G.noSh}));
+ sun.castShadow=!G.noSh;if(!G.noSh){const sh=sun.shadow;const sz=q>=2?2048:1024;if(sh.mapSize.x!==sz){sh.mapSize.set(sz,sz);if(sh.map){sh.map.dispose();sh.map=null}}sh.camera.left=-30;sh.camera.right=30;sh.camera.top=30;sh.camera.bottom=-30;sh.camera.near=10;sh.camera.far=160;sh.bias=-.0004;sh.normalBias=.03;sh.radius=2;sh.camera.updateProjectionMatrix()}
+ pl.forEach(c=>c.g.traverse(n=>{if((n.isSkinnedMesh||n.isMesh&&n.material&&n.material.map)&&!n.userData.noShadow)n.castShadow=!G.noSh}));
  if(pitchMesh)pitchMesh.receiveShadow=!G.noSh;
  composer=null;
  if(q>=2){composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,cam));bloom=new UnrealBloomPass(new THREE.Vector2(360,600),.38,.55,.78);composer.addPass(bloom);composer.addPass(new OutputPass())}
@@ -935,7 +1342,10 @@ function renderCore(M){
  M.P.forEach((p,i)=>{const c=pl[i];const sp=Math.hypot(p.vx,p.vy);c.g.visible=!p.hide;if(p.hide)return;
   c.g.position.set(p.x*SC,0,p.y*SC);
   if(!G.noLod){if(!c._lod){const t=[];c.g.traverse(n=>{if(n.isMesh&&n.isSkinnedMesh){const gm=n.geometry;if(!gm.boundingSphere)gm.computeBoundingSphere();if(gm.boundingSphere&&gm.boundingSphere.radius<.02)t.push(n)}});c._lod=t}
-  {const dcam=c.g.position.distanceTo(cam.position),hide=dcam>12;if(c._h!==hide){c._h=hide;for(let li=0;li<c._lod.length;li++)c._lod[li].visible=!hide}const shc=dcam<34;if(c._s!==shc){c._s=shc;c.g.traverse(n=>{if(n.isMesh)n.castShadow=shc&&!n.userData.noShadow})}}}
+  {const dcam=c.g.position.distanceTo(cam.position),hide=dcam>12;if(c._h!==hide){c._h=hide;for(let li=0;li<c._lod.length;li++)c._lod[li].visible=!hide}const shc=dcam<34;if(c._s!==shc){c._s=shc;c.g.traverse(n=>{if(n.isMesh)n.castShadow=shc&&!n.userData.noShadow})}
+  /* face detail only pays off in close-ups: hide beyond 36u or on QL0 */
+  if(c._face===undefined){c._face=[];c.g.traverse(n=>{if(n.userData&&n.userData.faceDetail)c._face.push(n)})}
+  const fv=dcam<36&&QL>=1;if(c._fv!==fv){c._fv=fv;for(let li=0;li<c._face.length;li++)c._face[li].visible=fv}}}
   const target=Math.atan2(p.fx,p.fy);let d=target-c.ang;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;c.ang+=cl2(d*Math.min(1,dt*9),-dt*7,dt*7);
   const skP=p.skT>0?cl2(1-p.skT/(p.skDur||.55),0,1):0;
   c.g.rotation.y=c.ang+(p.skty===1?skP*Math.PI*2*(p.sd||1):p.skty===9?Math.sin(skP*Math.PI)*.55*(p.sd||1):0);

@@ -86,7 +86,12 @@ function fire(a,down){
   else if(a==='lob'||a==='sprint')IN.clearBall=true;
   else if(a==='skill')IN.switch=true;
   return}
- if(a==='shoot')IN.shoot=true;else if(a==='pass')IN.pass=true;else if(a==='lob')IN.sk2=true;else if(a==='skill')IN.sk1=true;
+ if(a==='shoot')IN.shoot=true;else if(a==='pass')IN.pass=true;else if(a==='lob')IN.sk2=true;
+ else if(a==='skill'){/* pro skills (pro-skills.js): stick direction picks the move —
+   fwd=nutmeg, back=drag&spin, side=double touch, diagonal=reverse elastico,
+   neutral=contextual. Without PSK loaded the legacy contextual skill fires. */
+  const g=window.PSK&&PSK.gesture('skill','tap',{x:IN.x,y:IN.y},true);
+  if(g)IN.proSkill={id:g.id,src:'tap'};else IN.sk1=true}
  else if(a==='through')IN.pthr=true;else if(a==='driven')IN.pdrv=true;else if(a==='short')IN.pshort=true;else if(a==='power')IN.pow=true;else if(a==='curve')IN.crv=true;
 }
 function fireHold(a){
@@ -95,15 +100,17 @@ function fireHold(a){
  if(a==='shoot'||a==='power')IN.pow=true;
  else if(a==='pass')IN.pass2='lob';
  else if(a==='skill')IN.skill2='rainbow';
- else if(a==='through'||a==='lob')IN.pass2='hlob';
+ else if(a==='lob'){if(window.PSK)IN.proSkill={id:'reverseElastico',src:'hold'};else IN.pass2='hlob'}
+ else if(a==='through')IN.pass2='hlob';
  else fire(a,true);
 }
 function fireDouble(a){
  const own=ownBall();
  if(!own){if(a==='shoot'||a==='power')IN.slideTackle=true;else if(a==='through'||a==='curve'||a==='lob')IN.clearBall=true;else if(a==='pass'||a==='driven'||a==='short')IN.press=true;else IN.switch=true;return}
  if(a==='shoot')IN.shot2='chip';
- else if(a==='pass'||a==='lob')IN.pass2='short';
- else if(a==='skill')IN.skill2='roulette';
+ else if(a==='pass')IN.pass2='short';
+ else if(a==='lob'){if(window.PSK)IN.proSkill={id:'doubleTouch',src:'double'};else IN.pass2='short'}
+ else if(a==='skill'){if(window.PSK)IN.proSkill={id:'doubleRoulette',src:'double'};else IN.skill2='roulette'}
  else if(a==='through')IN.pdrv=true;
  else fire(a,true);
 }
@@ -121,8 +128,10 @@ function pressEnd(b,a,ok){
 }
 
 /* 4-arrow flick menu on pass and shoot buttons */
-const FLICK={pass:{up:['lob','لوب/عرضية'],down:['drv','قوية أرضية'],left:['hlob','عالية قوية'],right:['short','قصيرة']},through:{up:['hlob','بينية عالية'],down:['drv','بينية قوية'],left:['short','بينية قصيرة'],right:['thr','بينية سريعة']},skill:{up:['push','انطلاقة'],down:['back','كعب لكعب'],left:['sl','تغيير يسار'],right:['sr','تغيير يمين']},shoot:{up:['chip','لوب مرفوعة'],right:['drv','أرضية قوية'],left:['feint','تمويه'],down:['crv','منحنية']}};
-const FLICK_DEF={shoot:'انزلاق',pass:'ضغط',through:'تشتيت',skill:'تبديل'};
+const FLICK={pass:{up:['lob','لوب/عرضية'],down:['drv','قوية أرضية'],left:['hlob','عالية قوية'],right:['short','قصيرة']},through:{up:['hlob','بينية عالية'],down:['drv','بينية قوية'],left:['short','بينية قصيرة'],right:['thr','بينية سريعة']},skill:{up:['heelOverHead','كعب فوق الرأس'],down:['dragSpin','سحب ولف'],left:['sharpCut','قطع حاد يسار'],right:['sharpCut','قطع حاد يمين']},lob:{up:['heelOverHead','كعب فوق الرأس'],down:['doubleTouch','لمسة مزدوجة'],left:['bodyDribble','مراوغة بالجسم'],right:['sharpCut','قطع حاد']},shoot:{up:['chip','لوب مرفوعة'],right:['drv','أرضية قوية'],left:['feint','تمويه'],down:['crv','منحنية']}};
+const FLICK_DEF={shoot:'انزلاق',pass:'ضغط',through:'تشتيت',skill:'تبديل',lob:'تبديل'};
+/* legacy flick results when pro-skills.js is not loaded yet: buttons never go dead */
+const FLICK_LEGACY={skill:{up:'push',down:'back',left:'sl',right:'sr'},lob:{up:'hlob',down:'short',left:'hlob',right:'short'}};
 let flk=null;
 function flDir(f,e){const dx=e.clientX-f.x0,dy=e.clientY-f.y0;if(Math.hypot(dx,dy)<18)return null;return Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up')}
 function showFl(f){if(f.el)return;const r=f.b.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,m=FLICK[f.act],R=r.width/2+22,S=40;const el=document.createElement('div');el.style.cssText='position:fixed;left:0;top:0;z-index:90;pointer-events:none;font-family:inherit';
@@ -138,7 +147,12 @@ function endFlick(b,e,ok){const f=b.__fl;b.__fl=null;flk=null;if(!f)return;clear
  if(!k){pressEnd(f.b,f.act,true);return}
  const m=FLICK[f.act][k][0];
  if(!own){if(f.act==='shoot')IN.slideTackle=true;else if(f.act==='pass')IN.press=true;else if(f.act==='through')IN.clearBall=true;else IN.switch=true;return}
- if(f.act==='pass'||f.act==='through')IN.pass2=m;else if(f.act==='skill')IN.skill2=m;else IN.shot2=m}
+ if(f.act==='pass'||f.act==='through')IN.pass2=m;
+ else if(f.act==='skill'||f.act==='lob'){
+  if(window.PSK)IN.proSkill={id:m,src:'flick'};
+  else if(f.act==='skill')IN.skill2=FLICK_LEGACY.skill[k];
+  else IN.pass2=FLICK_LEGACY.lob[k]}
+ else IN.shot2=m}
 function wire(){
  for(const id in C.b){const b=document.getElementById(id);if(!b||b.__w)continue;b.__w=1;
   const dn=e=>{e.stopImmediatePropagation();e.preventDefault();if(edit)return;b.classList.add('dn');b.style.filter='brightness(1.35)';b.__a=C.b[id].a;b.__downAt=performance.now();

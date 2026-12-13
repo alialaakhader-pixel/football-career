@@ -6,6 +6,7 @@
      في loop(): LIFE_AREAS.tick()   •   أول interact(): if(LIFE_AREAS.tryInteract())return;
      لزر التفاعل: LIFE_AREAS.actionLabel()  (نص الزر عند الاقتراب أو null)
    المؤتمر/العقد: إن وُجد window.PRESS_PLUS.openPress()/openContract() يُطلَق دفاعيًا؛
+   خزانة الملابس home_wardrobe: إن وُجد window.WARDROBE.open() تُفتح فورًا بلا cooldown؛
    أثر هذه المناطق المحفوظ يُطبَّق كاحتياط دائمًا إلا إن أعاد المُطلِق true (أي منح مكافآته بنفسه). */
 (() => {
   'use strict';
@@ -116,6 +117,14 @@
       adoptState();
       const a = byId(id);
       if (!a) return { ok: false, reason: 'unknown-area', id };
+      // خزانة الملابس: تُفتح واجهة WARDROBE فورًا بلا cooldown ولا مكافآت (تبديل ملابس حر)
+      if (a.id === 'home_wardrobe') {
+        try {
+          const wd = W.WARDROBE;
+          if (wd && typeof wd.open === 'function' && wd.open() === true)
+            return { ok: true, id, delegated: true, changes: {} };
+        } catch (_) { /* واجهة غائبة/معطوبة: الأثر المحفوظ أدناه هو الاحتياط */ }
+      }
       const left = cooldownLeft(a);
       if (left > 0) {
         toast('⏳ ' + a.name + ': انتظر ' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') + ' قبل تكرار النشاط');
