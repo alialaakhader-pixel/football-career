@@ -39,7 +39,7 @@ ok('nearest is null without player', LA.nearest() === null && LA.tryInteract() =
 
 // ---------- 2) area definitions: sane, bounded, inside world ----------
 const areas = LA.areas();
-ok('8 areas defined', areas.length === 8, areas.map(a => a.id).join(','));
+ok('10 areas defined', areas.length === 10, areas.map(a => a.id).join(','));
 ok('ids unique', new Set(areas.map(a => a.id)).size === areas.length);
 for (const a of areas) {
   ok(a.id + ': xp/cooldown sane', a.xp >= 5 && a.xp <= 60 && a.cool >= 120 && a.cool <= 1800, `xp=${a.xp} cool=${a.cool}`);
@@ -48,7 +48,7 @@ for (const a of areas) {
   const carOk = Object.values(a.career).every(v => Math.abs(v) <= 20);
   ok(a.id + ': effects balanced', lifeOk && carOk, JSON.stringify({ life: a.life, career: a.career }));
 }
-for (const id of ['home_sleep', 'home_phone', 'home_study', 'home_wardrobe', 'medical', 'press', 'trophies', 'contract'])
+for (const id of ['home_sleep', 'home_phone', 'home_study', 'home_wardrobe', 'home_kitchen', 'home_recovery', 'medical', 'press', 'trophies', 'contract'])
   ok('area present: ' + id, areas.some(a => a.id === id));
 
 // ---------- 3) backward compat + cooldown persistence across reload ----------
@@ -148,6 +148,42 @@ stored.areas.press = 0; globalThis.localStorage.setItem('el6_life_v1', JSON.stri
 LA = await loadAreas();
 ok('throwing PRESS_PLUS: fallback effect, no throw', LA.interact('press').ok === true &&
    JSON.parse(globalThis.localStorage.getItem('el6_life_v1')).xp === 50);
+
+// ---------- 8) routine/guide/fp gestures + contextual delegation ----------
+resetGlobals();
+globalThis.localStorage = new FakeStorage({ el6_life_v1: JSON.stringify({ ...oldSave, fitness: 30, morale: 30, popularity: 0 }) });
+LA = await loadAreas();
+let routine = LA.routine();
+ok('routine lists all areas with readiness', routine.total === 10 && routine.areas.length === 10 &&
+   routine.percent >= 0 && routine.percent <= 100);
+ok('routine suggests recovery when fitness low',
+   ['medical', 'home_recovery', 'home_kitchen', 'home_sleep'].includes(routine.suggest.id), routine.suggest.id);
+r = LA.interact('home_kitchen');
+routine = LA.routine();
+ok('kitchen grants fitness/energy + counts in routine', r.ok && r.changes.fitness > 0 &&
+   routine.doneToday >= 1 && routine.areas.find(a => a.id === 'home_kitchen').doneToday);
+ok('recovery area works', LA.interact('home_recovery').ok === true);
+ok('fp gestures mapped per area (phone fixed)', LA.fpGesture('home_phone') === 'phone' &&
+   LA.fpGesture('contract') === 'sign' && LA.fpGesture('press') === 'gesture' &&
+   LA.fpGesture('home_kitchen') === 'reach');
+const g = LA.guide([-38, 54]);
+ok('guide gives Arabic direction/distance to suggestion', !!g && g.distance > 0 &&
+   /م |عند/.test(g.text) && /(شمال|جنوب|شرق|غرب|تمامًا)/.test(g.direction + g.text), JSON.stringify(g));
+ok('guide null without player pos', (() => { resetGlobals(); return true })());
+// press/contract delegation receives real career context
+resetGlobals();
+globalThis.localStorage = new FakeStorage({ el6_life_v1: JSON.stringify({ ...oldSave }) });
+globalThis.S = { name: 'نجم', wage: 900, contract: 2, pos: 'ST', nat: 'مصر' };
+let pressArg = null, contractArg = null;
+globalThis.CAREER_DEPTH = { pressPack: () => [{ who: 'صحفي', q: 'سؤال سياقي؟', a: [['رد', { morale: 3 }]] }] };
+globalThis.PRESS_PLUS = { openPress: a => { pressArg = a }, openContract: a => { contractArg = a; return true } };
+LA = await loadAreas();
+LA.interact('press'); LA.interact('contract');
+ok('press delegation passes contextual questions', pressArg && pressArg.questions[0].q === 'سؤال سياقي؟');
+ok('contract delegation passes player/wage/years', contractArg && contractArg.name === 'نجم' &&
+   contractArg.wage === 900 && contractArg.years === 2);
+delete globalThis.CAREER_DEPTH;
+
 
 console.log(fails ? `\n${fails} FAILURES` : '\nALL PASS (life-areas)');
 process.exit(fails ? 1 : 0);

@@ -75,6 +75,9 @@ ok('setCap clamps level', g4.level() === 2);
 const calls = [];
 const fakeG = { ready: true, rs: 1, crowdGroups: [{ visible: true }, { visible: true }],
   setQuality(q) { calls.push('q' + q); }, stadLod(v) { calls.push('lod' + v); },
+  setCrowdDensity(f) { calls.push('crowd' + f); },
+  setStadDetail(v) { calls.push('detail' + v); },
+  setFxOverdraw(v) { calls.push('fxOver' + v); },
   scene: () => ({ fog: { near: 90, far: 260 } }),
   camObj: () => ({ far: 400, updateProjectionMatrix() { calls.push('proj'); } }) };
 PERF.applyToG3D(fakeG, PERF.LADDER[5], null);
@@ -85,7 +88,9 @@ PERF.applyToG3D(fakeG, PERF.LADDER[4], PERF.LADDER[5]); /* rs changes, ql same *
 ok('rs-only change still re-applies quality once', calls.filter(c => c.startsWith('q')).length === 1 && fakeG.rs === 0.9);
 calls.length = 0;
 PERF.applyToG3D(fakeG, PERF.LADDER[0], PERF.LADDER[1]);
-ok('potato hides upper crowd + stadLod off', fakeG.crowdGroups[1].visible === false && calls.includes('lodfalse') && fakeG.fx === false);
+ok('potato: crowd density + detail/fx off + shadow 0 stored',
+  calls.includes('crowd0.3') && calls.includes('detailfalse') && calls.includes('fxOverfalse') &&
+  fakeG._shadowSize === 0 && fakeG.fx === false, calls.join(','));
 
 /* ---- pool ---- */
 const pool = PERF.createPool(() => ({ x: 1 }), o => { o.x = 0; }, 4);
@@ -154,8 +159,36 @@ const allocBench = PERF.bench(() => { const o = { x: 1, y: 2, z: 3 }; return o.x
 const poolBench = PERF.bench(() => { const o = PERF.vec.acquire(); o.x = 1; PERF.vec.release(o); }, { iterations: 20000 });
 console.log('alloc vs pool bench', allocBench, poolBench);
 
+/* ---- stutter guard: periodic hitches step down even with fine EMA ---- */
+const g5 = PERF.createGovernor({ start: 4, cap: 5, persist: false });
+feed(g5, 16.7, 2);
+for (let i = 0; i < 40 && g5.level() === 4; i++) { feed(g5, 16.7, 0.5); g5.tick(80); }
+ok('periodic 80ms hitches downgrade (stutter)', g5.level() < 4, 'level=' + g5.level());
+
+/* ---- slow network signals ---- */
+ok('downlink<1.5 -> slowNet', PERF.detectDevice({ downlink: 0.8 }).slowNet === true);
+ok('rtt>400 -> slowNet', PERF.detectDevice({ rtt: 600 }).slowNet === true);
+ok('fast net not slow', PERF.detectDevice({ downlink: 20, rtt: 40, effType: '4g' }).slowNet === false);
+
+/* ---- load simulation: parallel preview + warm cache ---- */
+const load = PERF.simulateLoad({});
+console.log('preview load sim', load);
+ok('parallel preview load beats sequential', load.parallelS < load.sequentialS && load.speedup > 1.3);
+ok('preview payload ~3.0MB', load.totalMB > 2.9 && load.totalMB < 3.2);
+const loadSlow = PERF.simulateLoad({ bwBps: 0.5e6, rttMs: 600 });
+ok('slow link: parallel still wins big', loadSlow.parallelS < loadSlow.sequentialS * 0.75,
+  JSON.stringify(loadSlow));
+
+/* ---- cost model: potato is a fraction of ultra on a weak phone ---- */
+const cm0 = PERF.costModel(0), cm5 = PERF.costModel(5), cm2 = PERF.costModel(2);
+console.log('costModel potato/saver/ultra', cm0, cm2, cm5);
+ok('potato pixels < 15% of ultra', cm0.pixels < cm5.pixels * 0.15, `${cm0.pixels} vs ${cm5.pixels}`);
+ok('potato crowd tris < 35% of ultra', cm0.crowdTris < cm5.crowdTris * 0.35);
+ok('potato no shadow map, ultra 2048', cm0.shadowPx === 0 && cm5.shadowPx === 2048 * 2048);
+ok('cost monotonic', PERF.LADDER.every((p, i) => i === 0 || PERF.costModel(i).pixels >= PERF.costModel(i - 1).pixels * 0.8));
+
 /* ---- SW invariants ---- */
-ok('SW new cache version v12', sw.includes("el6-code-v12") && sw.includes("el6-media-v12"));
+ok('SW new cache version v13', sw.includes("el6-code-v13") && sw.includes("el6-media-v13"));
 ok('SW network-first navigation/code', sw.includes('networkFirst') && sw.includes("req.mode === 'navigate'"));
 ok('SW versioned code cache-first', sw.includes("searchParams.has('v')"));
 ok('SW range requests bypass cache', sw.includes("headers.has('range')"));
@@ -163,6 +196,10 @@ ok('SW version.json never cached', sw.includes('version\\.json'));
 ok('SW migrates old media cache', sw.includes('Migrate heavy media'));
 ok('SW trims media cache', sw.includes('MEDIA_MAX'));
 ok('SW skipWaiting + claim', sw.includes('skipWaiting') && sw.includes('clients.claim'));
+ok('SW media revalidate age-gated (7d)', sw.includes('MEDIA_FRESH_MS') && sw.includes('isFresh'));
+ok('SW assets json stale-while-revalidate', sw.includes("revalidate === 'always'"));
+ok('SW code cache trimmed (no ?v= leak)', sw.includes('CODE_MAX') && sw.includes('trimCache(cacheName'));
+ok('SW nav timeout 1.8s', sw.includes('NET_TIMEOUT = 1800'));
 
 console.log(fails ? `\n${fails} FAILURES` : '\nALL PASS');
 process.exit(fails ? 1 : 0);

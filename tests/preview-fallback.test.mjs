@@ -15,4 +15,6 @@ const {drawAvatar2D,avatarPreview}=fn({},(f)=>0);
 ok('2D draws with skin/hair/kit',drawAvatar2D(cv,{skin:'#7a4a2a',hair:'#151515',kit:'#e03131',style:0,h:1,b:1,num:9,name:'نجم'})&&calls.includes('#7a4a2a')&&calls.includes('#151515')&&calls.includes('#e03131')&&calls.includes('text:9'));
 const note={textContent:''};const stop=avatarPreview(cv,{skin:'#f0b08c',hair:'#c79a42',kit:'#26c06a',style:2,num:10},note);
 ok('fallback preview returns stop, never throws without WebGL',typeof stop==='function'&&(stop(),true));
+ok('g3d preview has no 2D drawing path',!g3d.includes('drawAvatar2D'));
+ok('preview error is retryable state, not silent 2D',g3d.includes("onS&&onS('error',e)")&&idx.includes('المس المعاينة لإعادة المحاولة'));
 console.log(fails?fails+' FAILURES':'ALL PASS (preview-fallback)');process.exit(fails?1:0);

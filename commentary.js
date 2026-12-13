@@ -56,7 +56,29 @@ halfLead:['نهاية الشوط الأول واحنا متقدمين! نكمّ�
 halfTrail:['نهاية الشوط الأول واحنا متأخرين… الشوط التاني للعودة!','لسه في ٤٥ دقيقة… العودة ممكنة يا أبطال!'],
 fullWin:['صافرة النهاية والفوز لينا! 🏆🎉 ليلة ما تتنسيش!','انتصرنا! ثلاث نقاط غالية والجماهير بتحتفل!','خلاص… الفوز اتحسم! أداء يستاهل التحية!'],
 fullDraw:['تعادل في النهاية… نقطة لكل فريق 🤝','انتهت بالتعادل بعد مباراة متكافئة!'],
-fullLoss:['صافرة النهاية… خسارة مؤلمة، بس هنرجع أقوى 💔','انتهت المباراة بهزيمة… الدرس هيتعلّم منه الفريق!']};
+fullLoss:['صافرة النهاية… خسارة مؤلمة، بس هنرجع أقوى 💔','انتهت المباراة بهزيمة… الدرس هيتعلّم منه الفريق!'],
+goalOpener:['جوووول الافتتاح! ⚽ أول أهداف المباراة!','هدف أول! كسرنا التعادل والمدرجات انفجرت!','الافتتاحية وصلت! جوووول يفتح المباراة على مصراعيها!'],
+goalExtend:['جوووول! ⚽ بنوسّع الفارق وبنقرّب من الحسم!','هدف جديد يريّح الأعصاب! الفارق بيكبر!','واحد كمان! ⚽ السيطرة بتتحول لأهداف!'],
+goalCounter:['جوووول من هجمة مرتدة خاطفة! ⚡⚽','مرتدة قاتلة! من الدفاع للشباك في ثواني!','خطفناها وخلّصناها! هدف مرتدة من كتاب الكورة!'],
+missLate:['ياااه! فرصة في الوقت القاتل ضاعت! ⏰','قريبة جداً في آخر الدقائق… الأعصاب مولّعة!','دي كانت كورة التعادل! عدّت بجانب القائم!'],
+saveLate:['تصدّي في الوقت القاتل! 🧤 الحارس أنقذ المباراة!','في آخر لحظة الحارس شالها! تصدّي بنكهة الفوز!'],
+clearanceStreak:['الدفاع صامد تحت الحصار! 🛡️ تشتيت ورا تشتيت!','كل كورة بتتشال! جدار دفاعي ما بيتهزش!','حصار كامل… والدفاع بيرد كل مرة!'],
+foulLate:['خطأ في وقت حساس! ⏰ الحكم وقّف اللعب!','فاول تكتيكي لقطع الهجمة في آخر الدقائق!'],
+subLate:['تبديل في الدقائق الأخيرة… ورقة أخيرة من المدرب 🔄','دم جديد في وقت الحسم! نشوف تأثيره!'],
+fullBigWin:['صافرة النهاية وفوز عريض! 🏆🏆 ليلة استعراضية!','انتصار كبير بأداء يليق بالكبار! الجماهير في قمة السعادة!'],
+halfDraw:['نهاية الشوط الأول بالتعادل… كل شيء مفتوح في الثاني!','شوط متكافئ، والحسم مؤجل للشوط الثاني!'],
+kickoffSecond:['انطلق الشوط الثاني! ⚽ ٤٥ دقيقة للحسم!','رجعنا للملعب… الشوط الثاني بدأ والحماس أعلى!']};
+const EXTRA={
+goal:['جوووول! ⚽ دي لمسة فنان!','هدف! الزاوية المستحيلة اتفتحت!','في الشباك! إنهاء بارد بثقة الكبار!','جوووول! الكورة رقصت في الشباك!','هدف يليق بليلة كبيرة! ⚽','جوووول! الصوت في المدرجات ما بيوقفش!'],
+miss:['أوووه! فوق العارضة بشعرة!','تسديدة صاروخية… بس برّه الإطار!','يا خسارة! اللمسة الأخيرة خانتنا!','قريبة! القائم كان أقرب من الشباك!'],
+save:['الحارس طار وشالها من الزاوية! 🧤','رد فعل خيالي! الكورة كانت في الشباك!','تصدّي يدرّس! الحارس في يومه!'],
+attack:['انطلاقة سريعة! الدفاع بيجري ورا الكورة! ⚡','بنفتح الملعب… الخطر بيقرب!','تمريرة بينية جميلة… الهجمة بتكبر!'],
+corner:['ركنية! الطوال كلهم في المنطقة 🚩','كورنر خطير… العرضية جاية!'],
+foul:['خطأ واضح والحكم قريب من اللعبة!','احتكاك قوي… صافرة الحكم وصلت!'],
+clearance:['تشتيت بعيد عن الخطر! 🛡️','إبعاد في آخر لحظة من قلب الدفاع!'],
+kickoff:['أجواء عالمية في الملعب! انطلقت المواجهة ⚽','الكل مستني… والصافرة أعلنت البداية!'],
+sub:['ورقة جديدة من المدرب 🔄 نشوف تأثيرها!','تغيير لتنشيط الخطوط… الجماهير بتسقف!']};
+Object.keys(EXTRA).forEach(k=>{LINES[k]=(LINES[k]||[]).concat(EXTRA[k])});
 const bags={},lastLine={};
 function shuffled(pool){const a=pool.slice();
  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=a[i];a[i]=a[j];a[j]=t}
@@ -64,10 +86,10 @@ function shuffled(pool){const a=pool.slice();
 /* ---- match story: chance streaks, scorer tallies, comeback arc ----
    Updated from emit() only (noteEvent), read by pickLine. Direct line()
    calls stay side-effect free apart from the anti-repeat bags. */
-const STORY={matchRef:null,tally:{},chances:[],saves:[],corners:[],attacks:[],
+const STORY={matchRef:null,tally:{},chances:[],saves:[],corners:[],attacks:[],clearances:[],
              wasTrailing:false,recent:[],phraseN:0,attackN:0};
 function storyReset(M){STORY.matchRef=M;STORY.tally={};STORY.chances=[];STORY.saves=[];
- STORY.corners=[];STORY.attacks=[];STORY.wasTrailing=false}
+ STORY.corners=[];STORY.attacks=[];STORY.clearances=[];STORY.wasTrailing=false}
 function inWindow(list,minute,span){return list.filter(m=>minute==null||minute-m<=span).length}
 /* live-match context index.html never passes: minute/score/scorer/star,
    read-only. Goal-only facts (against/equalizer) still require the goal
@@ -76,7 +98,7 @@ function liveCtx(opt){
  opt=opt||{};
  const ctx={minute:opt.minute,name:opt.name,score:opt.score,diff:opt.diff,
    equalizer:opt.equalizer,winner:opt.winner,late:opt.late,against:opt.against,
-   tally:opt.tally,hattrick:opt.hattrick,comeback:opt.comeback,red:opt.red,
+   tally:opt.tally,hattrick:opt.hattrick,comeback:opt.comeback,red:opt.red,counter:opt.counter,secondHalf:opt.secondHalf,
    impact:opt.impact,subOut:opt.subOut,star:opt.star,streak:opt.streak};
  try{
   const M=(typeof LM!=='undefined'&&LM)||(window.__M&&window.__M());
@@ -116,10 +138,12 @@ function noteEvent(cat,opt){
   if(cat==='miss'||cat==='save'){STORY.chances.push(min);
    if(cat==='save')STORY.saves.push(min)}
   if(cat==='corner')STORY.corners.push(min);
+  if(cat==='clearance')STORY.clearances.push(min);
   if(cat==='attack'){STORY.attacks.push(min);STORY.attackN++}
   const span=14;
   ctx.streak={chances:inWindow(STORY.chances,min,span),saves:inWindow(STORY.saves,min,span),
-              corners:inWindow(STORY.corners,min,span),attacks:inWindow(STORY.attacks,min,span)};
+              corners:inWindow(STORY.corners,min,span),attacks:inWindow(STORY.attacks,min,span),
+              clearances:inWindow(STORY.clearances,min,span)};
  }catch(e){}
  return ctx}
 function poolKey(cat,ctx){
@@ -130,21 +154,32 @@ function poolKey(cat,ctx){
   if(ctx.winner)return'goalWin';
   if(ctx.tally===2)return'goalBrace';
   if(ctx.equalizer)return'goalEq';
+  if(ctx.counter)return'goalCounter';
   if(ctx.late||ctx.minute>=85)return'goalLate';
+  if(ctx.diff>=2)return'goalExtend';
+  if(ctx.diff===1&&(ctx.score==='1 - 0'||ctx.score==='0 - 1'))return'goalOpener';
   return'goal'}
  const st=ctx.streak||{};
  if(cat==='miss'&&st.chances>=3)return'missStreak';
  if(cat==='save'&&st.saves>=3)return'saveStreak';
  if(cat==='corner'&&st.corners>=3)return'cornerStreak';
  if(cat==='attack'&&st.attacks>=3)return'attackStreak';
+ if(cat==='clearance'&&st.clearances>=3)return'clearanceStreak';
+ if(cat==='miss'&&ctx.minute>=82)return'missLate';
+ if(cat==='save'&&ctx.minute>=82)return'saveLate';
+ if(cat==='foul'&&ctx.minute>=80)return'foulLate';
+ if(cat==='sub'&&ctx.minute>=75&&!ctx.impact)return'subLate';
+ if(cat==='kickoff'&&ctx.secondHalf)return'kickoffSecond';
  if(cat==='attack'&&ctx.star&&STORY.attackN%3===0&&STORY.attackN>0)return'starWatch';
  if((cat==='attack'||cat==='miss'||cat==='corner')&&ctx.minute>=78&&ctx.diff!=null&&ctx.diff<=0)
   return'pressure';
  if(cat==='card'&&ctx.red)return'cardRed';
  if(cat==='penalty'&&ctx.minute>=80)return'penaltyLate';
  if(cat==='sub'&&ctx.impact)return'subImpact';
+ if(cat==='half'&&ctx.diff===0)return'halfDraw';
  if(cat==='half'&&ctx.diff>0)return'halfLead';
  if(cat==='half'&&ctx.diff<0)return'halfTrail';
+ if(cat==='full'&&ctx.diff>=3)return'fullBigWin';
  if(cat==='full'&&ctx.diff>0)return'fullWin';
  if(cat==='full'&&ctx.diff<0)return'fullLoss';
  if(cat==='full'&&ctx.diff===0)return'fullDraw';
@@ -158,11 +193,16 @@ function pickLine(cat,opt){
   if(pool.length>1&&bags[key][bags[key].length-1]===lastLine[key]){
    const t=bags[key][bags[key].length-1];bags[key][bags[key].length-1]=bags[key][0];bags[key][0]=t}}
  let line=bags[key].pop();
- /* cross-pool guard: avoid anything said in the last few captions */
- if(STORY.recent.indexOf(line)>=0&&bags[key].length&&STORY.recent.indexOf(bags[key][0])<0){
+ /* cross-pool guard: avoid anything said recently, and avoid opening two
+    captions in a row with the same word (the classic repeat tic) */
+ const opener=t=>String(t||'').split(/[!؟…\s]/)[0];
+ for(let guard=0;guard<3&&bags[key].length;guard++){
+  const bad=STORY.recent.indexOf(line)>=0||
+    (STORY.lastOpener&&opener(line)===STORY.lastOpener&&pool.length>3);
+  if(!bad)break;
   const alt=bags[key].shift();bags[key].push(line);line=alt}
- lastLine[key]=line;
- STORY.recent.push(line);if(STORY.recent.length>6)STORY.recent.shift();
+ lastLine[key]=line;STORY.lastOpener=opener(line);
+ STORY.recent.push(line);if(STORY.recent.length>10)STORY.recent.shift();
  if(ctx.name&&(cat==='goal'||cat==='miss'||cat==='save'||cat==='sub'))
   line=line+' — '+ctx.name+(cat==='sub'&&ctx.subOut?' مكان '+ctx.subOut:'');
  if(ctx.tally>=2&&cat==='goal'&&key!=='goalHat'&&key!=='goalBrace')
@@ -171,7 +211,12 @@ function pickLine(cat,opt){
  else if(ctx.minute!=null&&(cat==='miss'||cat==='save'||cat==='attack'||cat==='corner'||cat==='penalty'||cat==='card')){
   /* rotating context phrase: present often enough to feel live, never a tic */
   STORY.phraseN++;
-  if(STORY.phraseN%3===0)line=line+' — الدقيقة '+ctx.minute+(ctx.score?' والنتيجة '+ctx.score:'');
+  if(STORY.phraseN%3===0){
+   const ph=[' — الدقيقة '+ctx.minute+(ctx.score?' والنتيجة '+ctx.score:''),
+     ' (الدقيقة '+ctx.minute+')',
+     ctx.score?' — والنتيجة لسه '+ctx.score+' في الدقيقة '+ctx.minute:' — الدقيقة '+ctx.minute,
+     ' — وصلنا للدقيقة '+ctx.minute];
+   line=line+ph[(STORY.phraseN/3-1)%ph.length]}
  }
  return line}
 const S={man:null,manErr:0,manFailAt:0,clips:{},busy:{},clipBag:{},cur:null,curPri:0,
@@ -188,17 +233,34 @@ function duck(v){window.__commDuck=v?1:0;
  /* safety: a clip that never fires onended must not duck the crowd forever */
  if(v)S.duckT=setTimeout(()=>{duck(false)},9000)}
 function stop(){try{if(S.cur){S.cur.pause();S.cur=null}}catch(e){}S.curPri=0;duck(false);hideCap()}
+function commLowQ(){try{const G=window.G3D;if(G&&typeof G.quality==='function')return G.quality()===0;
+ return localStorage.getItem('legend_q')==='0'}catch(e){return false}}
+function escHtml(t){return String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function cap(){if(S.cap)return S.cap;
- const st=document.createElement('style');st.textContent='@keyframes commPop{0%{transform:translateX(-50%) scale(.82)}55%{transform:translateX(-50%) scale(1.06)}100%{transform:translateX(-50%) scale(1)}}@media (prefers-reduced-motion:reduce){#commcap{animation:none!important}}';
+ const st=document.createElement('style');st.textContent=
+  '@keyframes commPop{0%{transform:translateX(-50%) translateY(14px) scale(.94);opacity:0}55%{transform:translateX(-50%) translateY(0) scale(1.03);opacity:1}100%{transform:translateX(-50%) scale(1);opacity:1}}'
+  +'#commcap .ccChip{display:inline-block;background:linear-gradient(135deg,#fff3c4,#c9a24a);color:#0a1220;font-size:10.5px;font-weight:1000;letter-spacing:.14em;border-radius:999px;padding:2px 12px;margin-bottom:5px;box-shadow:0 6px 16px #0009}'
+  +'#commcap .ccTxt{display:block}'
+  +'#commcap:before{content:"";position:absolute;top:0;bottom:0;right:0;width:5px;border-radius:14px;background:linear-gradient(180deg,#26c06a,#e5c46e)}'
+  +'#commcap.goal:before{background:linear-gradient(180deg,#ffd23f,#ff8a3d)}'
+  +'@media (prefers-reduced-motion:reduce){#commcap{animation:none!important}}';
  document.head.appendChild(st);
  const d=document.createElement('div');d.id='commcap';
- d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:172px;z-index:95;max-width:86vw;box-sizing:border-box;padding:10px 18px 13px;border-radius:14px;background:linear-gradient(180deg,#0b1330e8,#05080fd9);color:#fff;font:800 16px/1.75 system-ui,sans-serif;text-align:center;direction:rtl;white-space:normal;word-break:break-word;pointer-events:none;opacity:0;transition:opacity .18s;border:1px solid #c6ff3d55;box-shadow:0 8px 26px #000a;text-shadow:0 1px 3px #000';
+ d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:172px;z-index:95;max-width:86vw;box-sizing:border-box;padding:10px 20px 13px;border-radius:14px;background:linear-gradient(160deg,rgba(10,23,48,.94),rgba(4,18,10,.94));color:#fff;font:800 16px/1.75 system-ui,sans-serif;text-align:center;direction:rtl;white-space:normal;word-break:break-word;pointer-events:none;opacity:0;transition:opacity .18s;border:1px solid #e5c46e66;box-shadow:0 14px 36px #000b;text-shadow:0 1px 3px #000;overflow:hidden';
  document.body.appendChild(d);S.cap=d;return d}
-function showCap(t,cat){if(!t)return;const d=cap();d.textContent=t;
+function showCap(t,cat){if(!t)return;const d=cap();
  const big=(cat==='goal'||cat==='full'||cat==='penalty');
- d.style.fontSize=big?'20px':'16px';d.style.borderColor=cat==='goal'?'#ffd23f':'#c6ff3d55';
+ const lq=commLowQ();
+ /* broadcast lower-third: event chip over the line; weak devices get the
+    same readable card with no blur and no pop animation */
+ d.innerHTML='<span class="ccChip">'+escHtml(LBL[cat]||'تعليق')+'</span><span class="ccTxt">'+escHtml(t)+'</span>';
+ S.capText=t;
+ d.className=cat==='goal'?'goal':'';
+ d.style.backdropFilter=lq?'none':'blur(9px)';
+ d.style.fontSize=big?'20px':'16px';d.style.borderColor=cat==='goal'?'#ffd23f':'#e5c46e66';
  d.style.color=cat==='goal'?'#fff7d6':'#fff';
- d.style.animation='none';void d.offsetWidth;d.style.animation='commPop .45s ease both';
+ d.style.animation='none';void d.offsetWidth;
+ if(!lq)d.style.animation='commPop .45s ease both';
  /* reading time scales with line length, clamped so it never lingers */
  const dur=Math.max(big?4200:3000,Math.min(6000,1800+t.length*55));
  d.style.opacity='1';S.capPri=PRI[cat]||0;S.capCat=cat;S.capSince=Date.now();S.capUntil=S.capSince+dur;
@@ -275,12 +337,13 @@ function emit(cat,opt){
   return true;
  }catch(e){return false}}
 window.COMM={emit:emit,setEnabled:setOn,enabled:on,ready:()=>S.ready,
- debug:()=>({man:!!S.man,err:S.manErr,cats:Object.keys(S.clips),cur:S.cur?S.cur.src:'',pri:S.curPri,capCat:S.capCat,duck:!!window.__commDuck,on:on()}),
+ debug:()=>({man:!!S.man,err:S.manErr,cats:Object.keys(S.clips),cur:S.cur?S.cur.src:'',pri:S.curPri,capCat:S.capCat,capText:S.capText||'',lowQ:commLowQ(),duck:!!window.__commDuck,on:on()}),
  stop:stop,preload:loadCat,line:pickLine,
  /* coordinator hooks: story snapshot + feed context without a caption */
  context:()=>{const ctx=liveCtx({});return{minute:ctx.minute,score:ctx.score,diff:ctx.diff,
    star:!!ctx.star,wasTrailing:STORY.wasTrailing,tally:Object.assign({},STORY.tally),
    chances:STORY.chances.length,saves:STORY.saves.length,corners:STORY.corners.length}},
- note:(cat,opt)=>noteEvent(cat,opt)};
+ note:(cat,opt)=>noteEvent(cat,opt),
+ pools:()=>{const o={};Object.keys(LINES).forEach(k=>o[k]=LINES[k].length);return o}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
 })();

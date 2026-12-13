@@ -71,7 +71,10 @@ function makeEnv(opts={}) {
                if (!due) break; timers.splice(timers.indexOf(due),1); due.fn(); } };
   env.fire = t => (listeners[t]||[]).forEach(f=>f());
   env.caption = () => sandbox.document.body.children.find(c=>c.id==='commcap');
-  env.capText = () => { const c = env.caption(); return c ? c.textContent : ''; };
+  env.capText = () => { const c = env.caption(); if (!c) return '';
+    /* caption is a lower-third (chip + text spans via innerHTML); the fake
+       DOM does not derive textContent from innerHTML, so strip tags here */
+    return c.textContent || String(c.innerHTML || '').replace(/<[^>]*>/g, ' '); };
   env.horns = () => env.oscs.filter(o=>o.type==='sawtooth').length;
   env.whistles = () => env.oscs.filter(o=>o.type==='sine'&&o.frequency.value>1000).length;
   env.thumps = () => env.oscs.filter(o=>o.type==='sine'&&o.frequency.value>40&&o.frequency.value<200).length;

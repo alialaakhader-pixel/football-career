@@ -386,8 +386,115 @@ function fakeCharacter(THREE) {
     const sp = C.computeFace(o, {});
     ok('all sliders ' + v + ' -> finite positive parts',
       [...sp.parts, ...sp.hair, ...sp.beard].every(p =>
-        p.slice(2).every(Number.isFinite) && p[5] > 0 && p[6] > 0 && p[7] > 0));
+        p.slice(2, 11).every(Number.isFinite) && p[5] > 0 && p[6] > 0 && p[7] > 0 &&
+        (!p[11] || p[11].every(v => v > 0 && v <= 1))));
   }
+}
+
+/* ---- واقعية أعلى: بشرة متوازنة + تشريح + أساليب جديدة + UV/tint ---- */
+{
+  const { FE } = makeEnv(); const C = FE._core;
+  const lums = C.SKINS.map(C.lumHex);
+  ok('skin palette >= 16 tones', C.SKINS.length >= 16, C.SKINS.length + ' tones');
+  ok('lightest skin truly light (lum>.8)', lums[0] > .8, lums[0].toFixed(3));
+  ok('deepest skin warm brown, not near-black (.04<lum<.08)',
+    lums[lums.length-1] > .04 && lums[lums.length-1] < .08, lums[lums.length-1].toFixed(3));
+  ok('skin luminance monotonic, even steps',
+    lums.every((l,i) => i === 0 || (l < lums[i-1] && lums[i-1]-l < .13)));
+  const rgb = h => [1,3,5].map(i => parseInt(h.slice(i,i+2),16));
+  for (const skin of [C.SKINS[0], C.SKINS[8], C.SKINS[C.SKINS.length-1]]) {
+    const d = C.derivedColors(skin), [sr,sg] = rgb(skin), [lr,lg] = rgb(d.lip);
+    ok('derived lip pinker/redder than skin ' + skin, (lr-lg) > (sr-sg), d.lip);
+    ok('derived mark visible but not black on ' + skin,
+      C.lumHex(d.mark) < C.lumHex(skin) && C.lumHex(d.mark) > .008, d.mark);
+    ok('derived dimple not a black patch on ' + skin,
+      C.lumHex(d.dimple) > C.lumHex(skin) * .45, d.dimple);
+  }
+  ok('deep skin scar lighter than skin',
+    C.lumHex(C.derivedColors(C.SKINS.at(-1)).scar) > C.lumHex(C.SKINS.at(-1)));
+  ok('47 sliders incl realism set', C.SLIDER_KEYS.length >= 47 &&
+    ['eyeDepth','browLen','noseCurve','smileLine','chinCleft','hairLine']
+      .every(k => C.SLIDER_KEYS.includes(k) && C.SLIDERS.some(r => r[1] === k)));
+  const base = C.computeFace(C.DEFAULT_FACE, {});
+  const irisZ = sp => sp.parts.find(q => q[1] === 'iris')[4];
+  ok('eyeDepth recesses/protrudes eyes',
+    irisZ(C.computeFace({...C.DEFAULT_FACE,eyeDepth:1},{})) < irisZ(base) &&
+    irisZ(C.computeFace({...C.DEFAULT_FACE,eyeDepth:-1},{})) > irisZ(base));
+  const browSpread = sp => { const xs = sp.parts.filter(q => q[1]==='hair' && q[3]>-.05 && q[3]<-.03).map(q=>q[2]);
+    return Math.max(...xs)-Math.min(...xs) };
+  ok('browLen spreads brow segments',
+    browSpread(C.computeFace({...C.DEFAULT_FACE,browLen:1},{})) > browSpread(base));
+  const hairTopY = sp => Math.max(...sp.hair.map(q => q[3]));
+  ok('hairLine lowers/raises hair',
+    hairTopY(C.computeFace({...C.DEFAULT_FACE,hairLine:1},{})) < hairTopY(base) &&
+    hairTopY(C.computeFace({...C.DEFAULT_FACE,hairLine:-1},{})) > hairTopY(base));
+  ok('anatomy detail: catchlights + lashes + cheek flush tint',
+    base.parts.filter(q => q[1] === 'eyeW').length >= 4 &&
+    base.parts.some(q => q[1] === 'skin' && q[11] && q[11][1] < .87 && q[11][0] === 1) &&
+    base.parts.filter(q => q[1] === 'hair' && Math.abs(q[3] + .05) < .012).length >= 2);
+  ok('hair parts carry strand tint variation',
+    new Set(C.computeFace({...C.DEFAULT_FACE,hairCut:6},{}).hair.map(q => q[11] && q[11][0].toFixed(3))).size >= 2);
+  ok('catalogues widened', C.HAIR_CUTS.length >= 31 && C.BEARDS.length >= 12 &&
+     C.GLASSES.length >= 7 && C.HATS.length >= 7 && C.EARRINGS.length >= 5);
+  for (const cut of [25,26,27,28,29,30])
+    ok('new cut ' + C.HAIR_CUTS[cut][0] + ' has parts', C.hairPartsFor(cut,0,0).length >= 3);
+  for (const b of [8,9,10,11])
+    ok('new beard ' + C.BEARDS[b][0] + ' has parts', C.beardPartsFor(b,0).length >= 2);
+  const aviator = C.computeFace({...C.DEFAULT_FACE,glassesStyle:5},{});
+  const round = C.computeFace({...C.DEFAULT_FACE,glassesStyle:1},{});
+  ok('aviator double bridge (more frame parts than round)',
+    aviator.accessories.filter(q=>q[1]==='glasses').length >
+    round.accessories.filter(q=>q[1]==='glasses').length);
+  for (const h of [5,6])
+    ok('new hat ' + C.HATS[h][0], C.computeFace({...C.DEFAULT_FACE,hatStyle:h},{})
+      .accessories.filter(q=>q[1]==='hat').length >= 2);
+  ok('drop earring two parts', C.computeFace({...C.DEFAULT_FACE,earring:4},{})
+    .accessories.filter(q=>q[1]==='earring').length === 2);
+  ok('presets >= 19, skins balanced', C.PRESETS.length >= 19 &&
+    C.PRESETS.every(pr => { const l = C.lumHex(pr[2]); return l > .04 && l < .87 }));
+  const svgNew = FE.faceSVG({hairCut:25,beardStyle:9,glassesStyle:5,hatStyle:5,earring:4},
+    {skin:'#c68642',hair:'#111111'},64);
+  ok('faceSVG renders new styles', svgNew.startsWith('<svg') &&
+    svgNew !== FE.faceSVG({},{skin:'#c68642',hair:'#111111'},64));
+}
+/* ---- ترحيل: حقول الواقعية محايدة على وجه قديم + حدث face:change ---- */
+{
+  const env = makeEnv({ legend_av_v1: JSON.stringify(
+    { on:true, skin:'#33200f', hair:'#1c120c', style:0, name:'نجم',
+      face:{ jaw:.5, hairCut:0 } }) });
+  const p = env.FE.params();
+  ok('old deep skin hex preserved verbatim (no forced recolor)', env.FE._core.avatar().skin === '#33200f');
+  ok('realism sliders neutral on old face',
+    ['eyeDepth','browLen','noseCurve','smileLine','chinCleft','hairLine'].every(k => p[k] === 0));
+  const events = [];
+  env.window.CustomEvent = class { constructor(t,o){ this.type=t; this.detail=o&&o.detail } };
+  env.window.dispatchEvent = e => { events.push(e); return true };
+  env.FE.save({ ...p, eyeDepth:.6 }, { skin:'#865434', hair:'#151515' });
+  ok('save broadcasts face:change with params+colors',
+    events.length === 1 && events[0].type === 'face:change' &&
+    events[0].detail.face.eyeDepth === .6 && events[0].detail.skin === '#865434');
+}
+/* ---- merged geometry carries uv+color for g3d realism maps ---- */
+{
+  const env = makeEnv({ legend_av_v1: JSON.stringify(
+    { on:true, skin:'#c68642', hair:'#151515', style:0, name:'نجم', face:{ hairCut:6 } }) });
+  const THREE = fakeTHREE();
+  const OrigGeo = THREE.BufferGeometry;
+  THREE.BufferGeometry = class extends OrigGeo {
+    constructor(){ super(); this.attrs = {} }
+    setAttribute(name, attr){ this.attrs[name] = attr }
+  };
+  const { root, head } = fakeCharacter(THREE);
+  ok('applyTo for uv check', env.FE.applyTo(root, THREE) === true);
+  const grp = head.children.find(c => c.name === 'FaceEditor');
+  ok('every merged mesh has position/normal/uv/color',
+    grp.children.every(m => ['position','normal','uv','color']
+      .every(a => m.geometry.attrs[a] && m.geometry.attrs[a].array.length > 0)));
+  const skinMesh = grp.children.find(m => m.name === 'Face_skin');
+  ok('skin vertex tints in (0,1], some shaded',
+    skinMesh.geometry.attrs.color.array.every(v => v > 0 && v <= 1) &&
+    skinMesh.geometry.attrs.color.array.some(v => v < .95));
+  ok('skin material vertexColors on', skinMesh.material.vertexColors === true);
 }
 
 console.log(fails ? `\n${fails} FAILURES` : '\nALL PASS');

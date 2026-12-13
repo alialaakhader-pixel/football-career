@@ -146,5 +146,10 @@ ok('FACE_EDITOR.applyTo called defensively for avatar',
 ok('locomotion clips untouched (upright gait)',
    src.includes("Jog:'93bbfe34'") && src.includes("Run:'mocaprun01'"));
 
+ok('crowd density setter + full-count instancing', src.includes('G.setCrowdDensity=function') &&
+   src.includes('m.userData.full=N'));
+ok('blob shadow opacity tuned by quality', src.includes('n.userData.blob') &&
+   src.includes("q===0?.55:.4"));
+ok('one stadium rim light (fragment cost)', !src.includes('rim2'));
 console.log(fails ? ('\n' + fails + ' FAILURES') : '\nALL PASS');
 process.exit(fails ? 1 : 0);

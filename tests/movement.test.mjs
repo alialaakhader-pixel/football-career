@@ -14,7 +14,7 @@ ok('ball receive does not teleport', idx.includes('if(Math.hypot(B.x-p.x,B.y-p.y
 ok('gamepad stick + buttons polled', idx.includes('full gamepad control'));
 ok('sprint gait band exists', g3d.includes("w.Sprint=band(78,92)"));
 ok('no phase-sync into a falling take', !g3d.includes('same stride phase'));
-ok('forward lean small and capped', g3d.includes('const leanX=cl2(along/2600,-.06,.08)'));
+ok('forward lean via capped leanCalc', g3d.includes('leanCalc(along,side,sp)'));
 ok('kick leg not double-driven', g3d.includes('if(c.rleg&&!c.q)'));
 ok('ball rolls on world axis', g3d.includes('rotateOnWorldAxis(BAX'));
 
@@ -208,8 +208,8 @@ ok('no legend_3d off switch', !idx.includes('legend_3d'));
 
 // --- cache / 2D removal / loading / FIFA flick map ---
 const sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-ok('sw cache version bumped', sw.includes("el6-media-v12"));
-ok('sw code is network-only (never cached)', sw.includes('NETWORK-FIRST') && sw.includes('el6-code-v12'));
+ok('sw cache version bumped', sw.includes("el6-media-v13"));
+ok('sw code is network-first (never stale)', sw.includes('NETWORK-FIRST') && sw.includes('el6-code-v13'));
 ok('sw skipWaiting + claim + delete old', sw.includes('skipWaiting') && sw.includes('clients.claim') && sw.includes('caches.delete'));
 ok('sw registration checks updates', idx.includes("updateViaCache:'none'") && idx.includes('controllerchange'));
 ok('no 2D match fallback draw', !idx.includes('function drawP') && idx.includes('3D only: never fall back'));
@@ -225,7 +225,7 @@ ok('flick map includes through button', ui4.includes("through:{up:['hlob'"));
 ok('flick right on pass = short pass', ui4.includes("right:['short','قصيرة']"));
 ok('flick through routes to pass2', ui4.includes("f.act==='through')IN.pass2=m"));
 ok('script versions bumped for cache busting', idx.includes('aaa-20261213-7'));
-ok('visible build badge', idx.includes('EL6 AAA') && idx.includes('v2026.12.13-19'));
+ok('visible build badge', idx.includes('EL6 AAA') && /v2026\.12\.13-(19|2\d)/.test(idx));
 ok('broadcast camera default', g3d.includes('[19,31,0,7]') && g3d.includes('legend_cm_v4'));
 ok('checker mow pitch', g3d.includes('(i+j)%2'));
 ok('sky dome present', g3d.includes('SphereGeometry(380'));
@@ -235,5 +235,44 @@ ok('soft blob shadows', g3d.includes('function blobShadow') && g3d.includes('blo
 ok('floodlight cones', g3d.includes('ConeGeometry(17,46'));
 ok('LED boards scroll', g3d.includes('G.adT.offset.x'));
 ok('muted crowd palette', g3d.includes("0x33507e,0x1b3fa0,0xd6dce8"));
+// --- pure g3d helpers: facing directions, torso lean, render scale, LOD ---
+const pureM = g3d.match(/\/\* PURE-BEGIN[\s\S]*?\/\* PURE-END \*\//);
+ok('PURE block found', !!pureM);
+const PURE = eval(pureM[0] + ';({facingYaw,leanCalc,renderScaleFor,shadowSizeFor,crowdVisibleCount,animStride,previewPlan})');
+// model front +Z rotated by yaw: front vector = (sin yaw, cos yaw) in (x, z=y-field)
+for (const [fx, fy, name] of [[0,-1,'up-field'],[1,0,'right'],[0,1,'toward camera'],[-1,0,'left'],
+    [0.707,-0.707,'up-right'],[-0.707,0.707,'down-left']]) {
+  const yaw = PURE.facingYaw(fx, fy);
+  ok('facing ' + name + ' front matches move dir',
+     Math.abs(Math.sin(yaw) - fx) < 1e-3 && Math.abs(Math.cos(yaw) - fy) < 1e-3,
+     'yaw=' + yaw.toFixed(3));
+}
+const leanMax = PURE.leanCalc(5000, 5000, 99), leanBack = PURE.leanCalc(-5000, -5000, 0);
+ok('lean hard-capped (accel spike cannot tip player)',
+   leanMax.x <= 0.09 && Math.abs(leanMax.z) <= 0.05 && leanBack.x >= -0.06,
+   JSON.stringify({leanMax, leanBack}));
+ok('lean sign: accelerating forward leans forward, braking leans back',
+   PURE.leanCalc(800, 0, 60).x > 0 && PURE.leanCalc(-800, 0, 60).x < PURE.leanCalc(0, 0, 60).x);
+ok('steady sprint lean small', PURE.leanCalc(0, 0, 92).x > 0.02 && PURE.leanCalc(0, 0, 92).x < 0.05);
+ok('clip chest (<20deg) + max lean stays upright (<26deg)',
+   20 + leanMax.x * 180 / Math.PI < 26, (20 + leanMax.x * 180 / Math.PI).toFixed(1) + 'deg');
+// weak phone dpr 2.6: QL0 render scale was 1.7 (QL2 dpr cap bug), now <=1.0
+const rsWeak = PURE.renderScaleFor(0, 2.6, 1, false);
+ok('QL0 weak-phone render scale capped (pixels -61% vs old 1.7)', rsWeak <= 1.1 && (rsWeak/1.7)**2 < 0.42, 'rs=' + rsWeak.toFixed(3));
+ok('QL2 desktop still full res', PURE.renderScaleFor(2, 2, 1, false) === 2);
+ok('shadow sizes per quality', PURE.shadowSizeFor(0) === 512 && PURE.shadowSizeFor(1) === 1024 &&
+   PURE.shadowSizeFor(2) === 2048 && PURE.shadowSizeFor(2, 0) === 0);
+ok('crowd density count', PURE.crowdVisibleCount(4760, 0.3) === 1428 &&
+   PURE.crowdVisibleCount(4760, 1) === 4760 && PURE.crowdVisibleCount(4760, 0) >= 500);
+ok('anim LOD strides', PURE.animStride(10, false) === 1 && PURE.animStride(60, true) === 1 &&
+   PURE.animStride(40, false) === 2 && PURE.animStride(80, false) === 3);
+ok('preview plan weak = 30fps + adaptive pr', PURE.previewPlan(true).fpsCap === 30 &&
+   PURE.previewPlan(true).minPr < PURE.previewPlan(true).pr);
+ok('anim LOD wired with stagger', g3d.includes('animStride(c._dcam||0,i===M.ctrl)') &&
+   g3d.includes('(G._frame+i)%stride'));
+ok('hist pooled (no per-frame alloc)', g3d.includes('_histPool') && !g3d.includes('hist.push({t:now'));
+ok('stadium load has timeout fallback', g3d.includes("18000,'stadium.glb'"));
+ok('downloads parallelised in init', g3d.includes('const gltfP=') && g3d.includes('const realP=loadReal()'));
+ok('composer cached not rebuilt per rs step', g3d.includes('if(!composer){composer=new EffectComposer'));
 console.log(fails?`\n${fails} FAILURES (part 2)`:'\nALL PASS (part 2)');
 process.exit(fails?1:0);

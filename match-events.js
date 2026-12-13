@@ -6,9 +6,15 @@
    (doShoot/doPass/take/goal/awardFoul/doClear/offsideCheck/setupSetPiece/
    openLive0/endLive/openSettings/liveStep/window.__ref) دون تغيير سلوك اللعب،
    ويحقن بطاقة الإحصائيات في شاشة نهاية المباراة وشاشة الإيقاف (الإعدادات).
-   API: window.MATCH_EVENTS = {log, reset, events, stats, renderInto, install}
-   أحداث: shot(onTarget) goal pass(success,through) tackle slide clearance
-          foul card(kind:yellow|red) corner offside save block.
+   API: window.MATCH_EVENTS = {log, reset, events, stats, statsFrom,
+        playerRatings, renderInto, install}
+   أحداث: shot(onTarget,xg) goal pass(success,through) tackle slide clearance
+          foul card(kind:yellow|red) corner offside save block
+          skill(skill,quality,beat — تُستقطب من PSK _psk.lastResult)
+          possession(third — عيّنة كل ثانيتين من صاحب الكرة).
+   إحصائيات مشتقة من السجل نفسه: استحواذ٪، ثلث أخير٪، xG وفرص كبيرة،
+   تمريرات مفتاحية وصناعة، مراوغات ناجحة/محاولات ومثالية، زخم آخر ١٥ دقيقة،
+   ونجم المباراة (playerRatings) + شريط أبرز اللحظات في البطاقة.
    ملحوظة: تمريرة تنفيذ ركنية/ركلة حرة تُسجَّل بعلامة setPiece ولا تُحتسب
    في عدّاد التمريرات. مباريات التدريب (cfg.drill) لا تُحقن فيها البطاقة. */
 (function () {
@@ -24,6 +30,8 @@
   var lastLegacy = null;      // لقطة M.stats القديمة كاحتياط إن فرغ السجل
   var lastDrill = false;
   var seq = 0;
+  var lastSampleT = -99;      // آخر عيّنة استحواذ (زمن مباراة)
+  var skillSeen = {};         // team:i -> آخر seq نتيجة مهارة سُجّلت
 
   /* ---------- وصول آمن لحالة اللعبة ---------- */
   // LM متغير let في index.html: يُقرأ بالاسم المجرد لا عبر window.LM،
@@ -41,6 +49,27 @@
     return m < 0 ? 0 : (m > 90 ? 90 : m);
   }
   function isDrill(M) { return !!(M && M.cfg && M.cfg.drill); }
+  // أبعاد الملعب: PW/PH/GW ثوابت معجمية في index.html تُقرأ بالاسم المجرد
+  function pitch() {
+    var pw = 648, ph = 1000, gw = 70;
+    try { if (typeof PW === 'number' && PW > 0) pw = PW; } catch (e) {}
+    try { if (typeof PH === 'number' && PH > 0) ph = PH; } catch (e) {}
+    try { if (typeof GW === 'number' && GW > 0) gw = GW; } catch (e) {}
+    return { pw: pw, ph: ph, gw: gw };
+  }
+  // xG تقريبي بأسلوب اللعبة: مسافة + زاوية رؤية المرمى من موقع المسدد
+  function shotXg(p, mode) {
+    if (!p || typeof p.x !== 'number' || typeof p.y !== 'number') return 0;
+    var d = pitch(), goalY = p.t === 1 ? d.ph : 0;
+    var gx0 = (d.pw - d.gw) / 2, gx1 = (d.pw + d.gw) / 2;
+    var distC = Math.hypot(p.x - d.pw / 2, p.y - goalY);
+    var a1 = Math.atan2(goalY - p.y, gx0 - p.x), a2 = Math.atan2(goalY - p.y, gx1 - p.x);
+    var ang = Math.abs(a2 - a1); if (ang > Math.PI) ang = 2 * Math.PI - ang;
+    var xg = 1.25 * Math.exp(-distC / (d.ph * 0.135)) * Math.max(0.12, Math.min(1.15, ang / 0.62));
+    if (mode === 'chip') xg *= 0.85;
+    if (mode === 'pow') xg *= 0.92;
+    return Math.round(Math.max(0.01, Math.min(0.92, xg)) * 1000) / 1000;
+  }
 
   /* ---------- التسجيل ---------- */
   function push(type, team, extra) {
@@ -92,11 +121,36 @@
     pendingPass.ev.success = !!ok;
     pendingPass = null;
   }
+  // عيّنة استحواذ كل ثانيتين + استقطاب نتائج مهارات PSK دون أي خطاف جديد
+  function sampleAndSkills(M, now) {
+    if (isDrill(M) || M.over) return;
+    var B = M.ball;
+    if (B && B.own && now - lastSampleT >= 2) {
+      lastSampleT = now;
+      var ph = pitch().ph;
+      var prog = B.own.t === 1 ? B.y / ph : (ph - B.y) / ph; // تقدّم صاحب الكرة نحو مرمى الخصم
+      push('possession', B.own.t, { third: prog > 0.66 ? 'final' : prog > 0.33 ? 'mid' : 'own' });
+    }
+    if (M.P) for (var i = 0; i < M.P.length; i++) {
+      var p = M.P[i], lr = p && p._psk && p._psk.lastResult;
+      if (!lr || typeof lr.seq !== 'number') continue;
+      var key = p.t + ':' + p.i;
+      if (skillSeen[key] === lr.seq) continue;
+      skillSeen[key] = lr.seq;
+      if (lr.quality === 'whiff') continue; // استعراض بلا مدافع: ليست مراوغة
+      var ex = playerExtra(p);
+      ex.skill = lr.skill; ex.quality = lr.quality; ex.beat = lr.beat || 0;
+      ex.won = lr.quality === 'success' || lr.quality === 'perfect';
+      ex.perfect = lr.quality === 'perfect';
+      push('skill', p.t, ex);
+    }
+  }
   // فحص دوري خفيف (يُستدعى بعد كل liveStep): إبعاد الحارس + انتهاء المهلة
   function poll() {
     var M = curM();
     if (!M) return;
     var now = M.t || 0;
+    try { sampleAndSkills(M, now); } catch (e) {}
     if (pendingShot) {
       if (gkTouchedSince(M, pendingShot.t, 1 - teamIdx(pendingShot.team)) &&
           !(M.ball && M.ball.own && M.ball.own.gk)) {
@@ -112,7 +166,10 @@
       shots: 0, onTarget: 0, goals: 0, passes: 0, passesOk: 0, passAcc: 0,
       through: 0, throughOk: 0, tackles: 0, slides: 0, clearances: 0,
       fouls: 0, cards: 0, yellow: 0, red: 0, corners: 0, offsides: 0,
-      saves: 0, blocked: 0
+      saves: 0, blocked: 0,
+      xg: 0, bigChances: 0, keyPasses: 0, assists: 0,
+      skills: 0, skillsWon: 0, skillPerfect: 0, beats: 0,
+      possSamples: 0, poss: 0, finalThird: 0, momentum: 0
     };
   }
   function statsFrom(evts) {
@@ -168,13 +225,109 @@
         case 'corner': s.corners++; break;
         case 'offside': s.offsides++; break;
         case 'block': s.blocked++; break;
+        case 'shot':
+          if (typeof ev.xg === 'number') { s.xg += ev.xg; if (ev.xg >= 0.35) s.bigChances++; }
+          break;
+        case 'skill':
+          s.skills++; if (ev.won) s.skillsWon++;
+          if (ev.perfect) s.skillPerfect++;
+          s.beats += ev.beat || 0;
+          break;
+        case 'possession':
+          s.possSamples++;
+          if (ev.third === 'final') s._final = (s._final || 0) + 1;
+          break;
       }
     }
+    // تمريرة مفتاحية/صناعة: تمريرة ناجحة يعقبها تسديد/هدف لزميل آخر خلال ٩ ثوانٍ
+    for (var j = 0; j < list.length; j++) {
+      var pv = list[j];
+      if (!pv || pv.type !== 'pass' || !pv.success || pv.setPiece) continue;
+      var kpCounted = false;
+      for (var m2 = j + 1; m2 < list.length; m2++) {
+        var nv = list[m2];
+        if (!nv || (nv.t || 0) - (pv.t || 0) > 9) break;
+        if (nv.team !== pv.team) continue;
+        if (nv.type === 'shot' && nv.pi !== pv.pi && !kpCounted) {
+          kpCounted = true; out[pv.team].keyPasses++; // أكمل البحث: قد يتحول لهدف = صناعة
+        }
+        if (nv.type === 'goal' && nv.pi !== pv.pi) {
+          if (!kpCounted) out[pv.team].keyPasses++;
+          out[pv.team].assists++;
+          break;
+        }
+      }
+    }
+    // الزخم: أحداث آخر ١٥ دقيقة لعب بأوزان، كنسبة من مجموع الفريقين
+    var maxMin = 0;
+    for (var q = 0; q < list.length; q++) if (list[q] && list[q].min > maxMin) maxMin = list[q].min;
+    var momRaw = { h: 0, a: 0 };
+    for (var w = 0; w < list.length; w++) {
+      var mv = list[w];
+      if (!mv || !momRaw.hasOwnProperty(mv.team) || mv.min < maxMin - 15) continue;
+      var wt = mv.type === 'goal' ? 5 : mv.type === 'save' ? 1.5
+        : mv.type === 'shot' ? (mv.onTarget ? 2 : 1)
+        : mv.type === 'skill' ? (mv.won ? 1.2 : -0.4)
+        : mv.type === 'tackle' || mv.type === 'corner' ? 1
+        : mv.type === 'foul' ? -0.5 : mv.type === 'card' ? -1.5 : 0;
+      momRaw[mv.team] += wt;
+    }
+    var possTot = out.h.possSamples + out.a.possSamples;
+    var momTot = Math.max(0, momRaw.h) + Math.max(0, momRaw.a);
     ['h', 'a'].forEach(function (k) {
       var s = out[k];
       s.passAcc = s.passes ? Math.round(s.passesOk / s.passes * 100) : 0;
+      s.xg = Math.round(s.xg * 100) / 100;
+      s.poss = possTot ? Math.round(s.possSamples / possTot * 100) : 0;
+      s.finalThird = s.possSamples ? Math.round((s._final || 0) / s.possSamples * 100) : 0;
+      delete s._final;
+      s.momentum = momTot ? Math.round(Math.max(0, momRaw[k]) / momTot * 100) : 0;
     });
     return out;
+  }
+
+  // تقييم لاعبين من السجل: هدف وصناعة وتصدٍّ ومراوغة وافتكاك، وخصم للأخطاء
+  function playerRatings(evts) {
+    var list = Array.isArray(evts) ? evts : logArr;
+    var map = {};
+    function rec(ev) {
+      if (!ev || ev.pi == null) return null;
+      var key = ev.team + ':' + ev.pi;
+      if (!map[key]) map[key] = { player: ev.player || ('لاعب ' + (ev.pi + 1)), team: ev.team,
+        user: !!ev.user, pts: 0, goals: 0, assists: 0, saves: 0, skillsWon: 0, tackles: 0 };
+      return map[key];
+    }
+    for (var i = 0; i < list.length; i++) {
+      var ev = list[i], r = rec(ev);
+      if (!r) continue;
+      switch (ev.type) {
+        case 'goal': if (!ev.ownGoal) { r.pts += 3; r.goals++; } break;
+        case 'shot': r.pts += ev.onTarget ? 0.5 : 0.15; break;
+        case 'save': r.pts += 1.2; r.saves++; break;
+        case 'tackle': r.pts += 0.5; r.tackles++; break;
+        case 'clearance': r.pts += 0.25; break;
+        case 'skill': r.pts += ev.perfect ? 1 : ev.won ? 0.6 : -0.3; if (ev.won) r.skillsWon++; break;
+        case 'pass': if (ev.success && ev.through) r.pts += 0.35; break;
+        case 'foul': r.pts -= 0.4; break;
+        case 'card': r.pts -= ev.kind === 'red' ? 2.5 : 1; break;
+      }
+    }
+    // الصناعة تُنسب للممرّر (نفس قاعدة التمريرة المفتاحية)
+    for (var j = 0; j < list.length; j++) {
+      var pv = list[j];
+      if (!pv || pv.type !== 'pass' || !pv.success || pv.setPiece) continue;
+      for (var m2 = j + 1; m2 < list.length; m2++) {
+        var nv = list[m2];
+        if (!nv || (nv.t || 0) - (pv.t || 0) > 9) break;
+        if (nv.team === pv.team && nv.type === 'goal' && nv.pi !== pv.pi) {
+          var pr = rec(pv); if (pr) { pr.pts += 2; pr.assists++; }
+          break;
+        }
+      }
+    }
+    return Object.keys(map).map(function (k) {
+      var r = map[k]; r.pts = Math.round(r.pts * 10) / 10; return r;
+    }).sort(function (x, y) { return y.pts - x.pts; });
   }
 
   /* ---------- العرض (هوية كحلي/أزرق كهربائي) ---------- */
@@ -184,12 +337,22 @@
     });
   }
   var ROWS = [
+    ['الاستحواذ', function (s) { return s.poss + '%'; }, function (s) { return s.poss; }],
+    ['في الثلث الأخير', function (s) { return s.finalThird + '%'; }, function (s) { return s.finalThird; }],
+    ['الزخم (آخر ١٥ د)', function (s) { return s.momentum + '%'; }, function (s) { return s.momentum; }],
     ['التسديدات', function (s) { return s.shots; }],
     ['على المرمى', function (s) { return s.onTarget; }],
     ['الأهداف', function (s) { return s.goals; }],
+    ['الأهداف المتوقعة xG', function (s) { return s.xg.toFixed(2); }, function (s) { return s.xg; }],
+    ['فرص كبيرة', function (s) { return s.bigChances; }],
     ['التمريرات', function (s) { return s.passesOk + '/' + s.passes; },
      function (s) { return s.passAcc; }, function (s) { return s.passAcc + '%'; }],
     ['البينيات', function (s) { return s.throughOk + '/' + s.through; }],
+    ['تمريرات مفتاحية', function (s) { return s.keyPasses; }],
+    ['الصناعة', function (s) { return s.assists; }],
+    ['المراوغات الناجحة', function (s) { return s.skillsWon + '/' + s.skills; },
+     function (s) { return s.skillsWon; },
+     function (s) { return s.skillPerfect ? '🌟' + s.skillPerfect : ''; }],
     ['الافتكاكات', function (s) { return s.tackles; }],
     ['الانزلاقات', function (s) { return s.slides; }],
     ['التشتيتات', function (s) { return s.clearances; }],
@@ -217,12 +380,27 @@
         '<i style="display:block;flex:1;background:#3a4a6b"></i></div></div>' +
         '<b style="text-align:center;color:#eaf2ff">' + esc(av) + aExtra + '</b></div>';
     }).join('');
+    // نجم المباراة + أبرز اللحظات من السجل نفسه
+    var star = playerRatings(logArr)[0];
+    var starHTML = star && star.pts > 0
+      ? '<div style="text-align:center;margin-top:8px;padding-top:8px;border-top:1px solid #1f63e033">' +
+        '⭐ نجم المباراة: <b>' + esc(star.player) + '</b> <small style="color:#7db4ff">(' +
+        (star.team === 'h' ? esc(names.h) : esc(names.a)) + ')</small></div>' : '';
+    var ICON = { goal: '⚽', save: '🧤', card: '🟨', corner: '🚩' };
+    var moments = logArr.filter(function (e) {
+      return e && (ICON[e.type] || (e.type === 'skill' && e.perfect));
+    }).slice(-8).map(function (e) {
+      var ic = e.type === 'card' && e.kind === 'red' ? '🟥' : e.type === 'skill' ? '🌟' : ICON[e.type];
+      return '<span style="white-space:nowrap">' + ic + ' ' + e.min + '\' ' + esc(e.player || '') + '</span>';
+    }).join(' · ');
+    var momentsHTML = moments
+      ? '<div style="margin-top:6px;text-align:center;color:#aebdd8;font-size:12px;line-height:1.9">' + moments + '</div>' : '';
     return '<div dir="rtl" style="background:linear-gradient(160deg,#0a1834,#071630);border:1px solid #1f63e055;' +
       'border-radius:14px;padding:12px 14px;margin:10px 0;color:#eaf2ff;font-family:inherit">' +
       '<div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin-bottom:6px">' +
       '<b style="text-align:center;color:#5b9bff">' + esc(names.h) + '</b>' +
       '<span style="color:#aebdd8;font-size:12px;letter-spacing:1px">إحصائيات المباراة</span>' +
-      '<b style="text-align:center;color:#dbe7ff">' + esc(names.a) + '</b></div>' + rows + '</div>';
+      '<b style="text-align:center;color:#dbe7ff">' + esc(names.a) + '</b></div>' + rows + starHTML + momentsHTML + '</div>';
   }
   function legacyHTML() {
     var L = lastLegacy;
@@ -296,6 +474,7 @@
   /* ---------- إعادة التهيئة ---------- */
   function reset(cfg) {
     logArr = []; pendingShot = null; pendingPass = null; seq = 0;
+    lastSampleT = -99; skillSeen = {};
     var M = curM();
     var c = cfg || (M && M.cfg) || {};
     names = { h: c.homeName || 'فريقي', a: c.awayName || 'الخصم' };
@@ -331,11 +510,12 @@
       return function (p, mode) {
         var M = curM();
         var sp = M && M.setPiece && M.setPiece.taker === p ? M.setPiece.kind : null;
+        var xg = shotXg(p, mode);
         var r = orig.apply(this, arguments);
         try {
           if (r === true && p) {
             resolveShot('superseded'); resolvePass(false);
-            var ex = playerExtra(p); ex.mode = mode || 'normal'; ex.onTarget = false;
+            var ex = playerExtra(p); ex.mode = mode || 'normal'; ex.onTarget = false; ex.xg = xg;
             if (sp) ex.setPiece = sp;
             var ev = push('shot', p.t, ex);
             pendingShot = { ev: ev, team: ev.team, t: M ? (M.t || 0) : 0 };
@@ -529,6 +709,8 @@
     },
     stats: function () { return statsFrom(logArr); },
     statsFrom: statsFrom,
+    playerRatings: playerRatings,
+    shotXg: shotXg,
     renderInto: renderInto,
     install: install,
     names: function () { return { h: names.h, a: names.a }; },

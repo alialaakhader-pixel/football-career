@@ -1,5 +1,5 @@
 /* ============================================================================
-   pro-skills.js — EL6 AAA v15: pro dribbling skills + smarter AI + keeper brain
+   pro-skills.js — EL6 AAA v16: pro dribbling skills + smarter AI + keeper brain
    ----------------------------------------------------------------------------
    Pure-logic module (no DOM, no rendering). Works in the browser as
    window.PSK and in Node via module.exports, so tests/pro-skills.test.mjs
@@ -14,6 +14,17 @@
      doubleRoulette روليت مزدوج        two chained 360s
      reverseElastico إلاستيكو عكسي     fake outside, snap back inside
      nutmeg         بين القدمين        ball through the legs, run round
+     laCroqueta     لا كروكيتا         foot-to-foot shift across the body, burst out
+     scoopTurn      سكوب تيرن          sole-drag turn away from a man behind/side
+
+   v16 depth: the defender READS a repeated move (same skill vs same man
+   inside 20s loses chance, contextual/AI picks vary instead), a lunging
+   defender's momentum helps you, a second man ARRIVING during the move
+   cuts the effective chance at resolution, losing the ball mid-move
+   cancels it (no free freeze), perfect moves refund a little stamina,
+   chains burst faster. Every resolution lands in p._psk.lastResult
+   {seq,skill,quality,beat,...} so match-events.js can log it by polling
+   — no extra index.html hook needed for skill stats.
 
    Every skill is a real mechanic, not a button skin:
      - timing window: the defender must be inside the skill's ideal range
@@ -101,6 +112,12 @@
     { id: 'nutmeg', ar: 'بين القدمين', en: 'Nutmeg', diff: .66, dur: .62, cd: 2.0, cost: 3.4,
       range: [16, 26, 44, 62], cone: .55, exit: 198, resolveAt: .48, skty: 0, ballH: 0, kk: 2,
       exitDeg: 40, needsSpeed: 0, precise: 1 },
+    { id: 'laCroqueta', ar: 'لا كروكيتا', en: 'La Croqueta', diff: .52, dur: .50, cd: 1.7, cost: 3.0,
+      range: [12, 20, 42, 64], cone: .25, exit: 192, resolveAt: .5, skty: 9, ballH: 0, kk: 0,
+      exitDeg: 64, needsSpeed: 0, precise: 1 },
+    { id: 'scoopTurn', ar: 'سكوب تيرن', en: 'Scoop Turn', diff: .40, dur: .62, cd: 1.8, cost: 3.0,
+      range: [10, 18, 40, 62], cone: -.55, exit: 166, resolveAt: .58, skty: 1, ballH: 0, kk: 0,
+      exitDeg: 118, needsSpeed: -1, precise: 0 },
   ];
   const BY_ID = {};
   SKILLS.forEach(s => { BY_ID[s.id] = s; });
@@ -153,13 +170,16 @@
     if (s.precise && o.sprinting) f.speed -= .04;          // precise touches at full sprint
     f.chain = o.chain ? .07 : 0;
     f.defenderSet = o.defenderSet ? -.05 : 0;              // jockeying, goal-side, balanced
+    f.read = -Math.min(2, o.read || 0) * .06;              // he has seen this move before
+    f.closing = 0;                                         // lunging man's momentum is yours
+    if (o.closing != null) f.closing = o.closing > 72 ? .05 : o.closing > 44 ? .025 : o.closing < -46 ? -.03 : 0;
     let p = 0; for (const k in f) p += f[k];
     return { p: clamp(p, .05, .94), factors: f, timing };
   }
 
   /* per-player skill state, kept on the player object like skCd/skT */
   function state(p) {
-    if (!p._psk) p._psk = { cdUntil: {}, active: null, chain: 0, chainUntil: -9, last: null, tries: 0, beats: 0 };
+    if (!p._psk) p._psk = { cdUntil: {}, active: null, chain: 0, chainUntil: -9, last: null, tries: 0, beats: 0, history: [], lastResult: null, seq: 0 };
     return p._psk;
   }
 
@@ -189,7 +209,7 @@
       const iv = norm(input.x, input.y);
       const sideDot = iv.x * right.x + iv.y * right.y;
       if (Math.abs(sideDot) > .3) sd = sideDot > 0 ? 1 : -1;
-      if (s.id === 'sharpCut' || s.id === 'doubleTouch' || s.id === 'heelOverHead') {
+      if (s.id === 'sharpCut' || s.id === 'doubleTouch' || s.id === 'heelOverHead' || s.id === 'laCroqueta') {
         dir = norm(dir.x * .35 + iv.x * .85, dir.y * .35 + iv.y * .85);
       } else if (s.id === 'reverseElastico') {
         sd = sideDot > 0 ? 1 : -1;                 // stick side = the fake
@@ -209,7 +229,10 @@
     const s = BY_ID[id]; if (!s || !p || !M) return null;
     const PW = opts.PW || 648, PH = opts.PH || 1000;
     const defs = defenders(p, M);
-    const inCone = defs.filter(d => d.dot >= s.cone - .25);
+    /* scoop turn works vs a man on ANY side (behind is its best picture,
+       dead ahead is a drag-back turn away): no cone test for it */
+    const inCone = s.id === 'scoopTurn' ? defs
+                                        : defs.filter(d => d.dot >= s.cone - .25);
     const near = inCone[0] || defs[0] || null;
     const plan = exitPlan(p, s, opts.input, defs, PW);
     const ex = p.x + plan.dir.x * 74, ey = p.y + plan.dir.y * 74;
@@ -223,15 +246,22 @@
     const defSpeed = near ? len(near.q.vx || 0, near.q.vy || 0) : 0;
     const defenderSet = !!(near && near.d < 46 && defSpeed < 34 && near.dot > .3);
     const st = state(p), now = opts.now != null ? opts.now : (M.t || 0);
+    /* has this defender seen this exact move from me recently? */
+    const defKey = near ? near.q.t + ':' + near.q.i : '';
+    const read = near ? Math.min(2, (st.history || []).filter(h => h.id === id && h.defKey === defKey && now - h.t < 20).length) : 0;
+    /* defender velocity toward the carrier: lunging in = easy to wrong-foot */
+    const closing = near && near.d > 1
+      ? -(((near.q.vx || 0) * (near.q.x - p.x) + (near.q.vy || 0) * (near.q.y - p.y)) / near.d) : 0;
     const ch = chance({
       skill: s, drib: rating(p, 'drib'), defQ: near ? rating(near.q, 'def') : 70,
       defDist: near ? near.d : 999, space, margin, extraMen, defenderSet,
       stamina: p.stamina != null ? p.stamina : 100,
       speed: len(p.vx || 0, p.vy || 0), sprinting: !!opts.sprinting,
-      chain: now < st.chainUntil,
+      chain: now < st.chainUntil, read, closing,
     });
-    const whiff = !near || near.d > s.range[3] || near.dot < s.cone - .25;
-    return { skill: s, near, defs, plan, space, margin, extraMen, whiff,
+    const whiff = !near || near.d > s.range[3] ||
+      (s.id !== 'scoopTurn' && near.dot < s.cone - .25);
+    return { skill: s, near, defs, plan, space, margin, extraMen, whiff, read, closing,
              timing: ch.timing, chance: ch.p, factors: ch.factors, PW, PH };
   }
 
@@ -243,9 +273,17 @@
     const speed = len(p.vx || 0, p.vy || 0), st = state(p), now = opts.now != null ? opts.now : (M.t || 0);
     const ready = id => !(st.cdUntil[id] > now);
     const cands = [];
-    const add = (id, score) => { if (ready(id)) cands.push([id, score]); };
+    const defKey = near.q.t + ':' + near.q.i;
+    const add = (id, score) => {
+      if (!ready(id)) return;
+      /* variety: a move he just read drops down the list */
+      const seen = (st.history || []).some(h => h.id === id && h.defKey === defKey && now - h.t < 20);
+      cands.push([id, score - (seen ? 1.25 : 0)]);
+    };
     if (near.dot > .6 && near.d >= 24 && near.d <= 46) add('nutmeg', 3.2);
+    if (near.d < 44 && near.dot < .15 && speed < 54) add('scoopTurn', 3.1);   // man behind/side: turn away
     if (near.d < 40 && speed < 46) add('bodyDribble', 3.0);
+    if (near.dot > .3 && near.d >= 19 && near.d <= 44) add('laCroqueta', 2.9);
     if (near.d >= 22 && near.d <= 50) add('doubleTouch', 2.6);
     if (speed > 58 && near.d >= 26) add('sharpCut', 2.8);
     if (near.dot > .35 && near.d >= 28 && near.d <= 54) add('dragSpin', 2.4);
@@ -286,6 +324,12 @@
     p.skCd = Math.max(p.skCd || 0, Math.min(s.cd * .5, .85));
     st.tries++; st.last = id;
     if (!chaining) st.chain = 0;
+    if (!ctx.whiff) {
+      st.history = (st.history || []).filter(h => now - h.t < 30);
+      st.history.push({ id, defKey: ctx.near ? ctx.near.q.t + ':' + ctx.near.q.i : '', t: now });
+      if (st.history.length > 14) st.history.splice(0, st.history.length - 14);
+      if ((p.user || p.t === 0) && M.stats) M.stats.skTry = (M.stats.skTry || 0) + 1;
+    }
 
     const { plan } = ctx, fwd = plan.fwd, right = plan.right, sd = plan.sd;
     /* entry move: the first touch of the skill, before resolution */
@@ -297,6 +341,8 @@
     else if (id === 'nutmeg') { p.vx = plan.dir.x * 92; p.vy = plan.dir.y * 92; }                                     // start round him
     else if (id === 'heelOverHead') { p.vx = fwd.x * Math.max(cur, 84); p.vy = fwd.y * Math.max(cur, 84); }
     else if (id === 'doubleTouch') { p.vx = p.vx * .5 + right.x * sd * 66; p.vy = p.vy * .5 + right.y * sd * 66; }
+    else if (id === 'laCroqueta') { p.vx = fwd.x * 34 + right.x * -sd * 52; p.vy = fwd.y * 34 + right.y * -sd * 52; } // first shift across
+    else if (id === 'scoopTurn') { p.vx = p.vx * .3 + right.x * sd * 44 - fwd.x * 16; p.vy = p.vy * .3 + right.y * sd * 44 - fwd.y * 16; } // sole drag, plant & turn
     else if (id === 'sharpCut') { p.vx *= .72; p.vy *= .72; }
 
     /* existing animation hooks only */
@@ -312,23 +358,34 @@
       startX: p.x, startY: p.y, ballX: B.x, ballY: B.y,
       defX: ctx.near ? ctx.near.q.x : p.x + fwd.x * 40,
       defY: ctx.near ? ctx.near.q.y : p.y + fwd.y * 40,
-      near: ctx.near ? ctx.near.q : null, rng,
+      near: ctx.near ? ctx.near.q : null, rng, extraMen0: ctx.extraMen, read: ctx.read || 0,
       hooks: opts.hooks || null, PW: ctx.PW, PH: ctx.PH, result: null,
     };
     return { ok: true, skill: id, chance: +ctx.chance.toFixed(3), timing: +ctx.timing.toFixed(2),
-             whiff: ctx.whiff, chaining, cost: +cost.toFixed(1) };
+             whiff: ctx.whiff, chaining, cost: +cost.toFixed(1), read: ctx.read || 0 };
   }
 
   function resolve(M, p, a) {
     const B = M.ball, s = BY_ID[a.id], st = state(p);
     const now = M.t || 0;
+    /* live re-check: a second man who ARRIVED during the move (inside 42u
+       at resolution, not the man being beaten) cuts the effective chance;
+       if the beaten man has been left far behind, it rises a touch. */
+    let arrived = 0;
+    if (!a.whiff) for (const q of M.P) {
+      if (q.t === p.t || q.gk || q.park || q === a.near) continue;
+      if (dist(q, p) < 42) arrived++;
+    }
+    const leftBehind = a.near && dist(a.near, p) > s.range[3] + 34;
+    const effChance = clamp(a.chance - Math.min(2, arrived) * .07 + (leftBehind ? .04 : 0), .03, .96);
     let quality, beat = 0;
     if (a.whiff) quality = 'whiff';
-    else if (a.roll < a.chance) quality = (a.timing >= .92 && a.roll < a.chance * .55) ? 'perfect' : 'success';
+    else if (a.roll < effChance) quality = (a.timing >= .92 && a.roll < effChance * .55) ? 'perfect' : 'success';
     else quality = 'fail';
 
     if (quality === 'success' || quality === 'perfect' || quality === 'whiff') {
-      const boost = quality === 'perfect' ? 1.13 : quality === 'whiff' ? .82 : 1;
+      const boost = (quality === 'perfect' ? 1.13 : quality === 'whiff' ? .82 : 1) *
+        (1 + Math.min(3, a.chaining ? st.chain : 0) * .03);   // chained moves burst faster
       const sp = s.exit * boost * (p.stamina != null && p.stamina < 16 ? .86 : 1);
       p.vx = a.dir.x * sp; p.vy = a.dir.y * sp;
       p.fx = a.dir.x; p.fy = a.dir.y;
@@ -350,7 +407,12 @@
         st.chain = a.chaining ? st.chain + 1 : 1;
         st.chainUntil = now + a.dur * .55 + .5;   // chain window after the move
         st.beats += beat;
-        if ((p.user || p.t === 0) && M.stats) M.stats.sk = (M.stats.sk || 0) + beat;
+        if (quality === 'perfect' && p.stamina != null) p.stamina = Math.min(100, p.stamina + 1.5); // flow refund
+        if ((p.user || p.t === 0) && M.stats) {
+          M.stats.sk = (M.stats.sk || 0) + beat;
+          M.stats.skWon = (M.stats.skWon || 0) + 1;
+          if (quality === 'perfect') M.stats.skPerfect = (M.stats.skPerfect || 0) + 1;
+        }
       } else { st.chain = 0; st.chainUntil = -9; }
     } else {
       /* failure: heavy touch (ball loose) or stumble (kept, but challengeable) */
@@ -367,7 +429,10 @@
         B.h = 0; B.vh = 0;
       }
     }
-    a.result = { skill: a.id, quality, beat, chance: +a.chance.toFixed(3), timing: +a.timing.toFixed(2) };
+    a.result = { skill: a.id, quality, beat, chance: +a.chance.toFixed(3),
+                 effChance: +effChance.toFixed(3), arrived, read: a.read || 0,
+                 chain: st.chain, timing: +a.timing.toFixed(2) };
+    st.lastResult = Object.assign({ seq: ++st.seq, at: now }, a.result);
     if (a.hooks && a.hooks.onEvent) {
       try { a.hooks.onEvent(Object.assign({ player: p, name: s.ar }, a.result)); } catch (e) { /* hooks never break play */ }
     }
@@ -412,6 +477,14 @@
         pos = front(11, -sd * (6 + Math.sin(pr * Math.PI) * 7)); B.h = 0; break;
       case 'sharpCut':
         pos = front(10 + Math.sin(pr * Math.PI) * 9, sd * Math.sin(pr * Math.PI) * 12); B.h = 0; break;
+      case 'laCroqueta': // ball shifts foot-to-foot ACROSS the body, then out
+        pos = front(12, -sd * 11 + sd * 24 * (pr * pr * (3 - 2 * pr))); B.h = 0; break;
+      case 'scoopTurn': { // sole drag: ball rolls behind, then round the plant foot
+        const ang = Math.PI * (0.15 + pr * 1.05) * sd;
+        pos = { x: p.x + fx * Math.cos(ang) * 13 + rx * Math.sin(ang) * 13,
+                y: p.y + fy * Math.cos(ang) * 13 + ry * Math.sin(ang) * 13 };
+        B.h = 0; break;
+      }
       default: pos = front(13, 0);
     }
     if (pos) {
@@ -431,6 +504,17 @@
       if (hooks && !a.hooks) a.hooks = hooks;
       a.t += dt;
       const pr = clamp(a.t / a.dur, 0, 1);
+      if (!a.resolved && M.ball.own !== p && !a.whiff) {
+        /* robbed / passed mid-move: cancel cleanly — no freeze, no burst */
+        a.resolved = true; st.chain = 0; st.chainUntil = -9; p._grace = 0;
+        a.result = { skill: a.id, quality: 'interrupted', beat: 0,
+                     chance: +a.chance.toFixed(3), timing: +a.timing.toFixed(2) };
+        st.lastResult = Object.assign({ seq: ++st.seq, at: M.t || 0 }, a.result);
+        if (a.hooks && a.hooks.onEvent) {
+          try { a.hooks.onEvent(Object.assign({ player: p, name: BY_ID[a.id].ar }, a.result)); } catch (e) {}
+        }
+        events.push(a.result);
+      }
       if (!a.resolved && pr >= a.resolveAt) { a.resolved = true; events.push(resolve(M, p, a)); }
       if (M.ball.own === p) ballPath(M, p, a, pr);
       else if (a.resolved && a.result && a.result.quality === 'loose') { /* ball already gone */ }
@@ -464,10 +548,12 @@
       if (kind === 'flickDown') return { type: 'pro', id: 'dragSpin' };
       if (kind === 'flickLeft' || kind === 'flickRight') return { type: 'pro', id: 'sharpCut' };
       if (kind === 'tap') {
-        if (y < -.45 && Math.abs(x) > .45) return { type: 'pro', id: 'reverseElastico' };
-        if (y < -.5) return { type: 'pro', id: 'nutmeg' };
-        if (y > .55) return { type: 'pro', id: 'dragSpin' };
-        if (Math.abs(x) > .55) return { type: 'pro', id: 'doubleTouch' };
+        if (y < -.45 && Math.abs(x) > .45) return { type: 'pro', id: 'reverseElastico' }; // steep diag fwd
+        if (Math.abs(x) > .6 && y < -.15) return { type: 'pro', id: 'laCroqueta' };       // shallow diag fwd
+        if (y < -.5) return { type: 'pro', id: 'nutmeg' };                                  // straight fwd
+        if (y > .45 && Math.abs(x) > .45) return { type: 'pro', id: 'scoopTurn' };        // diag back: turn away
+        if (y > .55) return { type: 'pro', id: 'dragSpin' };                               // straight back
+        if (Math.abs(x) > .55) return { type: 'pro', id: 'doubleTouch' };                  // pure side
         return { type: 'pro', id: 'context' };
       }
       return null;                                      // hold stays rainbow (legacy)
@@ -552,6 +638,13 @@
                  sprint: dC > 52, reason: trig.jump ? 'press:' + trig.why.join('+') : 'press' };
       }
       if (rank === 1) {
+        /* trapped carrier (touchline/back-to-goal/heavy touch): the second
+           man jumps too — a real double-team, not a polite shadow */
+        if (trig.jump && trig.score >= .55 && dC < 155) {
+          return { role: 'double-team', tx: carrier.x + toGoal.x * 19 + inside.x * 15,
+                   ty: carrier.y + toGoal.y * 19, sprint: dC > 58,
+                   reason: 'double:' + trig.why.join('+') };
+        }
         /* cover the most dangerous passing lane, not just "behind the presser" */
         const receivers = oppsOf(p, M).filter(q => q !== carrier && (q.y - carrier.y) * -dir > 24)
           .sort((a, b) => Math.abs(a.y - myGoalY) - Math.abs(b.y - myGoalY));
@@ -612,6 +705,16 @@
         const carrierFacing = (carrier.fy || 0) * dir;
         return { role: 'run-channel', tx: clamp(tx, 34, PW - 34), ty,
                  sprint: carrierFacing > .3 && Math.abs(ty - p.y) > 60, reason: 'channel-run' };
+      }
+      if (sRank <= 2 && p.role !== 'FW' &&
+          Math.abs((p.bx != null ? p.bx : .5) - .5) > .3 &&
+          Math.sign((p.bx || .5) - .5) === Math.sign(carrier.x / PW - .5) &&
+          Math.abs(carrier.x - PW / 2) > PW * .26) {
+        /* same-side wide man overlaps OUTSIDE the carrier, beyond him */
+        const side = carrier.x < PW / 2 ? -1 : 1;
+        return { role: 'overlap', tx: clamp(carrier.x + side * 56, 26, PW - 26),
+                 ty: capY(carrier.y + dir * 122), sprint: Math.abs(carrier.y - p.y) > 54,
+                 reason: 'overlap-outside' };
       }
       if (Math.abs((p.bx != null ? p.bx : .5) - .5) > .3 &&
           Math.sign((p.bx || .5) - .5) !== Math.sign(carrier.x / PW - .5)) {
@@ -763,7 +866,11 @@
       - ((100 - (gk.stamina == null ? 100 : gk.stamina)) / 100) * .07;
     chance = clamp(chance, .05, .93);
     const dive = crossX < gk.x - 9 ? -1 : crossX > gk.x + 9 ? 1 : 0;
-    return { chance, dive, crossX, eta, reach, need,
+    /* of the saves he makes, how many he HOLDS vs parries: power, height
+       and corner placement turn catches into parries */
+    const holdChance = clamp(.78 - clamp((sp - 380) / 900, 0, .45)
+      - clamp(((B.h || 0) - 8) / 90, 0, .3) - corner * .22 + (k - .7) * .35, .06, .9);
+    return { chance, holdChance, dive, crossX, eta, reach, need,
              tx: clamp(crossX, (PW - GW) / 2 - 16, (PW + GW) / 2 + 16),
              reason: corner > .8 ? 'corner' : set ? 'set' : 'moving' };
   };
@@ -798,7 +905,7 @@
   };
 
   return {
-    version: '15.0.0',
+    version: '16.0.0',
     SKILLS, byId: BY_ID, chance, timingQuality, context, pickContextual,
     trySkill, tick, gesture, cooldownLeft, isBusy, state, defenders, rating,
     ai, mulberry32, clamp,
