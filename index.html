@@ -1691,8 +1691,10 @@ const GP={
      if(p.role==='FW'){
       let lastDef=dir<0?PH:0;
       for(const o of opps){if(o.gk)continue;lastDef=dir<0?Math.min(lastDef,o.y):Math.max(lastDef,o.y)}
-      const target=lastDef+dir*24;
-      if((B.y-target)*dir>40)fy=target;
+      /* stay level with the last defender; only run beyond it when the ball is
+         close enough to be played through, so nobody camps offside */
+      const ballNear=Math.abs(B.y-p.y)<230&&(B.y-p.y)*dir<0;
+      fy=lastDef+dir*(ballNear?26:8);
       fx=PW/2+(p.x-PW/2)*.92;
      }else if(p.role==='MF'){
       fx=GP.clamp(B.x+(p.i%2?92:-92),60,PW-60);
