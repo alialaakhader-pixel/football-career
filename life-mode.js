@@ -6,7 +6,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
   'use strict';
   const STORE='el6_life_v1';
   const saved=(()=>{try{return JSON.parse(localStorage.getItem(STORE))||{}}catch(_){return {}}})();
-  const state={xp:Math.max(0,saved.xp||0),level:Math.max(1,saved.level||1),done:saved.done||[],cash:saved.cash||250,popularity:Math.max(0,Math.min(1000,saved.popularity||0)),talked:saved.talked||[],lastBonus:saved.lastBonus||'',trainingShots:Math.max(0,saved.trainingShots||0),trainingGoals:Math.max(0,saved.trainingGoals||0),trainingStreak:Math.max(0,saved.trainingStreak||0),target:['left','center','right'].includes(saved.target)?saved.target:'center',homeRested:Math.max(0,saved.homeRested||0),homeMeals:Math.max(0,saved.homeMeals||0)};
+  const state={xp:Math.max(0,saved.xp||0),level:Math.max(1,saved.level||1),done:saved.done||[],cash:saved.cash||250,popularity:Math.max(0,Math.min(1000,saved.popularity||0)),talked:saved.talked||[],lastBonus:saved.lastBonus||'',trainingShots:Math.max(0,saved.trainingShots||0),trainingGoals:Math.max(0,saved.trainingGoals||0),trainingStreak:Math.max(0,saved.trainingStreak||0),target:['left','center','right'].includes(saved.target)?saved.target:'center',homeRested:Math.max(0,saved.homeRested||0),homeMeals:Math.max(0,saved.homeMeals||0),fitness:Number.isFinite(saved.fitness)?Math.max(0,Math.min(100,saved.fitness)):50,morale:Number.isFinite(saved.morale)?Math.max(0,Math.min(100,saved.morale)):60,club:(saved.club&&typeof saved.club==='object'&&!Array.isArray(saved.club))?saved.club:{}};
   const missions=[
     {id:'park',name:'زيارة الحديقة',desc:'امشِ إلى الحديقة العامة وخذ استراحة',reward:120,x:0,z:-34,color:0x63e68c,icon:'🌳',fame:5},
     {id:'pitch',name:'تدريب إضافي',desc:'اذهب إلى ملعب التدريب',reward:180,x:31,z:8,color:0xffd35b,icon:'⚽',fame:12},
@@ -15,7 +15,10 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
   ];
   const style=document.createElement('style');
   style.textContent=`
-  #el6LifeBtn{position:fixed;z-index:9998;right:12px;bottom:max(154px,env(safe-area-inset-bottom));border:2px solid #e8c66c;border-radius:15px;padding:12px 16px;background:linear-gradient(135deg,#23466c,#07111f);color:#ffe08a;font-weight:900;font:900 15px system-ui,Tahoma,sans-serif;box-shadow:0 8px 28px #000b;min-height:48px;touch-action:manipulation}#el6LifeBtn:active{transform:scale(.97)}
+  #el6LifeBtn{position:fixed;z-index:9998;left:12px;right:auto;bottom:calc(36px + env(safe-area-inset-bottom,0px));border:2px solid #35c4ff;border-radius:13px;padding:10px 13px;background:linear-gradient(135deg,#0d3a6e,#07111f);color:#bfe9ff;font-weight:900;font:900 13px system-ui,Tahoma,sans-serif;box-shadow:0 8px 28px #000b;min-height:44px;max-width:48vw;touch-action:manipulation}#el6LifeBtn:active{transform:scale(.97)}
+  /* زر «حياة اللاعب 2.0» (#el6lpBtn من career-life-plus) يُرصّ فوق زر العالم أسفل اليسار،
+     حتى لا يغطي أيٌّ منهما زر «ابدأ المباراة» في البطاقة الرئيسية يمينًا على التابلت والموبايل الأفقي */
+  body #el6lpBtn{left:12px;right:auto;bottom:calc(88px + env(safe-area-inset-bottom,0px));max-width:48vw;padding:8px 11px;font-size:12.5px}
   #el6Life{position:fixed;inset:0;z-index:180;background:#07111c;color:#f4f7fb;display:none;font-family:system-ui,Tahoma,sans-serif;direction:rtl}
   #el6Life.open{display:block}#el6Life canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   #el6Hud{position:absolute;top:env(safe-area-inset-top,8px);right:10px;left:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
@@ -45,6 +48,14 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
   const $=id=>document.getElementById(id),canvas=$('el6World');
   let renderer,scene,camera,player,clock,raf=0,active=false,near=null,toastTimer=0,lifeAssets={},playerMixer=null,playerActions={},photoBusy=false,photoCount=0,phoneProp=null,phoneHand=null,phoneArm=null,armRest=null,firstPerson=false,fpHands=null,viewYaw=0,viewPitch=0,cameraYaw=0,cameraPitch=.42,lookPointer=null,obstacles=[],npcAgents=[],traffic=[],stamina=100,dayClock=.28,sunLight=null,hemiLight=null,practiceBall=null,ballFlight=null,lastShotAt=0,practiceGoals=[],practiceKeeper=null,sprintHeld=false,homeInside=false,homeMarker=null;
   const homeDoor={x:-36,z:61.5},homeBed={x:-38.2,z:52.4},homeTable={x:-33.4,z:56.7};
+  /* مرافق نادي EL6 شرق نقطة المدرب: ثلاث نقاط تفاعل أمام واجهة المبنى (x=22).
+     cool = فترة الانتظار بالثواني قبل تكرار النشاط نفسه (تُحفظ في state.club). */
+  const clubPoints=[
+    {id:'locker',name:'غرفة الملابس',icon:'👕',action:'👕 تجهيز في غرفة الملابس',x:20.3,z:34,color:0x35c4ff,cool:180,xp:20,life:{morale:8},career:{energy:3,morale:6},msg:'تجهزت ولبست طقم المباراة'},
+    {id:'gym',name:'الجيم',icon:'💪',action:'💪 تمرين في الجيم',x:20.3,z:40,color:0x63e68c,cool:240,xp:30,life:{fitness:6,morale:2},career:{energy:-6,morale:2},stamina:-15,msg:'أنهيت تمرين قوة في الجيم'},
+    {id:'tunnel',name:'نفق الملعب',icon:'🏟️',action:'🏟️ ادخل نفق الملعب',x:20.3,z:46,color:0xffd35b,cool:300,xp:25,life:{morale:6,popularity:15},career:{energy:2,morale:8},msg:'دخلت نفق الملعب وسط هتاف الجمهور'}
+  ];
+  let clubBuilt=false,clubGroup=null,clubMarkers=[],clubBeacon=null,nearClub=null;
   const keys={forward:false,back:false,left:false,right:false,sprint:false},vel=new THREE.Vector3(),look=new THREE.Vector3();
   const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
   function box(parent,x,y,z,w,h,d,material){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
@@ -200,7 +211,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     else{cameraYaw=viewYaw;if(fpHands)fpHands.visible=false;camera.rotation.set(0,0,0);}
   }
   function buildWorld(){
-    obstacles=[];npcAgents=[];traffic=[];
+    obstacles=[];npcAgents=[];traffic=[];clubBuilt=false;clubGroup=null;clubMarkers=[];clubBeacon=null;nearClub=null;
     scene=new THREE.Scene();scene.background=new THREE.Color(0x91b7cf);scene.fog=new THREE.Fog(0x91b7cf,45,155);
     hemiLight=new THREE.HemisphereLight(0xcde6ff,0x4b4939,2);scene.add(hemiLight);
     sunLight=new THREE.DirectionalLight(0xffe0ad,2.1);sunLight.position.set(-35,65,-20);sunLight.castShadow=true;sunLight.shadow.mapSize.set(1024,1024);sunLight.shadow.camera.left=-70;sunLight.shadow.camera.right=70;sunLight.shadow.camera.top=70;sunLight.shadow.camera.bottom=-70;scene.add(sunLight);
@@ -252,6 +263,13 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     }
     addStreetDetails();
     buildPlayerHome();
+    // علامة إرشادية رخيصة لمرافق النادي فقط — المبنى نفسه يُبنى كسولًا عند أول اقتراب (ensureClubFacilities)
+    clubBeacon=new THREE.Group();
+    const beaconRing=new THREE.Mesh(new THREE.TorusGeometry(1.5,.13,8,28),new THREE.MeshBasicMaterial({color:0x35c4ff}));
+    beaconRing.rotation.x=Math.PI/2;beaconRing.position.y=.18;clubBeacon.add(beaconRing);
+    const beaconBeam=new THREE.Mesh(new THREE.CylinderGeometry(.06,.2,3.2,10),new THREE.MeshBasicMaterial({color:0x35c4ff,transparent:true,opacity:.4}));
+    beaconBeam.position.y=1.7;clubBeacon.add(beaconBeam);
+    clubBeacon.position.set(20.3,0,40);scene.add(clubBeacon);
     addTrafficCar(-3.2,-58,0x285b88,5.2);addTrafficCar(3.2,22,0x9c3932,-4.4);
     player=lifeAssets.player||makePerson(0x172d52);
     if(!lifeAssets.player)player.scale.set(1.08,1.08,1.08);
@@ -290,9 +308,123 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     box(scene,-36,.12,63,4,.16,4,mat(0xb8a68b));box(scene,-36,3.3,60.55,3.1,.5,.18,mat(0x203d59));box(scene,-36,3.3,60.42,2.65,.25,.035,mat(0xd7ad55));
     homeMarker=new THREE.Mesh(new THREE.TorusGeometry(1.25,.13,8,28),mat(0xffd36b,.35,.2));homeMarker.rotation.x=Math.PI/2;homeMarker.position.set(-36,.2,62.7);scene.add(homeMarker);
   }
+  /* ===== مرافق نادي EL6 — تحميل كسول (lazy) =====
+     المبنى ونقاط التفاعل لا تُبنى عند بدء العالم؛ تُبنى مرة واحدة فقط عند أول اقتراب
+     من منطقة النادي (أو أول محاولة تفاعل عند نقطة)، توفيرًا لنداءات الرسم والذاكرة.
+     قبل البناء توجد علامة إرشادية رخيصة فقط (حلقة + شعاع) في buildWorld. */
+  function nearestClubPoint(){
+    if(!player)return null;let best=null,bd=3.4;
+    for(const p of clubPoints){const d=Math.hypot(player.position.x-p.x,player.position.z-p.z);if(d<bd){bd=d;best=p}}
+    return best;
+  }
+  function textSprite(text){
+    const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');
+    g.fillStyle='rgba(4,18,38,.88)';g.strokeStyle='#35c4ff';g.lineWidth=5;g.beginPath();
+    if(g.roundRect)g.roundRect(8,18,496,92,26);else g.rect(8,18,496,92);
+    g.fill();g.stroke();
+    g.fillStyle='#eaf7ff';g.font='900 44px system-ui,Tahoma,sans-serif';g.textAlign='center';g.textBaseline='middle';
+    g.fillText(text,256,66);
+    const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
+    sp.scale.set(4.6,1.15,1);return sp;
+  }
+  function clubSign(){
+    // لافتة هوية EL6 مولّدة بالكانفس — بلا أي textures خارجية
+    const c=document.createElement('canvas');c.width=1400;c.height=240;const g=c.getContext('2d');
+    const grad=g.createLinearGradient(0,0,1400,0);grad.addColorStop(0,'#041a38');grad.addColorStop(.5,'#0a3d7d');grad.addColorStop(1,'#041a38');
+    g.fillStyle=grad;g.fillRect(0,0,1400,240);
+    g.strokeStyle='#35c4ff';g.lineWidth=10;g.strokeRect(14,14,1372,212);
+    g.fillStyle='#eaf7ff';g.textAlign='center';g.font='1000 104px system-ui,Arial,sans-serif';
+    g.shadowColor='#35c4ff';g.shadowBlur=34;g.fillText('EL6 • Be a Legend',700,118);
+    g.shadowBlur=0;g.fillStyle='#9fdcff';g.font='800 52px system-ui,Tahoma,sans-serif';
+    g.fillText('مرافق النادي • غرفة ملابس • جيم • نفق الملعب',700,196);
+    const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(14.5,2.5),new THREE.MeshBasicMaterial({map:tex}));
+    m.position.set(21.88,7.55,40);m.rotation.y=-Math.PI/2;return m;
+  }
+  function ensureClubFacilities(force=false){
+    if(clubBuilt||!scene||!player)return clubBuilt;
+    if(!force&&Math.hypot(player.position.x-20.3,player.position.z-40)>24)return false;
+    clubBuilt=true; // يُرفع العلم قبل البناء حتى لا يتكرر البناء أبدًا
+    const g=new THREE.Group();clubGroup=g;scene.add(g);
+    // خامات مشتركة لكل مجسمات المرافق (لا خامة جديدة لكل صندوق)
+    const wall=mat(0x10233f,.72,.08),panel=mat(0x1a3f6e,.6,.12),dark=mat(0x050d1a,.9),
+      glass=new THREE.MeshStandardMaterial({color:0x2e7fd9,roughness:.25,metalness:.2,emissive:0x0b3d91,emissiveIntensity:.7}),
+      electric=new THREE.MeshBasicMaterial({color:0x35c4ff}),
+      gold=mat(0xd7ad55,.4,.35),concrete=mat(0x8d99a6,.95),wood=mat(0x65452f),
+      green=new THREE.MeshStandardMaterial({color:0x1e9e57,roughness:.8,emissive:0x0b5c2e,emissiveIntensity:.55});
+    box(g,20.55,.09,40,3.7,.18,19.5,concrete); // ساحة أمامية
+    box(g,27.5,4.5,40,11,9,18,wall); // جسم المبنى
+    box(g,27.5,9.16,40,11.6,.32,18.6,panel); // سقف
+    box(g,21.94,5.6,40,.14,1.2,16.6,glass); // شريط زجاجي مضيء
+    box(g,21.9,4.85,40,.16,.16,17.6,electric); // خط إضاءة أزرق كهربائي
+    box(g,21.9,9.02,40,.18,.18,18.4,electric);
+    for(const z of [31.15,48.85])box(g,21.92,4.5,z,.16,9,.22,electric);
+    g.add(clubSign());
+    obstacles.push({minX:22,maxX:33,minZ:31,maxZ:49});
+    for(const p of clubPoints){
+      box(g,21.93,1.7,p.z,.16,3.4,3.3,dark); // مدخل غائر
+      box(g,21.88,3.52,p.z,.18,.18,3.7,electric);
+      for(const dz of [-1.72,1.72])box(g,21.9,1.7,p.z+dz,.26,3.4,.32,panel);
+      box(g,21.15,.13,p.z,1.7,.26,3.8,concrete); // درجة مدخل
+      const ring=new THREE.Mesh(new THREE.TorusGeometry(1.15,.11,8,28),new THREE.MeshBasicMaterial({color:p.color}));
+      ring.rotation.x=Math.PI/2;ring.position.set(p.x,.2,p.z);g.add(ring);clubMarkers.push(ring);
+      const beam=new THREE.Mesh(new THREE.CylinderGeometry(.05,.16,2.7,10),new THREE.MeshBasicMaterial({color:p.color,transparent:true,opacity:.4}));
+      beam.position.set(p.x,1.5,p.z);g.add(beam);
+      const label=textSprite(p.icon+' '+p.name);label.position.set(20.7,4.35,p.z);g.add(label);
+    }
+    // غرفة الملابس: خزائن + مقعد خشبي
+    for(const z of [31.45,32.05]){box(g,21.55,1.15,z,.55,2.3,.55,panel);box(g,21.24,1.2,z,.06,.5,.08,gold)}
+    box(g,20.85,.5,36.35,.55,.16,2.4,wood);for(const dz of [-1,1])box(g,20.85,.25,36.35+dz,.45,.5,.12,dark);
+    // الجيم: رف أثقال (بار + أقراص) + جهاز مشي بسيط بشاشة
+    for(const dz of [-.85,.85])box(g,21.35,.75,37.6+dz,.14,1.5,.14,dark);
+    const bar=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,2.1,8),gold);bar.rotation.x=Math.PI/2;bar.position.set(21.35,1.45,37.6);g.add(bar);
+    for(const dz of [-.95,-.78,.78,.95]){const plate=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.09,16),dark);plate.rotation.x=Math.PI/2;plate.position.set(21.35,1.45,37.6+dz);g.add(plate)}
+    box(g,21.2,.22,42.7,.95,.22,2.1,dark);box(g,20.95,.95,41.85,.12,1.5,.12,panel);box(g,20.95,1.72,41.85,.7,.42,.1,glass);
+    // نفق الملعب: قوس أوسع + ممر أخضر مضيء يقود للداخل + كشافات ساحة
+    for(const dz of [-2.05,2.05])box(g,21.75,2.1,46+dz,.5,4.2,.5,panel);
+    box(g,21.75,4.35,46,.5,.5,4.6,panel);box(g,21.45,4.35,46,.14,.2,4.6,electric);
+    box(g,21.35,.2,46,1.9,.07,2.3,green);
+    for(const z of [32.2,47.8]){box(g,19.15,2.2,z,.13,4.4,.13,dark);const bulb=new THREE.Mesh(new THREE.SphereGeometry(.24,12,10),new THREE.MeshBasicMaterial({color:0xd8f4ff}));bulb.position.set(19.15,4.55,z);g.add(bulb)}
+    const glow=new THREE.PointLight(0x2f9bff,20,27);glow.position.set(19.4,5.2,40);g.add(glow);
+    if(clubBeacon){scene.remove(clubBeacon);clubBeacon=null}
+    return true;
+  }
+  /* تكامل محروس مع حالة المسيرة العالمية S (قد تكون null أو غائبة):
+     يعدّل energy/morale ضمن 0..100 ويستدعي save() العالمية — وأي فشل لا يكسر وضع الحياة. */
+  function careerApply(dEnergy,dMorale){
+    try{
+      const cs=(typeof S!=='undefined')?S:null;
+      if(!cs||typeof cs!=='object')return null;
+      const out={energy:0,morale:0};
+      if(typeof cs.energy==='number'){const b=cs.energy;cs.energy=Math.max(0,Math.min(100,b+dEnergy));out.energy=Math.round(cs.energy-b)}
+      if(typeof cs.morale==='number'){const b=cs.morale;cs.morale=Math.max(0,Math.min(100,b+dMorale));out.morale=Math.round(cs.morale-b)}
+      if(typeof globalThis.save==='function')globalThis.save();
+      return out;
+    }catch(_){return null}
+  }
+  function useClubPoint(p){
+    const now=Date.now(),last=Number(state.club[p.id])||0,left=p.cool-Math.floor((now-last)/1000);
+    if(last&&left>0){showToast('⏳ '+p.name+': انتظر '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+' قبل تكرار النشاط');return}
+    state.club[p.id]=now;
+    const parts=[];
+    const bump=(key,delta,label,max)=>{if(!delta)return;const b=state[key];state[key]=Math.max(0,Math.min(max,b+delta));const d=Math.round(state[key]-b);if(d)parts.push(label+' '+(d>0?'+':'')+d)};
+    bump('fitness',p.life.fitness||0,'💪 لياقة',100);
+    bump('morale',p.life.morale||0,'😊 معنويات',100);
+    bump('popularity',p.life.popularity||0,'⭐ شهرة',1000);
+    if(p.stamina){stamina=Math.max(0,Math.min(100,stamina+p.stamina));parts.push('🏃 إرهاق '+p.stamina)}
+    state.xp+=p.xp;parts.push('+'+p.xp+' XP');
+    const next=Math.floor(state.xp/250)+1,leveled=next>state.level;if(leveled)state.level=next;
+    save();
+    const car=careerApply(p.career.energy||0,p.career.morale||0);
+    let msg=p.icon+' '+p.msg+' • '+parts.join(' • ');
+    if(car)msg+=' • مسيرة: طاقة '+(car.energy>=0?'+':'')+car.energy+'، معنويات '+(car.morale>=0?'+':'')+car.morale;
+    if(leveled)msg+=' • 🎉 مستوى '+next;
+    showToast(msg);
+  }
   function drawMissions(){
-    $('el6MissionList').innerHTML=missions.map(m=>'<div style="margin-top:5px;'+(state.done.includes(m.id)?'opacity:.4;text-decoration:line-through':'')+'">'+m.icon+' '+m.name+' <b>+'+m.reward+' XP</b></div>').join('');
-    $('el6Stats').textContent='المستوى '+state.level+' • XP '+state.xp+' • ⭐ شهرة '+state.popularity+' • '+state.done.length+'/'+missions.length+' مهمات';
+    $('el6MissionList').innerHTML=missions.map(m=>'<div style="margin-top:5px;'+(state.done.includes(m.id)?'opacity:.4;text-decoration:line-through':'')+'">'+m.icon+' '+m.name+' <b>+'+m.reward+' XP</b></div>').join('')+'<div style="margin-top:6px;color:#9fdcff">🏟️ مرافق نادي EL6 شرق المدرب: غرفة ملابس • جيم • نفق ملعب</div>';
+    $('el6Stats').textContent='المستوى '+state.level+' • XP '+state.xp+' • ⭐ شهرة '+state.popularity+' • 💪 لياقة '+state.fitness+' • 😊 معنويات '+state.morale+' • '+state.done.length+'/'+missions.length+' مهمات';
     const ts=$('el6TrainingStats');if(ts)ts.textContent='تدريبات التسديد: '+state.trainingShots+' • أهداف: '+state.trainingGoals+' • أفضل سلسلة: '+state.trainingStreak;
     $('el6Cash').textContent='💰 '+state.cash;
   }
@@ -305,11 +437,11 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     state.lastBonus=today;state.cash+=40;state.xp+=20;state.level=Math.max(state.level,Math.floor(state.xp/250)+1);save();return true;
   }
   async function start(){
-    if(active)return;active=true;root.classList.add('open');
+    if(active)return;active=true;root.classList.add('open');launch.style.display='none';
     try{renderer=new THREE.WebGLRenderer({canvas,antialias:innerWidth>700,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;await loadLifeAssets();buildWorld();resize();drawMissions();$('el6Mission').style.display='block';if(grantDailyBonus())showToast('🎁 مكافأة دخول اليوم: +40 عملة و+20 XP');loop()}
-    catch(e){active=false;root.classList.remove('open');showToast('تعذر تشغيل عالم 3D على هذا الجهاز');console.error(e)}
+    catch(e){active=false;root.classList.remove('open');launch.style.display='';showToast('تعذر تشغيل عالم 3D على هذا الجهاز');console.error(e)}
   }
-  function stop(){active=false;homeInside=false;root.classList.remove('open');cancelAnimationFrame(raf);keys.forward=keys.back=keys.left=keys.right=keys.sprint=false;sprintHeld=false;lookPointer=null;if(renderer){renderer.dispose();renderer=null}}
+  function stop(){active=false;homeInside=false;root.classList.remove('open');launch.style.display='';cancelAnimationFrame(raf);keys.forward=keys.back=keys.left=keys.right=keys.sprint=false;sprintHeld=false;lookPointer=null;if(renderer){renderer.dispose();renderer=null}}
   function openFanPhoto(){
     if(photoBusy)return;photoBusy=true;
     if(phoneHand){
@@ -362,6 +494,8 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     if(doorDistance<4.2){
       homeInside=true;player.position.set(-36,0,56.8);vel.set(0,0,0);showToast('🏠 دخلت بيتك • اقترب من السرير أو المطبخ');return;
     }
+    const clubPoint=nearestClubPoint();
+    if(clubPoint){ensureClubFacilities(true);useClubPoint(clubPoint);return}
     const fan=window.__el6NearestFan;
     if(fan&&fan.distance<5){openFanChat(fan.npc);return}
     if(practiceBall&&Math.hypot(player.position.x-practiceBall.position.x,player.position.z-practiceBall.position.z)<3.6&&performance.now()-lastShotAt>2200){
@@ -424,15 +558,19 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     near=null;let best=1e9;for(const m of missions){if(state.done.includes(m.id))continue;const d=Math.hypot(player.position.x-m.x,player.position.z-m.z);if(d<best){best=d;near=m}}
     let fan=null,fd=1e9;npcAgents.forEach(n=>{const d=n.mesh.position.distanceTo(player.position);if(d<fd){fd=d;fan=n.mesh}});
     window.__el6NearestFan=fan?{npc:fan,distance:fd}:null;
-    $('el6Action').style.opacity=(fd<5||near&&best<4.5)?'1':'.55';
+    ensureClubFacilities(); // بناء كسول: لا يفعل شيئًا إلا عند أول اقتراب من منطقة النادي
+    nearClub=nearestClubPoint();
+    $('el6Action').style.opacity=(nearClub||fd<5||near&&best<4.5)?'1':'.55';
     const atBall=practiceBall&&Math.hypot(player.position.x-practiceBall.position.x,player.position.z-practiceBall.position.z)<3.6;
     const doorDistance=Math.hypot(player.position.x-homeDoor.x,player.position.z-homeDoor.z);
     const bedDistance=Math.hypot(player.position.x-homeBed.x,player.position.z-homeBed.z);
     const tableDistance=Math.hypot(player.position.x-homeTable.x,player.position.z-homeTable.z);
     if(homeInside)$('el6Action').textContent=player.position.z>58.7?'🚪 اخرج':bedDistance<3.1?'🛏️ استرح':tableDistance<2.6?'🍲 تناول وجبة':'تفاعل';
-    else $('el6Action').textContent=doorDistance<4.2?'🏠 ادخل بيتك':fd<5?'💬 تحدث مع المشجع':atBall?'⚽ سدد الكرة':near&&best<4.5?'ابدأ المهمة':'تفاعل';
+    else $('el6Action').textContent=doorDistance<4.2?'🏠 ادخل بيتك':nearClub?nearClub.action:fd<5?'💬 تحدث مع المشجع':atBall?'⚽ سدد الكرة':near&&best<4.5?'ابدأ المهمة':'تفاعل';
     missions.forEach(m=>{if(m.marker){m.marker.rotation.y+=dt*.65;const pulse=1+Math.sin(performance.now()*.003+m.x)*.055;m.marker.scale.setScalar(pulse)}});
     if(homeMarker){homeMarker.rotation.z+=dt*.55;homeMarker.scale.setScalar(1+Math.sin(performance.now()*.003)*.06)}
+    clubMarkers.forEach((ring,i)=>{ring.rotation.z+=dt*.7;ring.scale.setScalar(1+Math.sin(performance.now()*.0035+i*2.1)*.07)});
+    if(clubBeacon){clubBeacon.rotation.y+=dt*.6;clubBeacon.scale.setScalar(1+Math.sin(performance.now()*.003)*.06)}
     renderer.render(scene,camera);
   }
   document.addEventListener('keydown',e=>{if(!active)return;if(e.key==='Shift'){keys.sprint=true;return}const map={w:'forward',ArrowUp:'forward',s:'back',ArrowDown:'back',a:'left',ArrowLeft:'left',d:'right',ArrowRight:'right'};if(map[e.key]){keys[map[e.key]]=true;e.preventDefault()}});
@@ -444,5 +582,16 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
   const sprintButton=$('el6Sprint');sprintButton.addEventListener('pointerdown',e=>{e.preventDefault();sprintHeld=true;sprintButton.style.transform='scale(.95)'});['pointerup','pointercancel','pointerleave'].forEach(t=>sprintButton.addEventListener(t,e=>{e.preventDefault();sprintHeld=false;sprintButton.style.transform=''}));
   launch.addEventListener('click',start);root.querySelectorAll('[data-target]').forEach(b=>{b.classList.toggle('active',b.dataset.target===state.target);b.addEventListener('click',()=>{state.target=b.dataset.target;root.querySelectorAll('[data-target]').forEach(x=>x.classList.toggle('active',x===b));save();showToast('🎯 التصويب: '+({left:'يسار',center:'المنتصف',right:'يمين'}[state.target]))})});$('el6View').addEventListener('click',()=>{if(active)setPerspective()});$('el6Exit').addEventListener('click',stop);$('el6Action').addEventListener('click',interact);addEventListener('resize',resize);
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&active)stop()});
+  // خطاف اختبار/تشخيص: حالة الحياة، هل بُنيت مرافق النادي كسولًا، نقل فوري، وتفاعل برمجي
+  window.__lifeDebug={
+    get state(){return state},
+    get clubBuilt(){return clubBuilt},
+    buildClub:()=>ensureClubFacilities(true),
+    teleport:(x,z)=>{if(player){player.position.set(x,0,z);vel.set(0,0,0)}return player?[player.position.x,player.position.z]:null},
+    pos:()=>player?[player.position.x,player.position.z]:null,
+    interact,
+    points:clubPoints.map(p=>({id:p.id,name:p.name,x:p.x,z:p.z})),
+    career:()=>{try{const cs=(typeof S!=='undefined')?S:null;return cs?{energy:cs.energy,morale:cs.morale}:null}catch(_){return null}}
+  };
   drawMissions();
 })();

@@ -108,7 +108,10 @@
   scene.style.cssText='position:absolute;inset:0';root.appendChild(scene);
 
   var v=document.createElement('video');
-  v.src='assets/intro.mp4';v.playsInline=true;v.preload='metadata';
+  /* audit v6: intro.mp4 is optional; probe first so a missing file never
+     produces a failed request or blocks the generated opening scene. */
+  v.playsInline=true;v.preload='metadata';
+  try{fetch('assets/intro.mp4',{method:'HEAD'}).then(function(r){if(r.ok)v.src='assets/intro.mp4'}).catch(function(){})}catch(e){}
   v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');
   v.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;background:transparent;display:none';
   root.appendChild(v);

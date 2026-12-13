@@ -643,7 +643,7 @@ function simOthers(skipId){
   recordRes(home,away,careerLeagueScore(home,away,seed));
  }
 }
-function simScore(a,b){return[poisson(1.35*Math.pow(a/b,2.2)*1.05),poisson(1.35*Math.pow(b/a,2.2)*.95)]}
+function simScore(a,b){return[Math.min(6,poisson(cl(1.35*Math.pow(a/b,2.2)*1.05,.12,2.9))),Math.min(6,poisson(cl(1.35*Math.pow(b/a,2.2)*.95,.12,2.9)))]}
 
 // Deterministic career match engine: same fixture + same season state => same score.
 function careerSeed(text){let h=2166136261;for(let i=0;i<text.length;i++){h^=text.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
@@ -2663,12 +2663,17 @@ function openSettings(){let o=document.getElementById('setov');if(o)o.remove();w
  o.innerHTML=`<div class="card" style="width:min(94vw,460px);max-height:92dvh;overflow:auto;margin:0"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">⚙️ الإعدادات</h3><button id="setx" class="chip">✕ إغلاق</button></div><div id="sttabs" style="display:flex;gap:6px;margin:10px 0">${Object.keys(SETT).map(k=>`<button class="chip ${sTab===k?'on':''}" data-t="${k}">${SETT[k]}</button>`).join('')}</div><div id="stbody"></div></div>`;
  document.body.appendChild(o);const draw=()=>{o.querySelector('#stbody').innerHTML=settingsHTML();o.querySelectorAll('#sttabs .chip').forEach(b=>b.classList.toggle('on',b.dataset.t===sTab))};draw();
  o.querySelector('#setx').onclick=()=>{o.remove();window.__pause=false};
+ o.addEventListener('click',e=>{if(e.target===o){o.remove();window.__pause=false}});
  o.querySelector('#sttabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){sTab=b.dataset.t;draw()}};
  o.querySelector('#stbody').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k,v=+b.dataset.v;
   if(k==='q'){const G=window.G3D;if(G&&G.ready){G.noAuto=true;G.setQuality(v);const mq=document.getElementById('mqq');if(mq)mq.textContent='الجودة: '+['منخفضة','متوسطة','عالية'][v]}}
   else{ST[k]=v;applySet()}draw()});
  o.querySelector('#stbody').addEventListener('input',e=>{const r=e.target.dataset.r;if(!r)return;ST[r]=+e.target.value;document.getElementById('rv_'+r).textContent=Math.round(ST[r]*100)/100;if(r==='res'){clearTimeout(window.__rt);window.__rt=setTimeout(applySet,150)}else applySet()})}
 window.openSettings=openSettings;
+window.closeSettings=function(){const o=document.getElementById('setov');if(o)o.remove();window.__pause=false};
+/* audit v6: settings overlay must not survive navigation to another screen */
+['homeScreen','squadScreen','packsScreen','tasksScreen','cupScreen','rivalsScreen','slotsScreen','drillsScreen','openCareer','render'].forEach(function(n){const f=window[n];if(typeof f==='function'&&!f.__setWrap){const w=function(){window.closeSettings();return f.apply(this,arguments)};w.__setWrap=1;window[n]=w}});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')window.closeSettings()});
 (function(){const b=document.createElement('button');b.id='gearH';b.textContent='⚙️';b.onclick=openSettings;b.style.cssText='position:fixed;bottom:100px;left:14px;z-index:20;width:38px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:#fff;font-size:20px';document.body.appendChild(b);
  const m=document.createElement('button');m.id='gearM';m.textContent='⚙️';m.onclick=openSettings;m.style.cssText='position:absolute;left:8px;top:98px;z-index:6;width:36px;height:36px;border-radius:50%;border:1px solid #ffffff44;background:#000a;color:#fff;font-size:18px';document.getElementById('mo').appendChild(m);
  const l=document.createElement('div');l.id='mlive';l.innerHTML='<i></i>LIVE';document.getElementById('mo').appendChild(l);
@@ -2676,31 +2681,31 @@ window.openSettings=openSettings;
 const _sl=setInterval(()=>{if(window.G3D&&G3D.ready){clearInterval(_sl);applySet()}},400);
 applySet();
 </script>
-<script src="ui2.js?v=aaa-20261213-5"></script>
-<script src="match-sound.js?v=aaa-20261213-5"></script>
-<script src="ui3.js?v=aaa-20261213-5"></script>
-<script src="ui4.js?v=aaa-20261213-5"></script>
+<script src="ui2.js?v=aaa-20261213-6"></script>
+<script src="match-sound.js?v=aaa-20261213-6"></script>
+<script src="ui3.js?v=aaa-20261213-6"></script>
+<script src="ui4.js?v=aaa-20261213-6"></script>
 <script src="ui5.js?v=1"></script>
 <script src="ui6.js?v=1"></script>
 <script src="ui7.js?v=22"></script>
 <script src="ui8.js?v=1796641200"></script>
-<script src="cine.js?v=aaa-20261213-5"></script>
+<script src="cine.js?v=aaa-20261213-6"></script>
 <script src="cp10.js?v=1"></script>
 <script src="cp11.js?v=1796641201"></script>
-<script src="career-pro.js?v=aaa-20261213-5"></script>
+<script src="career-pro.js?v=aaa-20261213-6"></script>
 <script src="training-pro.js?v=4"></script>
 <script type="module" src="training-3d.js?v=5"></script>
 <script defer src="drills.js?v=5"></script>
 <script src="save-io.js?v=1"></script>
-<script src="commentary.js?v=aaa-20261213-5"></script>
+<script src="commentary.js?v=aaa-20261213-6"></script>
 <script defer src="events.js?v=2"></script>
-<script type="module" src="g3d.js?v=aaa-20261213-5"></script>
-<script src="prematch.js?v=aaa-20261213-5"></script>
+<script type="module" src="g3d.js?v=aaa-20261213-6"></script>
+<script src="prematch.js?v=aaa-20261213-6"></script>
 <script type="module" src="locker.js?v=1"></script>
 <script type="module" src="vip.js?v=1"></script>
 <script src="life.js?v=1"></script>
 <script src="life-ui.js?v=2"></script>
-<script type="module" src="life-mode.js?v=el6-life-6"></script>
+<script type="module" src="life-mode.js?v=el6-life-7"></script>
 <script defer src="career-life-plus.js?v=1"></script>
 <style>
 #lifeOpen{position:fixed;left:10px;bottom:12px;z-index:60;background:rgba(11,18,32,.9);color:#f5c34d;border:1px solid rgba(245,195,77,.55);
@@ -2761,7 +2766,9 @@ body.matchOn #el6Build{bottom:118px;left:8px;opacity:.9}
 #mh0,#mh1,#mh2{text-shadow:0 2px 8px #000c}
 #mo .mbtn, #mo button{backdrop-filter:blur(4px)}
 </style>
-<div id="el6Build">EL6 AAA • v2026.12.13-5</div>
-<script>window.EL6_BUILD='2026.12.13-1';</script>
+<div id="el6Build">EL6 AAA • v2026.12.13-6</div>
+<script>window.EL6_BUILD='2026.12.13-6';</script>
+<script src="audit-core.js?v=aaa-20261213-6"></script>
+<script src="audit-theme.js?v=aaa-20261213-6"></script>
 </body>
 </html>
