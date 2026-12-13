@@ -1,0 +1,11 @@
+Model Information:
+* title:	Camera light glow
+* source:	https://sketchfab.com/3d-models/camera-light-glow-5b9ee16a0e44493b9d6eb0078d8b250b
+* author:	photon (that one larry) (https://sketchfab.com/Professor_E12)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Camera light glow" (https://sketchfab.com/3d-models/camera-light-glow-5b9ee16a0e44493b9d6eb0078d8b250b) by photon (that one larry) (https://sketchfab.com/Professor_E12) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
