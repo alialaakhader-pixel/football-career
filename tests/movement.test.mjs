@@ -206,7 +206,7 @@ ok('no legend_3d off switch', !idx.includes('legend_3d'));
 
 // --- cache / 2D removal / loading / FIFA flick map ---
 const sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-ok('sw cache version bumped', sw.includes("el6-media-v6"));
+ok('sw cache version bumped', sw.includes("el6-media-v7"));
 ok('sw code is network-only (never cached)', sw.includes('NETWORK-ONLY') && sw.includes('if(!isMedia)return'));
 ok('sw skipWaiting + claim + delete old', sw.includes('skipWaiting') && sw.includes('clients.claim') && sw.includes('caches.delete'));
 ok('sw registration checks updates', idx.includes("updateViaCache:'none'") && idx.includes('controllerchange'));
@@ -222,11 +222,16 @@ const fl = ui4.match(/const FLICK=\{[^}]*\}[^;]*;/);
 ok('flick map includes through button', ui4.includes("through:{up:['hlob'"));
 ok('flick right on pass = short pass', ui4.includes("right:['short','قصيرة']"));
 ok('flick through routes to pass2', ui4.includes("f.act==='through')IN.pass2=m"));
-ok('script versions bumped for cache busting', idx.includes('aaa-20261213-2'));
-ok('visible build badge', idx.includes('EL6 AAA') && idx.includes('v2026.12.13-2'));
+ok('script versions bumped for cache busting', idx.includes('aaa-20261213-3'));
+ok('visible build badge', idx.includes('EL6 AAA') && idx.includes('v2026.12.13-3'));
 ok('broadcast camera default', g3d.includes('[19,31,0,7]') && g3d.includes('legend_cm_v4'));
 ok('checker mow pitch', g3d.includes('(i+j)%2'));
 ok('sky dome present', g3d.includes('SphereGeometry(380'));
 
+ok('kit texture with stripes/trim', g3d.includes('function kitTexture') && g3d.includes('n.material.map=kitTexture(hex)'));
+ok('soft blob shadows', g3d.includes('function blobShadow') && g3d.includes('blobShadow(1.0,.62)'));
+ok('floodlight cones', g3d.includes('ConeGeometry(17,46'));
+ok('LED boards scroll', g3d.includes('G.adT.offset.x'));
+ok('muted crowd palette', g3d.includes("0x33507e,0x1b3fa0,0xd6dce8"));
 console.log(fails?`\n${fails} FAILURES (part 2)`:'\nALL PASS (part 2)');
 process.exit(fails?1:0);

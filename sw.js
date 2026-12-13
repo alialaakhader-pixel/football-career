@@ -1,7 +1,7 @@
-/* EL6 service worker v5 (AAA build 2026.12.13-2): code is NETWORK-ONLY.
+/* EL6 service worker v5 (AAA build 2026.12.13-3): code is NETWORK-ONLY.
    HTML/JS/JSON are never served from cache, so a published fix reaches the
    player's phone on the next open. Only heavy media may be cached. */
-const CACHE='el6-media-v6';
+const CACHE='el6-media-v7';
 self.addEventListener('install',e=>{self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
