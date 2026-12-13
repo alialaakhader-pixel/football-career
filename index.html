@@ -513,7 +513,7 @@ function renderStart(){
  sel('#ps',k=>pos=k);sel('#ns',k=>nat=k);
  
  if(!AV.kit)AV.kit='#26c06a';
- let stopAp=null;const apDraw=()=>{try{if(stopAp)stopAp();stopAp=avatarPreview($('#ap_pv'),AV,null)}catch(e){try{drawAvatar2D($('#ap_pv'),AV)}catch(_){}}};
+ let stopAp=null;const apDraw=()=>{try{if(stopAp)stopAp();stopAp=avatarPreview($('#ap_pv'),AV,null)}catch(e){}};
  sel('#ap_sk',v=>{AV.skin=v;apDraw()});sel('#ap_hr',v=>{AV.hair=v;apDraw()});sel('#ap_bd',v=>{AV.b=+v;apDraw()});
  const apk=$('#ap_kit');if(apk)apk.onclick=e=>{const c=e.target.closest('.chip');if(!c)return;apk.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');AV.kit=c.dataset.k;apDraw()};
  const apht=$('#ap_ht');if(apht)apht.oninput=e=>{AV.h=+e.target.value/100;const hv=$('#ap_hv');if(hv)hv.textContent=Math.round(AV.h*180)+' سم';apDraw()};
@@ -1395,7 +1395,10 @@ function liveStep0(dt){
   if(p.i===M.ctrl&&p.t===0&&!p.gk){const l=Math.hypot(CI.x,CI.y);if(l>.15){tx=CI.x/Math.max(1,l);ty=CI.y/Math.max(1,l)};sprint=IN.sprint;
    /* facing is derived from velocity below: snapping it to the stick made the body spin before the feet moved */
    if(p.lunge>0&&B.own!==p){const lx=B.x-p.x,ly=B.y-p.y,ll=Math.hypot(lx,ly)||1;const lf=p._tk==='slide'?1.55:.85;tx=lx/ll*lf;ty=ly/ll*lf}
-  } else ai(p);
+  } else {ai(p);
+   /* PSK tactical AI: double-team / overlap / GK plan + AI carrier skills */
+   if(window.PSK)try{PSK.ai.apply(p,M,{ctrl:M.ctrl,PW,PH});
+    if(B.own===p&&!p.gk){const _sid=PSK.ai.carrierSkill(p,M,{PW,PH});if(_sid)PSK.trySkill(M,p,_sid,{PW,PH})}}catch(e){}}
   if(p.aiv){tx=p.aiv.x;ty=p.aiv.y;sprint=p.aiv.s;p.aiv=null}
   const sprinting=!!sprint&&p.stamina>2;p.stamina=GP.fatigue({stamina:p.stamina,effort:Math.hypot(tx,ty)*(sprint?1.38:1),gk:p.gk,dt});const staminaFactor=.78+.22*p.stamina/100;if(p.t===0&&p.i===M.ctrl){const sf=document.getElementById('staminaFill');if(sf){sf.style.width=p.stamina+'%';sf.style.background=p.stamina<22?'#ff6464':p.stamina<48?'#ffd45a':'#9cff57'}}const sp=p.sp*staminaFactor*(sprinting?1.38:1)*(IN.jockey&&p.i===M.ctrl&&p.t===0&&B.own!==p?.55:1)*(B.own===p?.93:1)*(p.skT>0?1.35:1)*(p===M.P[M.ctrl]&&p.t===0&&M.pwOn&&M.pwOn.tb>0?1.4:1);
   const ax=tx*sp,ay=ty*sp;const mine=p.t===0&&p.i===M.ctrl;
@@ -2584,27 +2587,7 @@ function drillsScreen(){
  })}
 
 
-/* معاينة بديلة 2D: تعمل دائمًا حتى لو فشل WebGL/ضعف الجهاز */
-function drawAvatar2D(cv,A){try{const dpr=Math.min(window.devicePixelRatio||1,2),W=cv.clientWidth||320,H=cv.clientHeight||300;cv.width=W*dpr;cv.height=H*dpr;const x=cv.getContext('2d');x.scale(dpr,dpr);
- const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0b2a5e');g.addColorStop(.7,'#0a3d24');g.addColorStop(1,'#14502a');x.fillStyle=g;x.fillRect(0,0,W,H);
- x.fillStyle='rgba(255,255,255,.14)';x.beginPath();x.ellipse(W/2,H*.92,W*.34,H*.05,0,0,7);x.fill();
- const kit=A.kit||'#26c06a',skin=A.skin||'#d2a679',hair=A.hair||'#1c120c',b=A.b||1,h=A.h||1,cx=W/2,top=H*.08,uh=H*.84*h,bw=Math.min(W*.15,H*.2)*b;
- x.fillStyle=skin; /* legs */ x.fillRect(cx-bw*.62,top+uh*.62,bw*.42,uh*.3);x.fillRect(cx+bw*.2,top+uh*.62,bw*.42,uh*.3);
- x.fillStyle='#111';x.fillRect(cx-bw*.68,top+uh*.92,bw*.55,uh*.035);x.fillRect(cx+bw*.14,top+uh*.92,bw*.55,uh*.035);
- x.fillStyle='#fff';x.fillRect(cx-bw*.95,top+uh*.52,bw*1.9,uh*.14); /* shorts */
- x.fillStyle=kit;x.beginPath();x.moveTo(cx-bw,top+uh*.2);x.lineTo(cx+bw,top+uh*.2);x.lineTo(cx+bw*.88,top+uh*.55);x.lineTo(cx-bw*.88,top+uh*.55);x.closePath();x.fill();
- x.fillStyle='rgba(255,255,255,.85)';x.fillRect(cx-bw,top+uh*.34,bw*2,uh*.025);
- x.fillStyle=skin; /* arms */ x.save();x.translate(cx-bw,top+uh*.22);x.rotate(.35);x.fillRect(-bw*.34,0,bw*.34,uh*.3);x.restore();x.save();x.translate(cx+bw,top+uh*.22);x.rotate(-.35);x.fillRect(0,0,bw*.34,uh*.3);x.restore();
- x.fillStyle='#fff';x.font='bold '+Math.round(H*.09)+'px sans-serif';x.textAlign='center';x.fillText(A.num||10,cx,top+uh*.48);
- const hr=H*.085; x.fillStyle=skin;x.beginPath();x.ellipse(cx,top+hr,hr*.82,hr,0,0,7);x.fill(); /* head */
- x.fillStyle=hair; if(A.style!==2){x.beginPath();x.ellipse(cx,top+hr*.55,hr*.86,hr*.62,0,Math.PI,0);x.fill();
-   if(A.style===0){for(let i=-3;i<=3;i++){x.beginPath();x.arc(cx+i*hr*.24,top+hr*.28-Math.abs(i)*2,hr*.2,0,7);x.fill()}}}
- x.fillStyle='#221610';x.beginPath();x.arc(cx-hr*.3,top+hr*1.05,hr*.07,0,7);x.arc(cx+hr*.3,top+hr*1.05,hr*.07,0,7);x.fill();
- x.strokeStyle='rgba(90,40,30,.8)';x.lineWidth=2;x.beginPath();x.arc(cx,top+hr*1.35,hr*.28,.15*Math.PI,.85*Math.PI);x.stroke();
- if(A.name){x.fillStyle='rgba(255,255,255,.92)';x.font='bold '+Math.round(H*.045)+'px sans-serif';x.fillText(A.name,cx,H*.985)}
- return true}catch(e){return false}}
-function avatarPreview(cv,A,note){ /* 3D حقيقية خفيفة مستقلة؛ 2D أثناء التحميل فقط */
- drawAvatar2D(cv,A);let stop=null,dead=false,state='loading';
+function avatarPreview(cv,A,note){ /* 3D حقيقية خفيفة مستقلة من أول فريم؛ لا بديل 2D */let stop=null,dead=false,state='loading';
  const setNote=t=>{if(note)note.textContent=t};
  setNote('جارِ تحميل شخصيتك 3D الحقيقية… 0%');
  const start=()=>{
@@ -2617,7 +2600,7 @@ function avatarPreview(cv,A,note){ /* 3D حقيقية خفيفة مستقلة؛ 
     else if(st==='error'){state='error';setNote('تعذّر تحميل النموذج 3D ('+String(e&&e.message||e).slice(0,90)+') — المس المعاينة لإعادة المحاولة')}
    }})}catch(e){state='error';setNote('تعذّر بدء المعاينة 3D — المس المعاينة لإعادة المحاولة')}
  };
- cv.onclick=()=>{if(state==='error'){state='loading';drawAvatar2D(cv,A);setNote('إعادة محاولة تحميل 3D…');if(stop)stop();stop=null;start()}};
+ cv.onclick=()=>{if(state==='error'){state='loading';setNote('إعادة محاولة تحميل 3D…');if(stop)stop();stop=null;start()}};
  start();
  return()=>{dead=true;if(stop)stop()}}
 /* ============ AVATAR EDITOR ============ */
@@ -2859,8 +2842,8 @@ body.matchOn #el6Build{bottom:118px;left:8px;opacity:.9}
 #mh0,#mh1,#mh2{text-shadow:0 2px 8px #000c}
 #mo .mbtn, #mo button{backdrop-filter:blur(4px)}
 </style>
-<div id="el6Build">EL6 AAA • v2026.12.13-20</div>
-<script>window.EL6_BUILD='2026.12.13-20';</script>
+<div id="el6Build">EL6 AAA • v2026.12.13-21</div>
+<script>window.EL6_BUILD='2026.12.13-21';</script>
 <script src="face-editor.js?v=aaa-20261213-20"></script>
 <script src="audit-core.js?v=aaa-20261213-7"></script>
 <script src="match-events.js?v=aaa-20261213-20"></script>
