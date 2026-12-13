@@ -293,6 +293,7 @@ function start(opts){
    const pl=mkPerson(0.00,0.66,Math.PI,{h:look.h||1,b:look.b||1,skin:look.skin||'#c98a63',hair:look.hair||'#2a1a10',style:(look.style||0),suit:'#1b2029',shirt:'#f2f4f7',
      lean:.12,armZ:.15,armX:0.30,faA:-0.40,turn:0});
    playerHead=pl.head;
+   try{window.FACE_EDITOR&&FACE_EDITOR.applyTo(pl.o,THREE)}catch(e){}
    const Bs={};pl.o.traverse(n=>{if(n.isBone)Bs[n.name]=n});
    const base={};['Head','neck','Spine','Spine01','Spine02'].forEach(k=>{if(Bs[k])base[k]=Bs[k].quaternion.clone()});
    window.__pcIdle={B:Bs,base};
