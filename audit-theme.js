@@ -273,6 +273,25 @@
       '.s8r{font-size:14px}.ob{font-size:13px}.citem{font-size:12px}}',
     /* موبايل أفقي قصير: الحفاظ على انضغاط القائمة مع لمس مريح */
     '@media (max-height:540px){.li{min-height:54px}.org{min-height:48px}.tile{min-height:84px}}',
+    /* هوية موحدة لطبقات المسيرة/الهاتف/المؤتمر: لحظات كورة لا خلفيات سادة */
+    '#proLayer{background:linear-gradient(180deg,rgba(3,7,17,.66),rgba(2,5,12,.93) 80%),var(--audit-stadium) center top/cover no-repeat,#04070f!important;color:var(--tx);direction:rtl}',
+    '.proCard,.proPlayer,.proNotif{background:linear-gradient(160deg,rgba(18,32,68,.88),rgba(5,10,24,.94)),var(--audit-ball) center/cover no-repeat,#070f22!important;border:1px solid var(--audit-line)!important;border-radius:16px;box-shadow:0 10px 28px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.12)}',
+    '.proBtn{background:linear-gradient(135deg,#5b9bff,#2f7bff 55%,#1f63e0)!important;color:#fff!important;border:1px solid rgba(255,255,255,.35)!important;min-height:44px;border-radius:13px;font-weight:900}',
+    '.proBtn.dark{background:rgba(10,24,54,.92)!important;color:#eaf2ff!important;border:1px solid var(--audit-line)!important}',
+    '.proBtn.alt{background:linear-gradient(135deg,#f2f6fc,#b9c6dc)!important;color:#0a1830!important}',
+    '.proBtn:disabled,.btn:disabled,button:disabled{opacity:.45;filter:saturate(.4)}',
+    '.pp-ov{background:linear-gradient(180deg,rgba(3,7,17,.55),rgba(2,5,12,.92)),var(--audit-stadium) center/cover no-repeat,#04070f!important;direction:rtl}',
+    '.pp-wall{background:linear-gradient(180deg,rgba(4,10,26,.35),rgba(2,6,16,.85)),var(--audit-ball) center 30%/cover no-repeat!important}',
+    /* عربي RTL سليم: محاذاة منطقية، عزل الأرقام/اللاتيني، عناوين متوازنة */
+    '[dir="rtl"],.proWrap,.pp-ov{text-align:right}',
+    'h1,h2,h3,.proCard h3{text-wrap:balance}',
+    '.proStat,.proCard b,.proPlayer b,.pp-row b{unicode-bidi:isolate;font-variant-numeric:tabular-nums}',
+    'input,select,textarea{background:rgba(10,24,54,.92);color:#eef3ff;border:1px solid var(--audit-line);border-radius:12px;min-height:44px;direction:rtl}',
+    'input[type="number"],input[type="tel"]{direction:ltr;text-align:center}',
+    /* لمس وتركيز واضحان لكل زر خارج المباراة وداخلها دون تغيير شكلها */
+    'button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--audit-blue2);outline-offset:2px}',
+    '::selection{background:#2f7bff;color:#fff}',
+    '*{scrollbar-width:thin;scrollbar-color:#2f7bff rgba(10,24,54,.6)}',
     '@media (prefers-reduced-motion:reduce){.goldhero:before{animation:none}}'
   ].join('\n');
 
@@ -292,6 +311,12 @@
   window.AUDIT_THEME = {
     on: function () { apply(true); save('on'); },
     off: function () { apply(false); save('off'); },
-    isOn: function () { return !el.disabled; }
+    isOn: function () { return !el.disabled; },
+    /* هوية قابلة للاستهلاك برمجيًا من أي شاشة جديدة (قيم فقط، بلا أصول خارجية) */
+    tokens: function () {
+      return { bg: '#04070f', card: '#0a1226', blue: '#2f7bff', blue2: '#5b9bff',
+        silver: '#d7dee9', text: '#f4f7ff', muted: '#aebdd8', line: 'rgba(192,208,234,.32)',
+        dir: 'rtl', backgrounds: ['stadium', 'ball'] };
+    }
   };
 })();

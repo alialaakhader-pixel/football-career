@@ -7,18 +7,26 @@
              set:function(){try{sessionStorage.setItem('el6_intro_done','1')}catch(e){}}};
   if(store.get()==='1')return;
   var reduced=false;try{reduced=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)}catch(e){}
+  /* weak-device gate mirrors g3d's own heuristic: quality 0, little RAM,
+     or few cores -> static scene, fewer crowd dots, no confetti/sweep */
+  var lowQ=false;try{lowQ=localStorage.getItem('legend_q')==='0'||
+    (navigator.deviceMemory&&navigator.deviceMemory<=4)||
+    (navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)}catch(e){}
+  var fx=!reduced&&!lowQ;
+  window.__el6IntroLowQ=lowQ;
 
   /* ---------- procedural stadium scene (no external images) ---------- */
   function crowdDots(){
     var s='',seed=7,cols=['#d9e0ea','#e5c46e','#3f78a9','#a84945','#7be495','#eee'];
     var rnd=function(){seed=(seed*16807)%2147483647;return seed/2147483647};
-    for(var i=0;i<420;i++){
+    for(var i=0;i<(lowQ?140:420);i++){
       var x=rnd()*900,y=118+rnd()*150-Math.abs(x-450)*.06,r=.9+rnd()*1.9;
       s+='<circle cx="'+x.toFixed(0)+'" cy="'+y.toFixed(0)+'" r="'+r.toFixed(1)+'" fill="'+cols[i%6]+'" opacity="'+(.25+rnd()*.6).toFixed(2)+'"/>';
     }
     return s;
   }
   function confetti(){
+    if(!fx)return '';
     var s='',cols=['#e5c46e','#26c06a','#ffffff','#7be495'];
     for(var i=0;i<36;i++){
       var x=(i*97)%900,d=(i%9)*.35;
@@ -74,6 +82,17 @@
    +'<g class="ball"><circle cx="450" cy="452" r="27" fill="#f4f7f4" stroke="#0a1730" stroke-width="2"/>'
    +'<polygon points="450,436 465,447 459,464 441,464 435,447" fill="#0a1730"/>'
    +'<path d="M450 436 V426 M465 447 L476 442 M459 464 L466 474 M441 464 L434 474 M435 447 L424 442" stroke="#0a1730" stroke-width="2"/></g>'
+   /* LED hoarding across the stand */
+   +'<g><rect x="150" y="272" width="600" height="26" rx="4" fill="#081426" stroke="#e5c46e" stroke-width="1.5" opacity=".92"/>'
+   +'<text class="led" x="450" y="290" text-anchor="middle" font-size="15" font-weight="900" letter-spacing="3" fill="#e5c46e">EL6 • كن أسطورة • BE A LEGEND • MATCHDAY</text></g>'
+   /* both teams lined up either side of the centre spot */
+   +[0,1,2,3,4].map(function(i){
+      var hx=330-i*34,ax=570+i*34;
+      return '<g fill="#060b14"><circle cx="'+hx+'" cy="392" r="8"/><path d="M'+(hx-9)+' 402 h18 l4 34 h-26 Z"/></g>'
+       +'<path d="M'+(hx-9)+' 402 h18 l2 20 h-22 Z" fill="#26c06a" opacity=".9"/>'
+       +'<g fill="#060b14"><circle cx="'+ax+'" cy="392" r="8"/><path d="M'+(ax-9)+' 402 h18 l4 34 h-26 Z"/></g>'
+       +'<path d="M'+(ax-9)+' 402 h18 l2 20 h-22 Z" fill="#2f6fb5" opacity=".9"/>';
+    }).join('')
    +confetti()
    +'</svg>';
 
@@ -91,10 +110,16 @@
    +'#el6Intro.cap-on .cap{opacity:1;transform:none}'
    +'@keyframes el6cta{50%{box-shadow:0 14px 44px rgba(46,224,111,.75),inset 0 1px 0 #ffffff88;transform:scale(1.04)}}'
    +'#el6IntroGo{animation:el6cta 1.7s ease-in-out infinite}'
-   +'@media (prefers-reduced-motion: reduce){#el6Intro.playing .scene,#el6Intro.playing .cf,#el6IntroGo{animation:none}}';
+   +'#el6Intro.fx .led{animation:el6led 2.2s ease-in-out infinite}'
+   +'@keyframes el6led{50%{opacity:.55}}'
+   +'#el6Intro .sweep{position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(100deg,transparent 42%,rgba(255,244,211,.14) 50%,transparent 58%);transform:translateX(120%)}'
+   +'#el6Intro.fx.playing .sweep{animation:el6sweep 2.8s ease .4s both}'
+   +'@keyframes el6sweep{to{transform:translateX(-120%)}}'
+   +'#el6Intro.lowQ.playing .scene{animation:none}'
+   +'@media (prefers-reduced-motion: reduce){#el6Intro.playing .scene,#el6Intro.playing .cf,#el6IntroGo{animation:none}#el6Intro .sweep{display:none}}';
 
   var root=document.createElement('div');
-  root.id='el6Intro';
+  root.id='el6Intro';root.className=(fx?'fx':'lowQ');
   root.style.cssText='position:fixed;left:0;top:0;z-index:999999;background:#03060f;overflow:hidden;direction:rtl;transition:opacity .45s ease;color:#fff;font-family:inherit';
   function fitIntro(){
     var w=window.innerWidth||0,h=window.innerHeight||0;
@@ -116,6 +141,7 @@
   v.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;background:transparent;display:none';
   root.appendChild(v);
 
+  var sweep=document.createElement('div');sweep.className='sweep';root.appendChild(sweep);
   var lbT=document.createElement('div');lbT.className='lb t';root.appendChild(lbT);
   var lbB=document.createElement('div');lbB.className='lb b';root.appendChild(lbB);
   var cap=document.createElement('div');cap.className='cap';root.appendChild(cap);
@@ -131,7 +157,7 @@
 
   var skip=document.createElement('button');
   skip.textContent='تخطي ▸';
-  skip.style.cssText='position:absolute;top:14px;left:14px;z-index:5;padding:9px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:rgba(4,8,18,.62);color:#fff;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer;backdrop-filter:blur(8px)';
+  skip.style.cssText='position:absolute;top:14px;left:14px;z-index:5;padding:9px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:rgba(4,8,18,.62);color:#fff;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer;'+(fx?'backdrop-filter:blur(8px)':'')+' ';
   root.appendChild(skip);
 
   var host=document.body||document.documentElement;
@@ -154,7 +180,7 @@
     if(closed)return;
     try{v.pause()}catch(e){} v.style.display='none';
     start.style.display='none';root.classList.add('playing');
-    var lines=['أضواء الملعب تشتعل… والجمهور يهتف باسمك','من أول لمسة… تبدأ حكاية الأسطورة'];
+    var lines=['أضواء الملعب تشتعل… والجمهور يهتف باسمك','الفريقان في الملعب… والليلة ليلتك','من أول لمسة… تبدأ حكاية الأسطورة'];
     var step=reduced?650:1500;
     lines.forEach(function(t,i){
       later(function(){cap.textContent=t;root.classList.add('cap-on')},i*step+120);

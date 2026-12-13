@@ -24,6 +24,8 @@
     { id: 'home_phone',    kind: 'phone',    name: 'المعيشة والهاتف',  icon: '📱', action: '📱 هاتف وتقويم ورسائل',     x: -34.6, z: 54.0, radius: 2.0, color: 0x35c4ff, cool: 240, xp: 10, life: { morale: 4, popularity: 8 },  career: { morale: 3 },            msg: 'راجعت تقويمك ورسائل الجمهور' },
     { id: 'home_study',    kind: 'study',    name: 'مكتب التحليل',     icon: '📊', action: '📊 دراسة وتحليل الخصم',     x: -38.7, z: 57.8, radius: 2.0, color: 0x63e68c, cool: 300, xp: 35, life: { morale: 2 },                 career: { energy: -4, morale: 2 }, msg: 'حلّلت الخصم القادم على الشاشة' },
     { id: 'home_wardrobe', kind: 'wardrobe', name: 'خزانة الملابس',    icon: '👔', action: '👔 ملابس ومظهر جديد',       x: -32.4, z: 53.9, radius: 2.0, color: 0xff9b58, cool: 240, xp: 12, life: { morale: 5, popularity: 10 }, career: { morale: 4 },            msg: 'اخترت إطلالة جديدة تليق بنجم' },
+    { id: 'home_kitchen',  kind: 'kitchen',  name: 'مطبخ التغذية',    icon: '🥗', action: '🥗 وجبة رياضية متوازنة',   x: -34.9, z: 58.3, radius: 2.0, color: 0x7be495, cool: 480, xp: 14, life: { fitness: 5, morale: 3 },  career: { energy: 10 },           msg: 'تناولت وجبة رياضية محسوبة مع أخصائي التغذية' },
+    { id: 'home_recovery', kind: 'recovery', name: 'ركن الاستشفاء',    icon: '🧊', action: '🧊 حمّام ثلج وتمدد',        x: -32.3, z: 58.2, radius: 2.0, color: 0x6ee7ff, cool: 540, xp: 16, life: { fitness: 7, morale: 2 },  career: { energy: 8, morale: 2 }, msg: 'حمّام ثلج وتمدد عميق — عضلاتك جاهزة' },
     // --- ملحق نادي EL6 جنوب مرافق النادي (واجهة غربية x=27، نقاط x=25.2) ---
     { id: 'medical',  kind: 'medical',  name: 'غرفة العلاج والتأهيل', icon: '🩺', action: '🩺 جلسة علاج وتأهيل',   x: 25.2, z: 53.0, radius: 2.6, color: 0x2ee6a8, cool: 420, xp: 20, life: { fitness: 8, morale: 3 },    career: { energy: 12, morale: 3 }, msg: 'أنهيت جلسة علاج وتأهيل مع الطاقم الطبي' },
     { id: 'press',    kind: 'press',    name: 'قاعة المؤتمرات الصحفية', icon: '🎙️', action: '🎙️ مؤتمر صحفي',      x: 25.2, z: 56.8, radius: 2.6, color: 0x35c4ff, cool: 360, xp: 25, life: { morale: 4, popularity: 30 }, career: { energy: -3, morale: 5 }, msg: 'أجبت على أسئلة الصحفيين بثقة' },
@@ -112,6 +114,47 @@
     const last = num(state.areas[a.id], 0);
     return last ? Math.max(0, a.cool - Math.floor((now - last) / 1000)) : 0;
   }
+  const FP_GESTURES = { contract: 'sign', press: 'gesture', home_phone: 'phone', home_study: 'reach',
+    home_sleep: 'reach', home_wardrobe: 'reach', home_kitchen: 'reach', home_recovery: 'reach',
+    medical: 'reach', trophies: 'gesture' };
+  const fpGesture = id => FP_GESTURES[id] || 'reach';
+  /* روتين اليوم: حالة كل منطقة + اقتراح تالٍ مبني على احتياج اللاعب الفعلي */
+  function routine(now = Date.now()) {
+    adoptState();
+    const dayStart = new Date(now); dayStart.setHours(0, 0, 0, 0);
+    const list = AREAS.map(a => {
+      const last = num(state.areas[a.id], 0), left = cooldownLeft(a, now);
+      return { id: a.id, name: a.name, icon: a.icon, action: a.action,
+        ready: left === 0, cooldownLeft: left, doneToday: last >= dayStart.getTime(),
+        visits: num(state.areaVisits[a.id], 0) };
+    });
+    const done = list.filter(x => x.doneToday).length;
+    let suggest = null;
+    const need = [];
+    if (num(state.fitness, 70) < 55) need.push('medical', 'home_recovery', 'home_kitchen', 'home_sleep');
+    if (num(state.morale, 60) < 45) need.push('trophies', 'home_sleep', 'home_phone');
+    if (num(state.popularity, 0) < 120) need.push('press', 'home_phone');
+    need.push('home_study', 'home_kitchen', 'press', 'trophies', 'medical');
+    for (const id of need) { const it = list.find(x => x.id === id && x.ready && !x.doneToday); if (it) { suggest = it; break } }
+    if (!suggest) suggest = list.find(x => x.ready) || null;
+    return { areas: list, doneToday: done, total: list.length,
+      percent: Math.round(done / list.length * 100), suggest };
+  }
+  /* إرشاد عربي للمنطقة المقترحة/الأقرب الجاهزة: اتجاه ومسافة من موضع اللاعب */
+  function guide(pos) {
+    const p = pos || playerPos(); if (!p) return null;
+    adoptState();
+    const r = routine();
+    const targetId = (r.suggest && r.suggest.id) || null;
+    const a = byId(targetId) || AREAS[0];
+    const dx = a.x - p[0], dz = a.z - p[1], dist = Math.hypot(dx, dz);
+    const ns = dz < -1.5 ? 'شمالًا' : dz > 1.5 ? 'جنوبًا' : '';
+    const ew = dx < -1.5 ? 'غربًا' : dx > 1.5 ? 'شرقًا' : '';
+    const dir = [ns, ew].filter(Boolean).join(' ') || 'هنا تمامًا';
+    return { id: a.id, name: a.name, icon: a.icon, distance: Math.round(dist * 10) / 10,
+      direction: dir, text: dist <= a.radius ? 'أنت عند ' + a.name + ' — اضغط «تفاعل»'
+        : a.icon + ' ' + a.name + ': ' + Math.round(dist) + 'م ' + dir };
+  }
   function interact(id) {
     try {
       adoptState();
@@ -131,7 +174,7 @@
         return { ok: false, reason: 'cooldown', id, cooldownLeft: left };
       }
       state.areas[a.id] = Date.now();
-      try{const fp=W.LIFE_FP;if(fp&&fp.showHands)fp.showHands(a.id==='contract'?'sign':a.id==='living'?'phone':a.id==='press'?'gesture':'reach',{dur:2600})}catch(_){}
+      try{const fp=W.LIFE_FP;if(fp&&fp.showHands)fp.showHands(fpGesture(a.id),{dur:2600})}catch(_){}
       state.areaVisits[a.id] = num(state.areaVisits[a.id], 0) + 1;
       // تفويض اختياري لمشاهد PRESS_PLUS التفصيلية (مؤتمر/عقد) — دفاعي بالكامل
       const opener = a.id === 'press' ? 'openPress' : a.id === 'contract' ? 'openContract' : null;
@@ -139,7 +182,16 @@
         let handled = false;
         try {
           const pp = W.PRESS_PLUS;
-          if (pp && typeof pp[opener] === 'function') handled = pp[opener]() === true;
+          if (pp && typeof pp[opener] === 'function') {
+            const cs = (typeof S !== 'undefined' && S && typeof S === 'object') ? S : null;
+            let arg = {};
+            if (opener === 'openPress' && cs && W.CAREER_DEPTH && W.CAREER_DEPTH.pressPack) {
+              try { arg = { questions: W.CAREER_DEPTH.pressPack(cs) } } catch (_) { arg = {} }
+            }
+            if (opener === 'openContract' && cs)
+              arg = { name: cs.name, wage: cs.wage, years: cs.contract, pos: cs.pos, nat: cs.nat };
+            handled = pp[opener](arg) === true;
+          }
         } catch (_) { handled = false }
         if (handled) { persist(); return { ok: true, id, delegated: true, changes: {} } }
         // وإلا: الأثر المحفوظ أدناه هو الاحتياط (حتى لو فُتح المشهد دون مكافآت)
@@ -324,6 +376,43 @@
       box(g, -31.16, 1.7, 55.6, .06, 2.2, .8, mats.glass);                       // مرآة
       const label = textSprite('👔 خزانة الملابس', 3.2); label.position.set(-32.2, 3.3, 53.9); g.add(label);
     },
+    kitchen(g) { // كاونتر + ثلاجة + أطباق صحية + لوحة تغذية
+      box(g, -34.9, .55, 59.35, 2.6, 1.1, .8, mats.white);
+      box(g, -34.9, 1.14, 59.35, 2.7, .08, .9, mats.wood);
+      box(g, -36.35, 1.05, 59.3, .75, 2.1, .75, mats.concrete);               // ثلاجة
+      box(g, -36.35, 1.5, 58.9, .6, .05, .05, mats.electric);
+      [0x7be495, 0xff9b58, 0xffd35b].forEach((col, i) => {
+        cyl(g, -35.6 + i * .7, 1.22, 59.3, .22, .16, .1, mats.white);
+        const food = new THREE.Mesh(new THREE.SphereGeometry(.15, 10, 8), mat(col, .7));
+        food.position.set(-35.6 + i * .7, 1.3, 59.3); food.scale.y = .55; g.add(food);
+      });
+      const board = signPlane(1.7, 1.1, (c, w, h) => {
+        c.fillStyle = '#eaf7ff'; c.fillRect(0, 0, w, h);
+        c.fillStyle = '#14532d'; c.textAlign = 'center'; c.font = '900 58px system-ui,Tahoma,sans-serif';
+        c.fillText('تغذية البطل 🥗', w / 2, h * .3);
+        c.font = '800 44px system-ui,Tahoma,sans-serif'; c.fillStyle = '#1e9e57';
+        c.fillText('بروتين • ماء • نوم', w / 2, h * .62);
+        c.fillStyle = '#0a3d7d'; c.fillText('قبل المباراة: كربوهيدرات', w / 2, h * .86);
+      });
+      board.position.set(-34.9, 2.35, 59.72); board.rotation.y = Math.PI; g.add(board);
+      const label = textSprite('🥗 مطبخ التغذية', 3.2); label.position.set(-34.9, 3.25, 58.3); g.add(label);
+    },
+    recovery(g) { // حوض ثلج + بساط تمدد + مناشف
+      cyl(g, -32.3, .45, 59.15, .85, .7, .9, mats.white, 20);
+      const ice = cyl(g, -32.3, .92, 59.15, .76, .76, .07,
+        new THREE.MeshStandardMaterial({ color: 0xbfeaff, transparent: true, opacity: .85, roughness: .2 }), 20);
+      ice.castShadow = false;
+      for (let i = 0; i < 7; i++) {
+        const cube = box(g, -32.3 + Math.cos(i * 2.4) * .45, .99, 59.15 + Math.sin(i * 2.4) * .45,
+          .16, .1, .16, mat(0xeaf7ff, .3));
+        cube.rotation.y = i * .7;
+      }
+      box(g, -32.3, .06, 57.55, 1.7, .07, .75, mat(0x24558a, .95));            // بساط تمدد
+      box(g, -31.25, .8, 58.6, .45, 1.6, .35, mats.wood);                      // رف مناشف
+      [0xe7e9ec, 0x35c4ff, 0x7be495].forEach((col, i) =>
+        box(g, -31.25, .45 + i * .42, 58.6, .4, .3, .3, mat(col, .9)));
+      const label = textSprite('🧊 ركن الاستشفاء', 3.2); label.position.set(-32.3, 2.9, 58.2); g.add(label);
+    },
     medical(g, a) { // سرير علاج + صليب طبي + حامل محاليل + خزانة أدوية
       annexBay(g, a);
       box(g, 26.45, .62, a.z - .7, .95, .22, 2.1, mats.white);
@@ -504,7 +593,7 @@
 
   adoptState();
   W.LIFE_AREAS = {
-    version: 'el6-life-areas-1',
+    version: 'el6-life-areas-2',
     areas: () => AREAS.map(a => ({ ...a, life: { ...a.life }, career: { ...a.career }, built: !!builtMap[a.id], cooldownLeft: cooldownLeft(a) })),
     built: () => AREAS.filter(a => builtMap[a.id]).map(a => a.id),
     interact,
@@ -514,7 +603,7 @@
     actionLabel: () => { const n = nearest(); return n ? n.area.action : null },
     obstacles: () => OBSTACLES.map(o => ({ ...o })),
     attach: h => { if (h && typeof h === 'object') hooks = { ...hooks, ...h }; return W.LIFE_AREAS },
-    tick,
+    tick, routine, guide, fpGesture,
     build: id => { const a = byId(id); return a ? buildArea(a) : false } // بناء فوري (اختبار/تشخيص)
   };
 })();

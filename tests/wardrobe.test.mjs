@@ -41,9 +41,9 @@ for (const c of ['match', 'tee', 'hoodie', 'suit', 'training', 'bottom', 'shoes'
 for (const kind of ['cap', 'glasses', 'watch', 'bag'])
   ok('accessory kind present: ' + kind, cat.some(i => i.kind === kind));
 ok('all colors are hex', cat.every(i => ['primary', 'secondary', 'accent'].every(k => /^#[0-9a-f]{6}$/i.test(i.colors[k]))));
-ok('patterns valid', cat.every(i => ['solid', 'stripes', 'hoops', 'halves', 'gradient', 'dots', 'check', 'camo', 'bolt'].includes(i.pattern)));
+ok('patterns valid', cat.every(i => ['solid', 'stripes', 'hoops', 'halves', 'gradient', 'dots', 'check', 'camo', 'bolt', 'pinstripe', 'sash', 'waves'].includes(i.pattern)));
 ok('slots valid + top cats map to top slot', cat.every(i =>
-  ['top', 'bottom', 'shoes', 'head', 'face', 'wrist', 'bag'].includes(i.slot) &&
+  ['top', 'bottom', 'shoes', 'head', 'face', 'wrist', 'bag', 'neck'].includes(i.slot) &&
   (!['match', 'tee', 'hoodie', 'suit', 'training'].includes(i.cat) || i.slot === 'top')));
 ok('prices balanced vs economy (200..3000)', cat.every(i => !i.unlock.coins || (i.unlock.coins >= 200 && i.unlock.coins <= 3000)));
 ok('some free / some coins / some fame / some pop',
@@ -168,6 +168,97 @@ resetGlobals({ el6_life_v1: JSON.stringify({ xp: 0, level: 1, cash: 250, popular
 LA = await loadAreas(); // no WARDROBE
 r = LA.interact('home_wardrobe');
 ok('without WARDROBE: legacy reward fallback intact', r.ok && !r.delegated && r.changes.xp === 12);
+
+// ---------- 9) توسعة: خانة رقبة + قطع أغنى + أطقم + لقطة AVATAR ----------
+resetGlobals();
+WD = await loadWardrobe();
+const cat2 = WD.catalog();
+ok('catalog richer (70+)', cat2.length >= 70, 'n=' + cat2.length);
+ok('neck slot items (chains/scarf)', cat2.filter(i => i.slot === 'neck').length >= 4);
+for (const kind of ['beanie', 'headband', 'flatcap', 'necklace', 'scarf', 'bracelet'])
+  ok('new kind present: ' + kind, cat2.some(i => i.kind === kind));
+for (const pat of ['pinstripe', 'sash', 'waves'])
+  ok('new pattern used: ' + pat, cat2.some(i => i.pattern === pat));
+ok('every category 5+ items', ['match','tee','hoodie','suit','training','bottom','shoes','accessories']
+  .every(c => cat2.filter(i => i.cat === c).length >= 5));
+ok('old save without neck migrates empty',
+  WD.sanitize({ equipped: { top: 'tee_black' }, owned: ['tee_black'] }).equipped.neck === null);
+ok('neck wrong-slot id falls back', WD.sanitize({ equipped: { neck: 'tee_black' } }).equipped.neck === null);
+ok('thumbSVG new kinds', ['beanie_grey','headband_red','flatcap_brown','chain_gold','scarf_club','bracelet_leather']
+  .every(id => WD.thumbSVG(id).startsWith('<svg')));
+
+resetGlobals({ legend_av_v1: JSON.stringify({ on:true, skin:'#c68642', hair:'#151515', style:0, kit:'#26c06a', num:9, name:'نجم' }) });
+globalThis.U = { coins: 5000 }; globalThis.saveU = () => {};
+WD = await loadWardrobe();
+WD.buy('chain_gold'); WD.equip('chain_gold');
+let avSnap = JSON.parse(globalThis.localStorage.getItem('legend_av_v1'));
+ok('AVATAR.outfit snapshot has neck, kit untouched by accessory',
+  avSnap.outfit && avSnap.outfit.neck === 'chain_gold' && avSnap.kit === '#26c06a' &&
+  avSnap.outfit.colors.neck === '#d7ad55' && avSnap.name === 'نجم');
+WD.equip('match_sky');
+ok('locked match shirt refused before buy', WD.getOutfit().slots.top.id !== 'match_sky');
+WD.buy('match_sky'); WD.equip('match_sky');
+avSnap = JSON.parse(globalThis.localStorage.getItem('legend_av_v1'));
+ok('match equip syncs kit + outfit topCat/pattern scene hint',
+  avSnap.kit === '#7ec8f7' && avSnap.outfit.top === 'match_sky' &&
+  WD.getOutfit().scene.match.pattern === 'sash');
+WD.equip('chain_gold');
+avSnap = JSON.parse(globalThis.localStorage.getItem('legend_av_v1'));
+ok('unequip neck clears snapshot', avSnap.outfit.neck === null && WD.getOutfit().slots.neck === null);
+
+WD.buy('suit_charcoal'); WD.equip('suit_charcoal');
+outfit = WD.getOutfit();
+ok('scene hints: press suit+tie, life top, expanded colors',
+  outfit.scene.press.isSuit && outfit.scene.press.tie === '#c0c4c8' &&
+  outfit.scene.life.top === '#2e3440' && 'neck' in outfit.colors && 'bottomSecondary' in outfit.colors);
+
+resetGlobals();
+globalThis.U = { coins: 0 }; globalThis.saveU = () => {};
+WD = await loadWardrobe();
+ok('sets listed 6+', WD.sets().length >= 6 && WD.sets().every(x => x.info && x.items));
+const pressInfo = WD.setInfo('press');
+ok('press set reports locked pieces', pressInfo.ok && !pressInfo.complete &&
+  pressInfo.locked.includes('shoes_black_formal') && pressInfo.ready.includes('suit_navy'));
+let setEvents = 0; WD.onChange(() => setEvents++);
+r = WD.equipSet('street');
+ok('equipSet applies free, skips locked, one event',
+  r.ok && r.applied.includes('hoodie_navy') && r.skipped.includes('chain_silver') &&
+  WD.getOutfit().slots.top.id === 'hoodie_navy' && WD.getOutfit().slots.head.id === 'cap_navy' &&
+  setEvents === 1, JSON.stringify(r.skipped));
+ok('equipSet unknown rejected', WD.equipSet('nope').ok === false && WD.setInfo('nope').ok === false);
+avSnap = JSON.parse(globalThis.localStorage.getItem('legend_av_v1'));
+ok('equipSet syncs AVATAR.outfit', avSnap.outfit.top === 'hoodie_navy' && avSnap.outfit.head === 'cap_navy');
+
+globalThis.U.coins = 5000;
+WD.buy('scarf_club'); WD.equip('scarf_club');
+WD.buy('beanie_grey'); WD.equip('beanie_grey');
+let svgNeck = WD.previewSVG();
+ok('previewSVG draws scarf + beanie colors', svgNeck.includes('#123a8f') && svgNeck.includes('#8b97a6'));
+resetGlobals({ legend_av_v1: JSON.stringify({ skin:'#c68642', hair:'#151515', style:0, num:10,
+  face:{ jaw:.5, hairCut:0 } }) });
+globalThis.FACE_EDITOR = { faceSVG: () => '<svg viewBox="0 0 100 110" data-face-portrait="1"></svg>' };
+WD = await loadWardrobe();
+ok('previewSVG embeds face-editor portrait when face saved',
+  WD.previewSVG().includes('data-face-portrait'));
+delete globalThis.FACE_EDITOR;
+
+resetGlobals();
+WD = await loadWardrobe();
+const allIds = WD.catalog().map(i => i.id);
+resetGlobals({ el6_wardrobe_v1: JSON.stringify({ v:1,
+  equipped:{ top:'match_home', bottom:'bottom_jeans', shoes:'shoes_white', head:null, face:null, wrist:null, bag:null, neck:null },
+  owned: allIds }) });
+WD = await loadWardrobe();
+let compat = true, sawOptionalEmpty = false, sawNeck = false;
+for (let i = 0; i < 80; i++) {
+  const o = WD.randomize();
+  if (o.topCat === 'suit' && o.slots.bottom.kind !== 'pants') compat = false;
+  if (o.topCat === 'match' && o.slots.bottom.kind !== 'shorts') compat = false;
+  if (!o.slots.head || !o.slots.neck) sawOptionalEmpty = true;
+  if (o.slots.neck) sawNeck = true;
+}
+ok('randomize coherent (suit->pants, match->shorts) x80', compat);
+ok('randomize sometimes leaves optional empty, sometimes fills neck', sawOptionalEmpty && sawNeck);
 
 console.log(fails ? `\n${fails} FAILURES` : '\nALL PASS');
 process.exit(fails ? 1 : 0);

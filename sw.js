@@ -1,17 +1,23 @@
-/* EL6 service worker v12 (AAA build 2026.12.13-15): fast start, never stale code.
+/* EL6 service worker v13 (AAA build 2026.12.13-20): fast start, never stale code.
    Strategy per request class:
-   - Navigation / index.html / unversioned code: NETWORK-FIRST with a 2.5s timeout,
+   - Navigation / index.html / unversioned code: NETWORK-FIRST with a 1.8s timeout,
      cache only as offline/slow fallback, refreshed in the background on every hit.
      A published fix therefore reaches the player on the next open when online.
    - Versioned code (…?v=…): CACHE-FIRST. The URL itself is the version — a new
      publish changes the URL, so a cached copy can never be stale. Instant start.
-   - Heavy media (glb/jpg/mp3…): CACHE-FIRST + background revalidate, count-trimmed.
+   - Heavy media (glb/jpg/mp3…): CACHE-FIRST, revalidated only when the cached
+     copy is older than 7 days (Date header) — revalidating a 2.6MB model on
+     every open burned weak-device data for nothing.
+   - assets/*.json (clips): stale-while-revalidate — instant, fresh next open.
+   - Code cache is count-trimmed too: every ?v= publish used to leak entries.
    - version.json / range requests / non-GET / cross-origin: network only. */
-const CODE_CACHE = 'el6-code-v12';
-const MEDIA_CACHE = 'el6-media-v12';
+const CODE_CACHE = 'el6-code-v13';
+const MEDIA_CACHE = 'el6-media-v13';
 const KEEP = [CODE_CACHE, MEDIA_CACHE];
-const NET_TIMEOUT = 2500;
+const NET_TIMEOUT = 1800;
 const MEDIA_MAX = 120; /* entries, trimmed oldest-first */
+const CODE_MAX = 60;
+const MEDIA_FRESH_MS = 7 * 24 * 3600 * 1000;
 
 self.addEventListener('install', e => {
   /* Precache only the shell entry so a first offline open still boots;
@@ -77,20 +83,27 @@ async function networkFirst(req, preload) {
   }
 }
 
+function isFresh(res) {
+  const d = res && res.headers && res.headers.get('date');
+  if (!d) return false;
+  const t = Date.parse(d);
+  return isFinite(t) && (Date.now() - t) < MEDIA_FRESH_MS;
+}
+
 async function cacheFirst(req, cacheName, revalidate) {
   const cache = await caches.open(cacheName);
-  const hit = await cache.match(req);
+  const hit = await cache.match(req, { ignoreVary: true });
   if (hit) {
-    if (revalidate) {
+    if (revalidate && (revalidate === 'always' || !isFresh(hit))) {
       fetch(req).then(r => { if (r.ok) return cache.put(req, r); }).catch(() => {});
     }
     return hit;
   }
   const res = await fetch(req);
   if (res && res.ok) {
-    cache.put(req, res.clone()).then(() => {
-      if (cacheName === MEDIA_CACHE) trimCache(MEDIA_CACHE, MEDIA_MAX);
-    }).catch(() => {});
+    cache.put(req, res.clone()).then(() =>
+      trimCache(cacheName, cacheName === MEDIA_CACHE ? MEDIA_MAX : CODE_MAX)
+    ).catch(() => {});
   }
   return res;
 }
@@ -106,6 +119,12 @@ self.addEventListener('fetch', e => {
   const isMedia = /\.(glb|gltf|bin|jpg|jpeg|png|webp|ktx2|mp3|ogg|mp4|woff2?)$/i.test(url.pathname);
   if (isMedia) { e.respondWith(cacheFirst(req, MEDIA_CACHE, true)); return; }
 
+  /* clips.json & friends: serve cached instantly, refresh in background */
+  if (/\/assets\/.*\.json$/i.test(url.pathname)) {
+    e.respondWith(cacheFirst(req, MEDIA_CACHE, 'always'));
+    return;
+  }
+
   const isCode = /\.(js|css|json|html|webmanifest)$/i.test(url.pathname) || req.mode === 'navigate';
   if (!isCode) return;
 
@@ -120,7 +139,8 @@ self.addEventListener('fetch', e => {
 self.addEventListener('message', e => {
   const d = e.data || {};
   if (d.type === 'SKIP_WAITING') self.skipWaiting();
-  if (d.type === 'TRIM') e.waitUntil(trimCache(MEDIA_CACHE, MEDIA_MAX));
+  if (d.type === 'TRIM') e.waitUntil(Promise.all([trimCache(MEDIA_CACHE, MEDIA_MAX), trimCache(CODE_CACHE, CODE_MAX)]));
+  if (d.type === 'CLEAR_CODE') e.waitUntil(caches.delete(CODE_CACHE));
   if (d.type === 'GET_VERSION' && e.ports && e.ports[0]) {
     e.ports[0].postMessage({ code: CODE_CACHE, media: MEDIA_CACHE });
   }

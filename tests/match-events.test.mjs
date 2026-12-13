@@ -122,11 +122,17 @@ function makeEnv({ withAudit = true, withGame = true } = {}) {
     shots: 2, onTarget: 1, goals: 1, passes: 3, passesOk: 2, passAcc: 67,
     through: 1, throughOk: 0, tackles: 2, slides: 1, clearances: 1,
     fouls: 2, cards: 2, yellow: 1, red: 1, corners: 1, offsides: 0, saves: 1, blocked: 1,
+    xg: 0.03, bigChances: 0, keyPasses: 1, assists: 1,
+    skills: 0, skillsWon: 0, skillPerfect: 0, beats: 0,
+    possSamples: 0, poss: 0, finalThird: 0, momentum: 60,
   });
   eq('away stats exact', st.a, {
     shots: 2, onTarget: 1, goals: 0, passes: 1, passesOk: 1, passAcc: 100,
     through: 0, throughOk: 0, tackles: 1, slides: 1, clearances: 1,
     fouls: 0, cards: 0, yellow: 0, red: 0, corners: 1, offsides: 1, saves: 0, blocked: 0,
+    xg: 0.02, bigChances: 0, keyPasses: 1, assists: 0,
+    skills: 0, skillsWon: 0, skillPerfect: 0, beats: 0,
+    possSamples: 0, poss: 0, finalThird: 0, momentum: 40,
   });
 
   // base fields must agree with audit-core statsFromEvents on the same log
@@ -146,8 +152,12 @@ function makeEnv({ withAudit = true, withGame = true } = {}) {
   ok('renderInto returns true', ME.renderInto(host) === true);
   ok('render has team names', host.innerHTML.includes('الأهلي') && host.innerHTML.includes('الزمالك'));
   ok('render has pass accuracy', host.innerHTML.includes('67%') && host.innerHTML.includes('100%'));
-  ok('render has all rows', ['التسديدات', 'على المرمى', 'البينيات', 'الافتكاكات', 'الانزلاقات',
+  ok('render has all rows', ['الاستحواذ', 'الزخم', 'التسديدات', 'على المرمى', 'الأهداف المتوقعة xG',
+    'البينيات', 'تمريرات مفتاحية', 'المراوغات الناجحة', 'الافتكاكات', 'الانزلاقات',
     'التشتيتات', 'البطاقات', 'الركنيات', 'التسلل', 'تصديات الحارس'].every(r => host.innerHTML.includes(r)));
+  ok('render has star of the match + moments timeline',
+     host.innerHTML.includes('نجم المباراة') && host.innerHTML.includes('⚽') &&
+     host.innerHTML.includes('وسطنا'));
   ok('renderInto(null) safe', ME.renderInto(null) === false);
 
   // pause (settings) overlay injection while match live
@@ -223,6 +233,63 @@ function makeEnv({ withAudit = true, withGame = true } = {}) {
   ok('double load counts once', g.MATCH_EVENTS.stats().h.shots === 1);
   ok('API object kept from first load', g.MATCH_EVENTS === ME);
 }
+
+/* ---------- 6) v16: possession, xG, skills polling, ratings ---------- */
+{
+  const { sandbox: g, players: pl, LM, ME } = makeEnv();
+  g.openLive0({ homeName: 'الأهلي', awayName: 'الزمالك' });
+  // possession sampling: home holds it in the final third, away in own third
+  LM.ball.own = pl.mfH; LM.ball.x = 324; LM.ball.y = 200;   // team0 attacks -y: final third
+  for (const t of [0, 2, 4, 6]) { LM.t = t; g.liveStep(.016); }
+  LM.ball.own = pl.mfA; LM.ball.y = 200;                    // team1 attacks +y: own third
+  for (const t of [8, 10]) { LM.t = t; g.liveStep(.016); }
+  let st = ME.stats();
+  ok('possession sampled from ball owner (4 vs 2 = 67/33)',
+     st.h.possSamples === 4 && st.a.possSamples === 2 && st.h.poss === 67 && st.a.poss === 33,
+     JSON.stringify({ h: st.h.poss, a: st.a.poss }));
+  ok('final-third share per team', st.h.finalThird === 100 && st.a.finalThird === 0);
+  // no sample burst after a long pause: one sample per poll
+  LM.t = 60; g.liveStep(.016);
+  ok('one possession sample per poll max', ME.stats().a.possSamples === 3);
+  // skill results polled from PSK state, each seq once, whiff skipped
+  pl.fwH._psk = { lastResult: { seq: 1, skill: 'nutmeg', quality: 'perfect', beat: 1 } };
+  LM.t = 62; g.liveStep(.016); g.liveStep(.016);
+  pl.fwH._psk.lastResult = { seq: 2, skill: 'dragSpin', quality: 'whiff', beat: 0 };
+  LM.t = 64; g.liveStep(.016);
+  pl.fwA._psk = { lastResult: { seq: 1, skill: 'laCroqueta', quality: 'fail', beat: 0 } };
+  LM.t = 66; g.liveStep(.016);
+  st = ME.stats();
+  ok('skill events polled once each, whiff not a duel',
+     st.h.skills === 1 && st.h.skillsWon === 1 && st.h.skillPerfect === 1 && st.h.beats === 1 &&
+     st.a.skills === 1 && st.a.skillsWon === 0, JSON.stringify({ h: st.h.skills, a: st.a.skills }));
+  const skEv = ME.events().find(e => e.type === 'skill');
+  ok('skill event carries name/quality', skEv && skEv.skill === 'nutmeg' && skEv.player === 'مهاجمنا');
+  // xG: close-central >> far-wide, big chance threshold
+  const close = ME.shotXg({ t: 0, x: 324, y: 110 });
+  const farWide = ME.shotXg({ t: 0, x: 60, y: 330 });
+  const pen = ME.shotXg({ t: 1, x: 324, y: 890 });
+  ok('xG ordering close-central > penalty-ish > far-wide, bounded',
+     close > 0.5 && pen > 0.35 && farWide < 0.12 && close <= 0.92,
+     `${close}/${pen}/${farWide}`);
+  pl.fwH.x = 324; pl.fwH.y = 110; LM.t = 70; g.doShoot(pl.fwH); g.goal(0);
+  st = ME.stats();
+  ok('shot xG lands in stats + big chance counted',
+     st.h.xg >= 0.5 && st.h.bigChances === 1 && st.h.goals === 1, 'xg=' + st.h.xg);
+  // ratings: scorer+perfect skill tops the list
+  const ratings = ME.playerRatings();
+  ok('playerRatings: goal + perfect nutmeg = star',
+     ratings[0].player === 'مهاجمنا' && ratings[0].goals === 1 && ratings[0].skillsWon === 1 &&
+     ratings[0].pts > 3.5, JSON.stringify(ratings[0]));
+  const host = { innerHTML: '' }; ME.renderInto(host);
+  ok('card shows possession, xG, star and perfect-skill moment',
+     host.innerHTML.includes(ME.stats().h.poss + '%') && host.innerHTML.includes('نجم المباراة'));
+  ok('card moments include goal and perfect skill',
+     host.innerHTML.includes('⚽') && host.innerHTML.includes('🌟'));
+  // momentum swings to the team creating chances late
+  ok('momentum favours home after late goal+skill', ME.stats().h.momentum > 50,
+     'mom=' + ME.stats().h.momentum);
+}
+
 
 console.log(fails ? `\n${fails} FAILURES` : '\nALL PASS');
 process.exit(fails ? 1 : 0);

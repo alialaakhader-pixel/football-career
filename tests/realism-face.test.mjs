@@ -249,5 +249,24 @@ ok('public hook exposed for coordinator (G.faceRealism)',
 ok('no external assets added (all canvas-generated)',
   !/faceRealism[\s\S]{0,400}https?:/.test(src) && src.includes('document.createElement(\'canvas\')'));
 
+// ---------- face-editor counterpart: UVs/tints/balanced skin feed these maps ----------
+{
+  const fe = fs.readFileSync(new URL('../face-editor.js', import.meta.url), 'utf8');
+  ok('face-editor merged geometry emits uv + color attributes',
+    fe.includes("setAttribute('uv'") && fe.includes("setAttribute('color'"));
+  ok('face-editor skin/hair/lip materials use vertex tint',
+    (fe.match(/vertexColors:true/g) || []).length >= 3);
+  ok('face-editor derived colours adapt to skin luminance',
+    fe.includes('function derivedColors') && fe.includes('function lumHex'));
+  ok('face-editor broadcasts face:change for scene refresh',
+    fe.includes("'face:change'"));
+  const skins = fe.match(/var SKINS=\[([^\]]+)\]/)[1].match(/#[0-9a-f]{6}/gi);
+  ok('face-editor skin palette balanced (light light, deep not near-black)',
+    skins.length >= 16 && F.faceLum(skins[0]) > .85 &&
+    F.faceLum(skins[skins.length-1]) > F.faceLum('#33200f') * 1.7 &&
+    F.faceLum(skins[skins.length-1]) < .32,
+    skins[0] + '..' + skins[skins.length-1]);
+}
+
 console.log(fails ? ('\n' + fails + ' FAILURES') : '\nALL PASS');
 process.exit(fails ? 1 : 0);

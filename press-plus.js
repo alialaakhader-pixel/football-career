@@ -125,6 +125,65 @@ var DEFAULT_QS = [
     ['أتطور كل يوم وأتعلم من الكبار', { m: 5, f: 1, kind: 'hum' }]] }
 ];
 
+/* أسئلة سياقية من حالة المسيرة الحقيقية (فورمة/إصابة/عقد/شهرة) — أو null بلا حالة */
+function contextualQuestions(s) {
+  s = s || getS();
+  if (!s || typeof s !== 'object') return null;
+  var st = s.st || {}, apps = +st.apps || 0;
+  if (!apps && !(+s.injury > 0) && !(s.contract != null && +s.contract <= 1)) return null;
+  var avg = apps ? (+st.rat || 0) / apps : 0, qs = [];
+  var A = function (lead, conf, hum) { return [
+    [lead, { morale: 5, media: 2, board: 2, xp: 8 }],
+    [conf, { morale: 1, media: 5, fans: 4, xp: 8 }],
+    [hum, { morale: 6, media: 1, board: 3, xp: 8 }]]; };
+  if (+s.injury > 0) qs.push({ who: 'صحفي — الشؤون الطبية',
+    q: 'إصابتك أبعدتك ' + Math.round(s.injury) + ' أسابيع. جاهز للعودة؟',
+    a: A('ألتزم بخطة التأهيل وأعود جاهزًا 100%', 'سأعود أقوى مما كنت', 'أشكر الطاقم الطبي والجمهور') });
+  if (apps >= 3 && avg >= 7.4) qs.push({ who: 'صحفي — التلفزيون',
+    q: 'تقييمك ' + avg.toFixed(1) + ' وسجلت ' + (+st.goals || 0) + ' أهداف. سر التألق؟',
+    a: A('الفضل للفريق والمدرب', 'لسه عندي أكثر، استعدوا', 'شغل يومي وتركيز كامل') });
+  else if (apps >= 4 && avg > 0 && avg < 6.5) qs.push({ who: 'صحفي — الجريدة',
+    q: 'أداؤك تراجع (تقييم ' + avg.toFixed(1) + '). هل تخشى فقدان مكانك؟',
+    a: A('أتحمل المسؤولية وأعمل على العودة', 'الرد يكون في الملعب', 'فترة صعبة وستنتهي قريبًا') });
+  if (s.contract != null && +s.contract <= 1) qs.push({ who: 'صحفي — سوق الانتقالات',
+    q: 'عقدك يقترب من النهاية. باقٍ أم راحل؟',
+    a: A('تركيزي مع فريقي ووكيلـي يدير الملف', 'من يريدني يدفع قيمتي', 'أحب هذا النادي وجمهوره') });
+  if ((+s.fame || 0) >= 40) qs.push({ who: 'صحفي — السوشيال ميديا',
+    q: 'شهرتك انفجرت مؤخرًا. كيف تتعامل مع الأضواء؟',
+    a: A('الأضواء نتيجة الشغل، والملعب أولًا', 'أنا مولود للنجومية', 'أبقى قريبًا من الجمهور دائمًا') });
+  if (!qs.length) qs.push({ who: 'صحفي — التلفزيون', q: 'إيه رسالتك للجمهور هذا الأسبوع؟',
+    a: A('هنقاتل على كل نقطة', 'استعدوا لموسم كبير', 'شكرًا لدعمكم الدائم') });
+  return qs.slice(0, 4);
+}
+/* بنود عقد مشتقة من الراتب والمدة — تُعرض في غرفة التوقيع وتُختبر وحدويًا */
+function contractClauses(d) {
+  d = d || {};
+  var wage = Math.max(50, +d.wage || 200), years = Math.max(1, Math.min(6, +d.years || 3));
+  var m = function (n) { return '$' + Math.round(n).toLocaleString('en-US'); };
+  return [
+    { t: 'مكافأة هدف', v: m(wage * 0.18) + ' عن كل هدف رسمي' },
+    { t: 'مكافأة صناعة', v: m(wage * 0.12) + ' عن كل تمريرة حاسمة' },
+    { t: 'مكافأة فوز', v: m(wage * 0.10) + ' عند فوز الفريق بمشاركتك' },
+    { t: 'مكافأة ولاء', v: m(wage * 2) + ' نهاية كل موسم مكتمل' },
+    { t: 'شرط جزائي', v: m(wage * 52 * years * 0.6) + ' للفسخ من طرف واحد' },
+    { t: 'حقوق الصورة', v: 'للنادي استخدام صورتك تسويقيًا طوال مدة العقد' },
+    { t: 'التأمين الطبي', v: 'علاج وتأهيل كامل على نفقة النادي عند الإصابة' }
+  ];
+}
+function signatureScore(strokes) {
+  var ink = inkLength(strokes), pts = inkPoints(strokes), n = (strokes || []).length;
+  if (!ink || !pts) return 0;
+  return Math.round(clamp(Math.min(ink / 420, 1) * 55 + Math.min(pts / 60, 1) * 30 +
+    Math.min(n / 3, 1) * 15, 0, 100));
+}
+function signatureInfo(store) {
+  var img = readSignature(store);
+  if (!img) return { signed: false };
+  var meta = {};
+  try { var raw = JSON.parse((store || storage()).getItem(SIG_KEY) || '{}'); meta = raw.meta || raw || {}; } catch (e) {}
+  return { signed: true, name: meta.name || '', club: meta.club || '', at: meta.at || null };
+}
+
 /* ---------- الوصول الدفاعي لحالة اللعبة ---------- */
 function getS() {
   try { if (root.S) return root.S; } catch (e) {}
@@ -314,6 +373,7 @@ function pressFallback(opts) {
     var line = function (n, v) { return '<div>' + n + ' ' + (v >= 0 ? '+' : '') + v + '</div>'; };
     var d = document.createElement('div'); d.className = 'pp-sum';
     d.innerHTML = '<b>انتهى المؤتمر الصحفي</b>' + line('معنويات', tot.morale) +
+      line('إعلام', tot.media) + line('جماهير', tot.fans) + line('ثقة الإدارة', tot.board) +
       line('شهرة', applied ? applied.fameDelta : 0) + line('خبرة', tot.xp) +
       '<button class="pp-btn" data-pp="ok">تمام</button>';
     rootEl.appendChild(d);
@@ -329,13 +389,18 @@ function openPress(opts) {
   var finish = once(opts.done);
   try {
     if (!opts.forceFallback && typeof root.openPress3D === 'function') {
-      var qs = normalizeQuestions(opts);
+      var qs = normalizeQuestions(opts) ||
+        normalizeQuestions({ questions: contextualQuestions() });
       var arg = { look: avatarLook(), done: finish };
       if (qs) arg.questions = qs; /* بلا أسئلة: أسئلة cp11 الافتراضية المتعددة */
       root.openPress3D(arg);
       return true;
     }
   } catch (e) { try { root.__ppPressErr = String(e && e.message || e); } catch (_) {} }
+  if (!normalizeQuestions(opts)) {
+    var cq = contextualQuestions();
+    if (cq) opts = Object.assign({}, opts, { questions: cq });
+  }
   try { return pressFallback(Object.assign({}, opts, { done: finish })); }
   catch (e) { finish(); return false; }
 }
@@ -388,6 +453,10 @@ function openContract(opts) {
     '<div class="pp-paper"><h3>عقد لاعب محترف</h3><div class="pp-sub">أنا اللاعب <b>' + esc(d.name) +
       '</b> أتعهد باللعب لصالح نادي <b>' + esc(d.club) + '</b> وفق الشروط التالية:</div>' +
       rows.map(function (r) { return '<div class="pp-row"><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b></div>'; }).join('') +
+      '<div class="pp-sub" style="margin-top:8px"><b>بنود إضافية ملزمة:</b></div>' +
+      contractClauses(d).map(function (c) {
+        return '<div class="pp-row"><span>' + esc(c.t) + '</span><b style="text-align:left">' + esc(c.v) + '</b></div>';
+      }).join('') +
       '<div class="pp-padwrap"><div class="pp-padlabel"><span>✍️ توقيعك بإصبعك هنا</span><span data-pp="ink"></span></div>' +
       '<canvas class="pp-pad" data-pp="pad"></canvas><div class="pp-padline"></div>' +
       '<div class="pp-hint" data-pp="hint">ارسم توقيعك بإصبعك أو الفأرة — لا يُعتمد العقد بدون توقيعك الحقيقي</div></div>' +
@@ -427,7 +496,7 @@ function openContract(opts) {
     });
     var ok = canApprove(strokes);
     approveBtn.disabled = !ok;
-    inkEl.textContent = strokes.length ? (ok ? '✓ توقيع جاهز' : 'كمّل التوقيع…') : '';
+    inkEl.textContent = strokes.length ? (ok ? '✓ توقيع جاهز (جودة ' + signatureScore(strokes) + '%)' : 'كمّل التوقيع…') : '';
   }
   function pos(e) { var r = pad.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top }; }
@@ -587,10 +656,16 @@ var api = {
     return ok;
   },
   injectSignature: injectSignature,
+  questions: function (s) { return contextualQuestions(s) || DEFAULT_QS; },
+  clauses: contractClauses,
+  signatureInfo: function () { return signatureInfo(); },
+  signatureScore: signatureScore,
   _test: { SIG_KEY: SIG_KEY, readSignature: readSignature, writeSignature: writeSignature,
     eraseSignature: eraseSignature, inkLength: inkLength, canApprove: canApprove,
     normalizeQuestions: normalizeQuestions, applyEffects: applyEffects,
-    avatarLook: avatarLook, DEFAULT_QS: DEFAULT_QS, installWraps: installWraps }
+    avatarLook: avatarLook, DEFAULT_QS: DEFAULT_QS, installWraps: installWraps,
+    contextualQuestions: contextualQuestions, contractClauses: contractClauses,
+    signatureScore: signatureScore, signatureInfo: signatureInfo }
 };
 root.PRESS_PLUS = api;
 

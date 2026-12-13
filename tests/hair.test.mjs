@@ -96,6 +96,10 @@ const sqM = src.match(/const SQ=(\[[^\]]*\]);/);
 ok('outfield numbers start at 2 (no duplicate GK 1)', !!sqM && eval(sqM[1])[0] === 2 &&
   new Set(eval(sqM[1]).slice(0, 10)).size === 10, sqM && sqM[1]);
 
+ok('preview rebuild coalesced (hair not rebuilt per slider tick)',
+   src.includes('queueBuild') && src.includes('st.sig===sig'));
+ok('number planes own geometry disposed on preview rebuild',
+   src.includes('pm.userData.ownGeo=1') && src.includes('n.userData.ownGeo'));
 console.log(fails ? ('\n' + fails + ' FAILURES') : '\nALL PASS');
 process.exit(fails ? 1 : 0);
 

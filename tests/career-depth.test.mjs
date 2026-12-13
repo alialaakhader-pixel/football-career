@@ -336,5 +336,47 @@ const seqRng = seed => { let a = seed; return () => { a = (a * 1103515245 + 1234
   ok('manager table + wage bill simulated', src.includes('wageBill') && src.includes('sortedTable'));
 }
 
+/* --- خطة الأسبوع / الإرث / توقعات الجوائز والعقد / أسئلة سياقية --- */
+{
+  const { CD } = load();
+  const s = mkCtx({ week: 20, energy: 30, contract: 1,
+    st: { apps: 20, goals: 14, ast: 8, rat: 156, mins: 1800 },
+    career: { apps: 60, goals: 35, ast: 20, rat: 450 } });
+  const D = CD.ensure(s); D.skillPoints = 2; D.awards.push({ title: 'لاعب الشهر', icon: '🏅', season: 1 });
+  const plan = CD.weeklyPlan(s);
+  ok('weekly plan prioritized & actionable', plan.length >= 3 && plan.length <= 6 &&
+     plan.every((it, i) => it.tab && it.title && (i === 0 || plan[i - 1].urgency >= it.urgency)));
+  ok('plan flags low energy, skill points, contract expiry',
+     ['rest', 'skill', 'contract-expiry'].every(id => plan.some(it => it.id === id)));
+  const lg = CD.legacy(s);
+  ok('legacy score/tier/next milestone', lg.score > 700 && /نجم|أيقونة|أسطورة/.test(lg.tier) &&
+     lg.progress >= 0 && lg.progress <= 100 && lg.goals === 35);
+  const co = CD.contractOutlook(s);
+  ok('contract outlook leverage/market/advice', co.leverage >= 0 && co.leverage <= 100 &&
+     co.marketWage >= 60 && co.yearsLeft === 1 && !!co.advice);
+  const ao = CD.awardOutlook(s);
+  ok('award outlook chances bounded', ao.topScorerChance >= 2 && ao.topScorerChance <= 96 &&
+     ao.monthlyChance >= 2 && ao.monthlyChance <= 95 && ao.racePos >= 1);
+  const pack = CD.pressPack(s);
+  ok('press pack contextual (form/contract/race/scout)', pack.length >= 3 &&
+     pack.every(q => q.who && q.q && q.a.length === 3 &&
+       q.a.every(a => Math.abs(a[1].morale) <= 8 && a[1].xp <= 40)));
+  const hurt = mkCtx({ injury: 3 }); CD.ensure(hurt);
+  ok('press pack asks about injury + plan leads with rehab',
+     /إصابتك/.test(CD.pressPack(hurt)[0].q) && CD.weeklyPlan(hurt)[0].id === 'rehab');
+  const snap = CD.snapshot(s);
+  ok('snapshot carries plan/legacy/outlooks', Array.isArray(snap.plan) && !!snap.legacy &&
+     !!snap.contractOutlook && !!snap.awardOutlook);
+  for (const hook of ['data-dplan', 'depthFullPress', "['plan','🧭 خطة الأسبوع']"])
+    ok('plan UI wired: ' + hook, src.includes(hook));
+  const theme = fs.readFileSync(new URL('../audit-theme.js', import.meta.url), 'utf8');
+  ok('theme unifies proLayer/press with football backgrounds, no plain layer',
+     theme.includes('#proLayer{') && theme.includes('--audit-stadium') &&
+     theme.includes('.pp-ov{') && theme.includes('direction:rtl'));
+  ok('theme RTL + focus + tokens', theme.includes('unicode-bidi:isolate') &&
+     theme.includes('button:focus-visible') && theme.includes('tokens: function'));
+}
+
+
 console.log(fails ? `\n${fails} FAILURES (career-depth)` : '\nALL PASS (career-depth)');
 process.exit(fails ? 1 : 0);

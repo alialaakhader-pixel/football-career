@@ -7,12 +7,15 @@ let fails = 0;
 const ok = (name, cond, extra='') => { console.log((cond?'PASS':'FAIL'), name, extra); if(!cond) fails++; };
 const cineSrc = fs.readFileSync(new URL('../cine.js', import.meta.url), 'utf8');
 const commSrc = fs.readFileSync(new URL('../commentary.js', import.meta.url), 'utf8');
+const pmSrc = fs.readFileSync(new URL('../prematch.js', import.meta.url), 'utf8');
+const introSrc = fs.readFileSync(new URL('../intro.js', import.meta.url), 'utf8');
 
 function makeEnv(opts={}) {
   const env = { now: 1000000, els: [], intervals: [], timers: [] };
   let timerId = 0;
   class El {
-    constructor(tag){ this.tag=tag; this.id=''; this.children=[]; this.style={};
+    constructor(tag){ this.tag=tag; this.id=''; this.children=[]; this.className='';
+      this.style={ setProperty(k,v){ this[k]=v; } };
       this._html=''; this.textContent=''; this.offsetWidth=100; this.removed=false;
       this._qs={}; const s=new Set();
       this.classList={ _s:s, contains:c=>s.has(c), add:c=>s.add(c), remove:c=>s.delete(c) };
@@ -21,6 +24,7 @@ function makeEnv(opts={}) {
     appendChild(c){ this.children.push(c); return c; }
     remove(){ this.removed=true; }
     addEventListener(){}
+    setAttribute(){}
     querySelector(sel){ return this._qs[sel] || (this._qs[sel]=new El('div')); }
   }
   env.El = El;
@@ -38,6 +42,8 @@ function makeEnv(opts={}) {
       addEventListener: () => {} },
     localStorage: { getItem:k=>store.has(k)?store.get(k):null,
                     setItem:(k,v)=>store.set(k,String(v)) },
+    sessionStorage: { getItem:()=>null, setItem:()=>{} },
+    navigator: opts.navigator || { deviceMemory:8, hardwareConcurrency:8 },
     addEventListener: () => {},
     setInterval: (fn,ms) => { env.intervals.push({fn,ms}); return env.intervals.length; },
     clearInterval: () => {},
@@ -52,6 +58,7 @@ function makeEnv(opts={}) {
   env.tick = (ms=260) => { env.now += ms; env.intervals.forEach(i=>i.fn()); };
   env.byId = id => env.els.find(e=>e.id===id && !e.removed);
   env.load = () => { vm.runInContext(cineSrc, sandbox); vm.runInContext(commSrc, sandbox); };
+  env.loadSrc = src => vm.runInContext(src, sandbox);
   return env;
 }
 function fakeMatch(over={}) {
@@ -82,8 +89,12 @@ function fakeG3D(env, quality=2) {
   ok('progress direction per team', L.progress(100,0,1000)>.85 && L.progress(100,1,1000)<.15);
   ok('danger rises in final third only', L.danger(500,0,1000)===0 && L.danger(60,0,1000)>.9 && L.danger(940,1,1000)>.9);
   ok('fov wide->tight bounded', L.fovFor(0)===50 && L.fovFor(1)===39 && L.fovFor(5)>=38);
-  const r1=L.replay(4.0), r2=L.replay(1.2), r0=L.replay(6.0);
-  ok('replay phases', r1.active&&r1.angle===0&&r2.active&&r2.angle===1&&r2.blend===1&&!r0.active);
+  const r1=L.replay(4.0), r2=L.replay(2.2), r3=L.replay(0.9), r0=L.replay(6.0);
+  ok('replay 3 angles', r1.active&&r1.angle===0&&r2.angle===1&&r2.blend>.95&&
+     r3.angle===2&&r3.blend2>.99&&!r0.active, JSON.stringify([r1,r2,r3]));
+  ok('angle/shot/half labels', /خلف المرمى/.test(L.angleLabel(1,true)) &&
+     /جانبية/.test(L.angleLabel(2,false)) && /قريبة/.test(L.shotLabel(.9,'play')) &&
+     L.halfLabel({half:2})==='الشوط الثاني');
   ok('possession %', JSON.stringify(L.possession([3,1]))==='[75,25]');
   ok('tally words', /الثاني/.test(L.tallyWord(2)) && /هاتريك/.test(L.tallyWord(3)) && L.tallyWord(1)==='');
 }
@@ -138,7 +149,7 @@ function fakeG3D(env, quality=2) {
   ok('replay strip angle 1', rp.classList.contains('on') && /الرئيسية/.test(rp.querySelector('.bcAng').textContent));
   // g3d installs its camOv; our wrap blends to behind-goal angle 2 + slow-mo
   M.st=1.4; e.tick();
-  ok('replay strip angle 2 slow-mo', /زاوية ثانية/.test(rp.querySelector('.bcAng').textContent) &&
+  ok('replay strip angle 2 slow-mo', /خلف المرمى/.test(rp.querySelector('.bcAng').textContent) &&
      /بطيئة/.test(rp.querySelector('.bcAng').textContent), rp.querySelector('.bcAng').textContent);
   G.camOv = function(){ e.cam.position.set(20,6,30); };
   G.camOv(0.016);
@@ -205,6 +216,101 @@ function fakeG3D(env, quality=2) {
   // emit records tally + context()
   C.emit('goal',{name:'هداف',minute:30,score:'1 - 0'});
   ok('context tally after emit', C.context().tally['هداف']===1, JSON.stringify(C.context()));
+}
+
+// ---------- broadcast UI upgrades: bug half/possession, goal kind, angle 3 ----------
+{
+  const e = makeEnv(); const M = fakeMatch(); M.half = 2; e.sandbox.__M = () => M;
+  const G = fakeG3D(e); e.load(); e.tick(); e.tick();
+  const bug = e.byId('bcBug');
+  ok('bug shows half + possession', /الشوط الثاني/.test(bug.querySelector('.bcSub2').innerHTML) &&
+     /استحواذ/.test(bug.querySelector('.bcSub2').innerHTML), bug.querySelector('.bcSub2').innerHTML);
+  e.sandbox.GOALCINE.show({mine:true,scorer:'نجم',assist:'صانع',tally:3,score:'3 - 0',minute:80});
+  const gc = e.byId('goalCine').innerHTML;
+  ok('goal banner hat-trick kind + assist + replay hint',
+     /هاتريك/.test(gc) && /صناعة صانع/.test(gc) && /الإعادة بعد لحظات/.test(gc), gc.slice(0,160));
+  ok('goal banner confetti on high quality', /gcCf/.test(gc));
+  // angle 3 sideline tracking via camOv wrap
+  M.sc=[1,0]; M.state='goal'; M.st=0.9; M.concede=1; M.ball.x=100; M.ball.y=60; e.tick();
+  ok('replay strip angle 3', /جانبية/.test(e.byId('bcReplay').querySelector('.bcAng').textContent),
+     e.byId('bcReplay').querySelector('.bcAng').textContent);
+  G.camOv = function(){ e.cam.position.set(20,6,30); };
+  G.camOv(0.016);
+  ok('angle 3 low sideline camera', e.cam.position.y<3 && e.cam.position.x<0 && e.cam.fov<=35,
+     JSON.stringify(e.cam.position)+' fov='+e.cam.fov);
+  ok('state shot label', typeof e.sandbox.BCAST.state().shot === 'string');
+}
+
+// ---------- low quality: DOM stays, heavy paint off ----------
+{
+  const e = makeEnv({storage:{legend_q:'0'}}); const M = fakeMatch(); e.sandbox.__M = () => M;
+  fakeG3D(e, 0); e.load(); e.tick();
+  ok('lowQ: bug tagged lowQ (no blur)', e.byId('bcBug').classList.contains('lowQ'));
+  e.sandbox.GOALCINE.show({mine:true,scorer:'x',score:'1 - 0'});
+  ok('lowQ: goal banner tagged lowQ', e.byId('goalCine').classList.contains('lowQ'));
+  e.sandbox.COMM.emit('goal',{name:'هداف',minute:20,score:'1 - 0'});
+  const cap = e.byId('commcap');
+  ok('lowQ: caption chip, no blur', /ccChip/.test(cap.innerHTML) && cap.style.backdropFilter==='none',
+     cap.innerHTML.slice(0,120));
+}
+
+// ---------- commentary variety: new pools, no-repeat window ----------
+{
+  const e = makeEnv(); e.load();
+  const C = e.sandbox.COMM;
+  ok('opener/extend/counter pools',
+     /الافتتاح|أول أهداف|كسرنا/.test(C.line('goal',{diff:1,score:'1 - 0'})) &&
+     /نوسّع|الفارق|كمان/.test(C.line('goal',{diff:3,score:'3 - 0'})) &&
+     /مرتدة|خطفناها/.test(C.line('goal',{counter:true})));
+  ok('late miss/save + big win + half draw pools',
+     /القاتل|آخر الدقائق|التعادل/.test(C.line('miss',{minute:88})) &&
+     /القاتل|آخر لحظة/.test(C.line('save',{minute:88})) &&
+     /عريض|كبير/.test(C.line('full',{diff:4,score:'4 - 0'})) &&
+     /بالتعادل|متكافئ/.test(C.line('half',{diff:0})));
+  const pools = C.pools();
+  ok('pool sizes grew', pools.goal>=16 && pools.miss>=10 && pools.attack>=7, JSON.stringify(pools));
+  const seen = new Set(); let dup = false;
+  for (let i=0;i<pools.goal;i++){ const l=C.line('goal'); if(seen.has(l)) dup=true; seen.add(l); }
+  ok('full goal pool cycle without repeat', !dup && seen.size===pools.goal, seen.size+'/'+pools.goal);
+  let prevOpen='', openRepeat=0;
+  for (let i=0;i<60;i++){ const l=C.line(i%2?'miss':'attack',{minute:30});
+    const op=l.split(/[!؟…\s]/)[0]; if(op===prevOpen) openRepeat++; prevOpen=op; }
+  ok('opener word rarely repeats back-to-back', openRepeat<=2, 'repeats='+openRepeat);
+}
+
+// ---------- prematch: h2h bar, venue/form lines, lowQ ----------
+{
+  const e = makeEnv(); const M = fakeMatch(); M.state='kick'; M.st=1.1; M.t=0;
+  e.sandbox.__M = () => M; e.sandbox.G3D = { failed:true };
+  e.loadSrc(pmSrc);
+  const L = e.sandbox.PREMATCH.logic;
+  ok('h2h split + verdict', L.h2h(80,60).home===57 && /متكافئة/.test(L.h2h(70,70).verdict) && L.h2h(0,70)===null);
+  e.sandbox.PREMATCH.start({homeName:'الأهلي',awayName:'الزمالك',homeKit:'#c00',awayKit:'#fff',
+    homeStr:84,awayStr:72,homeForm:'4-3-3',awayForm:'4-4-2',venue:'استاد القاهرة'},4.4);
+  const pm = e.byId('pmCine');
+  ok('prematch h2h bar + formations', !!pm && /pmH2hBar/.test(pm.innerHTML) &&
+     /4-3-3/.test(pm.innerHTML) && /54% – 46%/.test(pm.innerHTML));
+  const e2 = makeEnv({storage:{legend_q:'0'}}); const M2 = fakeMatch(); M2.state='kick'; M2.t=0;
+  e2.sandbox.__M = () => M2; e2.sandbox.G3D = { failed:true };
+  e2.loadSrc(pmSrc);
+  e2.sandbox.PREMATCH.start({homeName:'أ',awayName:'ب'},4.4);
+  ok('prematch lowQ class (no blur/spin/flash)', e2.byId('pmCine').className==='lowQ');
+}
+
+// ---------- intro: LED/lineups, lowQ static scene ----------
+{
+  const e = makeEnv(); e.loadSrc(introSrc);
+  const root = e.byId('el6Intro');
+  const html = root.children.map(c=>c.innerHTML||'').join('');
+  ok('intro LED board + lineups', /EL6 • كن أسطورة/.test(html) && /led/.test(html));
+  ok('intro fx class on capable device', root.className==='fx' && e.sandbox.__el6IntroLowQ===false);
+  const e2 = makeEnv({storage:{legend_q:'0'}}); e2.loadSrc(introSrc);
+  const root2 = e2.byId('el6Intro');
+  const html2 = root2.children.map(c=>c.innerHTML||'').join('');
+  ok('intro lowQ: static, no confetti rects', root2.className==='lowQ' &&
+     e2.sandbox.__el6IntroLowQ===true && !/class="cf"/.test(html2));
+  const e3 = makeEnv({navigator:{deviceMemory:2,hardwareConcurrency:8}}); e3.loadSrc(introSrc);
+  ok('intro weak RAM detected as lowQ', e3.sandbox.__el6IntroLowQ===true);
 }
 
 console.log(fails ? `\n${fails} FAILURES` : '\nALL PASS');

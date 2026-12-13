@@ -44,8 +44,8 @@ function runSkill(M, p, secs) {
 const queueRng = vals => { let i = 0; return () => vals[Math.min(i++, vals.length - 1)]; };
 
 /* ---------- catalogue ---------- */
-ok('8 new skills in catalogue', PSK.SKILLS.length === 8, PSK.SKILLS.map(s => s.id).join(','));
-for (const id of ['dragSpin', 'heelOverHead', 'bodyDribble', 'sharpCut', 'doubleTouch', 'doubleRoulette', 'reverseElastico', 'nutmeg'])
+ok('10 pro skills in catalogue', PSK.SKILLS.length === 10, PSK.SKILLS.map(s => s.id).join(','));
+for (const id of ['dragSpin', 'heelOverHead', 'bodyDribble', 'sharpCut', 'doubleTouch', 'doubleRoulette', 'reverseElastico', 'nutmeg', 'laCroqueta', 'scoopTurn'])
   ok(`skill ${id} defined with mechanics`, !!PSK.byId[id] &&
      PSK.byId[id].cd > 0 && PSK.byId[id].cost > 0 && PSK.byId[id].dur > .3 &&
      PSK.byId[id].range.length === 4 && PSK.byId[id].exit > 140);
@@ -246,6 +246,8 @@ for (const s of PSK.SKILLS) {
      g('skill', 'tap', { x: 0, y: .9 }).id === 'dragSpin' &&
      g('skill', 'tap', { x: .9, y: 0 }).id === 'doubleTouch' &&
      g('skill', 'tap', { x: .8, y: -.8 }).id === 'reverseElastico' &&
+     g('skill', 'tap', { x: .85, y: -.3 }).id === 'laCroqueta' &&
+     g('skill', 'tap', { x: .8, y: .8 }).id === 'scoopTurn' &&
      g('skill', 'tap').id === 'context');
   ok('skill double/flicks pick moves, hold stays legacy rainbow',
      g('skill', 'double').id === 'doubleRoulette' &&
@@ -260,7 +262,7 @@ for (const s of PSK.SKILLS) {
      g('skill', 'double', { x: 0, y: 0 }, false) === null && g('shoot', 'double') === null);
   const covered = new Set();
   for (const a of ['skill', 'lob']) for (const k of ['tap', 'double', 'hold', 'flickUp', 'flickDown', 'flickLeft', 'flickRight'])
-    for (const stick of [{ x: 0, y: 0 }, { x: 0, y: -.9 }, { x: 0, y: .9 }, { x: .9, y: 0 }, { x: .8, y: -.8 }]) {
+    for (const stick of [{ x: 0, y: 0 }, { x: 0, y: -.9 }, { x: 0, y: .9 }, { x: .9, y: 0 }, { x: .8, y: -.8 }, { x: .85, y: -.3 }, { x: .8, y: .8 }]) {
       const r = g(a, k, stick); if (r && r.id !== 'context') covered.add(r.id);
     }
   ok('every pro skill reachable from existing buttons', PSK.SKILLS.every(s => covered.has(s.id)),
@@ -499,6 +501,141 @@ function match11(ballPos, ownerTeam) {
      psk.lane < chase.lane, `lane ${psk.lane.toFixed(0)} vs ${chase.lane.toFixed(0)}`);
   ok('AI sim: defenders stay goal-side in numbers', psk.goalSide >= 5, 'goalSide=' + psk.goalSide);
 }
+
+/* ---------- v16: la croqueta / scoop turn pictures ---------- */
+{
+  // scoop turn is THE move when the man is behind you; context finds it
+  const { M, c, def } = scenario(36);
+  def.x = 330; def.y = 632;                       // behind-right of carrier
+  ok('context picks scoop turn vs a man behind', PSK.pickContextual(c, M, {}) === 'scoopTurn',
+     PSK.pickContextual(c, M, {}));
+  const r = PSK.trySkill(M, c, 'scoopTurn', { input: { x: -1, y: .4 }, rng: () => 0 });
+  const ev = runSkill(M, c, .7);
+  ok('scoop turn exits turned away from facing (not straight on)',
+     r.ok && ev[0] && (ev[0].quality === 'success' || ev[0].quality === 'perfect') &&
+     Math.abs(c.vx) > 70, JSON.stringify({ r, ev: ev[0], vx: +c.vx.toFixed(0), vy: +c.vy.toFixed(0) }));
+}
+{
+  // la croqueta: ball crosses the body from one side to the other
+  const { M, c } = scenario(32);
+  PSK.trySkill(M, c, 'laCroqueta', { input: { x: 1, y: -.35 }, rng: () => 0 });
+  let minSide = 1e9, maxSide = -1e9; const dt = 1 / 60;
+  for (let t = 0; t < .52; t += dt) {
+    M.t += dt; c.x += c.vx * dt; c.y += c.vy * dt; PSK.tick(M, dt);
+    const side = M.ball.x - c.x;                  // carrier faces -y: +x is his right
+    minSide = Math.min(minSide, side); maxSide = Math.max(maxSide, side);
+  }
+  ok('la croqueta ball shifts across the body and exits right',
+     minSide < -4 && maxSide > 8 && c.vx > 60 && M.ball.own === c,
+     `side ${minSide.toFixed(1)}..${maxSide.toFixed(1)} vx=${c.vx.toFixed(0)}`);
+  // contextual: with nutmeg cooling down, front-close picture -> la croqueta
+  const s2 = scenario(34);
+  PSK.state(s2.c).cdUntil.nutmeg = s2.M.t + 5;
+  ok('context picks la croqueta front-close when nutmeg is cooling',
+     PSK.pickContextual(s2.c, s2.M, {}) === 'laCroqueta', PSK.pickContextual(s2.c, s2.M, {}));
+}
+
+/* ---------- v16: defender reads repeats, lunging momentum, variety ---------- */
+{
+  const { M, c } = scenario(34);
+  const ch1 = PSK.context(c, M, 'doubleTouch', {}).chance;
+  PSK.trySkill(M, c, 'doubleTouch', { input: { x: 1, y: -.3 }, rng: () => 0 });
+  runSkill(M, c, .6); M.t += 2; c.skCd = 0;
+  c.x = 324; c.y = 600; c.vx = 0; c.vy = -46; c.fx = 0; c.fy = -1;   // same picture again
+  M.P[1].x = 324; M.P[1].y = 566; M.P[1].vx = 0; M.P[1].vy = 0;
+  const ctx2 = PSK.context(c, M, 'doubleTouch', {});
+  ok('same move vs same man inside 20s is read (chance drops)',
+     ctx2.read === 1 && ctx2.chance < ch1 - .04, `${ch1.toFixed(2)} -> ${ctx2.chance.toFixed(2)} read=${ctx2.read}`);
+  const fresh = PSK.context(c, M, 'laCroqueta', {});
+  ok('a different move is not read', fresh.read === 0);
+  ok('contextual pick varies away from the read move',
+     PSK.pickContextual(c, M, {}) !== 'doubleTouch', PSK.pickContextual(c, M, {}));
+  // lunging defender (velocity toward carrier) is easier to beat
+  const s3 = scenario(36); s3.def.vy = 88;        // charging at the carrier
+  const s4 = scenario(36); s4.def.vy = -70;       // backing off
+  ok('lunging defender helps the move, backing-off hurts',
+     PSK.context(s3.c, s3.M, 'doubleTouch', {}).chance >
+     PSK.context(s4.c, s4.M, 'doubleTouch', {}).chance + .05);
+  ok('chance() read/closing factors are real',
+     PSK.chance({ skill: 'nutmeg', defDist: 35, read: 2 }).p <
+     PSK.chance({ skill: 'nutmeg', defDist: 35 }).p - .09 &&
+     PSK.chance({ skill: 'nutmeg', defDist: 35, closing: 90 }).p >
+     PSK.chance({ skill: 'nutmeg', defDist: 35 }).p + .03);
+}
+
+/* ---------- v16: second man arriving, interrupted, lastResult/stats ---------- */
+{
+  // roll sits between base chance and arrived-cut chance: outcome flips
+  const probe = scenario(34);
+  const baseCh = PSK.context(probe.c, probe.M, 'doubleTouch', {}).chance;
+  const { M, c } = scenario(34);
+  const helper = mkP(1, 5, 'DF', 324 + 120, 560); M.P.push(helper);
+  PSK.trySkill(M, c, 'doubleTouch', { input: { x: 1, y: -.3 }, rng: queueRng([baseCh - .03, .99]) });
+  helper.x = c.x + 26; helper.y = c.y - 10;       // arrives during the move
+  const ev = runSkill(M, c, .6);
+  ok('second man arriving during the move cuts effective chance and flips it',
+     ev[0] && ev[0].arrived >= 1 && ev[0].effChance < ev[0].chance - .05 &&
+     ev[0].quality === 'fail', JSON.stringify(ev[0]));
+}
+{
+  const { M, c, def } = scenario(34);
+  PSK.trySkill(M, c, 'nutmeg', { input: { x: 0, y: -1 }, rng: () => 0 });
+  M.ball.own = def;                                // robbed mid-move
+  const ev = runSkill(M, c, .7);
+  ok('robbed mid-move: interrupted, no freeze, no burst',
+     ev[0] && ev[0].quality === 'interrupted' && def.tcd === 0 &&
+     PSK.state(c).lastResult.quality === 'interrupted', JSON.stringify(ev[0]));
+}
+{
+  const { M, c } = scenario(35);
+  c.stamina = 80;
+  PSK.trySkill(M, c, 'nutmeg', { input: { x: 0, y: -1 }, rng: () => 0 }); // perfect window + low roll
+  const stamAfterCost = c.stamina;
+  const ev = runSkill(M, c, .7);
+  const lr = PSK.state(c).lastResult;
+  ok('perfect move: lastResult seq, stats counters, stamina flow refund',
+     ev[0].quality === 'perfect' && lr && lr.seq === 1 && lr.skill === 'nutmeg' &&
+     M.stats.skTry === 1 && M.stats.skWon === 1 && M.stats.skPerfect === 1 && M.stats.sk >= 1 &&
+     c.stamina > stamAfterCost, JSON.stringify({ ev: ev[0], stats: M.stats }));
+}
+
+/* ---------- v16: AI double-team, overlap, keeper hold ---------- */
+{
+  const M = match11({ x: 566, y: 640 }, 1);
+  const carrier = M.ball.own; carrier.fy = -1; M.ball.x = carrier.x + 30; // trap picture
+  const defs = M.P.filter(p => p.t === 0 && !p.gk)
+    .sort((a, b) => Math.hypot(a.x - carrier.x, a.y - carrier.y) - Math.hypot(b.x - carrier.x, b.y - carrier.y));
+  defs[0].x = 540; defs[0].y = 668; defs[1].x = 470; defs[1].y = 700;
+  const d = PSK.ai.decide(defs[1], M);
+  ok('second defender double-teams a trapped carrier', d && d.role === 'double-team', JSON.stringify(d));
+}
+{
+  const M = match11({ x: 120, y: 560 }, 0);
+  const carrier = M.ball.own;
+  const wide = M.P.find(p => p.t === 0 && p.i === 8);   // left FW bx .18 -> make him MF wide
+  wide.role = 'MF'; wide.x = 96; wide.y = 620;
+  M.P.filter(p => p.t === 0 && !p.gk && p !== carrier && p !== wide)
+    .forEach(p => { p.x = 420; p.y = 760; });            // wide is nearest support
+  const d = PSK.ai.decide(wide, M);
+  ok('same-side wide man overlaps outside and beyond the carrier',
+     d && (d.role === 'overlap' || d.role === 'support-short') &&
+     (d.role !== 'overlap' || (d.tx < carrier.x && d.ty < carrier.y - 60)), JSON.stringify(d));
+  // force the overlap branch: wide not the single nearest support
+  const mate = M.P.find(p => p.t === 0 && p.i === 5); mate.x = 165; mate.y = 580;
+  const d2 = PSK.ai.decide(wide, M);
+  ok('overlap fires when he is not the short option',
+     d2 && d2.role === 'overlap' && d2.tx < carrier.x && d2.ty < carrier.y - 60, JSON.stringify(d2));
+}
+{
+  const M = match11({ x: 324, y: 500 }, 1);
+  const gk = M.P.find(p => p.t === 0 && p.gk); gk.x = 324; gk.y = 960; gk.str = 78;
+  const soft = PSK.ai.savePlan(gk, { x: 324, y: 820, vx: 0, vy: 300, h: 2, last: { t: 1 } });
+  const rocket = PSK.ai.savePlan(gk, { x: 340, y: 820, vx: 90, vy: 760, h: 30, last: { t: 1 } });
+  ok('keeper holds soft central shots, parries rockets to the corner',
+     soft.holdChance > .55 && rocket.holdChance < soft.holdChance - .3,
+     `${soft.holdChance.toFixed(2)} vs ${rocket.holdChance.toFixed(2)}`);
+}
+
 
 console.log(fails ? `\n${fails} FAILURES (pro-skills)` : '\nALL PASS (pro-skills)');
 process.exit(fails ? 1 : 0);

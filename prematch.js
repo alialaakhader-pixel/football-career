@@ -5,6 +5,15 @@
 (function(){
  if(window.PREMATCH)return;
  var reduced=false;try{reduced=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)}catch(e){}
+ /* weak-device gate: no blur/spin/flash/sway/FOV punch on quality 0 */
+ var lowQ=function(){try{var G=window.G3D;if(G&&typeof G.quality==='function')return G.quality()===0;
+   return localStorage.getItem('legend_q')==='0'}catch(e){return false}};
+ var fxOn=function(){try{if(window.ST&&window.ST.fx===0)return false}catch(e){}
+   return !reduced&&!lowQ()};
+ /* pure head-to-head split for the strength bar (unit-tested) */
+ var h2h=function(a,b){a=+a;b=+b;if(!isFinite(a)||!isFinite(b)||a<=0||b<=0)return null;
+   var pa=Math.round(a/(a+b)*100);return{home:pa,away:100-pa,
+     verdict:pa>=56?'الأفضلية لأصحاب الأرض':pa<=44?'الأفضلية للضيوف':'مواجهة متكافئة على الورق'}};
  var kitOf=function(c,d){return /^#[0-9a-f]{3,8}$/i.test(String(c||''))?String(c):d};
  var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
  var ini=function(s){var t=String(s||'?').replace(/^(نادي|فريق)\s*/,'').trim().replace(/^ال/,'');return (t||String(s||'?')).slice(0,2)};
@@ -49,7 +58,21 @@
  #pmCine .pmBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#26c06a,#e5c46e,#fff0b1);border-radius:3px;box-shadow:0 0 16px #e5c46eaa}
  #pmCine.out{opacity:0}
  @media(max-height:500px){#pmCine .pmForm{display:none}#pmCine .pmBadge{width:46px;height:52px}#pmCine .pmTeam{padding:11px 10px 9px}#pmCine .pmThird{bottom:calc(6vh + 28px)}}
- @media (prefers-reduced-motion: reduce){#pmCine .pmVs:before{animation:none}#pmCine .pmTeam,#pmCine .pmVs,#pmCine .pmThird{transition:opacity .25s}}
+ #pmCine .pmSweep{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(100deg,transparent 42%,#fff4d226 50%,transparent 58%);transform:translateX(120%)}
+ #pmCine.on:not(.lowQ) .pmSweep{animation:pmSweep 2.6s ease .5s both}
+ @keyframes pmSweep{to{transform:translateX(-120%)}}
+ #pmCine .pmH2h{position:absolute;left:50%;top:calc(45% + min(24vh,190px));transform:translate(-50%,10px);z-index:3;width:min(430px,86vw);opacity:0;transition:all .7s ease .55s;text-align:center}
+ #pmCine.on .pmH2h{opacity:1;transform:translate(-50%,0)}
+ #pmCine .pmH2hBar{display:flex;height:9px;border-radius:6px;overflow:hidden;border:1px solid #ffffff44;box-shadow:0 10px 26px #000a;background:#050b18}
+ #pmCine .pmH2hBar i{display:block;height:100%;width:0;transition:width 1.1s cubic-bezier(.2,.8,.2,1) .7s}
+ #pmCine.on .pmH2hBar i{width:var(--w,50%)}
+ #pmCine .pmH2hTxt{margin-top:6px;font-size:11px;font-weight:900;color:#f0d99d;text-shadow:0 3px 14px #000;letter-spacing:.06em}
+ #pmCine.lowQ .pmTeam,#pmCine.lowQ .pmSkip{backdrop-filter:none}
+ #pmCine.lowQ .pmVs:before{animation:none;display:none}
+ #pmCine.lowQ .pmFlash{display:none}
+ #pmCine.lowQ .pmSkip{animation:none}
+ #pmCine.lowQ .pmDot{transition:none}
+ @media (prefers-reduced-motion: reduce){#pmCine .pmVs:before{animation:none}#pmCine .pmTeam,#pmCine .pmVs,#pmCine .pmThird{transition:opacity .25s}#pmCine .pmSweep{display:none}}
  `;
  function style(){try{if(document.getElementById('pmcss'))return;const s=document.createElement('style');s.id='pmcss';s.textContent=CSS;(document.head||document.documentElement).appendChild(s)}catch(e){}}
  function badge(name,kit){
@@ -61,7 +84,7 @@
    +'<text x="32" y="54" text-anchor="middle" font-size="15" font-weight="900" fill="#fff" stroke="#00000055" stroke-width=".6">'+esc(ini(name))+'</text></svg>';
  }
  var FORM=[[8,50],[26,18],[26,40],[26,62],[26,84],[48,30],[48,52],[48,74],[72,20],[76,50],[72,80]];
- function card(name,kit,str,label,cls,mirror){
+ function card(name,kit,str,label,cls,mirror,form){
   var ovr=(str!=null&&isFinite(+str))?Math.max(40,Math.min(99,Math.round(+str))):null;
   var dots=FORM.map(function(p,i){
     var x=mirror?100-p[0]:p[0];
@@ -69,7 +92,8 @@
   }).join('');
   return '<div class="pmTeam '+cls+'" style="--kit:'+kit+'">'+badge(name,kit)
    +'<div class="pmName">'+esc(name)+'</div>'
-   +'<div class="pmMeta"><span>'+esc(label)+'</span>'+(ovr!=null?'<span class="pmOvr">قوة '+ovr+'</span>':'')+'</div>'
+   +'<div class="pmMeta"><span>'+esc(label)+'</span>'+(ovr!=null?'<span class="pmOvr">قوة '+ovr+'</span>':'')
+   +(form?'<span dir="ltr">'+esc(form)+'</span>':'')+'</div>'
    +'<div class="pmForm">'+dots+'</div></div>';
  }
  function box(){try{
@@ -132,14 +156,19 @@
    else dur=Math.min(dur,2.6); /* late overlay must not block live play */
   }catch(e){}}
   const home=cfg.homeName||cfg.home||'الفريق الأول',away=cfg.awayName||cfg.away||'الخصم';
-  const d=document.createElement('div');d.id='pmCine';
-  d.innerHTML='<div class="pmShade"></div><div class="pmLb t"></div><div class="pmLb b"></div>'
+  const d=document.createElement('div');d.id='pmCine';if(lowQ())d.className='lowQ';
+  const split=h2h(cfg.homeStr,cfg.awayStr);
+  d.innerHTML='<div class="pmShade"></div><div class="pmSweep"></div><div class="pmLb t"></div><div class="pmLb b"></div>'
    +'<div class="pmTop">MATCHDAY • ليلة كروية</div>'
    +'<div class="pmMid">'
-   +card(home,kitOf(cfg.homeKit,'#26c06a'),cfg.homeStr,'صاحب الأرض','t1',false)
+   +card(home,kitOf(cfg.homeKit,'#26c06a'),cfg.homeStr,'صاحب الأرض','t1',false,cfg.homeForm)
    +'<div class="pmVs">VS</div>'
-   +card(away,kitOf(cfg.awayKit,'#2f6fb5'),cfg.awayStr,'الضيف','t2',true)
+   +card(away,kitOf(cfg.awayKit,'#2f6fb5'),cfg.awayStr,'الضيف','t2',true,cfg.awayForm)
    +'</div>'
+   +(split?'<div class="pmH2h"><div class="pmH2hBar">'
+     +'<i style="--w:'+split.home+'%;background:'+kitOf(cfg.homeKit,'#26c06a')+'"></i>'
+     +'<i style="--w:'+split.away+'%;background:'+kitOf(cfg.awayKit,'#2f6fb5')+'"></i></div>'
+     +'<div class="pmH2hTxt">'+esc(split.verdict)+' • '+split.home+'% – '+split.away+'%</div></div>':'')
    +'<div class="pmThird">دخول الفريقين إلى أرض الملعب…</div>'
    +'<div class="pmBar"><i></i></div><button type="button" class="pmSkip">تخطي ▸</button>'
    +'<div class="pmFlash"></div>';
@@ -150,10 +179,14 @@
   const bar=d.querySelector('.pmBar i');
   if(bar){bar.style.transition='width '+dur+'s linear';requestAnimationFrame(function(){bar.style.width='100%'})}
   const third=d.querySelector('.pmThird');
-  const lines=['دخول الفريقين إلى أرض الملعب…','أجواء مشتعلة في المدرجات 🔥','لحظات وتنطلق صافرة البداية…'];
+  const lines=['دخول الفريقين إلى أرض الملعب…',
+    cfg.venue?('من قلب '+cfg.venue+'… أجواء مشتعلة 🔥'):'أجواء مشتعلة في المدرجات 🔥',
+    (cfg.homeForm&&cfg.awayForm)?('الخطط على الورق: '+cfg.homeForm+' ضد '+cfg.awayForm)
+      :(split?split.verdict+'…':'لحظات وتنطلق صافرة البداية…'),
+    'لحظات وتنطلق صافرة البداية…'];
   let phase=0;
   const setPhase=function(k){
-   const p=k<.36?0:(k<.74?1:2);
+   const p=k<.28?0:(k<.55?1:(k<.82?2:3));
    if(p===phase||!third)return;phase=p;
    third.classList.add('swap');
    setTimeout(function(){third.textContent=lines[p];third.classList.remove('swap')},240);
@@ -166,6 +199,7 @@
    if(done)return;done=true;timers.forEach(clearTimeout);
    try{document.removeEventListener('keydown',onKey)}catch(e){}
    try{if(G&&G.pmCine===tick)G.pmCine=null}catch(e){}
+   try{var c2=G&&G.camObj&&G.camObj();if(c2&&c2.fov!==46){c2.fov=46;c2.updateProjectionMatrix()}}catch(e){}
    if(skipped)d.classList.add('flash'); /* masks the camera snap back to gameplay */
    try{releaseKick(MM)}catch(e){}
    d.classList.add('out');
@@ -187,7 +221,11 @@
     if(k<.42){const u=ease(k/.42);pos=lp(W0,W1,u);look=lp(L0,L1,u)}
     else if(k<.78){const u=ease((k-.42)/.36);pos=lp(W1,W2,u);look=lp(L1,L2,u)}
     else{const u=ease((k-.78)/.22);pos=lp(W2,W3,u);look=L2}
-    if(!reduced){pos[0]+=Math.sin(t*1.7)*.05;pos[1]+=Math.sin(t*2.3)*.035} /* handheld broadcast sway */
+    if(fxOn()){pos[0]+=Math.sin(t*1.7)*.05;pos[1]+=Math.sin(t*2.3)*.035} /* handheld broadcast sway */
+    if(fxOn()&&cam.fov!=null){ /* broadcast punch-in as the cards land, then ease out */
+     const punch=Math.sin(Math.min(1,Math.max(0,(k-.18)/.5))*Math.PI);
+     const want=46-6*punch;
+     if(Math.abs(cam.fov-want)>.08){cam.fov=want;try{cam.updateProjectionMatrix()}catch(e){}}}
     const fade=Math.max(0,(k-.72)/.28);
     if(fade>0&&cam.position){const nx=cam.position.x,ny=cam.position.y,nz=cam.position.z;
      pos=[pos[0]+(nx-pos[0])*fade,pos[1]+(ny-pos[1])*fade,pos[2]+(nz-pos[2])*fade]}
@@ -198,10 +236,11 @@
    G.pmCine=tick;
   }else{
    /* overlay-only: still stage the lower-third */
-   later(function(){setPhase(.5)},dur*420);
-   later(function(){setPhase(.85)},dur*760);
+   later(function(){setPhase(.4)},dur*300);
+   later(function(){setPhase(.65)},dur*560);
+   later(function(){setPhase(.9)},dur*800);
   }
   later(function(){finish(false)},dur*1000+350);
  }
- window.PREMATCH={start:start};
+ window.PREMATCH={start:start,logic:{h2h:h2h,lowQ:lowQ}};
 })();

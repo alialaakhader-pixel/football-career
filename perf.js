@@ -1,4 +1,4 @@
-/* perf.js — طبقة أداء EL6 (v15): حاكم جودة متدرّج + كشف جهاز + تحميل ذكي + أدوات anti-jank.
+/* perf.js — طبقة أداء EL6 (v20): حاكم جودة متدرّج + كشف جهاز + تحميل ذكي + أدوات anti-jank.
    يُحمَّل كسكربت عادي (قبل/بعد g3d لا يهم؛ لا يلمس المحرك إلا عبر PERF.applyToG3D).
    الاستخدام الأساسي (المنسّق):
      PERF.start({ apply:(p,prev)=>PERF.applyToG3D(window.G3D,p,prev), targetFps:60 });
@@ -20,15 +20,15 @@
      shadow: حجم خريطة الظل (0=إيقاف — يُفضَّل تطبيقه عند الإقلاع فقط، انظر applyToG3D)؛
      crowd/fx: 0..1 كثافة؛ view: مسافة رؤية/ضباب (متر عالم)؛ bloom/rain/aniso. */
   var LADDER = [
-    { level:0, name:'potato',   ql:0, rs:0.60, shadow:0,    shadowSoft:false, crowd:0.25, fx:0,   bloom:false, rain:0,   view:150, aniso:1 },
-    { level:1, name:'low',      ql:0, rs:0.75, shadow:512,  shadowSoft:false, crowd:0.40, fx:0.4, bloom:false, rain:150, view:190, aniso:2 },
-    { level:2, name:'saver',    ql:1, rs:0.85, shadow:1024, shadowSoft:false, crowd:0.55, fx:0.7, bloom:false, rain:350, view:230, aniso:2 },
+    { level:0, name:'potato',   ql:0, rs:0.55, shadow:0,    shadowSoft:false, crowd:0.30, fx:0,   bloom:false, rain:0,   view:150, aniso:1 },
+    { level:1, name:'low',      ql:0, rs:0.75, shadow:512,  shadowSoft:false, crowd:0.45, fx:0.4, bloom:false, rain:150, view:190, aniso:2 },
+    { level:2, name:'saver',    ql:1, rs:0.80, shadow:1024, shadowSoft:false, crowd:0.55, fx:0.7, bloom:false, rain:350, view:230, aniso:2 },
     { level:3, name:'balanced', ql:1, rs:1.00, shadow:1024, shadowSoft:false, crowd:0.75, fx:1,   bloom:false, rain:500, view:270, aniso:4 },
     { level:4, name:'high',     ql:2, rs:0.90, shadow:2048, shadowSoft:true,  crowd:1,    fx:1,   bloom:true,  rain:700, view:310, aniso:8 },
     { level:5, name:'ultra',    ql:2, rs:1.00, shadow:2048, shadowSoft:true,  crowd:1,    fx:1,   bloom:true,  rain:900, view:350, aniso:8 }
   ];
   /* تكلفة نسبية تقديرية لكل درجة (للمحاكاة فقط — تُعايَر من قياس فعلي على جهاز) */
-  var COST = [0.34, 0.45, 0.58, 0.72, 0.90, 1.00];
+  var COST = [0.26, 0.38, 0.50, 0.66, 0.86, 1.00]; /* re-based after QL0 dpr cap, 512 shadow, crowd density, anim LOD */
 
   /* ================= كشف قدرة الجهاز (نقي، قابل للاختبار) =================
      signals: {ua,cores,memory(GB),dpr,screenW,screenH,touch,saveData,effType,
@@ -67,7 +67,8 @@
     var start = Math.max(0, cap - (score < 40 ? 0 : 1));
     return { score: score, cap: cap, start: start, mobile: !!mobile, reasons: reasons,
              targetFps: score < 30 ? 30 : 60, saveData: !!s.saveData,
-             slowNet: !!s.saveData || /(^|-)2g$/.test(String(s.effType || '')) };
+             slowNet: !!s.saveData || /(^|-)2g$/.test(String(s.effType || '')) ||
+                      (s.downlink > 0 && s.downlink < 1.5) || (s.rtt > 400) };
   }
   /* جمع إشارات المتصفح الحقيقي؛ probeGL اختياري (ينشئ سياق WebGL مرة واحدة) */
   function probeDevice(opts) {
@@ -78,7 +79,9 @@
       screenW: scr.width || root.innerWidth || 0, screenH: scr.height || root.innerHeight || 0,
       touch: (nav.maxTouchPoints || 0) > 0,
       saveData: !!(nav.connection && nav.connection.saveData),
-      effType: nav.connection ? nav.connection.effectiveType : '' };
+      effType: nav.connection ? nav.connection.effectiveType : '',
+      downlink: nav.connection ? nav.connection.downlink : 0,
+      rtt: nav.connection ? nav.connection.rtt : 0 };
     if (opts.probeGL !== false && root.document) {
       try {
         var cv = root.document.createElement('canvas');
@@ -114,7 +117,7 @@
       if (isFinite(saved)) level = clamp(saved, floor, cap); /* ابدأ حيث استقرّت آخر مرة */
     }
     var emaMs = 1000 / target, frames = 0, warm = 0, badT = 0, goodT = 0, coolT = 0;
-    var jank = 0, total = 0, changes = 0, paused = false, locked = false;
+    var jank = 0, total = 0, changes = 0, paused = false, locked = false, jankWin = 0;
     var ring = new Float32Array(240), ri = 0, rn = 0;
     var state = { level: level, profile: LADDER[level], fps: target, emaMs: emaMs,
                   p95Ms: emaMs, low1Fps: target, jank: 0, changes: 0, target: target, cap: cap };
@@ -155,6 +158,11 @@
         if (locked) return state;
         var dtS = dtMs / 1000;
         if (coolT > 0) { coolT -= dtS; badT = 0; goodT = 0; return state; }
+        /* stutter guard: EMA can look fine while periodic >50ms hitches ruin
+           play (GC/texture upload). 8 hitches inside ~10s steps down once. */
+        jankWin = Math.max(0, jankWin - dtS * 0.8);
+        if (dtMs > 50) { jankWin += 1;
+          if (jankWin >= 8 && level > floor) { jankWin = 0; setLevel(level - 1, 'stutter'); return state; } }
         var budget = 1000 / target;
         if (emaMs > budget * 1.18) {                    /* تحت ~85% من الهدف */
           badT += dtS; goodT = 0;
@@ -195,17 +203,23 @@
     G.noAuto = true;
     G.fx = p.fx > 0; done.push('fx:' + G.fx);
     if (G.rs !== p.rs) { G.rs = p.rs; done.push('rs:' + p.rs); }
+    /* shadow size first: setQuality below reads G._shadowSize */
+    var shadowChanged = !prev || prev.shadow !== p.shadow;
+    if (shadowChanged) { G._shadowSize = p.shadow; done.push('shadow:' + p.shadow); }
     var qlChanged = !prev || prev.ql !== p.ql || opts.force;
     var rsChanged = !prev || prev.rs !== p.rs;
-    if (G.ready && G.setQuality && (qlChanged || rsChanged)) {
+    if (G.ready && G.setQuality && (qlChanged || rsChanged || shadowChanged || opts.force)) {
       /* setQuality يقرأ G.rs؛ نحفظ اختيار المستخدم في legend_q من الكتابة المتكررة بإعادته */
       var userQ = lsGet('legend_q');
       G.setQuality(p.ql); done.push('quality:' + p.ql);
       if (userQ != null && lsGet('legend_q') !== userQ) lsSet('legend_q', userQ);
     }
-    if (G.stadLod) { G.stadLod(p.crowd > 0.4); done.push('stadLod:' + (p.crowd > 0.4)); }
-    if (Array.isArray(G.crowdGroups) && G.crowdGroups[1])
+    if (G.setCrowdDensity) { G.setCrowdDensity(p.crowd); done.push('crowd:' + p.crowd); }
+    else if (Array.isArray(G.crowdGroups) && G.crowdGroups[1])
       G.crowdGroups[1].visible = p.crowd > 0.45; /* المدرج العلوي أول ما يُخفى */
+    if (G.setStadDetail) { G.setStadDetail(p.level >= 2); done.push('detail:' + (p.level >= 2)); }
+    else if (G.stadLod) { G.stadLod(p.crowd > 0.4); done.push('stadLod:' + (p.crowd > 0.4)); }
+    if (G.setFxOverdraw) { G.setFxOverdraw(p.fx > 0.4); done.push('fxOver:' + (p.fx > 0.4)); }
     var scene = typeof G.scene === 'function' ? G.scene() : G.scene;
     if (scene && scene.fog) { scene.fog.far = Math.max(scene.fog.near + 40, p.view); done.push('fogFar:' + scene.fog.far); }
     var cam = typeof G.camObj === 'function' ? G.camObj() : G.cam;
@@ -396,6 +410,40 @@
     return { fixedUltra: run(false), governed: run(true), baseMs: baseMs, seconds: seconds };
   }
 
+  /* محاكاة تحميل حتمية: تسلسلي (قبل) ضد متوازي (بعد) ضد كاش دافئ.
+     sizes بالبايت، bwBps عرض النطاق، rttMs لكل طلب، concurrency حد التزامن. */
+  function simulateLoad(opts) {
+    opts = opts || {};
+    var sizes = opts.sizes || [86514, 2640920, 211135, 215203];
+    var bw = opts.bwBps || 1.5e6, rtt = (opts.rttMs != null ? opts.rttMs : 300) / 1000;
+    var conc = Math.max(1, opts.concurrency || sizes.length);
+    var seq = sizes.reduce(function (a, f) { return a + f / bw + rtt; }, 0);
+    var lanes = new Array(conc).fill(0);
+    sizes.slice().sort(function (a, b) { return b - a; }).forEach(function (f) {
+      var i = lanes.indexOf(Math.min.apply(null, lanes));
+      lanes[i] += f / bw + rtt;
+    });
+    var par = Math.max.apply(null, lanes);
+    return { sequentialS: +seq.toFixed(2), parallelS: +par.toFixed(2),
+             cachedS: 0.05, totalMB: +(sizes.reduce(function (a, f) { return a + f; }, 0) / 1048576).toFixed(2),
+             speedup: +(seq / par).toFixed(2) };
+  }
+  /* نموذج كلفة تقريبي لكل درجة على شاشة معيّنة: بكسلات + مثلثات جمهور +
+     بكسلات خريطة ظل. للمقارنة قبل/بعد فقط، لا يدّعي FPS جهاز بعينه. */
+  function costModel(level, opts) {
+    opts = opts || {};
+    var p = LADDER[clamp(level | 0, 0, 5)];
+    var w = opts.width || 412, h = opts.height || 915, dpr = opts.dpr || 2.6;
+    var dprCap = [1.25, 1.5, 2][p.ql], totalCap = [1.15, 1.8, 2.2][p.ql];
+    var pr = Math.min(totalCap, p.rs * Math.min(dpr, dprCap) * (p.ql === 0 ? 0.85 : 1));
+    var crowdFull = 4760, trisPer = 80; /* body+shoulders+head after head trim */
+    return { level: p.level, name: p.name, renderScale: +pr.toFixed(3),
+      pixels: Math.round(w * h * pr * pr),
+      crowdInstances: Math.round(crowdFull * Math.max(0.12, p.crowd)),
+      crowdTris: Math.round(crowdFull * Math.max(0.12, p.crowd) * trisPer),
+      shadowPx: p.shadow * p.shadow, bloom: p.bloom, cost: COST[p.level] };
+  }
+
   /* ================= تشغيل جاهز (rAF خاص) ================= */
   var running = null;
   function start(opts) {
@@ -408,6 +456,19 @@
       onChange: opts.onChange });
     var loader = createLoader({ device: dev });
     var last = 0, raf = 0, on = true;
+    /* perf.js usually runs before the g3d module: re-apply once the engine
+       is actually ready, otherwise the governor profile never lands */
+    var tries = 0, readyTimer = setInterval(function () {
+      tries++;
+      if (root.G3D && root.G3D.ready) { clearInterval(readyTimer); gov.applyNow(); }
+      else if (tries > 120) clearInterval(readyTimer);
+    }, 500);
+    var onVis = function () {
+      if (root.document && root.document.hidden) gov.pause(true);
+      else { gov.pause(false); last = 0; }
+    };
+    if (root.document && root.document.addEventListener)
+      root.document.addEventListener('visibilitychange', onVis);
     function loop(ts) {
       if (!on) return;
       if (last) gov.tick(ts - last);
@@ -417,14 +478,19 @@
     }
     if (root.requestAnimationFrame) raf = root.requestAnimationFrame(loop);
     running = { governor: gov, device: dev, loader: loader,
-      stop: function () { on = false; if (root.cancelAnimationFrame) root.cancelAnimationFrame(raf); running = null; } };
+      stop: function () { on = false; clearInterval(readyTimer);
+        if (root.document && root.document.removeEventListener)
+          root.document.removeEventListener('visibilitychange', onVis);
+        if (root.cancelAnimationFrame) root.cancelAnimationFrame(raf); running = null; } };
     return running;
   }
 
   var PERF = { LADDER: LADDER, COST: COST, detectDevice: detectDevice, probeDevice: probeDevice,
+    current: function () { return running ? running.governor.profile() : null; },
+    simulateLoad: simulateLoad, costModel: costModel,
     createGovernor: createGovernor, applyToG3D: applyToG3D, createPool: createPool,
     vec: vecPool, arr: arrPool, createTaskQueue: createTaskQueue, tasks: tasks, idle: idle,
-    createLoader: createLoader, bench: bench, simulate: simulate, start: start, version: 'v15' };
+    createLoader: createLoader, bench: bench, simulate: simulate, start: start, version: 'v20' };
   root.PERF = PERF;
   if (typeof module !== 'undefined' && module.exports) module.exports = PERF;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -151,5 +151,40 @@ function load(extra = {}) {
   ok('non-sign nego untouched', typeof negoDone === 'function');
 }
 
+/* --- أسئلة سياقية + بنود عقد + معلومات/جودة التوقيع --- */
+{
+  const { PP } = load();
+  const T = PP._test;
+  ok('no career state -> contextual null, defaults via questions()',
+     T.contextualQuestions(null) === null && PP.questions(null).length >= 3);
+  const star = { st: { apps: 20, goals: 15, ast: 6, rat: 156 }, contract: 1, fame: 60, injury: 0 };
+  const qs = T.contextualQuestions(star);
+  ok('contextual questions from form/contract/fame', qs.length >= 3 &&
+     qs.some(q => /عقدك/.test(q.q)) && qs.every(q => q.a.length === 3));
+  const hurt = T.contextualQuestions({ st: { apps: 5, goals: 1, rat: 34 }, injury: 3, contract: 3 });
+  ok('injury question first when injured', /إصابتك/.test(hurt[0].q));
+  const clauses = PP.clauses({ wage: 1000, years: 3 });
+  ok('contract clauses derived from wage/years', clauses.length === 7 &&
+     clauses.some(c => c.t === 'مكافأة هدف' && c.v.includes('$180')) &&
+     clauses.some(c => c.t === 'شرط جزائي'));
+  ok('clauses sane for garbage input', PP.clauses({}).length === 7 && PP.clauses(null).length === 7);
+  const real = [Array.from({ length: 40 }, (_, i) => ({ x: i * 8, y: 40 + Math.sin(i) * 20 }))];
+  ok('signature score: empty 0, real high', PP.signatureScore([]) === 0 && PP.signatureScore(real) >= 60,
+     'score=' + PP.signatureScore(real));
+  ok('signatureInfo empty', PP.signatureInfo().signed === false);
+  PP._test.writeSignature('data:image/png;base64,AAA=', { name: 'نجم', club: 'الأهلي' });
+  const info = PP.signatureInfo();
+  ok('signatureInfo returns signer meta', info.signed && info.name === 'نجم' && info.club === 'الأهلي');
+  // openPress يستخدم الأسئلة السياقية عند وجود حالة مسيرة حقيقية
+  let got = null;
+  const env = load({ S: star, openPress3D: o => { got = o; o.done(); } });
+  env.PP.openPress({ done: () => {} });
+  ok('openPress auto-contextual with career state', got && got.questions.length >= 3 &&
+     got.questions.some(q => /عقدك/.test(q.q)));
+  for (const hook of ['contractClauses(d)', 'بنود إضافية ملزمة', 'signatureScore(strokes)'])
+    ok('contract UI wired: ' + hook, src.includes(hook));
+}
+
+
 console.log(fails ? `\n${fails} FAILURES` : '\nALL PASS');
 process.exit(fails ? 1 : 0);
