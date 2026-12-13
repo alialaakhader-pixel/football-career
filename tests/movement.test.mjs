@@ -208,8 +208,8 @@ ok('no legend_3d off switch', !idx.includes('legend_3d'));
 
 // --- cache / 2D removal / loading / FIFA flick map ---
 const sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-ok('sw cache version bumped', sw.includes("el6-media-v11"));
-ok('sw code is network-only (never cached)', sw.includes('NETWORK-ONLY') && sw.includes('if(!isMedia)return'));
+ok('sw cache version bumped', sw.includes("el6-media-v12"));
+ok('sw code is network-only (never cached)', sw.includes('NETWORK-FIRST') && sw.includes('el6-code-v12'));
 ok('sw skipWaiting + claim + delete old', sw.includes('skipWaiting') && sw.includes('clients.claim') && sw.includes('caches.delete'));
 ok('sw registration checks updates', idx.includes("updateViaCache:'none'") && idx.includes('controllerchange'));
 ok('no 2D match fallback draw', !idx.includes('function drawP') && idx.includes('3D only: never fall back'));
@@ -225,7 +225,7 @@ ok('flick map includes through button', ui4.includes("through:{up:['hlob'"));
 ok('flick right on pass = short pass', ui4.includes("right:['short','قصيرة']"));
 ok('flick through routes to pass2', ui4.includes("f.act==='through')IN.pass2=m"));
 ok('script versions bumped for cache busting', idx.includes('aaa-20261213-7'));
-ok('visible build badge', idx.includes('EL6 AAA') && idx.includes('v2026.12.13-15'));
+ok('visible build badge', idx.includes('EL6 AAA') && idx.includes('v2026.12.13-16'));
 ok('broadcast camera default', g3d.includes('[19,31,0,7]') && g3d.includes('legend_cm_v4'));
 ok('checker mow pitch', g3d.includes('(i+j)%2'));
 ok('sky dome present', g3d.includes('SphereGeometry(380'));

@@ -1,7 +1,7 @@
 /* Career PRO: tactical manager mode, phone hub, 11-player tactics and signing cinematic */
 (function(){
 'use strict';
-var KEY='legend_manager_pro_v1',Q=function(s){return document.querySelector(s)},F={
+var KEY='legend_manager_pro_v1',Q=function(s){return typeof document!=='undefined'?document.querySelector(s):null},F={
 '4-3-3':[['GK',50,94],['LB',16,76],['CB',39,81],['CB',61,81],['RB',84,76],['CM',25,57],['DM',50,62],['CM',75,57],['LW',18,32],['ST',50,27],['RW',82,32]],
 '4-2-3-1':[['GK',50,94],['LB',16,76],['CB',39,81],['CB',61,81],['RB',84,76],['DM',35,63],['DM',65,63],['LW',20,40],['CAM',50,43],['RW',80,40],['ST',50,24]],
 '4-4-2':[['GK',50,94],['LB',16,76],['CB',39,81],['CB',61,81],['RB',84,76],['LM',15,53],['CM',39,58],['CM',61,58],['RM',85,53],['ST',38,29],['ST',62,29]],
@@ -11,7 +11,12 @@ var POS=['GK','LB','CB','CB','RB','DM','CM','CM','LW','ST','RW'],N=['عمر سا
 var rand=(a,b)=>Math.floor(a+Math.random()*(b-a+1)),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 function fresh(){var r=N.map((n,i)=>({id:'p'+i,name:n,pos:POS[i%11],ovr:rand(62,82),age:rand(18,29),value:rand(5,90)*100000,wage:rand(3,18)*1000,stamina:100,goals:0,assists:0}));return{club:CL[0],season:2026,week:1,formation:'4-3-3',style:'متوازن',press:55,tempo:55,width:55,line:52,budget:65000000,roster:r,xi:r.slice(0,11).map(p=>p.id),bench:r.slice(11,16).map(p=>p.id),inbox:[{t:'مرحباً بك يا مدير',d:'تم تعيينك مديراً فنياً. جهّز تشكيلتك وابدأ الموسم.'}],wins:0,draws:0,losses:0,history:[]}}
 var M;try{M=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!M||!M.roster)M=fresh();
-function save(){localStorage.setItem(KEY,JSON.stringify(M))}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(M))}catch(e){}}
+function migrateManager(){if(!M.table||!Array.isArray(M.table)||M.table.length!==CL.length)M.table=CL.map(function(c,i){return{name:c,pts:0,gf:0,ga:0,pl:0,str:64+((i*7)%22)}});
+ if(!Array.isArray(M.market))M.market=[];if(typeof M.marketWeek!=='number')M.marketWeek=-1;
+ M.roster.forEach(function(p){if(typeof p.morale!=='number')p.morale=60;if(typeof p.form!=='number')p.form=50;if(typeof p.apps!=='number')p.apps=0});
+ if(!Array.isArray(M.bench))M.bench=[];if(!Array.isArray(M.inbox))M.inbox=[];if(!Array.isArray(M.history))M.history=[];return M}
+migrateManager();
 function starters(){return M.xi.map(id=>M.roster.find(p=>p.id===id)).filter(Boolean)}
 function avg(a){return Math.round(a.reduce((s,p)=>s+p.ovr,0)/Math.max(1,a.length))}
 function css(){if(Q('#careerProCSS'))return;var s=document.createElement('style');s.id='careerProCSS';s.textContent=
@@ -23,18 +28,45 @@ function close(){var o=Q('#proLayer');if(o)o.remove()}
 function openManager(){save();var body='<div class="proCard"><div class="proMuted">النادي الحالي • الموسم '+M.season+'/'+(M.season+1)+'</div><h2>'+M.club+'</h2><div class="proGrid"><div><div class="proMuted">قوة الأساسيين</div><div class="proStat">'+avg(starters())+'</div></div><div><div class="proMuted">ميزانية الانتقالات</div><div class="proStat" style="font-size:22px">'+(M.budget/1e6).toFixed(1)+'M</div></div><div><div class="proMuted">السجل</div><b>'+M.wins+' فوز • '+M.draws+' تعادل • '+M.losses+' خسارة</b></div><div><div class="proMuted">الخطة</div><b>'+M.formation+' • '+M.style+'</b></div></div></div>';
 body+='<div class="proGrid"><div class="proCard"><h3>🧠 التكتيك والتمركز</h3><label>الخطة</label><select id="pFormation" style="width:100%;padding:10px;background:linear-gradient(145deg,#12315e,#0b3d27);color:#fff;border:1px solid #3b5184;border-radius:9px">'+Object.keys(F).map(k=>'<option '+(M.formation===k?'selected':'')+'>'+k+'</option>').join('')+'</select><label>أسلوب اللعب</label><select id="pStyle" style="width:100%;padding:10px;background:linear-gradient(145deg,#12315e,#0b3d27);color:#fff;border:1px solid #3b5184;border-radius:9px">'+['متوازن','استحواذ','ضغط عالٍ','مرتدات سريعة','دفاع متأخر'].map(k=>'<option '+(M.style===k?'selected':'')+'>'+k+'</option>').join('')+'</select>';
 [['press','الضغط'],['tempo','سرعة اللعب'],['width','عرض الملعب'],['line','خط الدفاع']].forEach(a=>body+='<label>'+a[1]+': <b id="v_'+a[0]+'">'+M[a[0]]+'</b></label><input type="range" min="0" max="100" value="'+M[a[0]]+'" data-tac="'+a[0]+'" style="width:100%;accent-color:#ffd23f">');
-body+='<button class="proBtn" id="saveTac">حفظ التكتيك</button></div><div class="proCard"><h3>📋 التشكيل الأساسي — 11 لاعباً</h3><div class="proPitch" id="proPitch"></div><div class="proMuted">اضغط على لاعب لتغييره في المركز.</div></div></div><div class="proCard"><div style="display:flex;justify-content:space-between;gap:8px"><h3>👥 قائمة الفريق ('+M.roster.length+' لاعب)</h3><button class="proBtn alt" id="openMarket">سوق الانتقالات</button></div><div class="proFieldList" id="proRoster"></div></div><div class="proGrid"><div class="proCard"><h3>🏟️ إدارة النادي</h3><p class="proMuted">قراراتك التكتيكية تؤثر على نتيجة كل مباراة.</p><button class="proBtn" id="managerMatch">▶ خوض المباراة التالية</button></div><div class="proCard"><h3>📱 هاتف المدرب</h3><p class="proMuted">رسائل الإدارة والكشافين وتقارير المباريات.</p><button class="proBtn alt" id="managerPhone">فتح الهاتف</button></div></div>';
+migrateManager();var sortedTable=M.table.slice().sort(function(a,b){return b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf});
+ var squadMorale=Math.round(M.roster.reduce(function(s,p){return s+(p.morale||60)},0)/Math.max(1,M.roster.length));
+ var xiChem=Math.round(starters().reduce(function(s,p){return s+((p.morale||60)+(p.form||50))/2},0)/Math.max(1,starters().length));
+ body+='<div class="proGrid"><div class="proCard"><h3>📊 جدول الدوري</h3>'+sortedTable.map(function(t,i){return '<div style="display:flex;justify-content:space-between;margin:4px 0;'+(t.name===M.club?'color:#ffd23f;font-weight:900':'')+'"><span>'+(i+1)+'. '+t.name+'</span><b>'+t.pts+' نقطة • '+t.pl+' مباراة</b></div>'}).join('')+'</div>'+
+ '<div class="proCard"><h3>🧪 غرفة الملابس</h3><p class="proMuted">معنويات القائمة '+squadMorale+'% • كيمياء الأساسيين '+xiChem+'%<br>فاتورة الرواتب الأسبوعية $'+M.roster.reduce(function(s,p){return s+(p.wage||0)},0).toLocaleString('en-US')+' تُخصم كل جولة من الميزانية.</p><p class="proMuted">الهداف: '+((M.roster.slice().sort(function(a,b){return (b.goals||0)-(a.goals||0)})[0]||{}).name||'—')+' • الأكثر صناعة: '+((M.roster.slice().sort(function(a,b){return (b.assists||0)-(a.assists||0)})[0]||{}).name||'—')+'</p></div></div>';
+ body+='<button class="proBtn" id="saveTac">حفظ التكتيك</button></div><div class="proCard"><h3>📋 التشكيل الأساسي — 11 لاعباً</h3><div class="proPitch" id="proPitch"></div><div class="proMuted">اضغط على لاعب لتغييره في المركز.</div></div></div><div class="proCard"><div style="display:flex;justify-content:space-between;gap:8px"><h3>👥 قائمة الفريق ('+M.roster.length+' لاعب)</h3><button class="proBtn alt" id="openMarket">سوق الانتقالات</button></div><div class="proFieldList" id="proRoster"></div></div><div class="proGrid"><div class="proCard"><h3>🏟️ إدارة النادي</h3><p class="proMuted">قراراتك التكتيكية تؤثر على نتيجة كل مباراة.</p><button class="proBtn" id="managerMatch">▶ خوض المباراة التالية</button></div><div class="proCard"><h3>📱 هاتف المدرب</h3><p class="proMuted">رسائل الإدارة والكشافين وتقارير المباريات.</p><button class="proBtn alt" id="managerPhone">فتح الهاتف</button></div></div>';
 var d=layer(base('مهنة المدرب',body));d.querySelector('#proBack').onclick=close;
 d.querySelector('#pFormation').onchange=e=>{M.formation=e.target.value;M.xi=F[M.formation].map((_,i)=>M.xi[i]||M.roster[i].id);save();openManager()};
 d.querySelector('#pStyle').onchange=e=>{M.style=e.target.value;save()};
 d.querySelectorAll('[data-tac]').forEach(e=>e.oninput=()=>{M[e.dataset.tac]=+e.value;d.querySelector('#v_'+e.dataset.tac).textContent=e.value});
 d.querySelector('#saveTac').onclick=()=>{save();toast('تم حفظ التكتيك')};
 var pitch=d.querySelector('#proPitch');F[M.formation].forEach((slot,i)=>{var p=M.roster.find(q=>q.id===M.xi[i])||M.roster[i],b=document.createElement('button');b.className='proSlot';b.style.left=slot[1]+'%';b.style.top=slot[2]+'%';b.innerHTML='<div class="proShirt">'+(i+1)+'</div>'+p.name.split(' ')[0]+'<br><small>'+(RN[slot[0]]||slot[0])+' • '+p.ovr+'</small>';b.onclick=()=>{var list=M.roster.map((q,j)=>j+' — '+q.name+' ('+q.pos+') • '+q.ovr).join('\n'),v=prompt('اكتب رقم اللاعب من القائمة:\\n'+list);if(v===null)return;var n=+v;if(!Number.isInteger(n)||!M.roster[n])return;var other=M.xi.indexOf(M.roster[n].id);if(other>=0)[M.xi[i],M.xi[other]]=[M.xi[other],M.xi[i]];else M.xi[i]=M.roster[n].id;save();openManager()};pitch.appendChild(b)});
-var list=d.querySelector('#proRoster');M.roster.forEach(p=>{var e=document.createElement('div');e.className='proPlayer';e.innerHTML='<b>'+p.name+'</b><br><small class="proMuted">'+(RN[p.pos]||p.pos)+' • '+p.age+' سنة • '+p.ovr+' OVR</small><span>'+(M.xi.includes(p.id)?'⭐ أساسي':M.bench.includes(p.id)?'بديل':'احتياطي')+'</span>';list.appendChild(e)});
+var list=d.querySelector('#proRoster');M.roster.forEach(p=>{var e=document.createElement('div');e.className='proPlayer';
+ e.innerHTML='<b>'+p.name+'</b><br><small class="proMuted">'+(RN[p.pos]||p.pos)+' • '+p.age+' سنة • '+p.ovr+' OVR • ⚽'+(p.goals||0)+' 🎯'+(p.assists||0)+'<br>معنويات '+Math.round(p.morale||60)+'% • فورمة '+Math.round(p.form||50)+'% • لياقة '+Math.round(p.stamina)+'% • راتب $'+(p.wage||0).toLocaleString('en-US')+'</small><br><span>'+(M.xi.includes(p.id)?'⭐ أساسي':M.bench.includes(p.id)?'بديل':'احتياطي')+'</span> ';
+ var tb=document.createElement('button');tb.className='proBtn dark';tb.style.cssText='padding:6px 10px;font-size:12px';
+ tb.textContent=M.xi.includes(p.id)?'إلى الدكة':'تصعيد للأساسيين';
+ tb.onclick=function(){
+  if(M.xi.includes(p.id)){var benchP=M.roster.find(function(q){return M.bench.indexOf(q.id)>=0&&M.xi.indexOf(q.id)<0});
+   if(!benchP){toast('لا بديل متاح');return}
+   M.xi[M.xi.indexOf(p.id)]=benchP.id;M.bench=M.bench.filter(function(id){return id!==benchP.id});M.bench.push(p.id);
+  }else{var weakest=starters().slice().sort(function(a,b){return a.ovr-b.ovr})[0];
+   if(weakest){M.xi[M.xi.indexOf(weakest.id)]=p.id;M.bench=M.bench.filter(function(id){return id!==p.id});if(M.bench.indexOf(weakest.id)<0)M.bench.push(weakest.id)}}
+  p.morale=cl((p.morale||60)+(M.xi.includes(p.id)?3:-3),5,98);save();openManager()};
+ e.appendChild(tb);list.appendChild(e)});
 d.querySelector('#openMarket').onclick=openMarket;d.querySelector('#managerPhone').onclick=openPhone;d.querySelector('#managerMatch').onclick=playMatch}
 function cinematic(p,done){var old=Q('#transferCine');if(old)old.remove();var d=document.createElement('div');d.id='transferCine';d.innerHTML='<div class="tcConf"></div><div class="tcBox"><div class="proMuted">TRANSFER DAY • إعلان رسمي</div><div class="tcSpot"><div class="tcPlayer">⚽</div></div><h1>مرحباً بك في '+M.club+'</h1><div style="color:#ffd23f;font-weight:900;font-size:22px">'+p.name+'</div><div class="tcPaper"><h2>عقد احتراف رسمي</h2><p>اللاعب: <b>'+p.name+'</b> • المركز: <b>'+(RN[p.pos]||p.pos)+'</b></p><p>مدة العقد: 4 مواسم • قيمة الصفقة: '+(p.value/1e6).toFixed(1)+' مليون</p><div class="tcSign">'+p.name.split(' ')[0]+' ✍</div><div style="color:#247b3b;font-weight:1000">تم التوقيع ✓</div></div><button class="proBtn" id="tcContinue">اعتماد الصفقة</button></div>';document.body.appendChild(d);d.querySelector('#tcContinue').onclick=()=>{d.remove();done()};setTimeout(()=>{if(d.isConnected)d.querySelector('#tcContinue').textContent='اعتماد الصفقة ✓'},1800)}
-function openMarket(){var targets=Array.from({length:8},(_,i)=>({id:'t'+M.season+'_'+i,name:N[rand(0,N.length-1)]+' '+['النجار','السيد','فتحي','منصور'][rand(0,3)],pos:POS[rand(0,10)],ovr:rand(65,91),age:rand(17,28),value:rand(1,18)*1e6,wage:rand(4,28)*1000}));var d=layer(base('سوق الانتقالات','<div class="proCard"><h3>💼 كشافة النادي</h3><div class="proMuted">ميزانيتك '+(M.budget/1e6).toFixed(1)+' مليون</div></div><div id="marketList"></div>'));d.querySelector('#proBack').onclick=openManager;var list=d.querySelector('#marketList');targets.forEach(p=>{var c=document.createElement('div');c.className='proCard';c.innerHTML='<h3>'+p.name+'</h3><div class="proMuted">'+(RN[p.pos]||p.pos)+' • '+p.age+' سنة • تقييم '+p.ovr+'</div><div class="proMuted">قيمة الصفقة '+(p.value/1e6).toFixed(1)+'M • راتب '+(p.wage/1000)+'K</div><button class="proBtn" '+(M.budget<p.value?'disabled':'')+'>تفاوض وضم اللاعب</button>';c.querySelector('button').onclick=()=>{if(M.budget<p.value)return toast('الميزانية لا تكفي');cinematic(p,()=>{M.budget-=p.value;M.roster.push(p);M.bench.push(p.id);M.inbox.unshift({t:'صفقة جديدة: '+p.name,d:'انضم اللاعب إلى '+M.club+' بعد توقيع العقد.'});save();toast('تم تسجيل اللاعب رسمياً');openManager()})};list.appendChild(c)})}
-function playMatch(){var strength=avg(starters()),opp=rand(61,88),tac=(M.style==='ضغط عالٍ'?2:M.style==='استحواذ'?1.5:M.style==='مرتدات سريعة'?1.2:0)+(M.press-50)/18+(M.tempo-50)/30,home=rand(0,1),chance=cl(.5+(strength-opp)/90+tac/35+(home?.08:0),.12,.86),win=Math.random()<chance,draw=!win&&Math.random()<.22,score=win?[rand(1,4),rand(0,1)]:draw?[rand(0,2),rand(0,2)]:[rand(0,1),rand(1,4)];if(draw)score[1]=score[0];M.wins+=win?1:0;M.draws+=draw?1:0;M.losses+=!win&&!draw?1:0;M.week++;M.budget+=win?750000:draw?300000:100000;M.history.unshift({week:M.week-1,score:score,opp:opp,win:win,draw:draw});M.inbox.unshift({t:'نتيجة الجولة '+(M.week-1)+': '+score[0]+' - '+score[1],d:'قوة فريقك '+strength+' • قوة الخصم '+opp+'. '+(win?'فوز مهم!':draw?'تعادل.':'خسارة، راجع خطتك.')});M.roster.forEach(p=>p.stamina=cl(p.stamina-rand(8,20),35,100));save();var poss=cl(Math.round(50+(strength-opp)*0.7+(M.style==='استحواذ'?8:M.style==='ضغط عالٍ'?4:M.style==='مرتدات سريعة'?-6:0)+rand(-4,4)),28,72),sh=[Math.max(score[0]+rand(2,8),score[0]),Math.max(score[1]+rand(2,8),score[1])],onT=[Math.min(sh[0],score[0]+rand(0,4)),Math.min(sh[1],score[1]+rand(0,4))];
+function openMarket(){migrateManager();if(M.marketWeek!==M.week||!M.market.length){M.market=Array.from({length:8},(_,i)=>({id:'t'+M.season+'_'+i,name:N[rand(0,N.length-1)]+' '+['النجار','السيد','فتحي','منصور'][rand(0,3)],pos:POS[rand(0,10)],ovr:rand(65,91),age:rand(17,28),value:rand(1,18)*1e6,wage:rand(4,28)*1000,morale:65,form:55,apps:0}));M.marketWeek=M.week;save()}var targets=M.market;var d=layer(base('سوق الانتقالات','<div class="proCard"><h3>💼 كشافة النادي</h3><div class="proMuted">ميزانيتك '+(M.budget/1e6).toFixed(1)+' مليون • فاتورة الرواتب الأسبوعية $'+M.roster.reduce(function(s,p){return s+(p.wage||0)},0).toLocaleString('en-US')+' • أهداف الكشافة تتجدد كل جولة</div></div><div id="marketList"></div>'));d.querySelector('#proBack').onclick=openManager;var list=d.querySelector('#marketList');targets.forEach(p=>{var c=document.createElement('div');c.className='proCard';c.innerHTML='<h3>'+p.name+'</h3><div class="proMuted">'+(RN[p.pos]||p.pos)+' • '+p.age+' سنة • تقييم '+p.ovr+'</div><div class="proMuted">قيمة الصفقة '+(p.value/1e6).toFixed(1)+'M • راتب '+(p.wage/1000)+'K</div><button class="proBtn" '+(M.budget<p.value?'disabled':'')+'>تفاوض وضم اللاعب</button>';c.querySelector('button').onclick=()=>{if(M.budget<p.value)return toast('الميزانية لا تكفي');cinematic(p,()=>{M.budget-=p.value;M.market=M.market.filter(function(x){return x!==p});M.roster.push(p);M.bench.push(p.id);M.inbox.unshift({t:'صفقة جديدة: '+p.name,d:'انضم اللاعب إلى '+M.club+' بعد توقيع العقد.'});save();toast('تم تسجيل اللاعب رسمياً');openManager()})};list.appendChild(c)})}
+function playMatch(){var strength=avg(starters()),opp=rand(61,88),tac=(M.style==='ضغط عالٍ'?2:M.style==='استحواذ'?1.5:M.style==='مرتدات سريعة'?1.2:0)+(M.press-50)/18+(M.tempo-50)/30,home=rand(0,1),chance=cl(.5+(strength-opp)/90+tac/35+(home?.08:0),.12,.86),win=Math.random()<chance,draw=!win&&Math.random()<.22,score=win?[rand(1,4),rand(0,1)]:draw?[rand(0,2),rand(0,2)]:[rand(0,1),rand(1,4)];if(draw)score[1]=score[0];M.wins+=win?1:0;M.draws+=draw?1:0;M.losses+=!win&&!draw?1:0;M.week++;M.budget+=win?750000:draw?300000:100000;M.history.unshift({week:M.week-1,score:score,opp:opp,win:win,draw:draw});M.inbox.unshift({t:'نتيجة الجولة '+(M.week-1)+': '+score[0]+' - '+score[1],d:'قوة فريقك '+strength+' • قوة الخصم '+opp+'. '+(win?'فوز مهم!':draw?'تعادل.':'خسارة، راجع خطتك.')});var xiNow=starters();
+ for(var gi=0;gi<score[0];gi++){var scorer=xiNow[rand(7,10)]||xiNow[rand(0,10)];if(scorer){scorer.goals=(scorer.goals||0)+1;scorer.morale=cl((scorer.morale||60)+5,0,100)}
+  var maker=xiNow[rand(4,10)];if(maker&&maker!==scorer)maker.assists=(maker.assists||0)+1}
+ xiNow.forEach(function(p){p.apps=(p.apps||0)+1;p.form=cl((p.form||50)+(win?5:draw?1:-5),5,98);p.morale=cl((p.morale||60)+(win?4:draw?0:-4),5,98)});
+ var wageBill=M.roster.reduce(function(s,p){return s+(p.wage||0)},0);M.budget=Math.max(0,M.budget-wageBill);
+ migrateManager();var myRow=M.table.find(function(t){return t.name===M.club})||M.table[0];
+ var oppRow=M.table.filter(function(t){return t!==myRow})[rand(0,M.table.length-2)];
+ function applyRow(row,gf,ga){row.pl++;row.gf+=gf;row.ga+=ga;row.pts+=gf>ga?3:gf===ga?1:0}
+ applyRow(myRow,score[0],score[1]);if(oppRow)applyRow(oppRow,score[1],score[0]);
+ M.table.forEach(function(t){if(t===myRow||t===oppRow)return;var gf=rand(0,3),ga=rand(0,3);applyRow(t,gf,ga)});
+ M.roster.forEach(p=>{var played=M.xi.indexOf(p.id)>=0;p.stamina=cl(p.stamina+(played?-rand(8,20):rand(10,22)),35,100)});
+ save();var poss=cl(Math.round(50+(strength-opp)*0.7+(M.style==='استحواذ'?8:M.style==='ضغط عالٍ'?4:M.style==='مرتدات سريعة'?-6:0)+rand(-4,4)),28,72),sh=[Math.max(score[0]+rand(2,8),score[0]),Math.max(score[1]+rand(2,8),score[1])],onT=[Math.min(sh[0],score[0]+rand(0,4)),Math.min(sh[1],score[1]+rand(0,4))];
  var bar=function(a,label,b){var tot=Math.max(1,a+b);return '<div class="repBar"><b>'+a+'</b><div class="tr"><i style="width:'+Math.round(a/tot*100)+'%"></i></div><span class="proMuted">'+label+'</span><div class="tr away"><i style="width:'+Math.round(b/tot*100)+'%"></i></div><b>'+b+'</b></div>'};
  var report='<div class="proCard"><h3 style="text-align:center">📊 إحصائيات المباراة</h3>'+bar(poss,'الاستحواذ %',100-poss)+bar(sh[0],'التسديدات',sh[1])+bar(onT[0],'على المرمى',onT[1])+'<p class="proMuted" style="text-align:center">'+(win?'خطتك اشتغلت: سيطرت على إيقاع المباراة.':draw?'مباراة متكافئة — تفصيلة صغيرة كانت هتحسمها.':'الخصم كان أخطر على المرمى؛ راجع التكتيك والتشكيل.')+'</p></div>';
  var d=layer(base('تقرير المباراة','<div class="proCard" style="text-align:center"><div class="proMuted">نهاية المباراة • '+M.club+'</div><div style="font-size:54px;font-weight:1000;color:#ffd23f;margin:12px">'+score[0]+' — '+score[1]+'</div><h2>'+(win?'🏆 فوز تكتيكي!':draw?'تعادل':'هزيمة')+'</h2><p class="proMuted">تقييم التشكيل '+strength+' • الخصم '+opp+'</p></div>'+report+'<button class="proBtn" id="afterMatch">متابعة</button>'));d.querySelector('#proBack').onclick=openManager;d.querySelector('#afterMatch').onclick=openManager}
@@ -49,18 +81,40 @@ function playerPhone(view){
   var screen=d.querySelector('#phoneScreen'),unread=store.messages.filter(x=>!x.read).length;
   d.querySelectorAll('[data-pv]').forEach(b=>b.classList.toggle('on',b.dataset.pv===v));
   var stats=s?'<div class="phoneStats"><div><b>'+(s.st?.goals||0)+'</b><small>أهداف</small></div><div><b>'+(s.st?.ast||0)+'</b><small>صناعة</small></div><div><b>'+(s.st?.apps||0)+'</b><small>مباريات</small></div><div><b>'+(typeof me==='function'?me():'—')+'</b><small>التقييم</small></div></div>':'<div class="phoneEmpty">ابدأ مهنة لاعب لعرض إحصائياتك الحقيقية هنا.</div>';
-  if(v==='home')screen.innerHTML='<div class="phoneWelcome"><small>مساء الخير يا بطل 👋</small><h2>جاهز للخطوة التالية؟</h2><p>كل تفاصيل مسيرتك في مكان واحد.</p></div>'+stats+'<div class="phoneSectionTitle">تطبيقاتك</div><div class="phoneApps"><button data-open="messages"><i>✉</i><b>الرسائل</b><small>'+unread+' غير مقروءة</small></button><button data-open="agent"><i>♙</i><b>الوكيل</b><small>عقود وعروض</small></button><button data-open="club"><i>⚽</i><b>النادي</b><small>الفريق والإدارة</small></button><button data-open="calendar"><i>▦</i><b>المواعيد</b><small>المباراة القادمة</small></button><button data-open="news"><i>◉</i><b>الأخبار</b><small>موجز الكرة</small></button><button data-open="profile"><i>◎</i><b>ملفي</b><small>بيانات اللاعب</small></button></div><div class="phoneCard"><b>💡 نصيحة اليوم</b><p>التزم بالتدريب وحافظ على طاقتك؛ الأداء الجيد يرفع تقييمك وفرص مشاركتك.</p></div>';
+  if(v==='home')screen.innerHTML='<div class="phoneWelcome"><small>مساء الخير يا بطل 👋</small><h2>جاهز للخطوة التالية؟</h2><p>كل تفاصيل مسيرتك في مكان واحد.</p></div>'+stats+'<div class="phoneSectionTitle">تطبيقاتك</div><div class="phoneApps"><button data-open="messages"><i>✉</i><b>الرسائل</b><small>'+unread+' غير مقروءة</small></button><button data-open="agent"><i>♙</i><b>الوكيل</b><small>عقود وعروض</small></button><button data-open="club"><i>⚽</i><b>النادي</b><small>الفريق والإدارة</small></button><button data-open="calendar"><i>▦</i><b>المواعيد</b><small>المباراة القادمة</small></button><button data-open="news"><i>◉</i><b>الأخبار</b><small>موجز الكرة</small></button><button data-open="profile"><i>◎</i><b>ملفي</b><small>بيانات اللاعب</small></button><button data-open="depth"><i>🎯</i><b>عمق المسيرة</b><small>أهداف وكيمياء وعقد</small></button></div><div class="phoneCard"><b>💡 نصيحة اليوم</b><p>التزم بالتدريب وحافظ على طاقتك؛ الأداء الجيد يرفع تقييمك وفرص مشاركتك.</p></div>';
   else if(v==='messages'){var msgs=store.messages.length?store.messages.map((m,i)=>'<article class="phoneMessage"><div class="phoneMsgIcon">'+(m.icon||'✉')+'</div><div><b>'+phoneEsc(m.title)+'</b><p>'+phoneEsc(m.body)+'</p><small>'+phoneEsc(m.time||'اليوم')+'</small></div><span>'+(m.read?'':'●')+'</span></article>').join(''):'<div class="phoneEmpty">لا توجد رسائل جديدة الآن.</div>';screen.innerHTML='<div class="phonePageTitle"><small>صندوق الوارد</small><h2>الرسائل</h2><p>تحديثات النادي والوكيل والعروض.</p></div>'+msgs+'<button class="phoneAction" id="phoneReadAll">تحديد الكل كمقروء</button>';
    store.messages.forEach(m=>m.read=true);localStorage.setItem('legend_player_phone_v1',JSON.stringify(store));
   }
-  else if(v==='agent')screen.innerHTML='<div class="phonePageTitle"><small>إدارة مسيرتك</small><h2>وكيلك الرياضي</h2><p>مساعدك في العقود والتطور والانتقالات.</p></div><div class="phoneAgent"><div class="phoneAgentAvatar">🤵</div><b>مروان — وكيل اللاعبين</b><small>متاح لمتابعة مسيرتك</small><p>'+(s?'مستواك الحالي ومشاركاتك هما مفتاح جذب الأندية. استمر في تقديم أداء ثابت.':'ابدأ مهنة لاعب أولاً حتى يتمكن وكيلك من متابعة أدائك.')+'</p></div><div class="phoneCard"><b>📑 ملف التعاقد</b><p>النادي الحالي: '+phoneEsc(club)+'</p><p>العمر: '+age+' سنة</p><p>السمعة: '+(s?s.fame:'—')+'</p></div><button class="phoneAction" id="phoneAskAgent">طلب تقييم من الوكيل</button>';
-  else if(v==='club')screen.innerHTML='<div class="phonePageTitle"><small>غرفة الملابس</small><h2>'+phoneEsc(club)+'</h2><p>ملف النادي ومعلومات عقدك.</p></div><div class="phoneClubHero">🏟️<b>'+phoneEsc(club)+'</b><small>ناديك الحالي</small></div><div class="phoneCard"><b>حالتك داخل الفريق</b><p>المركز: '+(s&&typeof POS!=='undefined'?phoneEsc(POS[s.pos]?.n||s.pos):'غير محدد')+'</p><p>المعنويات: '+(s?s.morale+'%':'—')+'</p><p>الطاقة: '+(s?s.energy+'%':'—')+'</p></div>';
-  else if(v==='calendar')screen.innerHTML='<div class="phonePageTitle"><small>جدول الموسم</small><h2>المواعيد</h2><p>تابع استعدادك للمواجهة القادمة.</p></div><div class="phoneCalendar"><div>المباراة القادمة</div><b>'+(s&&s.fixtures&&s.fixtures[s.week]?phoneEsc(((s.clubs[s.club]||{name:'—'}).name+' × '+((s.clubs[s.fixtures[s.week].opp]||{name:'—'}).name))):'لا توجد مباراة مجدولة')+'</b><small>'+(s?'الجولة '+(s.week+1)+' • الموسم '+s.season:'ابدأ مسيرتك لعرض جدول المباريات')+'</small></div><div class="phoneCard"><b>تذكير الاستعداد</b><p>احصل على الراحة وأكمل التدريب قبل موعد المباراة.</p></div>';
-  else if(v==='news')screen.innerHTML='<div class="phonePageTitle"><small>موجز الكرة</small><h2>أخبارك</h2><p>آخر المستجدات داخل مسيرتك.</p></div><div class="phoneMessage"><div class="phoneMsgIcon">📰</div><div><b>التركيز على الأداء</b><p>الجهاز الفني يراقب تطور اللاعبين قبل الجولة القادمة.</p><small>موجز النادي</small></div></div><div class="phoneMessage"><div class="phoneMsgIcon">📈</div><div><b>طريق الاحتراف</b><p>الاستمرارية في المباريات والتدريب تفتح أبواب الانتقال.</p><small>نصائح الوكيل</small></div></div>';
+  else if(v==='agent'){var ad=s?dEnsure(s):null,ac=ad?dContractSync(s,ad):null;
+   var aAvg=s&&s.st&&s.st.apps?(s.st.rat/s.st.apps).toFixed(2):'—';
+   var advice=!s?'ابدأ مهنة لاعب أولاً حتى أتابع أداءك وعقدك.':
+     ad.injury?'أنت مصاب ('+phoneEsc(ad.injury.type)+') — ركّز على التأهيل، وسأحمي موقفك التعاقدي.':
+     (+aAvg>=7.4?'أرقامك قوية (متوسط '+aAvg+') — وقت مناسب لطلب زيادة أو سماع عروض.':
+      +aAvg>=6.7?'مستواك ثابت (متوسط '+aAvg+') — سلسلة مباريات قوية ترفع قيمتك التفاوضية.':
+      'تحتاج رفع متوسطك ('+aAvg+') قبل أي تفاوض جاد على الراتب.');
+   screen.innerHTML='<div class="phonePageTitle"><small>إدارة مسيرتك</small><h2>وكيلك الرياضي</h2><p>عقود ومكافآت وتفاوض حقيقي.</p></div><div class="phoneAgent"><div class="phoneAgentAvatar">🤵</div><b>مروان — وكيل اللاعبين</b><small>متاح لمتابعة مسيرتك</small><p>'+advice+'</p></div>'+
+   (s?'<div class="phoneCard"><b>📑 عقدك الحالي</b><p>الراتب: $'+dNum(s.wage,0).toLocaleString('en-US')+' أسبوعياً • متبقي '+ac.yearsLeft+' سنوات</p><p>مكافأة هدف $'+ac.goalBonus.toLocaleString('en-US')+' • صناعة $'+ac.assistBonus.toLocaleString('en-US')+' • فوز $'+ac.winBonus.toLocaleString('en-US')+'</p><p>ثقة الإدارة '+Math.round(ad.boardTrust)+'% • ثقة المدرب '+Math.round(ad.coachTrust)+'%</p></div>'+
+   '<button class="phoneAction" id="phoneDemandRaise">طلب زيادة راتب عبر الوكيل</button><button class="phoneAction" data-open="depth" style="background:linear-gradient(135deg,#46eaff,#218ac4)">فتح ملف العقد والمكافآت</button>'
+   :'<button class="phoneAction" id="phoneAskAgent">طلب تقييم من الوكيل</button>');}
+  else if(v==='club'){var cd=s?dEnsure(s):null;
+   screen.innerHTML='<div class="phonePageTitle"><small>غرفة الملابس</small><h2>'+phoneEsc(club)+'</h2><p>حالتك الحقيقية داخل الفريق.</p></div><div class="phoneClubHero">🏟️<b>'+phoneEsc(club)+'</b><small>ناديك الحالي</small></div>'+
+   (s?'<div class="phoneCard"><b>حالتك داخل الفريق</b><p>المركز: '+phoneEsc(D_POS_AR[s.pos]||s.pos)+' • معنوياتك '+Math.round(s.morale)+'% • طاقتك '+Math.round(s.energy)+'%</p><p>كيمياء الفريق '+Math.round(cd.chemistry)+'% • معنويات الفريق '+Math.round(cd.teamMorale)+'%</p><p>ثقة المدرب '+Math.round(cd.coachTrust)+'% • ثقة الإدارة '+Math.round(cd.boardTrust)+'%'+(cd.injury?'</p><p>🤕 مصاب: '+phoneEsc(cd.injury.type)+' — تأهيل '+Math.round(cd.injury.progress)+'%':'')+'</p></div><button class="phoneAction" data-open="depth">عمق المسيرة: أهداف وعقد وصحافة</button>'
+   :'<div class="phoneEmpty">ابدأ مسيرتك لعرض حالة فريقك.</div>');}
+  else if(v==='calendar'){var fxList=s?dFixtures(s).filter(function(f){return f.status!=='played'}).slice(0,5):[];
+   var myPos=s?(dTable(s).find(function(x){return x.mine})||{}).pos:null;
+   var scout=s?dScout(s,dEnsure(s)):null;
+   screen.innerHTML='<div class="phonePageTitle"><small>جدول الموسم</small><h2>المواعيد</h2><p>مركزك في الدوري: '+(myPos||'—')+'</p></div>'+
+   (fxList.length?fxList.map(function(f){return '<div class="phoneMessage"><div class="phoneMsgIcon">'+(f.status==='next'?'⏭':'📅')+'</div><div><b>ج'+f.round+' • '+phoneEsc(f.label)+'</b><p>قوة الخصم '+f.oppStr+(f.status==='next'&&scout?' • خطورة '+scout.threat+'% — '+scout.verdict:'')+'</p></div></div>'}).join(''):'<div class="phoneEmpty">لا مباريات قادمة في الجدول.</div>')+
+   '<button class="phoneAction" data-open="depth">الجدول الكامل وكشف الخصم</button>';}
+  else if(v==='news'){var dn=s?dEnsure(s):null;
+   screen.innerHTML='<div class="phonePageTitle"><small>موجز الكرة</small><h2>أخبارك</h2><p>عناوين حقيقية من مسيرتك: مباريات وجوائز وإصابات وأهداف.</p></div>'+
+   (dn&&dn.pressQ?'<div class="phoneCard" style="border:1px solid #ffd23f"><b>🎙️ مؤتمر صحفي بانتظارك</b><p>'+phoneEsc(dn.pressQ.q)+'</p><button class="phoneAction" data-open="depth">الرد على الصحافة</button></div>':'')+
+   (dn&&dn.news.length?dn.news.slice(0,10).map(function(n){return '<div class="phoneMessage"><div class="phoneMsgIcon">'+n.icon+'</div><div><b>'+phoneEsc(n.title)+'</b><p>'+phoneEsc(n.body)+'</p><small>موسم '+n.season+' • جولة '+(dNum(n.week,0)+1)+'</small></div></div>'}).join(''):'<div class="phoneEmpty">لا أخبار بعد — العب مباراة وستبدأ العناوين.</div>');}
   else screen.innerHTML='<div class="phonePageTitle"><small>بياناتك</small><h2>ملف اللاعب</h2></div>'+stats+'<div class="phoneCard"><b>'+phoneEsc(name)+'</b><p>النادي: '+phoneEsc(club)+'</p><p>العمر: '+age+'</p><p>المركز: '+(s&&typeof POS!=='undefined'?phoneEsc(POS[s.pos]?.n||s.pos):'—')+'</p></div>';
   var read=d.querySelector('#phoneReadAll');if(read)read.onclick=()=>{store.messages.forEach(m=>m.read=true);localStorage.setItem('legend_player_phone_v1',JSON.stringify(store));go('messages')};
   var ask=d.querySelector('#phoneAskAgent');if(ask)ask.onclick=()=>{store.messages.unshift({title:'تقييم الوكيل',body:'تم استلام طلبك. واصل التدريب والمشاركة وسنراجع تطورك بعد المباراة القادمة.',icon:'🤵',time:'الآن',read:false});localStorage.setItem('legend_player_phone_v1',JSON.stringify(store));go('messages')};
-  screen.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>go(b.dataset.open));
+  screen.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{if(b.dataset.open==='depth'){openDepth('overview')}else go(b.dataset.open)});
+  var pdr=d.querySelector('#phoneDemandRaise');if(pdr)pdr.onclick=()=>{var res=dDemandRaise(s);toast(res.ok?'الإدارة قدمت عرضاً مضاداً — راجعه في ملف العقد':res.reason);go('agent')};
  }
  var fromCareer=!!(Q('#nav')&&getComputedStyle(Q('#nav')).display!=='none');d.querySelector('#phoneClose').onclick=()=>{close();if(fromCareer&&typeof render==='function')render();else if(window.homeScreen)window.homeScreen()};
  d.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>go(b.dataset.pv));
@@ -95,6 +149,843 @@ function watchGoalMoments(){
  observer.observe(document.body,{childList:true,subtree:true,characterData:true});
 }
 function hookTransfer(){document.addEventListener('click',function(e){var b=e.target.closest('button[data-o]');if(!b||!b.onclick||b.dataset.cineBusy)return;var fn=b.onclick;b.onclick=null;b.dataset.cineBusy='1';e.preventDefault();e.stopImmediatePropagation();var s=typeof S!=='undefined'?S:null,n=s?s.name:'لاعبك',desc=b.textContent.trim();var d=document.createElement('div');d.id='transferCine';d.innerHTML='<div class="tcConf"></div><div class="tcBox"><div class="proMuted">OFFICIAL SIGNING</div><div class="tcSpot"><div class="tcPlayer">🏃‍♂️</div></div><h1>لحظة توقيع تاريخية</h1><div style="font-size:23px;color:#ffd23f;font-weight:1000">'+n+'</div><div class="tcPaper"><h2>عقد احتراف</h2><p>'+desc+'</p><div class="tcSign">'+n.split(' ')[0]+' ✍</div><div style="color:#247b3b;font-weight:1000">تم التوقيع ✓</div></div><button class="proBtn" id="tcContinue">إكمال الانتقال</button></div>';document.body.appendChild(d);d.querySelector('#tcContinue').onclick=()=>{d.remove();delete b.dataset.cineBusy;b.onclick=fn;fn.call(b)};setTimeout(()=>{if(d.isConnected)d.querySelector('#tcContinue').textContent='اعتماد التوقيع ✓'},1800)},true)}
+/* ================= Career Depth v15 =================
+   أنظمة مسيرة عميقة محفوظة داخل S.depth (ترحيل آمن من أي حفظ قديم):
+   أهداف موسم ديناميكية • معنويات/كيمياء/ثقة مدرب وإدارة • أخبار وصحافة تفاعلية
+   عقود ومكافآت أداء وتفاوض • إصابات وتأهيل بخطط • XP وسمات وأسلوب لعب
+   جوائز شهرية/موسمية • منافسون وسباق هدافين • جدول بمناطق وكشف خصم.
+   كل نظام يؤثر فعلياً: مال/معنويات/شهرة/طاقة/قدرات في ctx + modifiers() للمباراة. */
+var DEPTH_V=15;
+var D_ATTRS=['pace','shoot','pass','drib','def','phys'];
+var D_ATTR_AR={pace:'السرعة',shoot:'التسديد',pass:'التمرير',drib:'المراوغة',def:'الدفاع',phys:'القوة'};
+var D_POS_AR={GK:'حارس',CB:'قلب دفاع',RB:'ظهير أيمن',LB:'ظهير أيسر',DM:'ارتكاز',CM:'وسط',CAM:'صانع لعب',W:'جناح',LW:'جناح أيسر',RW:'جناح أيمن',ST:'مهاجم'};
+var D_TRAITS={
+ finisher:{n:'قنّاص',d:'+تسديد فعّال داخل المنطقة',need:'10 أهداف في موسم'},
+ creator:{n:'صانع فرص',d:'+صناعة وتمرير حاسم',need:'8 صناعات في موسم'},
+ dribbler:{n:'مراوغ خطير',d:'+تجاوز المدافعين',need:'مراوغة 82+ و5 أهداف'},
+ wall:{n:'جدار دفاعي',d:'+تدخلات وشباك نظيفة',need:'6 شباك نظيفة في موسم'},
+ engine:{n:'محرك لا يهدأ',d:'+تحمل وتغطية ملعب',need:'30 مشاركة في موسم'},
+ leader:{n:'قائد غرفة الملابس',d:'+كيمياء ومعنويات الفريق',need:'كيمياء 75+ و20 مشاركة'},
+ clutch:{n:'رجل اللحظات الحاسمة',d:'+أداء في المباريات المتقاربة',need:'5 أهداف في انتصارات بفارق هدف'},
+ ironman:{n:'رجل حديدي',d:'-خطر إصابة',need:'25 مشاركة دون إصابة'},
+ speedster:{n:'صاروخ',d:'+انطلاقات خلف الدفاع',need:'سرعة 86+'},
+ veteran:{n:'خبرة السنين',d:'+هدوء وثبات تقييم',need:'عمر 30+ و100 مشاركة مسيرة'}};
+var D_RIVAL_NAMES=['كريم الشاذلي','سامح رضوان','طارق البلتاجي','حسام الدين علي','وليد النجار','أيمن السعدني','محمود القاضي','شريف العربي','نبيل الحداد','رامي الشناوي'];
+function dNum(v,d){v=+v;return Number.isFinite(v)?v:d}
+function dCl(v,a,b){return Math.max(a,Math.min(b,dNum(v,a)))}
+function dHash(s){var h=2166136261;s=String(s);for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function dRng(seed){var a=dHash(seed);return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function dPick(rng,arr){return arr[Math.min(arr.length-1,Math.floor(rng()*arr.length))]}
+function dClub(ctx){return ctx&&Array.isArray(ctx.clubs)?(ctx.clubs[ctx.club]||ctx.clubs[0]||{name:'ناديك',tier:2,str:55}):{name:'ناديك',tier:2,str:55}}
+function dTier(ctx){return dCl(dClub(ctx).tier==null?2:dClub(ctx).tier,0,2)}
+function dOvr(ctx){var a=(ctx&&ctx.a)||{},w={ST:[.2,.35,.05,.2,0,.2],W:[.3,.2,.15,.3,0,.05],CAM:[.1,.2,.35,.25,0,.1],CM:[.1,.1,.3,.15,.2,.15],CB:[.1,0,.1,.05,.45,.3],GK:[0,0,.1,0,.6,.3]}[ctx&&ctx.pos]||[.15,.15,.25,.15,.15,.15];
+ return Math.round(D_ATTRS.reduce(function(s,k,i){return s+dNum(a[k],50)*w[i]},0))}
+function dWage(ctx){return Math.max(50,dNum(ctx&&ctx.wage,200))}
+function dNews(D,icon,title,body,kind){D.news.unshift({id:'n'+(++D.seq),icon:icon,title:title,body:body,kind:kind||'info',week:D.weekSeen,season:D.season,read:false});if(D.news.length>40)D.news.length=40}
+function dLedger(D,label,amount){if(!amount)return;D.ledger.unshift({label:label,amount:Math.round(amount),week:D.weekSeen,season:D.season});if(D.ledger.length>60)D.ledger.length=60;
+ if(amount>0)D.totals.bonusPaid+=Math.round(amount);else D.totals.spent+=Math.round(-amount)}
+function dPay(ctx,D,label,amount){amount=Math.round(amount);if(!amount)return 0;ctx.money=Math.max(0,dNum(ctx.money,0)+amount);dLedger(D,label,amount);return amount}
+
+/* --- أهداف الموسم الديناميكية --- */
+function dGenObjectives(ctx,D){
+ var tier=dTier(ctx),ovr=dOvr(ctx),pos=ctx.pos||'ST',atk=['ST','W'].indexOf(pos)>=0,mid=['CAM','CM'].indexOf(pos)>=0;
+ var wage=dWage(ctx),week=dNum(ctx.week,0),left=Math.max(4,38-week),prorate=left/38;
+ var goals=Math.max(2,Math.round((atk?9+ovr/6:mid?5+ovr/12:2)*(1.25-tier*.22)*prorate));
+ var ast=Math.max(2,Math.round((mid?8:atk?5:3)*(1.2-tier*.2)*prorate));
+ var ratT=Math.round((6.6+Math.max(0,ovr-60)*.02+(2-tier)*.12)*10)/10;
+ var apps=Math.min(left,Math.max(6,Math.round(left*.72)));
+ var posT=tier===0?4:tier===1?3:2;
+ var cs=Math.max(3,Math.round(10*prorate));
+ var list=[
+  {id:'obj_goals',kind:'goals',src:'coach',t:'سجّل '+goals+' هدفاً هذا الموسم',target:goals,reward:Math.round(wage*6)},
+  {id:'obj_ast',kind:'assists',src:'coach',t:'اصنع '+ast+' أهداف',target:ast,reward:Math.round(wage*5)},
+  {id:'obj_rat',kind:'rating',src:'board',t:'متوسط تقييم '+ratT.toFixed(1)+' أو أعلى',target:ratT,reward:Math.round(wage*6)},
+  {id:'obj_apps',kind:'apps',src:'board',t:'شارك في '+apps+' مباراة',target:apps,reward:Math.round(wage*4)},
+  {id:'obj_pos',kind:'teamPos',src:'board',t:'أنهِ الموسم ضمن أول '+posT, target:posT,reward:Math.round(wage*8)}];
+ if(!atk)list.push({id:'obj_cs',kind:'cleanSheets',src:'coach',t:'حقق '+cs+' شباك نظيفة',target:cs,reward:Math.round(wage*5)});
+ list.push({id:'obj_fans',kind:'fanTrust',src:'personal',t:'ارفع ثقة الجماهير إلى 70%',target:70,reward:Math.round(wage*3)});
+ return list.map(function(o){o.current=0;o.status='active';o.stretched=false;o.reviewed=false;o.deadline=38;return o});
+}
+function dObjCurrent(ctx,D,o){
+ var st=ctx.st||{};
+ if(o.kind==='goals')return dNum(st.goals,0);
+ if(o.kind==='assists')return dNum(st.ast,0);
+ if(o.kind==='apps')return dNum(st.apps,0);
+ if(o.kind==='rating')return st.apps?Math.round(dNum(st.rat,0)/st.apps*10)/10:0;
+ if(o.kind==='cleanSheets')return dNum(D.seasonStats.cleanSheets,0);
+ if(o.kind==='fanTrust')return Math.round(dNum(ctx.fanTrust,50));
+ if(o.kind==='teamPos'){var t=dTable(ctx);var me=t.find(function(x){return x.mine});return me?me.pos:99}
+ return 0;
+}
+function dObjMet(ctx,D,o){var c=dObjCurrent(ctx,D,o);return o.kind==='teamPos'?c<=o.target:c>=o.target}
+function dObjProgress(ctx,D,o){
+ if(o.kind==='teamPos'){var c=dObjCurrent(ctx,D,o);return dCl(o.target/Math.max(1,c),0,1)}
+ return dCl(dObjCurrent(ctx,D,o)/Math.max(.01,o.target),0,1);
+}
+/* مراجعة منتصف الموسم: المتفوق يُرفع هدفه بمكافأة إضافية، والمتعثر يحصل هدف إنقاذ */
+function dReviewObjectives(ctx,D,events){
+ D.objectives.forEach(function(o){
+  if(o.status!=='active'||o.reviewed||o.kind==='teamPos'||o.kind==='rating')return;
+  var p=dObjProgress(ctx,D,o);o.reviewed=true;
+  if(p>=.8){var cur=dObjCurrent(ctx,D,o);var add=Math.max(1,Math.round(o.target*.35),Math.ceil(cur-o.target)+2);o.target+=add;o.stretched=true;o.reward=Math.round(o.reward*1.6);
+   o.t='هدف ممتد: '+dObjLabel(o);
+   dNews(D,'🎯','الإدارة رفعت سقف طموحك','أداؤك الممتاز جعل الهدف أكبر: '+o.t+' — والمكافأة زادت إلى $'+o.reward.toLocaleString('en-US')+'.','objective');
+   events.push({type:'objectiveStretch',id:o.id,target:o.target});}
+  else if(p<=.22&&!D.objectives.some(function(x){return x.id==='obj_rescue'})){
+   D.objectives.push({id:'obj_rescue',kind:'contrib',src:'coach',t:'هدف إنقاذ: 4 مساهمات تهديفية في النصف الثاني',target:4,current:0,reward:Math.round(dWage(ctx)*4),status:'active',stretched:false,reviewed:true,deadline:38,baseContrib:dNum((ctx.st||{}).goals,0)+dNum((ctx.st||{}).ast,0)});
+   dNews(D,'🛟','فرصة جديدة من المدرب','المدرب منحك هدف إنقاذ قابلاً للتحقيق لاستعادة الثقة.','objective');
+   events.push({type:'objectiveRescue'});}
+ });
+}
+function dObjLabel(o){
+ return {goals:'سجّل '+o.target+' هدفاً',assists:'اصنع '+o.target+' أهداف',apps:'شارك في '+o.target+' مباراة',
+  cleanSheets:'حقق '+o.target+' شباك نظيفة',fanTrust:'ثقة جماهير '+o.target+'%',contrib:o.target+' مساهمات تهديفية'}[o.kind]||o.t;
+}
+function dCheckObjectives(ctx,D,events,seasonEnd){
+ D.objectives.forEach(function(o){
+  if(o.status!=='active')return;
+  if(o.kind==='contrib')o.current=Math.max(0,dNum((ctx.st||{}).goals,0)+dNum((ctx.st||{}).ast,0)-dNum(o.baseContrib,0));
+  else o.current=dObjCurrent(ctx,D,o);
+  var met=o.kind==='contrib'?o.current>=o.target:dObjMet(ctx,D,o);
+  /* أهداف المركز/التقييم تُحسم نهاية الموسم فقط حتى لا تُدفع مبكراً ثم تضيع */
+  if(met&&(seasonEnd||(o.kind!=='teamPos'&&o.kind!=='rating'))){
+   o.status='done';var paid=dPay(ctx,D,'مكافأة هدف: '+o.t,o.reward);
+   D.boardTrust=dCl(D.boardTrust+4,0,100);D.coachTrust=dCl(D.coachTrust+3,0,100);
+   ctx.morale=dCl(dNum(ctx.morale,60)+3,0,100);
+   dNews(D,'✅','حققت هدفاً موسمياً',o.t+' — مكافأة $'+paid.toLocaleString('en-US')+' دخلت حسابك.','objective');
+   events.push({type:'objectiveDone',id:o.id,paid:paid});
+  }else if(seasonEnd){
+   o.status='failed';D.boardTrust=dCl(D.boardTrust-3,0,100);
+   dNews(D,'❌','هدف لم يتحقق',o.t+' — الإدارة ستراجع توقعاتها الموسم القادم.','objective');
+   events.push({type:'objectiveFailed',id:o.id});
+  }
+ });
+}
+
+/* --- المنافسون وسباق الموسم --- */
+function dGenRivals(ctx,D){
+ var rng=dRng((ctx.name||'player')+'|rivals|'+dNum(ctx.season,1));
+ var mates=Array.isArray(ctx.clubs)?ctx.clubs.filter(function(c){return c.tier===dTier(ctx)&&c.id!==ctx.club}):[];
+ var pos=ctx.pos||'ST',atk=['ST','W'].indexOf(pos)>=0;
+ return D_RIVAL_NAMES.slice(0,5).map(function(name,i){
+  var club=mates.length?mates[Math.floor(rng()*mates.length)]:{name:'نادي منافس',str:60};
+  var str=dCl(dNum(club.str,60)+Math.round(rng()*10-5),40,92);
+  return{id:'rv'+i,name:name,club:club.name,pos:pos,str:str,
+   goals:0,assists:0,apps:0,rating:6.4,form:50,
+   goalRate:atk?.16+str/300:.05+str/600,astRate:.08+str/500};
+ });
+}
+function dSimRivals(ctx,D,rng){
+ D.rivals.forEach(function(r){
+  r.apps++;
+  if(rng()<r.goalRate)r.goals++;if(rng()<r.goalRate*.35)r.goals++;
+  if(rng()<r.astRate)r.assists++;
+  var rt=6.2+rng()*1.6+(r.str-65)*.015;
+  r.rating=Math.round(((r.rating*(r.apps-1))+rt)/r.apps*100)/100;
+  r.form=dCl(r.form+(rt-6.8)*7+(50-r.form)*.08,5,98);
+ });
+}
+function dRace(ctx,D){
+ var st=ctx.st||{};
+ var rows=D.rivals.map(function(r){return{name:r.name,club:r.club,goals:r.goals,assists:r.assists,rating:r.rating,form:Math.round(r.form),mine:false}});
+ rows.push({name:ctx.name||'أنت',club:dClub(ctx).name,goals:dNum(st.goals,0),assists:dNum(st.ast,0),
+  rating:st.apps?Math.round(dNum(st.rat,0)/st.apps*100)/100:0,form:Math.round(dNum(ctx.form,50)),mine:true});
+ rows.sort(function(a,b){return b.goals-a.goals||b.assists-a.assists||b.rating-a.rating});
+ rows.forEach(function(r,i){r.pos=i+1});return rows;
+}
+
+/* --- الجدول والجدول الزمني وكشف الخصم --- */
+function dTable(ctx){
+ if(!ctx||!Array.isArray(ctx.clubs)||!ctx.clubs.length)return[];
+ var tier=dTier(ctx);
+ var rows=ctx.clubs.filter(function(c){return c.tier===tier}).map(function(c){
+  return{id:c.id,name:c.name,str:dNum(c.str,55),pl:dNum(c.pl,0),pts:dNum(c.pts,0),gf:dNum(c.gf,0),ga:dNum(c.ga,0),
+   gd:dNum(c.gf,0)-dNum(c.ga,0),mine:c.id===ctx.club};
+ }).sort(function(a,b){return b.pts-a.pts||b.gd-a.gd||b.gf-a.gf||b.str-a.str});
+ rows.forEach(function(r,i){r.pos=i+1;
+  r.zone=i===0?'بطل':i<4?'قاري':i>=rows.length-2?'هبوط':i>=rows.length-4?'خطر':'وسط';
+  r.gapLeader=rows[0].pts-r.pts;
+  r.gapAbove=i?rows[i-1].pts-r.pts:0;r.gapBelow=i<rows.length-1?r.pts-rows[i+1].pts:0;});
+ return rows;
+}
+function dFixtures(ctx){
+ if(!ctx||!Array.isArray(ctx.fixtures))return[];
+ var me=dClub(ctx).name;
+ return ctx.fixtures.map(function(f,i){
+  var opp=(ctx.clubs&&ctx.clubs[f.opp])||{name:'خصم',str:55};
+  return{round:i+1,opp:opp.name,oppStr:dNum(opp.str,55),home:!!f.home,
+   label:f.home?me+' × '+opp.name:opp.name+' × '+me,
+   score:Array.isArray(f.score)?f.score.slice():null,
+   status:i<dNum(ctx.week,0)?'played':i===dNum(ctx.week,0)?'next':'upcoming'};
+ });
+}
+function dScout(ctx,D){
+ var fx=Array.isArray(ctx.fixtures)?ctx.fixtures[dNum(ctx.week,0)]:null;
+ if(!fx)return null;
+ var opp=(ctx.clubs&&ctx.clubs[fx.opp])||{name:'خصم',str:55,tier:dTier(ctx)};
+ var table=dTable(ctx),oppRow=table.find(function(x){return x.id===fx.opp}),myRow=table.find(function(x){return x.mine});
+ var last=null;
+ (ctx.fixtures||[]).forEach(function(f,i){if(i<dNum(ctx.week,0)&&f.opp===fx.opp&&Array.isArray(f.score))last={round:i+1,score:f.score.slice(),home:!!f.home}});
+ var diff=dNum(dClub(ctx).str,55)-dNum(opp.str,55)+(fx.home?3:-3);
+ var threat=dCl(Math.round(50-diff*3.2),5,95);
+ return{opp:opp.name,oppStr:dNum(opp.str,55),home:!!fx.home,round:dNum(ctx.week,0)+1,
+  oppPos:oppRow?oppRow.pos:null,myPos:myRow?myRow.pos:null,oppPts:oppRow?oppRow.pts:null,
+  threat:threat,lastMeeting:last,
+  verdict:threat>=68?'خصم خطير — العب بتوازن ولا تفتح الملعب بدري':threat<=38?'أنت المرشح الأقوى — اضغط من أول دقيقة':'مباراة متكافئة — التفاصيل الصغيرة هتحسمها',
+  focus:fx.home?'استغل الأرض والجمهور وابدأ ضاغطاً':'امتص ضغط البداية والعب على التحولات'};
+}
+
+/* --- العقد والمكافآت --- */
+function dGenContract(ctx){
+ var wage=dWage(ctx),tier=dTier(ctx);
+ return{wage:wage,yearsLeft:Math.max(0,dNum(ctx.contract,1)),
+  goalBonus:Math.round(wage*.18),assistBonus:Math.round(wage*.12),
+  winBonus:Math.round(wage*.10),cleanSheetBonus:Math.round(wage*.08),
+  appearanceFee:Math.round(wage*.06),loyaltyBonus:Math.round(wage*3),
+  releaseClause:Math.round(wage*260*(3-tier)),signedSeason:dNum(ctx.season,1),
+  lastRaiseWeek:-99,counter:null,raises:0};
+}
+function dContractSync(ctx,D){
+ var c=D.contract;
+ c.yearsLeft=Math.max(0,dNum(ctx.contract,c.yearsLeft));
+ /* لو تغيّر الراتب من نظام آخر (انتقال/تجديد) حدّث المكافآت تناسبياً */
+ if(Math.abs(dWage(ctx)-c.wage)>1&&!c.counter){
+  var ratio=dWage(ctx)/Math.max(1,c.wage);
+  ['goalBonus','assistBonus','winBonus','cleanSheetBonus','appearanceFee','loyaltyBonus','releaseClause']
+   .forEach(function(k){c[k]=Math.round(c[k]*ratio)});
+  c.wage=dWage(ctx);
+ }
+ return c;
+}
+
+/* --- الإصابات والتأهيل --- */
+var D_INJURIES=[{type:'شد عضلي',min:1,max:2},{type:'التواء كاحل',min:2,max:4},{type:'إجهاد أوتار',min:2,max:5},
+ {type:'تمزق عضلي',min:4,max:7},{type:'إصابة ركبة',min:6,max:12}];
+var D_REHAB={rest:{n:'راحة تامة',cost:0,speed:1,relapse:.01,d:'الأأمن: تعافٍ طبيعي دون تكلفة'},
+ physio:{n:'علاج طبيعي مكثف',cost:.8,speed:1.45,relapse:.04,d:'أسرع بتكلفة أسبوعية من راتبك'},
+ intensive:{n:'برنامج عودة سريعة',cost:1.6,speed:1.9,relapse:.13,d:'الأسرع لكن خطر الانتكاس أعلى'}};
+function dInjuryRisk(ctx,D,starter){
+ var energy=dNum(ctx.energy,70),phys=dNum((ctx.a||{}).phys,50),age=dNum(ctx.age,18);
+ var risk=.012+(starter?.012:.004)+Math.max(0,55-energy)*.0016+Math.max(0,55-phys)*.0007+Math.max(0,age-29)*.004;
+ if(D.traits.indexOf('ironman')>=0)risk*=.55;
+ if(D.playstyle.archetype==='dribbler')risk*=1.15;
+ return dCl(risk,.004,.16);
+}
+function dRollInjury(ctx,D,rng,starter,events){
+ if(dNum(ctx.injury,0)>0||D.injury)return null;
+ if(rng()>=dInjuryRisk(ctx,D,starter))return null;
+ var sev=rng(),idx=sev<.5?0:sev<.78?1+Math.floor(rng()*2):sev<.94?3:4;
+ var t=D_INJURIES[idx],weeks=t.min+Math.floor(rng()*(t.max-t.min+1));
+ D.injury={type:t.type,weeksLeft:weeks,totalWeeks:weeks,fitness:dCl(72-weeks*4,25,70),
+  plan:'rest',progress:0,sinceWeek:dNum(ctx.week,0),relapses:0};
+ ctx.injury=weeks;ctx.morale=dCl(dNum(ctx.morale,60)-6,0,100);
+ dNews(D,'🤕','إصابة: '+t.type,'التشخيص الأولي: غياب نحو '+weeks+' أسابيع. اختر خطة التأهيل من شاشة العمق.','injury');
+ events.push({type:'injury',injuryType:t.type,weeks:weeks});
+ return D.injury;
+}
+function dSyncInjury(ctx,D){
+ var ext=Math.max(0,Math.round(dNum(ctx.injury,0)));
+ if(ext>0&&!D.injury){ /* إصابة فرضها نظام آخر: تبنّاها بدل تجاهلها */
+  D.injury={type:'إصابة عضلية',weeksLeft:ext,totalWeeks:ext,fitness:dCl(74-ext*4,30,72),plan:'rest',progress:0,sinceWeek:dNum(ctx.week,0),relapses:0};
+ }
+ if(D.injury){
+  /* نظام خارجي صفّر الإصابة: نبقي السجل حتى نبضة الأسبوع لتُعلن العودة وتُطبق اللياقة */
+  D.injury.weeksLeft=ext;
+ }
+ return D.injury;
+}
+
+/* --- التطور: XP وسمات وأسلوب لعب --- */
+function dArchetype(D){
+ var p=D.playstyle.points,best='balanced',bv=18;
+ Object.keys(p).forEach(function(k){if(p[k]>bv){bv=p[k];best=k}});
+ return best;
+}
+var D_ARCH={balanced:'متكامل',poacher:'قنّاص منطقة',creator:'صانع لعب',dribbler:'مراوغ',wall:'صخرة دفاعية',engine:'محرك وسط'};
+function dCheckTraits(ctx,D,events){
+ var st=ctx.st||{},career=ctx.career||{},a=ctx.a||{};
+ var cond={
+  finisher:dNum(st.goals,0)>=10,creator:dNum(st.ast,0)>=8,
+  dribbler:dNum(a.drib,0)>=82&&dNum(st.goals,0)>=5,
+  wall:D.seasonStats.cleanSheets>=6,engine:dNum(st.apps,0)>=30,
+  leader:D.chemistry>=75&&dNum(st.apps,0)>=20,
+  clutch:D.seasonStats.clutchGoals>=5,
+  ironman:D.seasonStats.appsSinceInjury>=25,
+  speedster:dNum(a.pace,0)>=86,
+  veteran:dNum(ctx.age,0)>=30&&(dNum(career.apps,0)+dNum(st.apps,0))>=100};
+ Object.keys(cond).forEach(function(k){
+  if(cond[k]&&D.traits.indexOf(k)<0){D.traits.push(k);
+   dNews(D,'🌟','سمة جديدة: '+D_TRAITS[k].n,D_TRAITS[k].d+' — ستنعكس على أدائك في المباريات.','trait');
+   events.push({type:'trait',trait:k});}
+ });
+}
+function dGainXp(ctx,D,amount,events){
+ D.xp+=Math.max(0,Math.round(amount));
+ var need=120+D.level*80;
+ while(D.xp>=need){D.xp-=need;D.level++;D.skillPoints++;
+  dNews(D,'⬆️','مستوى جديد: '+D.level,'حصلت على نقطة مهارة — طوّر قدرة من شاشة التطور.','level');
+  events.push({type:'levelUp',level:D.level});need=120+D.level*80;}
+}
+
+/* --- الصحافة التفاعلية --- */
+var D_PRESS=[
+ {q:'الصحافة تسألك عن مستواك الأخير، ترد بإيه؟',a:[
+  {t:'الفريق كله يستحق الإشادة',e:{chem:4,morale:2,press:3,fan:2}},
+  {t:'أنا في أفضل حالاتي والجاي أحسن',e:{chem:-2,morale:3,press:1,fame:2,fan:1}},
+  {t:'لسه عندي كتير أقدمه للنادي',e:{chem:2,coach:3,press:3,fan:3}}]},
+ {q:'شائعات انتقال لأندية أكبر تتصدر العناوين. تعليقك؟',a:[
+  {t:'تركيزي كامل مع ناديّ الحالي',e:{chem:3,board:4,fan:4,press:2}},
+  {t:'كل لاعب يحلم بالخطوة الأكبر',e:{chem:-3,board:-4,fame:3,fan:-3,press:0}},
+  {t:'وكِيلي يتولى هذه الأمور',e:{chem:0,board:-1,fame:1,press:-1}}]},
+ {q:'سؤال عن علاقتك بالمدرب وقراراته الفنية:',a:[
+  {t:'أثق في المدرب تماماً',e:{coach:5,chem:2,press:2}},
+  {t:'أتمنى دقائق أكثر لإثبات نفسي',e:{coach:-4,morale:2,fame:2,press:0}},
+  {t:'نناقش كل شيء داخل غرفة الملابس',e:{coach:2,chem:3,press:3}}]},
+ {q:'الجماهير تنتظر وعداً منك قبل الجولات الحاسمة:',a:[
+  {t:'هنقاتل على كل نقطة',e:{fan:5,morale:3,chem:2,press:2}},
+  {t:'أعدكم بأهداف أكثر',e:{fan:3,morale:2,fame:2,press:0}},
+  {t:'الكلام في الملعب بس',e:{fan:2,coach:2,press:3}}]}];
+function dMaybePress(ctx,D,rng,result,events){
+ if(D.pressQ)return;
+ var notable=result.rating>=8||result.rating<=5.6||result.goals>=2||(dNum(ctx.week,0)%6===5);
+ if(!notable||rng()<.35)return;
+ var idx=Math.floor(rng()*D_PRESS.length);
+ D.pressQ={id:'pq'+(++D.seq),q:D_PRESS[idx].q,answers:D_PRESS[idx].a.map(function(x){return x.t}),
+  effects:D_PRESS[idx].a.map(function(x){return x.e}),week:dNum(ctx.week,0)};
+ dNews(D,'🎙️','مؤتمر صحفي بانتظارك',D.pressQ.q+' — ردّك هيأثر على غرفة الملابس والجماهير.','press');
+ events.push({type:'pressQuestion',id:D.pressQ.id});
+}
+
+/* --- إنشاء/ترحيل الحالة --- */
+function dFresh(ctx){
+ var D={v:DEPTH_V,season:dNum(ctx&&ctx.season,1),weekSeen:dNum(ctx&&ctx.week,0),seq:0,
+  teamMorale:55,chemistry:50,coachTrust:50,boardTrust:55,pressRep:50,
+  objectives:[],contract:null,injury:null,traits:[],xp:0,level:1,skillPoints:0,focus:null,
+  playstyle:{points:{poacher:0,creator:0,dribbler:0,wall:0,engine:0},archetype:'balanced'},
+  news:[],pressQ:null,awards:[],rivals:[],form5:[],ledger:[],
+  month:{key:'',apps:0,goals:0,assists:0,rating:0,cleanSheets:0,awarded:[]},
+  seasonStats:{cleanSheets:0,clutchGoals:0,appsSinceInjury:0,wins:0,draws:0,losses:0},
+  totals:{bonusPaid:0,spent:0,matches:0,pressAnswered:0},
+  lastMatchKey:'',lastWeekKey:'',lastSeasonKey:''};
+ D.contract=dGenContract(ctx||{});
+ D.objectives=dGenObjectives(ctx||{},D);
+ D.rivals=dGenRivals(ctx||{},D);
+ return D;
+}
+function dMigrate(ctx){
+ if(!ctx||typeof ctx!=='object')ctx={};
+ var raw=(ctx.depth&&typeof ctx.depth==='object'&&!Array.isArray(ctx.depth))?ctx.depth:null;
+ var D=dFresh(ctx);
+ if(raw){
+  ['teamMorale','chemistry','coachTrust','boardTrust','pressRep'].forEach(function(k){D[k]=dCl(raw[k],0,100)||D[k]});
+  D.seq=Math.max(0,Math.round(dNum(raw.seq,0)));
+  D.xp=Math.max(0,dNum(raw.xp,0));D.level=Math.max(1,Math.round(dNum(raw.level,1)));
+  D.skillPoints=Math.max(0,Math.round(dNum(raw.skillPoints,0)));
+  if(D_ATTRS.indexOf(raw.focus)>=0)D.focus=raw.focus;
+  if(Array.isArray(raw.traits))D.traits=raw.traits.filter(function(t){return D_TRAITS[t]});
+  if(Array.isArray(raw.news))D.news=raw.news.filter(function(n){return n&&n.title}).slice(0,40);
+  if(Array.isArray(raw.awards))D.awards=raw.awards.filter(function(a){return a&&a.title}).slice(0,80);
+  if(Array.isArray(raw.ledger))D.ledger=raw.ledger.filter(function(x){return x&&x.label}).slice(0,60);
+  if(Array.isArray(raw.form5))D.form5=raw.form5.filter(function(x){return 'WDL'.indexOf(x)>=0}).slice(0,5);
+  if(raw.totals&&typeof raw.totals==='object')Object.keys(D.totals).forEach(function(k){D.totals[k]=Math.max(0,dNum(raw.totals[k],0))});
+  if(raw.seasonStats&&typeof raw.seasonStats==='object')Object.keys(D.seasonStats).forEach(function(k){D.seasonStats[k]=Math.max(0,dNum(raw.seasonStats[k],0))});
+  if(raw.month&&typeof raw.month==='object'){D.month.key=String(raw.month.key||'');
+   ['apps','goals','assists','rating','cleanSheets'].forEach(function(k){D.month[k]=Math.max(0,dNum(raw.month[k],0))});
+   if(Array.isArray(raw.month.awarded))D.month.awarded=raw.month.awarded.slice(0,12);}
+  if(raw.playstyle&&raw.playstyle.points)Object.keys(D.playstyle.points).forEach(function(k){
+   D.playstyle.points[k]=dCl(raw.playstyle.points[k],0,999)});
+  D.playstyle.archetype=dArchetype(D);
+  /* أهداف محفوظة من نفس الموسم تُحترم؛ موسم جديد = أهداف جديدة */
+  if(Array.isArray(raw.objectives)&&raw.objectives.length&&dNum(raw.season,-1)===dNum(ctx.season,1)){
+   D.objectives=raw.objectives.filter(function(o){return o&&o.kind&&o.t}).map(function(o){
+    o.target=Math.max(.01,dNum(o.target,1));o.reward=Math.max(0,dNum(o.reward,0));
+    if(['active','done','failed'].indexOf(o.status)<0)o.status='active';return o;});
+  }
+  if(raw.contract&&typeof raw.contract==='object'){
+   Object.keys(D.contract).forEach(function(k){
+    if(k==='counter')return;
+    if(typeof D.contract[k]==='number')D.contract[k]=Math.max(k==='lastRaiseWeek'?-99:0,dNum(raw.contract[k],D.contract[k]));});
+   if(raw.contract.counter&&typeof raw.contract.counter==='object'&&dNum(raw.contract.counter.wage,0)>0)
+    D.contract.counter={wage:Math.round(raw.contract.counter.wage),years:Math.max(1,Math.round(dNum(raw.contract.counter.years,2)))};
+  }
+  if(raw.injury&&typeof raw.injury==='object'&&dNum(ctx.injury,0)>0){
+   D.injury={type:String(raw.injury.type||'إصابة عضلية'),weeksLeft:Math.round(dNum(ctx.injury,1)),
+    totalWeeks:Math.max(1,Math.round(dNum(raw.injury.totalWeeks,dNum(ctx.injury,1)))),
+    fitness:dCl(raw.injury.fitness,20,100),plan:D_REHAB[raw.injury.plan]?raw.injury.plan:'rest',
+    progress:dCl(raw.injury.progress,0,100),sinceWeek:dNum(raw.injury.sinceWeek,0),
+    relapses:Math.max(0,Math.round(dNum(raw.injury.relapses,0)))};
+  }
+  if(raw.pressQ&&raw.pressQ.q&&Array.isArray(raw.pressQ.answers))D.pressQ=raw.pressQ;
+  if(Array.isArray(raw.rivals)&&raw.rivals.length&&dNum(raw.season,-1)===dNum(ctx.season,1)){
+   D.rivals=raw.rivals.filter(function(r){return r&&r.name}).map(function(r){
+    ['goals','assists','apps'].forEach(function(k){r[k]=Math.max(0,Math.round(dNum(r[k],0)))});
+    r.rating=dCl(r.rating,4,10);r.form=dCl(r.form,0,100);
+    r.goalRate=dCl(r.goalRate,.01,.6);r.astRate=dCl(r.astRate,.01,.6);return r;});
+   if(!D.rivals.length)D.rivals=dGenRivals(ctx,D);
+  }
+  D.lastMatchKey=String(raw.lastMatchKey||'');D.lastWeekKey=String(raw.lastWeekKey||'');
+  D.lastSeasonKey=String(raw.lastSeasonKey||'');
+ }
+ D.season=dNum(ctx.season,1);D.weekSeen=dNum(ctx.week,0);
+ dContractSync(ctx,D);dSyncInjury(ctx,D);
+ ctx.depth=D;
+ return D;
+}
+function dEnsure(ctx){return (ctx&&ctx.depth&&ctx.depth.v===DEPTH_V&&Array.isArray(ctx.depth.objectives))?ctx.depth:dMigrate(ctx)}
+function dPersist(ctx){
+ try{if(typeof S!=='undefined'&&ctx===S&&typeof window!=='undefined'&&typeof window.save==='function')window.save()}catch(e){}
+}
+
+/* --- أحداث المباراة --- */
+function dOnMatch(ctx,result,opts){
+ opts=opts||{};var D=dEnsure(ctx),events=[];
+ var rng=opts.rng||Math.random;
+ var r={gf:dNum(result&&result.gf,0),ga:dNum(result&&result.ga,0),goals:dNum(result&&result.goals,0),
+  assists:dNum(result&&result.assists,0),rating:dCl(result&&result.rating,3,10),
+  starter:!!(result&&result.starter),minutes:dNum(result&&result.minutes,(result&&result.starter)?90:30),
+  stats:(result&&result.stats)||{}};
+ var key=[dNum(ctx.season,1),dNum(ctx.week,0),r.gf,r.ga,r.goals,r.assists,r.rating].join('|');
+ if(!opts.force&&D.lastMatchKey===key)return{events:[],duplicate:true,depth:D};
+ D.lastMatchKey=key;D.totals.matches++;
+ var win=r.gf>r.ga,draw=r.gf===r.ga,cs=r.ga===0;
+ D.form5.unshift(win?'W':draw?'D':'L');D.form5=D.form5.slice(0,5);
+ if(win)D.seasonStats.wins++;else if(draw)D.seasonStats.draws++;else D.seasonStats.losses++;
+ if(cs)D.seasonStats.cleanSheets++;
+ if(win&&r.gf-r.ga===1)D.seasonStats.clutchGoals+=r.goals;
+ D.seasonStats.appsSinceInjury++;
+ /* معنويات وكيمياء وثقة: مكاسب متناقصة عند القمة حتى لا تنفجر القيم */
+ function bump(k,delta){var cur=D[k];D[k]=dCl(cur+delta*(delta>0?(100-cur)/70:cur/70+.3),0,100)}
+ bump('teamMorale',win?6:draw?1:-6);
+ bump('chemistry',(r.starter?1.6:.4)+(win?2.2:draw?.4:-1.6)+(r.assists?1:0));
+ bump('coachTrust',(r.rating-6.7)*3.2+(r.starter?.6:-.4));
+ bump('boardTrust',win?2.4:draw?.3:-2.6);
+ ctx.morale=dCl(dNum(ctx.morale,60)+(win?2:draw?0:-2)+(r.rating>=8?2:r.rating<5.8?-2:0),0,100);
+ /* مكافآت العقد */
+ var c=dContractSync(ctx,D),paid=0;
+ paid+=dPay(ctx,D,'مكافأة أهداف ×'+r.goals,c.goalBonus*r.goals);
+ paid+=dPay(ctx,D,'مكافأة صناعة ×'+r.assists,c.assistBonus*r.assists);
+ if(win)paid+=dPay(ctx,D,'مكافأة فوز',c.winBonus);
+ if(cs&&['GK','CB','RB','LB','DM','CM'].indexOf(ctx.pos)>=0)paid+=dPay(ctx,D,'مكافأة شباك نظيفة',c.cleanSheetBonus);
+ paid+=dPay(ctx,D,'بدل مشاركة',c.appearanceFee);
+ if(paid)events.push({type:'bonuses',paid:paid});
+ /* XP وأسلوب لعب */
+ var xp=18+r.minutes*.35+Math.max(0,r.rating-6)*14+r.goals*22+r.assists*16+(win?10:0);
+ dGainXp(ctx,D,xp,events);
+ var pp=D.playstyle.points,st=r.stats;
+ pp.poacher+=r.goals*6+dNum(st.sh,0)*.8;
+ pp.creator+=r.assists*6+dNum(st.pa,0)*.12;
+ pp.dribbler+=dNum(st.dr,0)*3+dNum(st.drib,0)*2;
+ pp.wall+=(cs?5:0)+dNum(st.tk,0)*2.2;
+ pp.engine+=r.minutes*.05+dNum(st.touch,0)*.06;
+ Object.keys(pp).forEach(function(k){pp[k]=Math.round(dCl(pp[k]*.995,0,999)*10)/10});
+ D.playstyle.archetype=dArchetype(D);
+ /* شهرية */
+ var mk=dNum(ctx.season,1)+':'+Math.floor(dNum(ctx.week,0)/4);
+ if(D.month.key!==mk)D.month={key:mk,apps:0,goals:0,assists:0,rating:0,cleanSheets:0,awarded:D.month.awarded};
+ D.month.apps++;D.month.goals+=r.goals;D.month.assists+=r.assists;D.month.rating+=r.rating;
+ if(cs)D.month.cleanSheets++;
+ /* أخبار وصحافة وإصابة وأهداف وسمات */
+ if(r.goals>=2)dNews(D,'⚽','ليلة كبيرة: '+r.goals+' أهداف','الصحافة تتحدث عن أدائك بعد الفوز/المباراة الأخيرة وتقييم '+r.rating.toFixed(1)+'.','match');
+ else if(win)dNews(D,'🏆','فوز يرفع المعنويات','غرفة الملابس في حالة ممتازة والكيمياء وصلت '+Math.round(D.chemistry)+'%.','match');
+ else if(!draw&&r.rating<5.8)dNews(D,'📉','ضغط إعلامي متزايد','أداء باهت وضعك تحت المجهر؛ المباراة القادمة فرصة للرد.','match');
+ dMaybePress(ctx,D,rng,r,events);
+ dRollInjury(ctx,D,rng,r.starter,events);
+ if(dNum(ctx.week,0)>=17&&dNum(ctx.week,0)<=20)dReviewObjectives(ctx,D,events);
+ dCheckObjectives(ctx,D,events,false);
+ dCheckTraits(ctx,D,events);
+ dPersist(ctx);
+ return{events:events,paid:paid,depth:D};
+}
+
+/* --- نبضة أسبوعية: انجراف، تأهيل، منافسون، جوائز شهرية، تركيز تدريبي --- */
+function dOnWeek(ctx,opts){
+ opts=opts||{};var D=dEnsure(ctx),events=[],rng=opts.rng||Math.random;
+ var key=dNum(ctx.season,1)+':'+dNum(ctx.week,0);
+ if(!opts.force&&D.lastWeekKey===key)return{events:[],duplicate:true,depth:D};
+ D.lastWeekKey=key;D.weekSeen=dNum(ctx.week,0);
+ ['teamMorale','chemistry','coachTrust','boardTrust','pressRep'].forEach(function(k){
+  D[k]=dCl(D[k]+(52-D[k])*.06,0,100)});
+ /* تأهيل */
+ dSyncInjury(ctx,D);
+ if(D.injury){
+  var plan=D_REHAB[D.injury.plan]||D_REHAB.rest;
+  var cost=Math.round(dWage(ctx)*plan.cost);
+  if(cost>0&&dNum(ctx.money,0)>=cost)dPay(ctx,D,'تكلفة تأهيل: '+plan.n,-cost);
+  else if(cost>0){D.injury.plan='rest';plan=D_REHAB.rest;
+   dNews(D,'💸','توقف العلاج المدفوع','رصيدك لا يكفي لخطة التأهيل؛ عدت للراحة التامة.','injury');}
+  var total=Math.max(1,D.injury.totalWeeks);
+  D.injury.progress=dCl(D.injury.progress+(100/total)*plan.speed,0,100);
+  D.injury.fitness=dCl(D.injury.fitness+9*plan.speed,20,100);
+  if(rng()<plan.relapse&&D.injury.progress<92){
+   D.injury.relapses++;D.injury.progress=dCl(D.injury.progress-28,0,100);
+   D.injury.fitness=dCl(D.injury.fitness-14,20,100);
+   ctx.injury=Math.max(1,Math.round(dNum(ctx.injury,1))+1);D.injury.weeksLeft=ctx.injury;
+   D.seasonStats.appsSinceInjury=0;
+   dNews(D,'⚠️','انتكاسة في التأهيل','العودة المتعجلة كلّفتك أسبوعاً إضافياً. خفّف الحمل أو غيّر الخطة.','injury');
+   events.push({type:'relapse'});
+  }else if(D.injury.progress>=100||dNum(ctx.injury,0)<=0){
+   var back=D.injury;D.injury=null;ctx.injury=0;
+   ctx.form=dCl(dNum(ctx.form,50)+(back.fitness>=85?3:-4),0,100);
+   ctx.energy=dCl(Math.max(dNum(ctx.energy,60),back.fitness),0,100);
+   dNews(D,'✅','عودة من الإصابة','أنهيت برنامج التأهيل ولياقتك '+Math.round(back.fitness)+'%. المدرب يراقب جاهزيتك.','injury');
+   events.push({type:'recovered',fitness:Math.round(back.fitness)});
+  }
+ }
+ /* تركيز تدريبي: نمو صغير متناقص نحو الإمكانات */
+ if(D.focus&&ctx.a&&dNum(ctx.injury,0)===0){
+  var cur=dNum(ctx.a[D.focus],50),pot=dNum(ctx.pot,85),age=dNum(ctx.age,18);
+  var gain=age<=23?.16:age<=28?.09:.04;
+  if(cur<pot){ctx.a[D.focus]=Math.round(Math.min(pot,cur+gain)*10)/10;
+   events.push({type:'focusGain',attr:D.focus,value:ctx.a[D.focus]});}
+ }
+ dSimRivals(ctx,D,rng);
+ /* جائزة شهرية كل 4 جولات */
+ var monthIdx=Math.floor(Math.max(0,dNum(ctx.week,0)-1)/4);
+ var mk=dNum(ctx.season,1)+':'+monthIdx;
+ if(dNum(ctx.week,0)>0&&dNum(ctx.week,0)%4===0&&D.month.awarded.indexOf(mk)<0){
+  D.month.awarded.push(mk);
+  var m=D.month,avg=m.apps?m.rating/m.apps:0;
+  var rivalBest=D.rivals.reduce(function(b,r){return Math.max(b,r.rating)},0);
+  var won=null;
+  if(m.apps>=3&&avg>=7.55&&avg>=rivalBest-.15)won={title:'لاعب الشهر',icon:'🏅'};
+  else if(m.apps>=3&&dNum(ctx.age,99)<=21&&avg>=7.15)won={title:'أفضل لاعب شاب في الشهر',icon:'🌱'};
+  else if(m.goals>=4)won={title:'هداف الشهر',icon:'👟'};
+  else if(m.cleanSheets>=3&&['GK','CB','RB','LB','DM','CM'].indexOf(ctx.pos)>=0)won={title:'أفضل مدافع في الشهر',icon:'🛡️'};
+  if(won){
+   var bonus=dPay(ctx,D,'جائزة '+won.title,dWage(ctx)*2);
+   ctx.fame=dNum(ctx.fame,0)+4;ctx.followers=Math.max(0,dNum(ctx.followers,1200)+Math.round(300+ctx.fame*8));
+   ctx.fanTrust=dCl(dNum(ctx.fanTrust,50)+4,0,100);
+   D.awards.unshift({title:won.title,icon:won.icon,season:dNum(ctx.season,1),week:dNum(ctx.week,0),detail:'متوسط '+avg.toFixed(2)+' • '+m.goals+' أهداف'});
+   dNews(D,won.icon,'جائزة شهرية: '+won.title,'مكافأة $'+bonus.toLocaleString('en-US')+' وانتشار أكبر بين الجماهير.','award');
+   events.push({type:'monthlyAward',title:won.title,paid:bonus});
+  }
+  D.month={key:dNum(ctx.season,1)+':'+Math.floor(dNum(ctx.week,0)/4),apps:0,goals:0,assists:0,rating:0,cleanSheets:0,awarded:D.month.awarded};
+ }
+ dPersist(ctx);
+ return{events:events,depth:D};
+}
+
+/* --- نهاية الموسم --- */
+function dOnSeasonEnd(ctx,opts){
+ opts=opts||{};var D=dEnsure(ctx),events=[];
+ var key='season:'+dNum(ctx.season,1);
+ if(!opts.force&&D.lastSeasonKey===key)return{events:[],duplicate:true,depth:D};
+ D.lastSeasonKey=key;
+ dCheckObjectives(ctx,D,events,true);
+ var st=ctx.st||{},avg=st.apps?dNum(st.rat,0)/st.apps:0;
+ var race=dRace(ctx,D),myRace=race.find(function(x){return x.mine});
+ var table=dTable(ctx),myRow=table.find(function(x){return x.mine});
+ var awards=[];
+ function award(title,icon,detail,mult){
+  var paid=dPay(ctx,D,'جائزة '+title,dWage(ctx)*mult);
+  ctx.fame=dNum(ctx.fame,0)+Math.round(mult*1.6);
+  D.awards.unshift({title:title,icon:icon,season:dNum(ctx.season,1),week:38,detail:detail});
+  if(Array.isArray(ctx.awards))ctx.awards.push(icon+' '+title+' '+dNum(ctx.year,2026));
+  awards.push({title:title,paid:paid});events.push({type:'seasonAward',title:title,paid:paid});
+ }
+ if(st.apps>=12&&avg>=7.7)award('أفضل لاعب في الموسم','⭐','متوسط تقييم '+avg.toFixed(2),8);
+ if(myRace&&myRace.pos===1&&myRace.goals>=6)award('هداف الدوري','👟',myRace.goals+' أهداف في سباق الهدافين',7);
+ if(D.rivals.every(function(r){return dNum(st.ast,0)>=r.assists})&&dNum(st.ast,0)>=6)
+  award('أفضل صانع ألعاب','🎯',dNum(st.ast,0)+' صناعات',6);
+ if(dNum(ctx.age,99)<=21&&avg>=7.1&&st.apps>=12)award('أفضل لاعب شاب','🌱','موسم اختراق بمتوسط '+avg.toFixed(2),5);
+ if(avg>=7.3&&st.apps>=15)award('تشكيلة الموسم','🧩','ضمن أفضل 11 لاعباً',4);
+ if(myRow&&myRow.pos===1){
+  var champ=dPay(ctx,D,'مكافأة بطولة الدوري',dWage(ctx)*10);
+  D.chemistry=dCl(D.chemistry+8,0,100);D.teamMorale=dCl(D.teamMorale+10,0,100);
+  dNews(D,'🏆','بطل الدوري!','مكافأة البطولة $'+champ.toLocaleString('en-US')+' والمدينة كلها تحتفل.','award');
+  events.push({type:'championBonus',paid:champ});
+ }
+ /* مكافأة ولاء + تجديد تلقائي للأهداف والمنافسين للموسم التالي عند بدايته */
+ if(dContractSync(ctx,D).yearsLeft>0)dPay(ctx,D,'مكافأة ولاء سنوية',D.contract.loyaltyBonus);
+ dCheckTraits(ctx,D,events);
+ var summary={pos:myRow?myRow.pos:null,avg:Math.round(avg*100)/100,awards:awards,
+  objectives:D.objectives.map(function(o){return{t:o.t,status:o.status,reward:o.reward}}),
+  racePos:myRace?myRace.pos:null};
+ D.seasonStats={cleanSheets:0,clutchGoals:0,appsSinceInjury:D.seasonStats.appsSinceInjury,wins:0,draws:0,losses:0};
+ D.form5=[];D.month={key:'',apps:0,goals:0,assists:0,rating:0,cleanSheets:0,awarded:[]};
+ /* الموسم التالي: المنسّق يرفع ctx.season ثم ينادي ensure؛ نجهّز هنا لو رفعه فعلاً */
+ D._pendingSeasonReset=true;
+ dPersist(ctx);
+ return{events:events,summary:summary,depth:D};
+}
+function dNewSeason(ctx){
+ var D=dEnsure(ctx);
+ D.season=dNum(ctx.season,1);D.objectives=dGenObjectives(ctx,D);D.rivals=dGenRivals(ctx,D);
+ D._pendingSeasonReset=false;D.lastWeekKey='';D.lastMatchKey='';
+ dNews(D,'🆕','أهداف موسم جديد','الإدارة والمدرب حددا أهدافك للموسم '+D.season+'. راجعها في شاشة العمق.','objective');
+ dPersist(ctx);return D;
+}
+
+/* --- أفعال اللاعب --- */
+function dAnswerPress(ctx,choice){
+ var D=dEnsure(ctx);if(!D.pressQ)return{ok:false,reason:'لا يوجد مؤتمر صحفي الآن'};
+ var e=(D.pressQ.effects||[])[choice];if(!e)return{ok:false,reason:'اختيار غير صالح'};
+ D.chemistry=dCl(D.chemistry+dNum(e.chem,0),0,100);
+ D.coachTrust=dCl(D.coachTrust+dNum(e.coach,0),0,100);
+ D.boardTrust=dCl(D.boardTrust+dNum(e.board,0),0,100);
+ D.pressRep=dCl(D.pressRep+dNum(e.press,0),0,100);
+ ctx.morale=dCl(dNum(ctx.morale,60)+dNum(e.morale,0),0,100);
+ ctx.fame=Math.max(0,dNum(ctx.fame,0)+dNum(e.fame,0));
+ ctx.fanTrust=dCl(dNum(ctx.fanTrust,50)+dNum(e.fan,0),0,100);
+ if(e.fan>0)ctx.followers=Math.max(0,dNum(ctx.followers,1200)+e.fan*45);
+ var answer=D.pressQ.answers[choice];D.pressQ=null;D.totals.pressAnswered++;
+ dNews(D,'🎙️','تصريحك يتصدر العناوين','«'+answer+'» — رد فعل الجماهير وغرفة الملابس ظهر فوراً في مؤشراتك.','press');
+ dPersist(ctx);return{ok:true,answer:answer,effects:e};
+}
+function dDemandRaise(ctx,opts){
+ opts=opts||{};var D=dEnsure(ctx),rng=opts.rng||Math.random,c=dContractSync(ctx,D);
+ if(c.counter)return{ok:false,reason:'عندك عرض مضاد بانتظار ردك'};
+ var weekKey=dNum(ctx.season,1)*100+dNum(ctx.week,0);
+ if(weekKey-c.lastRaiseWeek<8)return{ok:false,reason:'الإدارة طلبت الانتظار قبل إعادة التفاوض'};
+ var st=ctx.st||{},avg=st.apps?dNum(st.rat,0)/st.apps:6.5;
+ var merit=dCl((avg-6.6)*.35+(dNum(st.goals,0)+dNum(st.ast,0))*.012+(D.boardTrust-50)*.004+(D.coachTrust-50)*.003,0,.85);
+ var tierCap=[9000,3800,1500][dTier(ctx)]*(0.7+dOvr(ctx)/100);
+ if(dWage(ctx)>=tierCap)return{ok:false,reason:'راتبك عند سقف النادي الحالي — الانتقال لنادٍ أكبر هو الخطوة التالية'};
+ c.lastRaiseWeek=weekKey;
+ if(rng()<merit){
+  var pct=.18+merit*.5,newWage=Math.min(Math.round(tierCap),Math.round(dWage(ctx)*(1+pct)/10)*10);
+  c.counter={wage:newWage,years:Math.max(2,Math.min(5,c.yearsLeft+1))};
+  dNews(D,'📑','عرض عقد محسّن','الإدارة تعرض $'+newWage.toLocaleString('en-US')+' أسبوعياً لمدة '+c.counter.years+' سنوات. اقبل أو ارفض من شاشة العقد.','contract');
+  dPersist(ctx);return{ok:true,counter:c.counter,merit:Math.round(merit*100)};
+ }
+ D.boardTrust=dCl(D.boardTrust-4,0,100);ctx.morale=dCl(dNum(ctx.morale,60)-3,0,100);
+ dNews(D,'🚫','رفضت الإدارة طلب الزيادة','رسالة الإدارة: أثبت نفسك أكثر أولاً. ثقة الإدارة اهتزت قليلاً.','contract');
+ dPersist(ctx);return{ok:false,reason:'رفضت الإدارة — حسّن أرقامك وحاول بعد 8 جولات',merit:Math.round(merit*100)};
+}
+function dRespondCounter(ctx,accept){
+ var D=dEnsure(ctx),c=D.contract;if(!c.counter)return{ok:false,reason:'لا يوجد عرض'};
+ if(accept){
+  ctx.wage=c.counter.wage;ctx.contract=c.counter.years;
+  if(ctx.contractTerms){ctx.contractTerms.years=c.counter.years;ctx.contractTerms.signedYear=dNum(ctx.year,2026)}
+  c.wage=0;c.counter=null;c.raises++;dContractSync(ctx,D);
+  D.boardTrust=dCl(D.boardTrust+3,0,100);ctx.morale=dCl(dNum(ctx.morale,60)+6,0,100);
+  dNews(D,'✍️','وقّعت عقداً جديداً','راتبك الآن $'+ctx.wage.toLocaleString('en-US')+' أسبوعياً ومكافآت الأداء ارتفعت معه.','contract');
+ }else{
+  c.counter=null;D.boardTrust=dCl(D.boardTrust-2,0,100);
+  dNews(D,'↩️','رفضت العرض المضاد','ستكمل بعقدك الحالي؛ باب التفاوض يفتح لاحقاً.','contract');
+ }
+ dPersist(ctx);return{ok:true,accepted:!!accept,wage:ctx.wage};
+}
+function dChooseRehab(ctx,plan){
+ var D=dEnsure(ctx);dSyncInjury(ctx,D);
+ if(!D.injury)return{ok:false,reason:'لست مصاباً الآن'};
+ if(!D_REHAB[plan])return{ok:false,reason:'خطة غير معروفة'};
+ D.injury.plan=plan;
+ dNews(D,'🏥','خطة تأهيل: '+D_REHAB[plan].n,D_REHAB[plan].d+'. التقدم الحالي '+Math.round(D.injury.progress)+'%.','injury');
+ dPersist(ctx);return{ok:true,plan:plan};
+}
+function dSpendSkill(ctx,attr){
+ var D=dEnsure(ctx);
+ if(D_ATTRS.indexOf(attr)<0)return{ok:false,reason:'قدرة غير معروفة'};
+ if(D.skillPoints<1)return{ok:false,reason:'لا نقاط مهارة — العب وارتقِ بمستواك'};
+ if(!ctx.a)ctx.a={};
+ var cur=dNum(ctx.a[attr],50),pot=dNum(ctx.pot,90);
+ if(cur>=Math.min(99,pot+4))return{ok:false,reason:'وصلت سقف إمكاناتك في '+D_ATTR_AR[attr]};
+ D.skillPoints--;ctx.a[attr]=Math.round(Math.min(99,cur+1)*10)/10;
+ dNews(D,'📈','تطورت '+D_ATTR_AR[attr],'أصبحت '+ctx.a[attr]+' بعد استثمار نقطة مهارة.','level');
+ dPersist(ctx);return{ok:true,attr:attr,value:ctx.a[attr],left:D.skillPoints};
+}
+function dSetFocus(ctx,attr){
+ var D=dEnsure(ctx);
+ if(attr!==null&&D_ATTRS.indexOf(attr)<0)return{ok:false,reason:'قدرة غير معروفة'};
+ D.focus=attr;dPersist(ctx);
+ return{ok:true,focus:attr};
+}
+function dOnTraining(ctx,kind,quality){
+ var D=dEnsure(ctx),events=[];
+ var q=dCl(quality==null?.7:quality,0,1);
+ dGainXp(ctx,D,10+q*22,events);
+ var map={shoot:'poacher',pass:'creator',dribble:'dribbler',defend:'wall',fitness:'engine'};
+ if(map[kind])D.playstyle.points[map[kind]]=dCl(D.playstyle.points[map[kind]]+2+q*4,0,999);
+ D.playstyle.archetype=dArchetype(D);
+ D.coachTrust=dCl(D.coachTrust+q*1.5,0,100);
+ dPersist(ctx);return{events:events,depth:D};
+}
+
+/* --- معدّلات المباراة والحياة --- */
+function dModifiers(ctx){
+ var D=dEnsure(ctx);dSyncInjury(ctx,D);
+ var chem=(D.chemistry-50)/50,mor=(D.teamMorale-50)/50,coach=(D.coachTrust-50)/50;
+ var teamXg=1+chem*.035+mor*.025;
+ var oppXg=1-chem*.02-mor*.012;
+ var rating=chem*.12+coach*.10;
+ var stamina=1+(D.traits.indexOf('engine')>=0?.06:0);
+ var shoot=1,pass=1,drib=1,def=1,pace=1;
+ if(D.traits.indexOf('finisher')>=0)shoot+=.05;
+ if(D.traits.indexOf('creator')>=0)pass+=.05;
+ if(D.traits.indexOf('dribbler')>=0)drib+=.05;
+ if(D.traits.indexOf('wall')>=0)def+=.05;
+ if(D.traits.indexOf('speedster')>=0)pace+=.04;
+ if(D.traits.indexOf('leader')>=0){teamXg+=.015;rating+=.05}
+ if(D.traits.indexOf('clutch')>=0)rating+=.06;
+ if(D.traits.indexOf('veteran')>=0)rating+=.05;
+ var arch=D.playstyle.archetype;
+ if(arch==='poacher')shoot+=.03;else if(arch==='creator')pass+=.03;
+ else if(arch==='dribbler')drib+=.03;else if(arch==='wall')def+=.03;
+ else if(arch==='engine')stamina+=.03;
+ return{available:dNum(ctx.injury,0)<=0,fitness:D.injury?Math.round(D.injury.fitness):100,
+  teamXgMul:Math.round(dCl(teamXg,.90,1.10)*1000)/1000,
+  oppXgMul:Math.round(dCl(oppXg,.92,1.08)*1000)/1000,
+  ratingBonus:Math.round(dCl(rating,-.35,.45)*100)/100,
+  staminaMul:Math.round(dCl(stamina,.9,1.15)*1000)/1000,
+  shootMul:shoot,passMul:pass,dribMul:drib,defMul:def,paceMul:pace,
+  injuryRisk:dInjuryRisk(ctx,D,true),
+  starterTrust:Math.round(D.coachTrust),chemistry:Math.round(D.chemistry),
+  teamMorale:Math.round(D.teamMorale),archetype:arch,archetypeAr:D_ARCH[arch]};
+}
+function dSnapshot(ctx){
+ var D=dEnsure(ctx);
+ return{depth:D,modifiers:dModifiers(ctx),
+  objectives:D.objectives.map(function(o){var c=o.kind==='contrib'?o.current:dObjCurrent(ctx,D,o);
+   return{id:o.id,t:o.t,kind:o.kind,src:o.src,target:o.target,current:c,
+    progress:Math.round(dObjProgress(ctx,D,o)*100),status:o.status,reward:o.reward,stretched:!!o.stretched}}),
+  table:dTable(ctx),fixtures:dFixtures(ctx),scout:dScout(ctx,D),race:dRace(ctx,D),
+  contract:dContractSync(ctx,D),news:D.news,pressQ:D.pressQ,awards:D.awards,
+  traits:D.traits.map(function(t){return{id:t,n:D_TRAITS[t].n,d:D_TRAITS[t].d}}),
+  injury:D.injury,level:D.level,xp:D.xp,xpNeed:120+D.level*80,skillPoints:D.skillPoints};
+}
+
+/* --- واجهة عمق المسيرة: كل زر ينفّذ فعلاً حقيقياً --- */
+function dCtx(){return (typeof S!=='undefined'&&S&&Array.isArray(S.clubs))?S:null}
+function dBar(v,color){return '<div style="height:8px;background:#0b1e3f;border-radius:5px;overflow:hidden;margin:4px 0"><i style="display:block;height:100%;width:'+dCl(v,0,100)+'%;background:'+(color||'linear-gradient(90deg,#1b8244,#ffd23f)')+'"></i></div>'}
+function dMoney(n){return '$'+Math.round(dNum(n,0)).toLocaleString('en-US')}
+function openDepth(view){
+ css();
+ var ctx=dCtx();
+ if(!ctx){
+  var d0=layer(base('عمق المسيرة','<div class="proCard" style="text-align:center"><h3>ابدأ مهنة لاعب أولاً</h3><p class="proMuted">أهداف الموسم والكيمياء والعقود والصحافة تظهر هنا بمجرد بدء مسيرتك.</p><button class="proBtn" id="depthHome">العودة للرئيسية</button></div>'));
+  d0.querySelector('#proBack').onclick=close;
+  d0.querySelector('#depthHome').onclick=function(){close();if(window.homeScreen)window.homeScreen()};
+  return;
+ }
+ var D=dEnsure(ctx);
+ if(D._pendingSeasonReset&&D.season!==dNum(ctx.season,1))dNewSeason(ctx);
+ view=view||'overview';
+ var snap=dSnapshot(ctx),mod=snap.modifiers;
+ var tabs=[['overview','🏠 نظرة'],['objectives','🎯 الأهداف'],['news','📰 صحافة'],['contract','📑 العقد'],
+  ['rehab','🏥 التأهيل'],['develop','📈 التطور'],['awards','🏅 الجوائز'],['table','📊 الجدول والمنافسون']];
+ var unread=D.news.filter(function(n){return !n.read}).length;
+ var body='<div class="proCard" style="display:flex;flex-wrap:wrap;gap:6px">'+tabs.map(function(t){
+   return '<button class="proBtn '+(view===t[0]?'':'dark')+'" data-dtab="'+t[0]+'" style="padding:8px 10px;font-size:12px">'+t[1]+(t[0]==='news'&&unread?' ('+unread+')':'')+(t[0]==='news'&&D.pressQ?' 🎙️':'')+'</button>'}).join('')+'</div>';
+ if(view==='overview'){
+  var sc=snap.scout,myRow=snap.table.find(function(x){return x.mine});
+  body+='<div class="proGrid"><div class="proCard"><h3>🧪 كيمياء الفريق '+Math.round(D.chemistry)+'%</h3>'+dBar(D.chemistry)+
+   '<p class="proMuted">معنويات الفريق '+Math.round(D.teamMorale)+'% • ثقة المدرب '+Math.round(D.coachTrust)+'% • ثقة الإدارة '+Math.round(D.boardTrust)+'% • سمعة صحفية '+Math.round(D.pressRep)+'%</p>'+
+   '<p class="proMuted">آخر 5: '+(D.form5.join(' ')||'—')+' • مركزك في الدوري: '+(myRow?myRow.pos:'—')+' ('+(myRow?myRow.zone:'')+')</p></div>'+
+   '<div class="proCard"><h3>⚙️ تأثيرك على المباراة القادمة</h3><p class="proMuted">هجوم فريقك ×'+mod.teamXgMul+' • هجوم الخصم ×'+mod.oppXgMul+'<br>مكافأة تقييم '+(mod.ratingBonus>=0?'+':'')+mod.ratingBonus+' • تحمل ×'+mod.staminaMul+'<br>أسلوب لعبك: <b style="color:#ffd23f">'+mod.archetypeAr+'</b> • خطر إصابة '+Math.round(mod.injuryRisk*100)+'%</p></div></div>';
+  if(sc)body+='<div class="proCard"><h3>🔭 كشف الخصم القادم — الجولة '+sc.round+'</h3><p><b>'+phoneEsc(sc.opp)+'</b> ('+(sc.home?'على أرضك':'خارج أرضك')+') • قوة '+sc.oppStr+' • مركز '+sc.oppPos+' • '+sc.oppPts+' نقطة</p>'+dBar(sc.threat,'linear-gradient(90deg,#ffd23f,#ff5d6c)')+'<p class="proMuted">مؤشر الخطورة '+sc.threat+'% — '+sc.verdict+'<br>التركيز المقترح: '+sc.focus+(sc.lastMeeting?'<br>آخر مواجهة (ج'+sc.lastMeeting.round+'): '+sc.lastMeeting.score.join(' - '):'')+'</p></div>';
+  body+='<div class="proCard"><h3>🎯 أهدافك باختصار</h3>'+snap.objectives.map(function(o){
+    return '<div style="margin:7px 0"><span>'+(o.status==='done'?'✅':o.status==='failed'?'❌':'⬜')+' '+phoneEsc(o.t)+'</span> <b style="float:left">'+o.current+'/'+o.target+'</b>'+dBar(o.progress)+'</div>'}).join('')+'</div>';
+  if(D.pressQ)body+='<div class="proCard" style="border-color:#ffd23f"><h3>🎙️ مؤتمر صحفي بانتظارك</h3><p>'+phoneEsc(D.pressQ.q)+'</p><button class="proBtn" data-dtab="news">رد على الصحافة الآن</button></div>';
+  if(D.injury)body+='<div class="proCard" style="border-color:#ff5d6c"><h3>🤕 مصاب: '+phoneEsc(D.injury.type)+'</h3><p class="proMuted">متبقي نحو '+Math.round(ctx.injury)+' أسابيع • تقدم التأهيل '+Math.round(D.injury.progress)+'% • لياقة '+Math.round(D.injury.fitness)+'%</p><button class="proBtn alt" data-dtab="rehab">إدارة خطة التأهيل</button></div>';
+ }
+ else if(view==='objectives'){
+  body+='<div class="proCard"><h3>🎯 أهداف الموسم الديناميكية</h3><p class="proMuted">تتفوق؟ الإدارة ترفع الهدف والمكافأة في منتصف الموسم. تتعثر؟ المدرب يمنحك هدف إنقاذ. المكافأة تُدفع فور التحقق (المركز والتقييم نهاية الموسم).</p>'+
+   snap.objectives.map(function(o){
+    return '<div class="proPlayer"><b>'+(o.status==='done'?'✅':o.status==='failed'?'❌':'🎯')+' '+phoneEsc(o.t)+'</b>'+(o.stretched?' <span style="color:#ffd23f">⬆ ممتد</span>':'')+
+     '<br><small class="proMuted">المصدر: '+({board:'الإدارة',coach:'المدرب',personal:'شخصي'}[o.src]||o.src)+' • المكافأة '+dMoney(o.reward)+' • التقدم '+o.current+'/'+o.target+' ('+o.progress+'%)</small>'+dBar(o.progress)+'</div>'}).join('')+'</div>';
+ }
+ else if(view==='news'){
+  if(D.pressQ)body+='<div class="proCard" style="border-color:#ffd23f"><h3>🎙️ مؤتمر صحفي</h3><p>'+phoneEsc(D.pressQ.q)+'</p>'+
+   D.pressQ.answers.map(function(a,i){return '<button class="proBtn dark" data-press="'+i+'" style="display:block;width:100%;margin:7px 0;text-align:right">'+phoneEsc(a)+'</button>'}).join('')+
+   '<p class="proMuted">كل رد يغيّر الكيمياء/الثقة/الجماهير فعلياً.</p></div>';
+  body+='<div class="proCard"><div style="display:flex;justify-content:space-between;align-items:center"><h3>📰 موجز أخبار مسيرتك</h3><button class="proBtn alt" id="depthReadNews">تحديد الكل كمقروء</button></div>'+
+   (D.news.length?D.news.map(function(n){return '<div class="proNotif" style="'+(n.read?'opacity:.65':'')+'"><b>'+n.icon+' '+phoneEsc(n.title)+'</b><p class="proMuted">'+phoneEsc(n.body)+'</p><small class="proMuted">موسم '+n.season+' • جولة '+(dNum(n.week,0)+1)+'</small></div>'}).join(''):'<p class="proMuted">لا أخبار بعد — العب مباراة وستبدأ العناوين.</p>')+'</div>';
+ }
+ else if(view==='contract'){
+  var c=snap.contract;
+  body+='<div class="proCard"><h3>📑 عقدك مع '+phoneEsc(dClub(ctx).name)+'</h3><div class="proGrid">'+
+   '<div>الراتب الأسبوعي<div class="proStat" style="font-size:22px">'+dMoney(ctx.wage)+'</div></div>'+
+   '<div>سنوات متبقية<div class="proStat" style="font-size:22px">'+c.yearsLeft+'</div></div>'+
+   '<div>مكافأة الهدف<b style="display:block">'+dMoney(c.goalBonus)+'</b></div>'+
+   '<div>مكافأة الصناعة<b style="display:block">'+dMoney(c.assistBonus)+'</b></div>'+
+   '<div>مكافأة الفوز<b style="display:block">'+dMoney(c.winBonus)+'</b></div>'+
+   '<div>شباك نظيفة<b style="display:block">'+dMoney(c.cleanSheetBonus)+'</b></div>'+
+   '<div>بدل مشاركة<b style="display:block">'+dMoney(c.appearanceFee)+'</b></div>'+
+   '<div>مكافأة ولاء سنوية<b style="display:block">'+dMoney(c.loyaltyBonus)+'</b></div></div>'+
+   '<p class="proMuted">الشرط الجزائي: '+dMoney(c.releaseClause)+' • إجمالي مكافآت قبضتها: '+dMoney(D.totals.bonusPaid)+'</p>';
+  if(c.counter)body+='<div class="proPlayer" style="border-color:#ffd23f"><b>عرض الإدارة المضاد:</b> '+dMoney(c.counter.wage)+' أسبوعياً × '+c.counter.years+' سنوات<div style="margin-top:8px;display:flex;gap:8px"><button class="proBtn" id="depthAcceptCounter">قبول وتوقيع ✍️</button><button class="proBtn dark" id="depthRejectCounter">رفض</button></div></div>';
+  else body+='<button class="proBtn" id="depthDemandRaise">طلب زيادة راتب من الإدارة</button><p class="proMuted">نجاح الطلب يعتمد على تقييمك ومساهماتك وثقة الإدارة والمدرب، وله فترة انتظار 8 جولات.</p>';
+  body+='</div><div class="proCard"><h3>🧾 سجل المكافآت والمصروفات</h3>'+
+   (D.ledger.length?D.ledger.slice(0,15).map(function(x){return '<div style="display:flex;justify-content:space-between;margin:5px 0"><span>'+phoneEsc(x.label)+'</span><b style="color:'+(x.amount>=0?'#7fd4a8':'#ff8a94')+'">'+(x.amount>=0?'+':'')+dMoney(x.amount)+'</b></div>'}).join(''):'<p class="proMuted">لا حركات بعد.</p>')+'</div>';
+ }
+ else if(view==='rehab'){
+  if(D.injury){
+   body+='<div class="proCard"><h3>🤕 '+phoneEsc(D.injury.type)+'</h3><p class="proMuted">متبقي نحو '+Math.round(ctx.injury)+' أسابيع • انتكاسات: '+D.injury.relapses+'</p>'+
+    '<div>تقدم التأهيل '+Math.round(D.injury.progress)+'%'+dBar(D.injury.progress)+'</div>'+
+    '<div>اللياقة '+Math.round(D.injury.fitness)+'%'+dBar(D.injury.fitness,'linear-gradient(90deg,#46eaff,#1b8244)')+'</div></div>'+
+    '<div class="proGrid">'+Object.keys(D_REHAB).map(function(k){var p=D_REHAB[k];
+     return '<div class="proCard"><h3>'+p.n+'</h3><p class="proMuted">'+p.d+'<br>التكلفة الأسبوعية: '+(p.cost?dMoney(dWage(ctx)*p.cost):'مجاني')+' • سرعة ×'+p.speed+' • خطر انتكاس '+Math.round(p.relapse*100)+'%</p>'+
+     '<button class="proBtn '+(D.injury.plan===k?'':'dark')+'" data-rehab="'+k+'" '+(D.injury.plan===k?'disabled':'')+'>'+(D.injury.plan===k?'الخطة الحالية ✓':'اختيار هذه الخطة')+'</button></div>'}).join('')+'</div>';
+  }else{
+   body+='<div class="proCard"><h3>✅ سليم وجاهز</h3><p class="proMuted">لياقتك '+Math.round(dNum(ctx.energy,100))+'% • خطر إصابتك في المباراة القادمة '+Math.round(mod.injuryRisk*100)+'% (يرتفع مع الإرهاق وينخفض مع القوة البدنية وسمة رجل حديدي).</p>'+
+    '<p class="proMuted">مشاركات متتالية دون إصابة: '+D.seasonStats.appsSinceInjury+'/25 نحو سمة «رجل حديدي».</p></div>';
+  }
+ }
+ else if(view==='develop'){
+  body+='<div class="proCard"><h3>📈 المستوى '+D.level+' • نقاط مهارة: '+D.skillPoints+'</h3>'+
+   '<div>XP '+Math.round(D.xp)+'/'+snap.xpNeed+dBar(D.xp/snap.xpNeed*100)+'</div>'+
+   '<p class="proMuted">أسلوب لعبك الحالي: <b style="color:#ffd23f">'+mod.archetypeAr+'</b> — يتشكل من أفعالك في المباريات والتدريب ويمنح مكافأة حقيقية.</p>'+
+   '<div class="proGrid">'+D_ATTRS.map(function(k){
+    return '<div class="proPlayer"><b>'+D_ATTR_AR[k]+': '+dNum((ctx.a||{})[k],50)+'</b>'+dBar(dNum((ctx.a||{})[k],50))+
+     '<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="proBtn" data-skill="'+k+'" '+(D.skillPoints<1?'disabled':'')+' style="padding:7px 10px;font-size:12px">تطوير +1</button>'+
+     '<button class="proBtn '+(D.focus===k?'':'dark')+'" data-focus="'+k+'" style="padding:7px 10px;font-size:12px">'+(D.focus===k?'تركيزك الحالي ✓':'تركيز تدريبي')+'</button></div></div>'}).join('')+'</div>'+
+   (D.focus?'<button class="proBtn dark" id="depthClearFocus">إلغاء التركيز التدريبي</button>':'')+
+   '<p class="proMuted">التركيز التدريبي ينمّي القدرة أسبوعياً نحو إمكاناتك ('+dNum(ctx.pot,85)+') ما دمت سليماً.</p></div>'+
+   '<div class="proCard"><h3>🌟 سماتك</h3>'+(snap.traits.length?snap.traits.map(function(t){
+     return '<div class="proPlayer"><b>'+t.n+'</b><br><small class="proMuted">'+t.d+'</small></div>'}).join(''):'<p class="proMuted">لا سمات بعد.</p>')+
+   '<h4>سمات قادمة</h4>'+Object.keys(D_TRAITS).filter(function(k){return D.traits.indexOf(k)<0}).map(function(k){
+     return '<div style="margin:5px 0"><b>'+D_TRAITS[k].n+'</b> <small class="proMuted">'+D_TRAITS[k].need+' — '+D_TRAITS[k].d+'</small></div>'}).join('')+'</div>';
+ }
+ else if(view==='awards'){
+  var race=snap.race;
+  body+='<div class="proCard"><h3>🏅 جوائزك</h3>'+
+   (D.awards.length?D.awards.map(function(a){return '<div class="proPlayer"><b>'+a.icon+' '+phoneEsc(a.title)+'</b><br><small class="proMuted">موسم '+a.season+' • '+phoneEsc(a.detail||'')+'</small></div>'}).join(''):'<p class="proMuted">جوائز شهرية كل 4 جولات وموسمية نهاية الموسم — أداؤك يقرر.</p>')+'</div>'+
+   '<div class="proCard"><h3>👟 سباق الهدافين والمنافسون</h3>'+race.map(function(r){
+    return '<div class="proPlayer" style="'+(r.mine?'border-color:#ffd23f':'')+'"><b>'+r.pos+'. '+phoneEsc(r.name)+(r.mine?' (أنت)':'')+'</b><br><small class="proMuted">'+phoneEsc(r.club)+' • '+r.goals+' أهداف • '+r.assists+' صناعة • تقييم '+r.rating+' • فورمة '+r.form+'%</small></div>'}).join('')+'</div>';
+ }
+ else if(view==='table'){
+  body+='<div class="proCard"><h3>📊 جدول الدوري</h3><div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:13px;text-align:center">'+
+   '<tr class="proMuted"><th>#</th><th style="text-align:right">النادي</th><th>لعب</th><th>نقاط</th><th>له</th><th>عليه</th><th>+/-</th><th>المنطقة</th></tr>'+
+   snap.table.map(function(r){
+    var zoneColor=r.zone==='بطل'?'#ffd23f':r.zone==='قاري'?'#46eaff':r.zone==='هبوط'?'#ff5d6c':r.zone==='خطر'?'#ff9d2e':'#9baed5';
+    return '<tr style="'+(r.mine?'background:rgba(255,210,63,.14);font-weight:900':'')+'"><td>'+r.pos+'</td><td style="text-align:right">'+phoneEsc(r.name)+'</td><td>'+r.pl+'</td><td><b>'+r.pts+'</b></td><td>'+r.gf+'</td><td>'+r.ga+'</td><td>'+(r.gd>0?'+':'')+r.gd+'</td><td style="color:'+zoneColor+'">'+r.zone+'</td></tr>'}).join('')+
+   '</table></div><p class="proMuted">الفارق عن المتصدر لفريقك: '+(snap.table.find(function(x){return x.mine})||{}).gapLeader+' نقطة</p></div>'+
+   '<div class="proCard"><h3>📅 جدول مبارياتك</h3>'+snap.fixtures.map(function(f){
+    return '<div style="display:flex;justify-content:space-between;margin:6px 0;'+(f.status==='next'?'color:#ffd23f;font-weight:900':'')+'"><span>ج'+f.round+' • '+phoneEsc(f.label)+(f.status==='next'?' ⏭ القادمة':'')+'</span><b>'+(f.score?f.score.join(' - '):'قوة الخصم '+f.oppStr)+'</b></div>'}).join('')+'</div>';
+ }
+ var d=layer(base('🎯 عمق المسيرة — '+phoneEsc(ctx.name||'لاعب'),body));
+ d.querySelector('#proBack').onclick=function(){close();if(typeof render==='function')render()};
+ d.querySelectorAll('[data-dtab]').forEach(function(b){b.onclick=function(){openDepth(b.dataset.dtab)}});
+ d.querySelectorAll('[data-press]').forEach(function(b){b.onclick=function(){
+   var res=dAnswerPress(ctx,+b.dataset.press);toast(res.ok?'نُشر تصريحك وتأثرت المؤشرات 🎙️':res.reason);openDepth('news')}});
+ var rn=d.querySelector('#depthReadNews');if(rn)rn.onclick=function(){D.news.forEach(function(n){n.read=true});dPersist(ctx);openDepth('news')};
+ var dr=d.querySelector('#depthDemandRaise');if(dr)dr.onclick=function(){
+   var res=dDemandRaise(ctx);toast(res.ok?'الإدارة قدمت عرضاً مضاداً 📑':res.reason);openDepth('contract')};
+ var ac=d.querySelector('#depthAcceptCounter');if(ac)ac.onclick=function(){
+   var res=dRespondCounter(ctx,true);toast(res.ok?'وقّعت عقدك الجديد ✍️':res.reason);openDepth('contract')};
+ var rc=d.querySelector('#depthRejectCounter');if(rc)rc.onclick=function(){
+   dRespondCounter(ctx,false);toast('رفضت العرض المضاد');openDepth('contract')};
+ d.querySelectorAll('[data-rehab]').forEach(function(b){b.onclick=function(){
+   var res=dChooseRehab(ctx,b.dataset.rehab);toast(res.ok?'بدأت خطة التأهيل 🏥':res.reason);openDepth('rehab')}});
+ d.querySelectorAll('[data-skill]').forEach(function(b){b.onclick=function(){
+   var res=dSpendSkill(ctx,b.dataset.skill);toast(res.ok?'طوّرت '+D_ATTR_AR[res.attr]+' إلى '+res.value+' 📈':res.reason);openDepth('develop')}});
+ d.querySelectorAll('[data-focus]').forEach(function(b){b.onclick=function(){
+   dSetFocus(ctx,b.dataset.focus);toast('تركيزك التدريبي: '+D_ATTR_AR[b.dataset.focus]);openDepth('develop')}});
+ var cf=d.querySelector('#depthClearFocus');if(cf)cf.onclick=function(){dSetFocus(ctx,null);openDepth('develop')};
+}
+var CAREER_DEPTH={version:DEPTH_V,ensure:dEnsure,migrate:dMigrate,newSeason:dNewSeason,
+ onMatch:dOnMatch,onWeek:dOnWeek,onSeasonEnd:dOnSeasonEnd,onTraining:dOnTraining,
+ modifiers:dModifiers,snapshot:dSnapshot,objectives:function(ctx){return dSnapshot(ctx).objectives},
+ table:dTable,fixtures:dFixtures,scout:function(ctx){return dScout(ctx,dEnsure(ctx))},
+ race:function(ctx){return dRace(ctx,dEnsure(ctx))},
+ answerPress:dAnswerPress,demandRaise:dDemandRaise,respondCounter:dRespondCounter,
+ chooseRehab:dChooseRehab,spendSkill:dSpendSkill,setFocus:dSetFocus,open:openDepth,
+ serialize:function(ctx){return JSON.stringify(dEnsure(ctx))},
+ restore:function(ctx,json){try{ctx.depth=JSON.parse(json)}catch(e){ctx.depth=null}return dMigrate(ctx)},
+ _test:{fresh:dFresh,rng:dRng,traits:D_TRAITS,rehab:D_REHAB,injuryRisk:dInjuryRisk}};
+if(typeof window!=='undefined')window.CAREER_DEPTH=CAREER_DEPTH;
+
 function install(){
  css();
  // Main screen: make Player Career prominent and expose the upgraded phone.
@@ -109,7 +1000,7 @@ function install(){
  }
  if(window.rHub&&!window.rHub.__phoneWrapped){
   var oldHub=window.rHub;
-  var hub=function(){oldHub.apply(this,arguments);var hero=Q('#app .card.hero');if(hero&&!Q('#careerPhoneShortcut')){var b=document.createElement('button');b.className='btn alt';b.id='careerPhoneShortcut';b.textContent='📱 افتح هاتف اللاعب';b.style.margin='8px 0';b.onclick=()=>playerPhone('home');hero.insertAdjacentElement('afterend',b)}};
+  var hub=function(){oldHub.apply(this,arguments);var hero=Q('#app .card.hero');if(hero&&!Q('#careerPhoneShortcut')){var b=document.createElement('button');b.className='btn alt';b.id='careerPhoneShortcut';b.textContent='📱 افتح هاتف اللاعب';b.style.margin='8px 0';b.onclick=()=>playerPhone('home');hero.insertAdjacentElement('afterend',b);if(!Q('#careerDepthShortcut')){var db=document.createElement('button');db.className='btn';db.id='careerDepthShortcut';db.textContent='🎯 عمق المسيرة: أهداف • كيمياء • عقد • صحافة';db.style.margin='8px 0';db.onclick=function(){openDepth('overview')};b.insertAdjacentElement('afterend',db)}}};
   hub.__phoneWrapped=true;window.rHub=hub;
  }
  // Cinematic match entrance and post-match presentation.
@@ -124,6 +1015,6 @@ function install(){
  watchGoalMoments();
  hookTransfer()
 }
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install);else install();
-window.FootballCareerPro={openManager:openManager,openPhone:openPhone,openMarket:openMarket,openPlayerPhone:playerPhone,formations:F};
+if(typeof document!=='undefined'){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install);else install()}
+window.FootballCareerPro={openManager:openManager,openPhone:openPhone,openMarket:openMarket,openPlayerPhone:playerPhone,openDepth:openDepth,depth:CAREER_DEPTH,formations:F};
 })();

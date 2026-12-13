@@ -6,7 +6,11 @@
    Clips come from commentary/manifest.json; each event category is fetched only
    when that event first fires, then cached. Nothing is fetched on page load, and a
    missing manifest is remembered for the session instead of re-fetched per category.
-   With no clips shipped, the varied Arabic text lines below ARE the commentary. */
+   With no clips shipped, the varied Arabic text lines below ARE the commentary.
+   Context: emit() feeds a match story (chance/save/corner/attack streaks,
+   scorer tallies, comeback arc, star watch, late pressure, result-aware
+   half/full lines) read from window.__M() + opts {minute,score,name,diff,
+   tally,red,impact,subOut,star}; COMM.context()/note() expose it. */
 (function(){
 const MAN='commentary/manifest.json';
 /* card outranks foul so the caption for one incident upgrades foul -> card instead of
@@ -35,48 +39,140 @@ penalty:['ركلة جزاء! 😱 لحظة تحبس الأنفاس!','بينال
 card:['بطاقة من الحكم! 🟨 لازم يهدّي لعبه شوية!','إنذار! التدخل ده كان زيادة عن اللزوم!','الحكم طلّع البطاقة… خلي بالك من اللي جاي!'],
 sub:['تبديل! دم جديد نازل الملعب 🔄','تغيير تكتيكي… نشوف هيعمل إيه!','تبديل جديد، نشوف تأثيره على الماتش!'],
 attack:['هجمة خطيرة! ⚡ الدفاع بيتراجع!','الضغط بيزيد… دي لحظة الخطر!','هجمة سريعة! الجماهير وقفت على رجليها!','بنقرب من المرمى… يلا يا بطل!'],
-clearance:['تشتيت في الوقت المناسب! 🛡️','إبعاد مهم من قلب المنطقة!','الدفاع صاحي! الكورة اتشالت بعيد!']};
+clearance:['تشتيت في الوقت المناسب! 🛡️','إبعاد مهم من قلب المنطقة!','الدفاع صاحي! الكورة اتشالت بعيد!'],
+goalHat:['هاتريك! ⚽⚽⚽ ليلة للتاريخ يا نجم!','الثالث! الكورة بتسمع كلامه النهاردة!','هاتريك خيالي! الجماهير بتغنّي باسمه!'],
+goalComeback:['جوووول! ⚽ العودة اكتملت… من التأخر للتقدم!','قلبنا الماتش! دي روح الأبطال الحقيقية!','من ورا لقدّام! الريمونتادا حصلت يا جماعة!'],
+goalBrace:['الثاني له في المباراة! ⚽⚽ مش بيوقف!','ثنائية! النهاردة يومه بلا منازع!'],
+missStreak:['فرصة ورا فرصة… والهدف مش راضي ييجي!','الضغط متواصل بس اللمسة الأخيرة غايبة!','كام فرصة ضاعت؟ الدفاع والحارس صامدين!','بنقرّب كل مرة… الهدف مسألة وقت!'],
+saveStreak:['الحارس عامل ماتش العمر! 🧤🧤','كل كورة بتتوقف! ده جدار مش حارس!','تصدّي ورا تصدّي… الجماهير مش مصدقة!'],
+attackStreak:['موجة هجمات ما بتقفش! 🌊 الدفاع بيترنّح!','ضغط خانق! الخصم مش قادر يطلع بالكورة!','هجمة ورا هجمة… الملعب مولّع!'],
+pressure:['الوقت بيجري والضغط بيزيد! ⏰','دقائق أخيرة وكل كورة بحسابها!','الأعصاب مشدودة… لحظة واحدة تغيّر كل حاجة!'],
+starWatch:['نجم المباراة لحد دلوقتي… كل لعبة خطيرة من عنده! ⭐','اللاعب المتألق بيقود فريقه بثقة الكبار!','عيون الجماهير كلها على النجم المتألق!'],
+cardRed:['بطاقة حمراء! 🟥 طرد… والمباراة اتقلبت!','أحمر مباشر! الفريق هيكمل ناقص!','طرد! قرار قاسي بس الحكم حسمها!'],
+penaltyLate:['ركلة جزاء في وقت قاتل! 😱 دي لحظة الموسم!','بينالتي في الدقائق الأخيرة… الأعصاب على آخرها!'],
+cornerStreak:['ركنية ورا ركنية! الضغط في المنطقة بيزيد 🚩','الكورنرات بتتكرر… الدفاع تحت حصار!'],
+subImpact:['التبديل عمل فرق فوراً! 🔄 دم جديد وروح جديدة!','البديل نازل يقلب الماتش!'],
+halfLead:['نهاية الشوط الأول واحنا متقدمين! نكمّل بنفس الروح 💪','شوط أول ممتاز… التقدم مستحق!'],
+halfTrail:['نهاية الشوط الأول واحنا متأخرين… الشوط التاني للعودة!','لسه في ٤٥ دقيقة… العودة ممكنة يا أبطال!'],
+fullWin:['صافرة النهاية والفوز لينا! 🏆🎉 ليلة ما تتنسيش!','انتصرنا! ثلاث نقاط غالية والجماهير بتحتفل!','خلاص… الفوز اتحسم! أداء يستاهل التحية!'],
+fullDraw:['تعادل في النهاية… نقطة لكل فريق 🤝','انتهت بالتعادل بعد مباراة متكافئة!'],
+fullLoss:['صافرة النهاية… خسارة مؤلمة، بس هنرجع أقوى 💔','انتهت المباراة بهزيمة… الدرس هيتعلّم منه الفريق!']};
 const bags={},lastLine={};
 function shuffled(pool){const a=pool.slice();
  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=a[i];a[i]=a[j];a[j]=t}
  return a}
-/* live-match context index.html never passes: minute/score/scorer/conceded, read-only.
-   Only trusted in the goal state, so mini-game goals keep the celebratory lines. */
-function goalCtx(opt){
- const ctx={minute:opt.minute,name:opt.name,score:opt.score,
-            equalizer:opt.equalizer,winner:opt.winner,late:opt.late,against:opt.against};
+/* ---- match story: chance streaks, scorer tallies, comeback arc ----
+   Updated from emit() only (noteEvent), read by pickLine. Direct line()
+   calls stay side-effect free apart from the anti-repeat bags. */
+const STORY={matchRef:null,tally:{},chances:[],saves:[],corners:[],attacks:[],
+             wasTrailing:false,recent:[],phraseN:0,attackN:0};
+function storyReset(M){STORY.matchRef=M;STORY.tally={};STORY.chances=[];STORY.saves=[];
+ STORY.corners=[];STORY.attacks=[];STORY.wasTrailing=false}
+function inWindow(list,minute,span){return list.filter(m=>minute==null||minute-m<=span).length}
+/* live-match context index.html never passes: minute/score/scorer/star,
+   read-only. Goal-only facts (against/equalizer) still require the goal
+   state, so mini-game goals keep the celebratory lines. */
+function liveCtx(opt){
+ opt=opt||{};
+ const ctx={minute:opt.minute,name:opt.name,score:opt.score,diff:opt.diff,
+   equalizer:opt.equalizer,winner:opt.winner,late:opt.late,against:opt.against,
+   tally:opt.tally,hattrick:opt.hattrick,comeback:opt.comeback,red:opt.red,
+   impact:opt.impact,subOut:opt.subOut,star:opt.star,streak:opt.streak};
  try{
   const M=(typeof LM!=='undefined'&&LM)||(window.__M&&window.__M());
-  if(M&&M.state==='goal'&&M.sc){
+  if(M&&!(M.cfg&&M.cfg.drill)&&M.sc){
+   if(STORY.matchRef!==M)storyReset(M);
    const ut=(M.P&&M.P[M.ctrl]&&M.P[M.ctrl].t!=null)?M.P[M.ctrl].t:0;
    if(ctx.minute==null&&M.dur>0)ctx.minute=Math.min(90,Math.floor(M.t/M.dur*90));
    if(ctx.score==null)ctx.score=M.sc[0]+' - '+M.sc[1];
-   if(ctx.against==null&&M.concede!=null)ctx.against=(M.concede===ut);
-   if(!ctx.against){
-    if(ctx.equalizer==null)ctx.equalizer=(M.sc[0]===M.sc[1]);
-    if(ctx.winner==null)ctx.winner=(Math.abs(M.sc[0]-M.sc[1])===1&&ctx.minute>=80);
+   if(ctx.diff==null)ctx.diff=ut===0?M.sc[0]-M.sc[1]:M.sc[1]-M.sc[0];
+   if(ctx.diff<0)STORY.wasTrailing=true;
+   const st=M.stats||{};
+   if(ctx.star==null)ctx.star=(st.g>=2||st.a>=2||(st.g>=1&&st.sh>=4));
+   if(M.state==='goal'){
+    if(ctx.against==null&&M.concede!=null)ctx.against=(M.concede===ut);
+    if(!ctx.against){
+     if(ctx.equalizer==null)ctx.equalizer=(M.sc[0]===M.sc[1]);
+     if(ctx.winner==null)ctx.winner=(ctx.diff===1&&ctx.minute>=80);
+     if(ctx.comeback==null)ctx.comeback=(STORY.wasTrailing&&ctx.diff>0);
+    }
+    const sc=M.ball&&M.ball.last;
+    if(ctx.name==null&&sc&&typeof sc.nm==='string'&&sc.nm&&!ctx.against)ctx.name=sc.nm;
    }
-   const sc=M.ball&&M.ball.last;
-   if(ctx.name==null&&sc&&typeof sc.nm==='string'&&sc.nm&&!ctx.against)ctx.name=sc.nm;
   }
  }catch(e){}
+ if(ctx.tally==null&&ctx.name&&STORY.tally[ctx.name])ctx.tally=STORY.tally[ctx.name];
  return ctx}
+function goalCtx(opt){return liveCtx(opt)}
+/* record a real event into the story; returns enriched ctx for pickLine */
+function noteEvent(cat,opt){
+ const ctx=liveCtx(opt);const min=ctx.minute==null?0:ctx.minute;
+ try{
+  if(cat==='goal'&&!ctx.against){
+   if(ctx.name){STORY.tally[ctx.name]=(STORY.tally[ctx.name]||0)+1;ctx.tally=STORY.tally[ctx.name]}
+   if(ctx.comeback)STORY.wasTrailing=false;
+   STORY.chances=[];STORY.attacks=[];
+  }
+  if(cat==='miss'||cat==='save'){STORY.chances.push(min);
+   if(cat==='save')STORY.saves.push(min)}
+  if(cat==='corner')STORY.corners.push(min);
+  if(cat==='attack'){STORY.attacks.push(min);STORY.attackN++}
+  const span=14;
+  ctx.streak={chances:inWindow(STORY.chances,min,span),saves:inWindow(STORY.saves,min,span),
+              corners:inWindow(STORY.corners,min,span),attacks:inWindow(STORY.attacks,min,span)};
+ }catch(e){}
+ return ctx}
+function poolKey(cat,ctx){
+ if(cat==='goal'){
+  if(ctx.against)return'goalAgainst';
+  if(ctx.hattrick||ctx.tally>=3)return'goalHat';
+  if(ctx.comeback)return'goalComeback';
+  if(ctx.winner)return'goalWin';
+  if(ctx.tally===2)return'goalBrace';
+  if(ctx.equalizer)return'goalEq';
+  if(ctx.late||ctx.minute>=85)return'goalLate';
+  return'goal'}
+ const st=ctx.streak||{};
+ if(cat==='miss'&&st.chances>=3)return'missStreak';
+ if(cat==='save'&&st.saves>=3)return'saveStreak';
+ if(cat==='corner'&&st.corners>=3)return'cornerStreak';
+ if(cat==='attack'&&st.attacks>=3)return'attackStreak';
+ if(cat==='attack'&&ctx.star&&STORY.attackN%3===0&&STORY.attackN>0)return'starWatch';
+ if((cat==='attack'||cat==='miss'||cat==='corner')&&ctx.minute>=78&&ctx.diff!=null&&ctx.diff<=0)
+  return'pressure';
+ if(cat==='card'&&ctx.red)return'cardRed';
+ if(cat==='penalty'&&ctx.minute>=80)return'penaltyLate';
+ if(cat==='sub'&&ctx.impact)return'subImpact';
+ if(cat==='half'&&ctx.diff>0)return'halfLead';
+ if(cat==='half'&&ctx.diff<0)return'halfTrail';
+ if(cat==='full'&&ctx.diff>0)return'fullWin';
+ if(cat==='full'&&ctx.diff<0)return'fullLoss';
+ if(cat==='full'&&ctx.diff===0)return'fullDraw';
+ return cat}
 function pickLine(cat,opt){
- opt=opt||{};let key=cat,ctx=opt;
- if(cat==='goal'){ctx=goalCtx(opt);
-  if(ctx.against)key='goalAgainst';
-  else if(ctx.hattrick||ctx.winner)key='goalWin';
-  else if(ctx.equalizer)key='goalEq';
-  else if(ctx.late||ctx.minute>=85)key='goalLate'}
+ const ctx=liveCtx(opt);const key=poolKey(cat,ctx);
  const pool=LINES[key]||LINES[cat]||[LBL[cat]||''];
  if(!bags[key]||!bags[key].length){
   bags[key]=shuffled(pool);
   /* never repeat the previous line across a reshuffle (pop() takes the tail) */
   if(pool.length>1&&bags[key][bags[key].length-1]===lastLine[key]){
    const t=bags[key][bags[key].length-1];bags[key][bags[key].length-1]=bags[key][0];bags[key][0]=t}}
- let line=bags[key].pop();lastLine[key]=line;
- if(ctx.name&&(cat==='goal'||cat==='miss'||cat==='save'))line=line+' — '+ctx.name;
+ let line=bags[key].pop();
+ /* cross-pool guard: avoid anything said in the last few captions */
+ if(STORY.recent.indexOf(line)>=0&&bags[key].length&&STORY.recent.indexOf(bags[key][0])<0){
+  const alt=bags[key].shift();bags[key].push(line);line=alt}
+ lastLine[key]=line;
+ STORY.recent.push(line);if(STORY.recent.length>6)STORY.recent.shift();
+ if(ctx.name&&(cat==='goal'||cat==='miss'||cat==='save'||cat==='sub'))
+  line=line+' — '+ctx.name+(cat==='sub'&&ctx.subOut?' مكان '+ctx.subOut:'');
+ if(ctx.tally>=2&&cat==='goal'&&key!=='goalHat'&&key!=='goalBrace')
+  line=line+' (هدفه رقم '+ctx.tally+')';
  if(ctx.score&&(cat==='goal'||cat==='full'||cat==='half'))line=line+'  ('+ctx.score+')';
+ else if(ctx.minute!=null&&(cat==='miss'||cat==='save'||cat==='attack'||cat==='corner'||cat==='penalty'||cat==='card')){
+  /* rotating context phrase: present often enough to feel live, never a tic */
+  STORY.phraseN++;
+  if(STORY.phraseN%3===0)line=line+' — الدقيقة '+ctx.minute+(ctx.score?' والنتيجة '+ctx.score:'');
+ }
  return line}
 const S={man:null,manErr:0,manFailAt:0,clips:{},busy:{},clipBag:{},cur:null,curPri:0,
          lastAt:0,lastCat:{},cap:null,capT:0,capPri:0,capUntil:0,capCat:'',capSince:0,ready:false,duckT:0};
@@ -168,6 +264,7 @@ function emit(cat,opt){
   if(now-S.lastAt<1200&&!(capLive&&pri>S.capPri)&&cat!=='goal'&&cat!=='full')return false;
   if(S.cur&&(pri>S.curPri||finalWhistle))stop();
   S.lastCat[cat]=now;S.lastAt=now;
+  opt=noteEvent(cat,opt); /* story first, so streak/tally pools can fire */
   const c=S.clips[cat];
   if(c&&c.length)return play(cat,c,opt);
   /* No cached clips: show the Arabic text call right away (never wait on a
@@ -179,6 +276,11 @@ function emit(cat,opt){
  }catch(e){return false}}
 window.COMM={emit:emit,setEnabled:setOn,enabled:on,ready:()=>S.ready,
  debug:()=>({man:!!S.man,err:S.manErr,cats:Object.keys(S.clips),cur:S.cur?S.cur.src:'',pri:S.curPri,capCat:S.capCat,duck:!!window.__commDuck,on:on()}),
- stop:stop,preload:loadCat,line:pickLine};
+ stop:stop,preload:loadCat,line:pickLine,
+ /* coordinator hooks: story snapshot + feed context without a caption */
+ context:()=>{const ctx=liveCtx({});return{minute:ctx.minute,score:ctx.score,diff:ctx.diff,
+   star:!!ctx.star,wasTrailing:STORY.wasTrailing,tally:Object.assign({},STORY.tally),
+   chances:STORY.chances.length,saves:STORY.saves.length,corners:STORY.corners.length}},
+ note:(cat,opt)=>noteEvent(cat,opt)};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
 })();

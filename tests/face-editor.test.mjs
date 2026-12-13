@@ -185,7 +185,7 @@ function fakeTHREE() {
   class Mesh extends Obj { constructor(g,m){super();this.isMesh=true;this.geometry=g;this.material=m} }
   class Group extends Obj {}
   return { Vector3:V3, Euler, Quaternion:Quat, Matrix4:M4, BufferGeometry:Geo,
-    SphereGeometry:Geo, BoxGeometry:Geo, CylinderGeometry:Geo, ConeGeometry:Geo,
+    SphereGeometry:Geo, BoxGeometry:Geo, CylinderGeometry:Geo, ConeGeometry:Geo, TorusGeometry:Geo,
     Float32BufferAttribute:class{constructor(a){this.array=a}},
     MeshStandardMaterial:Mat, Mesh, Group };
 }
@@ -245,6 +245,149 @@ function fakeCharacter(THREE) {
     hair.visible === true && Math.abs(head.scale.x - 1) < 1e-9);
   // no head bone -> false, no throw
   ok('applyTo without head returns false', env.FE.applyTo(new THREE.Group(), THREE) === false);
+}
+
+/* ---- توسعة: منزلقات أدق + علامات + إكسسوارات + presets + ترحيل ---- */
+{
+  const { FE } = makeEnv();
+  const C = FE._core;
+  ok('sliders >= 38', C.SLIDER_KEYS.length >= 38, C.SLIDER_KEYS.length + ' sliders');
+  for (const k of ['faceShape','cheekHgt','cheekPro','browCurve','browGap','eyeTilt','eyelid',
+    'noseBridge','noseTip','nostril','lipUpper','lipLower','mouthCorner','chinWid','chinPro',
+    'jawAngle','foreheadTilt','earHgt','neckWid','neckLen'])
+    ok('new slider ' + k, C.SLIDER_KEYS.includes(k) && C.SLIDERS.some(s => s[1] === k));
+  ok('every slider key has a UI row', C.SLIDER_KEYS.every(k => C.SLIDERS.some(s => s[1] === k)));
+  ok('palettes widened', C.SKINS.length >= 12 && C.HAIR_COLORS.length >= 16 &&
+     C.EYE_COLORS.length >= 10 && C.LIP_COLORS.length >= 6);
+
+  /* presets: 8+ مختلفة فعلًا وصالحة */
+  ok('presets >= 9', C.PRESETS.length >= 9, C.PRESETS.length + ' presets');
+  const sigs = new Set();
+  for (let i = 0; i < C.PRESETS.length; i++) {
+    const pr = C.presetFace(i);
+    const spec = C.computeFace(pr.face, { skin: pr.skin, hair: pr.hair });
+    ok('preset ' + pr.name + ' valid spec', spec.parts.length > 20 &&
+       /^#[0-9a-f]{6}$/i.test(pr.skin) && /^#[0-9a-f]{6}$/i.test(pr.hair));
+    sigs.add(JSON.stringify([spec.headScale, spec.parts, spec.hair, spec.beard, pr.skin, pr.hair]));
+  }
+  ok('presets all distinct', sigs.size === C.PRESETS.length);
+  ok('preset index clamped', C.presetFace(999).name === C.PRESETS[C.PRESETS.length - 1][0] &&
+     C.presetFace(-5).name === C.PRESETS[0][0]);
+
+  /* علامات */
+  const base = C.computeFace(C.DEFAULT_FACE, {});
+  ok('marks off by default', base.marks.length === 0 && base.accessories.length === 0);
+  const freck = C.computeFace({ ...C.DEFAULT_FACE, freckles: 1 }, {});
+  ok('freckles add many mark parts', freck.marks.length >= 10 &&
+     freck.marks.every(p => p[1] === 'mark'));
+  for (let m = 1; m < C.MOLES.length; m++) {
+    const sp = C.computeFace({ ...C.DEFAULT_FACE, mole: m }, {});
+    ok('mole pos ' + C.MOLES[m][0], sp.marks.length === 1 && sp.marks[0][1] === 'mark');
+  }
+  const molePos = [1, 2, 3].map(m => JSON.stringify(C.computeFace({ ...C.DEFAULT_FACE, mole: m }, {}).marks[0].slice(2, 5)));
+  ok('mole positions differ', new Set(molePos).size === 3);
+  ok('scar cheek/forehead differ',
+    JSON.stringify(C.computeFace({ ...C.DEFAULT_FACE, scar: 1 }, {}).marks) !==
+    JSON.stringify(C.computeFace({ ...C.DEFAULT_FACE, scar: 2 }, {}).marks));
+  ok('dimples two parts', C.computeFace({ ...C.DEFAULT_FACE, dimples: 1 }, {}).marks.length === 2);
+
+  /* إكسسوارات */
+  for (let g = 1; g < C.GLASSES.length; g++) {
+    const sp = C.computeFace({ ...C.DEFAULT_FACE, glassesStyle: g, glassesColor: '#c82e2e' }, {});
+    ok('glasses ' + C.GLASSES[g][0] + ' parts+color',
+      sp.accessories.some(p => p[1] === 'glasses') && sp.colors.glasses === '#c82e2e');
+  }
+  ok('sunglasses dark lens', C.computeFace({ ...C.DEFAULT_FACE, glassesStyle: 4 }, {}).colors.lens === '#14181e');
+  for (let h = 1; h < C.HATS.length; h++) {
+    const sp = C.computeFace({ ...C.DEFAULT_FACE, hatStyle: h, hatColor: '#2a9a5a' }, {});
+    ok('hat ' + C.HATS[h][0] + ' parts+color',
+      sp.accessories.filter(p => p[1] === 'hat').length >= 2 && sp.colors.hat === '#2a9a5a');
+  }
+  ok('cap brim front vs back',
+    Math.max(...C.computeFace({ ...C.DEFAULT_FACE, hatStyle: 1 }, {}).accessories.map(p => p[4])) > .1 &&
+    Math.min(...C.computeFace({ ...C.DEFAULT_FACE, hatStyle: 2 }, {}).accessories.map(p => p[4])) < -.1);
+  ok('earring hoop both = 2, stud differs',
+    C.computeFace({ ...C.DEFAULT_FACE, earring: 2 }, {}).accessories.filter(p => p[1] === 'earring').length === 2 &&
+    C.computeFace({ ...C.DEFAULT_FACE, earring: 3 }, {}).accessories[0][0] === 'ball');
+  ok('headband part+color', (() => { const sp = C.computeFace(
+    { ...C.DEFAULT_FACE, headband: 1, headbandColor: '#f2c21a' }, {});
+    return sp.accessories.some(p => p[1] === 'headband') && sp.colors.headband === '#f2c21a'; })());
+  ok('accessories+marks inside spec.parts', (() => {
+    const sp = C.computeFace({ ...C.DEFAULT_FACE, glassesStyle: 1, freckles: 1, hatStyle: 1 }, {});
+    return sp.parts.length === base.parts.length + sp.marks.length + sp.accessories.length; })());
+  ok('lipColor applied', C.computeFace({ ...C.DEFAULT_FACE, lipColor: '#c82e4a' }, {}).colors.lip === '#c82e4a');
+  ok('faceShape square vs long headScale', (() => {
+    const sq = C.computeFace({ ...C.DEFAULT_FACE, faceShape: 1 }, {});
+    const lg = C.computeFace({ ...C.DEFAULT_FACE, faceShape: -1 }, {});
+    return sq.headScale[0] > lg.headScale[0] && sq.headScale[1] < lg.headScale[1]; })());
+
+  /* sanitize صارم للحقول الجديدة */
+  const dirty = C.sanitizeFace({ freckles: 9, mole: 99, scar: -2, glassesStyle: 'x',
+    hatStyle: 2.6, headband: true, glassesColor: 'red', hatColor: '#12345',
+    lipColor: '#abcdef', evil: '<script>', jaw: {} }, {});
+  ok('sanitize marks/accessories clamped', dirty.freckles === 1 && dirty.mole === C.MOLES.length - 1 &&
+     dirty.scar === 0 && dirty.glassesStyle === 0 && dirty.hatStyle === 3 && dirty.headband === 0);
+  ok('sanitize accessory colors', dirty.glassesColor === C.DEFAULT_FACE.glassesColor &&
+     dirty.hatColor === C.DEFAULT_FACE.hatColor && dirty.lipColor === '#abcdef');
+  ok('sanitize drops unknown fields', !('evil' in dirty) && dirty.jaw === 0);
+  ok('sanitize array input -> defaults', C.sanitizeFace([1, 2], {}).jaw === 0);
+
+  /* SVG يعرض العلامات/الإكسسوارات */
+  const svgPlain = FE.faceSVG({}, { skin: '#d2a679', hair: '#111111' }, 64);
+  const svgAcc = FE.faceSVG({ glassesStyle: 4, hatStyle: 1, freckles: 1, mole: 1, earring: 2,
+    headband: 1, dimples: 1, scar: 1 }, { skin: '#d2a679', hair: '#111111' }, 64);
+  ok('faceSVG shows accessories/marks', svgAcc !== svgPlain && svgAcc.length > svgPlain.length);
+}
+/* ---- ترحيل وجه قديم (قبل التوسعة) دون تغيير شكله ---- */
+{
+  const oldFace = { jaw: .8, noseLen: -.4, faceWid: .3, hairCut: 13, beardStyle: 3, eyeColor: '#3a6ea8' };
+  const env = makeEnv({ legend_av_v1: JSON.stringify(
+    { on: true, skin: '#d2a679', hair: '#1c120c', style: 0, name: 'نجم', face: oldFace }) });
+  const p = env.FE.params();
+  ok('old face values kept', p.jaw === .8 && p.noseLen === -.4 && p.hairCut === 13);
+  ok('new fields neutral on old face',
+    ['faceShape','cheekPro','browCurve','eyelid','noseBridge','lipUpper','chinPro','neckWid']
+      .every(k => p[k] === 0) &&
+    p.freckles === 0 && p.mole === 0 && p.glassesStyle === 0 && p.hatStyle === 0 &&
+    p.headband === 0 && p.earring === 0 && p.lipColor === '');
+  const spec = env.FE._core.computeFace(p, { skin: '#d2a679', hair: '#1c120c' });
+  ok('old face spec has no marks/accessories', spec.marks.length === 0 && spec.accessories.length === 0);
+  /* حفظ ثم إعادة تحميل بالحقول الجديدة */
+  env.FE.save({ ...p, glassesStyle: 2, glassesColor: '#2456c8', freckles: 1, mole: 5,
+    hatStyle: 3, faceShape: -.6, browCurve: .7 }, { skin: '#d2a679', hair: '#1c120c' });
+  const env2 = makeEnv({ legend_av_v1: env.store.get('legend_av_v1') });
+  const p2 = env2.FE.params();
+  ok('new fields roundtrip', p2.glassesStyle === 2 && p2.glassesColor === '#2456c8' &&
+     p2.freckles === 1 && p2.mole === 5 && p2.hatStyle === 3 &&
+     p2.faceShape === -.6 && p2.browCurve === .7);
+}
+/* ---- applyTo مع إكسسوارات (خامات إضافية لا تكسر الدمج) ---- */
+{
+  const env = makeEnv({ legend_av_v1: JSON.stringify(
+    { on: true, skin: '#c68642', hair: '#151515', style: 0, name: 'نجم',
+      face: { hairCut: 0, glassesStyle: 1, hatStyle: 1, freckles: 1, earring: 2, headband: 1 } }) });
+  const THREE = fakeTHREE();
+  const { root, head } = fakeCharacter(THREE);
+  ok('applyTo with accessories succeeds', env.FE.applyTo(root, THREE) === true);
+  const grp = head.children.find(c => c.name === 'FaceEditor');
+  const names = grp ? grp.children.map(c => c.name) : [];
+  ok('accessory meshes merged per material',
+    ['Face_glasses', 'Face_hat', 'Face_mark', 'Face_earring', 'Face_headband']
+      .every(n => names.includes(n)), names.join(','));
+}
+
+
+/* ---- أطراف قصوى: لا أحجام سالبة/صفرية عند تراكب المنزلقات ---- */
+{
+  const { FE } = makeEnv(); const C = FE._core;
+  for (const v of [-1, 1]) {
+    const o = { beardStyle: 6, glassesStyle: 4, hatStyle: 4, freckles: 1, earring: 2 };
+    C.SLIDER_KEYS.forEach(k => o[k] = v);
+    const sp = C.computeFace(o, {});
+    ok('all sliders ' + v + ' -> finite positive parts',
+      [...sp.parts, ...sp.hair, ...sp.beard].every(p =>
+        p.slice(2).every(Number.isFinite) && p[5] > 0 && p[6] > 0 && p[7] > 0));
+  }
 }
 
 console.log(fails ? `\n${fails} FAILURES` : '\nALL PASS');

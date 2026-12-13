@@ -176,7 +176,8 @@
    info=info||{};
    var d=document.createElement('div');d.id='goalCine';
    if(info.mine===false)d.className='against';
-   var cf='';for(var i=0;i<26;i++)cf+='<i class="gcCf" style="left:'+(4+i*3.7)+'%;background:'+['#e5c46e','#26c06a','#ffffff','#7be495'][i%4]+';animation-delay:'+((i%7)*.14)+'s"></i>';
+   var cf='';var lowQ=false;try{lowQ=(window.G3D&&G3D.quality&&G3D.quality()===0)||localStorage.getItem('legend_q')==='0'}catch(e){}
+   if(!reduced&&!lowQ)for(var i=0;i<26;i++)cf+='<i class="gcCf" style="left:'+(4+i*3.7)+'%;background:'+['#e5c46e','#26c06a','#ffffff','#7be495'][i%4]+';animation-delay:'+((i%7)*.14)+'s"></i>';
    var sub=[info.scorer,info.team,info.minute!=null?info.minute+"'":''].filter(Boolean).join(' • ');
    var kit=kitOf(info.kit,'#e5c46e');
    d.innerHTML='<div class="gcCard" style="box-shadow:0 26px 70px #000c,0 0 44px '+kit+'55,inset 0 1px 0 #ffffff33">'+cf
@@ -214,4 +215,318 @@
    lastKey=key;
   }catch(e){}
  },220);
+
+ /* ================= broadcast layer (window.BCAST) =================
+    Score bug + momentum, live stats strip, scorer/sub lower-thirds,
+    contextual FOV zoom, second-angle slow-mo replay, crowd hooks.
+    Everything is read-only w.r.t. match state except the capped replay
+    slow-mo (adds back part of the goal-state timer, see setSlowMo).
+    Camera work rides existing g3d hooks only: G.render wrap (pre-frame
+    FOV), G.camOv assignment wrap (replay angle), G.quality()/G.fx and
+    ST.fx / prefers-reduced-motion gate every effect. Low quality keeps
+    the cheap DOM bug/strip and drops zoom, 2nd angle, confetti, pulses. */
+ var BC={on:true,bug:true,camFx:true,slowMo:true,matchRef:null,poss:[0,0],att:[0,0],
+   zone:-1,scorers:{},names:{},danger:0,mom:0,fov:46,stripAt:0,stripUntil:0,
+   lastDangerHi:0,hooked:false,slowAdded:0,lastFrame:0,bugKey:'',stripKey:''};
+ function bcLowQ(){try{var G=window.G3D;if(G&&typeof G.quality==='function')return G.quality()===0;
+   return localStorage.getItem('legend_q')==='0'}catch(e){return false}}
+ function bcFx(){try{if(window.ST&&window.ST.fx===0)return false}catch(e){}
+   try{var G=window.G3D;if(G&&G.fx===false)return false}catch(e){}
+   return !reduced&&!bcLowQ()}
+ var clamp01=function(v){return Math.max(0,Math.min(1,v))};
+ var smooth=function(a,b,v){var t=clamp01((v-a)/(b-a));return t*t*(3-2*t)};
+ /* pure logic, unit-tested in tests/broadcast.test.mjs */
+ var BC_LOGIC={
+  minute:function(M){if(!M||!(M.dur>0))return 0;return Math.min(90,Math.floor((M.t||0)/M.dur*90))},
+  /* team 0 attacks y->0, team 1 attacks y->PH (index.html FORM/fy) */
+  progress:function(ballY,team,PH){PH=PH||1000;var p=clamp01(ballY/PH);return team===0?1-p:p},
+  danger:function(ballY,team,PH){return smooth(.60,.94,BC_LOGIC.progress(ballY,team,PH))},
+  /* contextual zoom: wide in build-up, tight in the final third */
+  fovFor:function(danger){return Math.round((50-clamp01(danger)*11)*10)/10},
+  /* g3d replay window: goal state st in (0.5,4.4), prog 0..1 */
+  replay:function(st){if(!(st>.5&&st<4.4))return{active:false,prog:0,angle:0,blend:0};
+    var prog=clamp01(1-(st-.5)/3.9);
+    return{active:true,prog:prog,angle:prog<.52?0:1,blend:smooth(.52,.66,prog)}},
+  possession:function(poss){var t=(poss[0]+poss[1])||1;return[Math.round(poss[0]/t*100),Math.round(poss[1]/t*100)]},
+  momentumLabel:function(mom,home,away){if(mom>.35)return'الزخم مع '+(home||'أصحاب الأرض');
+    if(mom<-.35)return'الزخم مع '+(away||'الضيوف');return'المباراة متكافئة'},
+  tallyWord:function(n){return n===2?'هدفه الثاني في المباراة':n===3?'هاتريك! ثلاثة أهداف':
+    n>3?('هدفه رقم '+n+' في المباراة'):''},
+  shortName:function(n){n=String(n||'').trim();return n.length>14?n.slice(0,13)+'…':n}
+ };
+ const BC_CSS=`
+ #bcBug{position:fixed;top:8px;right:8px;z-index:99980;direction:rtl;pointer-events:none;
+  font-family:inherit;color:#fff;opacity:0;transform:translateY(-8px);transition:all .4s ease}
+ #bcBug.on{opacity:1;transform:none}
+ #bcBug .bcIn{background:linear-gradient(160deg,rgba(8,18,38,.92),rgba(5,14,10,.92));
+  border:1px solid #e5c46e66;border-radius:12px;padding:6px 10px 7px;box-shadow:0 14px 36px #000b;backdrop-filter:blur(8px)}
+ #bcBug .bcRow{display:flex;align-items:center;gap:7px;font-weight:1000;font-size:14px;white-space:nowrap}
+ #bcBug .bcDot{width:10px;height:10px;border-radius:50%;border:1.5px solid #ffffffaa;flex:none}
+ #bcBug .bcNm{font-size:11px;font-weight:800;color:#dfe8f4;max-width:74px;overflow:hidden;text-overflow:ellipsis}
+ #bcBug .bcMin{background:#c62f2f;border-radius:6px;padding:1px 7px;font-size:12px}
+ #bcBug .bcMom{height:4px;border-radius:3px;background:#ffffff26;margin-top:6px;overflow:hidden;position:relative}
+ #bcBug .bcMom i{position:absolute;top:0;bottom:0;background:linear-gradient(90deg,#26c06a,#e5c46e);transition:all .6s ease}
+ #bcStrip,#bcCard{position:fixed;left:50%;transform:translate(-50%,-14px);z-index:99982;direction:rtl;
+  pointer-events:none;font-family:inherit;color:#fff;opacity:0;transition:all .45s cubic-bezier(.2,1.2,.3,1);
+  max-width:92vw;text-align:center}
+ #bcStrip{top:64px}#bcCard{bottom:19vh}
+ #bcStrip.on,#bcCard.on{opacity:1;transform:translate(-50%,0)}
+ #bcStrip .bcIn,#bcCard .bcIn{background:linear-gradient(160deg,rgba(8,18,38,.94),rgba(5,14,10,.94));
+  border:1px solid #e5c46e77;border-radius:16px;padding:10px 20px;box-shadow:0 22px 54px #000c;backdrop-filter:blur(9px)}
+ #bcStrip .bcT{font-size:10px;letter-spacing:.3em;color:#e5c46e;font-weight:900}
+ #bcStrip .bcB{margin-top:4px;font-size:13.5px;font-weight:800;color:#eef3fa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #bcCard .bcT{font-size:11px;font-weight:900;color:#e5c46e;letter-spacing:.12em}
+ #bcCard .bcB{margin-top:2px;font-size:clamp(19px,5.4vw,27px);font-weight:1000;text-shadow:0 4px 20px #000}
+ #bcCard .bcS{margin-top:3px;font-size:12.5px;font-weight:800;color:#cfe0f2}
+ #bcReplay{position:fixed;left:0;right:0;top:0;z-index:99984;direction:rtl;pointer-events:none;
+  font-family:inherit;color:#fff;opacity:0;transition:opacity .3s}
+ #bcReplay.on{opacity:1}
+ #bcReplay .bcBar{height:5.5vh;background:linear-gradient(180deg,#000e,#0000);display:flex;
+  align-items:flex-start;justify-content:center;padding-top:8px;gap:10px;font-weight:1000;font-size:14px}
+ #bcReplay .bcTag{background:#c62f2f;border-radius:7px;padding:2px 12px;box-shadow:0 8px 22px #000a}
+ #bcReplay .bcAng{background:#0a1220cc;border:1px solid #e5c46e88;border-radius:7px;padding:2px 12px;font-size:12.5px}
+ #bcReplay .bcProg{height:3px;background:#ffffff2a}
+ #bcReplay .bcProg i{display:block;height:100%;width:0;background:linear-gradient(90deg,#26c06a,#e5c46e)}
+ #bcPulse{position:fixed;inset:0;z-index:99970;pointer-events:none;opacity:0;transition:opacity .5s;
+  background:radial-gradient(ellipse at 50% 55%,transparent 52%,rgba(198,47,47,.34) 100%)}
+ @media (prefers-reduced-motion: reduce){#bcBug,#bcStrip,#bcCard{transition:opacity .2s;transform:translate(-50%,0)}
+  #bcBug{transform:none}#bcPulse{display:none}}`;
+ function bcStyle(){try{if(document.getElementById('bccss'))return;const s=document.createElement('style');
+   s.id='bccss';s.textContent=BC_CSS;(document.head||document.documentElement).appendChild(s)}catch(e){}}
+ function bcEl(id,html){var d=document.getElementById(id);
+   if(!d){bcStyle();d=document.createElement('div');d.id=id;d.innerHTML=html;
+     (document.getElementById('mo')||document.body).appendChild(d)}return d}
+ function bcMatch(){try{if(typeof window.__M!=='function')return null;var M=window.__M();
+   if(!M||!M.cfg||M.cfg.drill||M.over)return null;return M}catch(e){return null}}
+ function bcReset(M){BC.matchRef=M;BC.poss=[0,0];BC.att=[0,0];BC.zone=-1;BC.scorers={};
+   BC.names={};BC.mom=0;BC.danger=0;BC.stripAt=0;BC.slowAdded=0;BC.bugKey='';BC.stripKey='';
+   if(M&&M.P)M.P.forEach(function(p,i){BC.names[i]=p.nm||''})}
+ /* ---- score bug + momentum ---- */
+ function bcBugTick(M){
+  var d=null;try{d=document.getElementById('bcBug')}catch(e){}
+  if(!BC.on||!BC.bug||!M){if(d)d.classList.remove('on');return}
+  var min=BC_LOGIC.minute(M),sc=M.sc||[0,0];
+  var key=[M.cfg.homeName,M.cfg.awayName,sc[0],sc[1],min,M.half,Math.round(BC.mom*20)].join('|');
+  d=bcEl('bcBug','<div class="bcIn"><div class="bcRow"></div><div class="bcMom"><i></i></div></div>');
+  if(key!==BC.bugKey){BC.bugKey=key;
+   var momPct=Math.round((BC.mom*.5+.5)*100);
+   d.querySelector('.bcRow').innerHTML=
+     '<span class="bcDot" style="background:'+kitOf(M.cfg.homeKit,'#26c06a')+'"></span>'
+     +'<span class="bcNm">'+esc(BC_LOGIC.shortName(M.cfg.homeName||'فريقنا'))+'</span>'
+     +'<span dir="ltr">'+sc[0]+' - '+sc[1]+'</span>'
+     +'<span class="bcNm">'+esc(BC_LOGIC.shortName(M.cfg.awayName||'الخصم'))+'</span>'
+     +'<span class="bcDot" style="background:'+kitOf(M.cfg.awayKit,'#2f6fb5')+'"></span>'
+     +'<span class="bcMin" dir="ltr">'+min+'&prime;</span>';
+   var bar=d.querySelector('.bcMom i');
+   if(BC.mom>=0){bar.style.right='50%';bar.style.left='auto';bar.style.width=(momPct-50)+'%'}
+   else{bar.style.left='50%';bar.style.right='auto';bar.style.width=(50-momPct)+'%'}
+  }
+  d.classList.add('on');
+ }
+ /* ---- live stats strip ---- */
+ function bcStatsText(M){
+  var poss=BC_LOGIC.possession(BC.poss),st=M.stats||{};
+  var parts=['الاستحواذ '+poss[0]+'% – '+poss[1]+'%',
+    'هجمات خطيرة '+BC.att[0]+' – '+BC.att[1]];
+  if(st.sh!=null)parts.push('تسديداتك '+(st.sh||0));
+  if(st.pa!=null)parts.push('تمريراتك '+(st.pc||0)+'/'+(st.pa||0));
+  parts.push(BC_LOGIC.momentumLabel(BC.mom,M.cfg.homeName,M.cfg.awayName));
+  return parts.join('  •  ');
+ }
+ var stripTimer=0;
+ function bcShowStats(M,ms){
+  try{M=M||bcMatch();if(!M||!BC.on)return false;
+   var d=bcEl('bcStrip','<div class="bcIn"><div class="bcT">إحصائيات مباشرة</div><div class="bcB"></div></div>');
+   d.querySelector('.bcB').textContent=bcStatsText(M);
+   d.classList.add('on');clearTimeout(stripTimer);
+   stripTimer=setTimeout(function(){d.classList.remove('on')},ms||5200);return true}catch(e){return false}
+ }
+ /* ---- scorer / substitution lower-third ---- */
+ var cardTimer=0;
+ function bcCard(title,body,sub,ms){
+  try{if(!document.body)return false;
+   var d=bcEl('bcCard','<div class="bcIn"><div class="bcT"></div><div class="bcB"></div><div class="bcS"></div></div>');
+   d.querySelector('.bcT').textContent=title||'';
+   d.querySelector('.bcB').textContent=body||'';
+   d.querySelector('.bcS').textContent=sub||'';
+   d.classList.add('on');clearTimeout(cardTimer);
+   cardTimer=setTimeout(function(){d.classList.remove('on')},ms||3600);return true}catch(e){return false}
+ }
+ function bcGoalCard(M,team){
+  var sc=M.ball&&M.ball.last,name=(sc&&sc.t===team&&sc.nm)?sc.nm:(sc&&sc.user?'أنت!':'');
+  var tally=0;
+  if(name){BC.scorers[name]=(BC.scorers[name]||0)+1;tally=BC.scorers[name]}
+  var teamName=team===0?(M.cfg.homeName||''):(M.cfg.awayName||'');
+  var sub=[teamName,BC_LOGIC.minute(M)+"'",BC_LOGIC.tallyWord(tally),
+    M.sc?('النتيجة '+(M.sc[0]+' - '+M.sc[1])):''].filter(Boolean).join('  •  ');
+  bcCard(team===0?'⚽ هدف':'هدف للخصم',name||teamName||'هدف',sub,3800);
+  return tally;
+ }
+ function bcSubCard(info){
+  info=info||{};var M=bcMatch();
+  var sub=[info.team||'',info.minute!=null?info.minute+"'":(M?BC_LOGIC.minute(M)+"'":'')]
+    .filter(Boolean).join('  •  ');
+  var body='⬆ '+(info.on||'لاعب جديد')+(info.off?'   ⬇ '+info.off:'');
+  var shown=bcCard('🔄 تبديل',body,sub,3800);
+  try{if(window.COMM&&COMM.emit)COMM.emit('sub',{name:info.on||'',subOut:info.off||''})}catch(e){}
+  return shown;
+ }
+ /* ---- crowd atmosphere via existing hooks ---- */
+ function bcCrowd(kind,v){
+  try{var S=window.__el6Sound;
+   if(kind==='excite'&&S&&S.excite)S.excite(v==null?.8:v,1400);
+   else if(kind==='gasp'&&S&&S.gasp)S.gasp(.8,false);
+   else if(kind==='cheer'&&S&&S.cheer)S.cheer();
+  }catch(e){}
+  try{var G=window.G3D;if(G&&bcFx())G.crowdJump=Math.max(G.crowdJump||0,kind==='cheer'?1:.55)}catch(e){}
+ }
+ /* ---- replay strip + second angle + slow-mo ---- */
+ function bcReplayTick(M){
+  var rp=M&&M.state==='goal'?BC_LOGIC.replay(M.st):{active:false,prog:0,angle:0};
+  var d=null;try{d=document.getElementById('bcReplay')}catch(e){}
+  if(!rp.active||!BC.on){if(d)d.classList.remove('on');return rp}
+  d=bcEl('bcReplay','<div class="bcBar"><span class="bcTag">⟲ إعادة</span><span class="bcAng"></span></div><div class="bcProg"><i></i></div>');
+  d.querySelector('.bcAng').textContent=rp.angle===0?'الزاوية الرئيسية'
+    :('زاوية ثانية'+(BC.slowMo&&bcFx()?' • حركة بطيئة ×0.5':''));
+  d.querySelector('.bcProg i').style.width=Math.round(rp.prog*100)+'%';
+  d.classList.add('on');return rp;
+ }
+ /* Wrap G.camOv assignments: g3d installs its replay camera per frame;
+    we keep it for angle 1 and blend to a low behind-goal angle 2. */
+ function bcHookCamOv(G){
+  if(G.__bcCamOv)return;G.__bcCamOv=1;
+  var raw=G.camOv||null;
+  try{Object.defineProperty(G,'camOv',{configurable:true,enumerable:true,
+   get:function(){return raw},
+   set:function(fn){
+    if(typeof fn!=='function'||!BC.on||!BC.camFx||!bcFx()){raw=fn;return}
+    raw=function(dt){
+     fn(dt); /* g3d angle 1 sets cam.position/lookAt */
+     try{
+      var M=bcMatch();if(!M||M.state!=='goal')return;
+      var rp=BC_LOGIC.replay(M.st);if(!rp.active||rp.blend<=0)return;
+      var cam=G.camObj&&G.camObj();if(!cam||!cam.position)return;
+      var PS=1;try{PS=+(localStorage.getItem('legend_ps')||1)||1}catch(e){}
+      var SC=.13/PS,PW=648*PS,PH=1000*PS;
+      var bx=M.ball.x*SC,bz=M.ball.y*SC;
+      var goalZ=(M.concede===0)?PH*SC:0; /* goal that was scored into */
+      var dir=goalZ===0?-1:1;
+      var tx=bx*.55+(PW*SC/2)*.45,tz=goalZ+dir*13.5,ty=4.4;
+      var b=rp.blend;
+      cam.position.set(cam.position.x+(tx-cam.position.x)*b,
+                       cam.position.y+(ty-cam.position.y)*b,
+                       cam.position.z+(tz-cam.position.z)*b);
+      cam.lookAt(bx,1.2,bz);
+      var fov=46-8*b;if(Math.abs(cam.fov-fov)>.1){cam.fov=fov;cam.updateProjectionMatrix()}
+     }catch(e){}
+    };
+   }})}catch(e){}
+ }
+ /* Wrap G.render: pre-frame contextual FOV zoom + capped replay slow-mo.
+    FOV persists across frames (g3d only overrides it for celebration/FP,
+    which we never fight: play state only, no FP, no celebrating player). */
+ function bcHookRender(G){
+  if(G.__bcRender||typeof G.render!=='function')return;G.__bcRender=1;
+  var orig=G.render;
+  G.render=function(M){
+   try{
+    var now=performance.now(),dt=Math.min(.05,Math.max(0,(now-(BC.lastFrame||now))/1000));
+    BC.lastFrame=now;
+    if(BC.on&&M&&M.cfg&&!M.cfg.drill){
+     var cam=G.camObj&&G.camObj();
+     if(M.state==='play'&&BC.camFx&&bcFx()&&!G.fp&&cam){
+      var celebrating=M.P&&M.P.some(function(p){return p.cel>.5&&p.cel<1.95});
+      if(!celebrating){
+       var want=BC_LOGIC.fovFor(BC.danger);
+       BC.fov+=(want-BC.fov)*Math.min(1,dt*2.2); /* smooth, no pops */
+       if(Math.abs(cam.fov-BC.fov)>.05){cam.fov=BC.fov;cam.updateProjectionMatrix()}
+      }
+     }
+     /* true slow-mo for replay angle 2: return 45% of the goal timer,
+        capped so the pause grows by at most ~0.9s total */
+     if(M.state==='goal'&&BC.slowMo&&bcFx()&&G.replayOn!==false){
+      var rp=BC_LOGIC.replay(M.st);
+      if(rp.active&&rp.angle===1&&BC.slowAdded<.9){
+       var add=dt*.45;M.st+=add;BC.slowAdded+=add;
+      }
+     }
+    }
+   }catch(e){}
+   return orig.call(this,M);
+  };
+ }
+ function bcHook(){
+  try{var G=window.G3D;if(!G||BC.hooked)return;
+   if(typeof G.render==='function'){bcHookRender(G);bcHookCamOv(G);BC.hooked=true}
+  }catch(e){}
+ }
+ /* ---- main broadcast poll: possession/attacks/momentum/danger/cards ---- */
+ var bcLastState='',bcLastScore='';
+ setInterval(function(){
+  try{
+   bcHook();
+   var M=bcMatch();
+   if(!M){bcBugTick(null);bcReplayTick(null);
+     var p=document.getElementById('bcPulse');if(p)p.style.opacity='0';return}
+   if(BC.matchRef!==M)bcReset(M);
+   var now=Date.now();
+   /* possession + attack entries + danger (sampled, cheap) */
+   var own=M.ball&&M.ball.own;
+   if(M.state==='play'&&own&&(own.t===0||own.t===1)){
+    BC.poss[own.t]++;
+    var PH=1000;try{PH=1000*(+(localStorage.getItem('legend_ps')||1)||1)}catch(e){}
+    var prog=BC_LOGIC.progress(M.ball.y,own.t,PH);
+    var zone=own.t*10+(prog>.66?2:prog>.4?1:0);
+    if(prog>.66&&BC.zone!==zone){BC.att[own.t]++;BC.zone=zone}
+    else if(prog<=.4)BC.zone=-1;
+    var dgr=BC_LOGIC.danger(M.ball.y,own.t,PH);
+    BC.danger+=(dgr-BC.danger)*.35;
+    var momT=(own.t===0?1:-1)*(.25+BC.danger*.75);
+    BC.mom+=(momT-BC.mom)*.045;BC.mom=Math.max(-1,Math.min(1,BC.mom));
+    if(BC.danger>.78&&now-BC.lastDangerHi>9000){BC.lastDangerHi=now;
+      bcCrowd(own.t===0?'excite':'gasp',.85)}
+   }else if(M.state!=='play'){BC.danger*=.8}
+   /* danger vignette (visual crowd pressure), fx-gated */
+   var pulse=document.getElementById('bcPulse');
+   if(bcFx()&&M.state==='play'&&BC.danger>.55){
+     pulse=pulse||bcEl('bcPulse','');
+     pulse.style.opacity=String(Math.min(.85,(BC.danger-.55)*1.8));
+   }else if(pulse)pulse.style.opacity='0';
+   /* goal: scorer card + crowd (banner itself is GOALCINE above) */
+   var scoreKey=M.sc?M.sc[0]+'-'+M.sc[1]:'';
+   if(M.state==='goal'&&bcLastState!=='goal'&&scoreKey!==bcLastScore){
+     var team=M.concede===0?1:0;
+     bcGoalCard(M,team);bcCrowd(team===0?'cheer':'gasp');
+     BC.mom=team===0?.85:-.85;BC.slowAdded=0;
+   }
+   if(M.state!=='goal')BC.slowAdded=0;
+   bcLastState=M.state;bcLastScore=scoreKey;
+   /* substitution auto-detect: a named slot changes occupant */
+   if(M.P)M.P.forEach(function(p,i){
+     var nm=p.nm||'';
+     if(BC.names[i]&&nm&&BC.names[i]!==nm&&M.state==='play')
+       bcSubCard({on:nm,off:BC.names[i],team:p.t===0?(M.cfg.homeName||''):(M.cfg.awayName||'')});
+     BC.names[i]=nm;
+   });
+   bcBugTick(M);bcReplayTick(M);
+   /* periodic stats strip during open play */
+   if(BC.on&&M.state==='play'&&BC_LOGIC.minute(M)>=8&&now-BC.stripAt>45000){
+     BC.stripAt=now;bcShowStats(M,5200);
+   }
+  }catch(e){}
+ },260);
+ window.BCAST={
+  logic:BC_LOGIC,
+  stats:function(){return bcShowStats(null,5600)},
+  card:bcCard,sub:bcSubCard,goalCard:function(){var M=bcMatch();return M?bcGoalCard(M,M.concede===0?1:0):0},
+  crowd:bcCrowd,
+  setEnabled:function(v){BC.on=!!v;if(!v){bcBugTick(null);bcReplayTick(null)}},
+  setScoreBug:function(v){BC.bug=!!v;if(!v)bcBugTick(null)},
+  setCamFx:function(v){BC.camFx=!!v},
+  setSlowMo:function(v){BC.slowMo=!!v},
+  state:function(){var M=bcMatch();return{on:BC.on,bug:BC.bug,camFx:BC.camFx,slowMo:BC.slowMo,
+    fx:bcFx(),lowQ:bcLowQ(),danger:+BC.danger.toFixed(2),momentum:+BC.mom.toFixed(2),
+    possession:BC_LOGIC.possession(BC.poss),attacks:BC.att.slice(),
+    minute:M?BC_LOGIC.minute(M):null,hooked:BC.hooked}}
+ };
 })();
