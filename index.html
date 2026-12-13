@@ -1475,11 +1475,11 @@ function liveStep0(dt){
   else if((M.pressCd||0)>0&&M.flT<=0)flash('🔥 الضغط بيتجهّز…')}
  if(IN.skill2){const m=IN.skill2;IN.skill2=null;if(B.own===c&&c.skCd<=0)skillMove(c,m,CI,IN.sprint)}
  if(IN.sk1){IN.sk1=false;if(B.own===c&&c.skCd<=0)skillMove(c,null,CI,IN.sprint)}
- /* touch skill button: tap = contextual, hold >=380ms = chosen skill, double tap = chained roulette.
-    A hold that lands before the ball arrives keeps the request alive briefly instead of wasting it. */
- if(IN.skHold&&!IN.skFired&&performance.now()-(IN.skDown||0)>=380){IN.skFired=true;if(B.own===c&&c.skCd<=0)skillMove(c,skChoice(CI),CI,IN.sprint);else IN.skPend=.8}
- if(IN.skPend>0){IN.skPend-=dt;if(B.own===c&&c.skCd<=0){skillMove(c,skChoice(CI),CI,IN.sprint);IN.skPend=0}}
- if(IN.skTouch){const _sm=IN.skTouch;IN.skTouch=null;if(B.own===c&&c.skCd<=0)skillMove(c,_sm,CI,IN.sprint)}
+  /* touch skill button: tap = contextual, hold >=380ms = chosen skill, double tap = chained roulette.
+     A hold that lands before the ball arrives keeps the request alive briefly instead of wasting it. */
+  if(IN.skHold&&!IN.skFired&&performance.now()-(IN.skDown||0)>=380){IN.skFired=true;if(B.own===c&&c.skCd<=0)skillMove(c,skChoice(CI),CI,IN.sprint);else IN.skPend=.8}
+  if(IN.skPend>0){IN.skPend-=dt;if(B.own===c&&c.skCd<=0){skillMove(c,skChoice(CI),CI,IN.sprint);IN.skPend=0}}
+  if(IN.skTouch){const _sm=IN.skTouch;IN.skTouch=null;if(B.own===c&&c.skCd<=0)skillMove(c,_sm,CI,IN.sprint)}
  if(IN.sk2){IN.sk2=false;if(B.own===c)doPass(c,CI.x,CI.y,false,true)}
  if(B.lob>0)B.lob-=dt;
  if(IN.pass){IN.pass=false;if(B.own===c)doPass(c,CI.x,CI.y);else if(!M.cfg.career){const mine=M.P.filter(p=>p.t===0&&!p.gk&&p!==c).sort((a,b)=>dist(a,B)-dist(b,B))[0];if(mine)M.ctrl=mine.i}}
@@ -1708,6 +1708,7 @@ const GP={
     }
    }
   }catch(e){}
+  fy+=dir*(tb?(p.role==='FW'?105:p.role==='MF'?68:36):-(p.role==='FW'?48:p.role==='MF'?42:18));
   return{x:GP.clamp(fx,34,PW-34),y:GP.clamp(fy,58,PH-58)}},
  /* fatigue by effort, not just sprinting: walking/jogging recover, running
     drains slowly, sprinting drains fast; keepers barely tire. Same rates for
@@ -2728,31 +2729,33 @@ const _sl=setInterval(()=>{if(window.G3D&&G3D.ready){clearInterval(_sl);applySet
 applySet();
 </script>
 <script src="crests.js?v=1"></script>
-<script src="ui2.js?v=aaa-20261213-6"></script>
-<script src="match-sound.js?v=aaa-20261213-6"></script>
-<script src="ui3.js?v=aaa-20261213-6"></script>
-<script src="ui4.js?v=aaa-20261213-6"></script>
+<script src="ui2.js?v=aaa-20261213-7"></script>
+<script src="match-sound.js?v=aaa-20261213-7"></script>
+<script src="ui3.js?v=aaa-20261213-7"></script>
+<script src="ui4.js?v=aaa-20261213-7"></script>
 <script src="ui5.js?v=1"></script>
 <script src="ui6.js?v=1"></script>
 <script src="ui7.js?v=22"></script>
 <script src="ui8.js?v=1796641200"></script>
-<script src="cine.js?v=aaa-20261213-6"></script>
+<script src="cine.js?v=aaa-20261213-7"></script>
 <script src="cp10.js?v=1"></script>
 <script src="cp11.js?v=1796641201"></script>
-<script src="career-pro.js?v=aaa-20261213-6"></script>
+<script src="press-plus.js?v=aaa-20261213-7"></script>
+<script src="career-pro.js?v=aaa-20261213-7"></script>
 <script src="training-pro.js?v=4"></script>
 <script type="module" src="training-3d.js?v=5"></script>
 <script defer src="drills.js?v=5"></script>
 <script src="save-io.js?v=1"></script>
-<script src="commentary.js?v=aaa-20261213-6"></script>
+<script src="commentary.js?v=aaa-20261213-7"></script>
 <script defer src="events.js?v=2"></script>
-<script type="module" src="g3d.js?v=aaa-20261213-12-tr"></script>
-<script src="prematch.js?v=aaa-20261213-6"></script>
+<script type="module" src="g3d.js?v=aaa-20261213-15"></script>
+<script src="prematch.js?v=aaa-20261213-7"></script>
 <script type="module" src="locker.js?v=1"></script>
 <script type="module" src="vip.js?v=1"></script>
 <script src="life.js?v=1"></script>
 <script src="life-ui.js?v=2"></script>
-<script type="module" src="life-mode.js?v=el6-life-7"></script>
+<script type="module" src="life-mode.js?v=aaa-20261213-7"></script>
+<script type="module" src="life-areas.js?v=aaa-20261213-7"></script>
 <script defer src="career-life-plus.js?v=1"></script>
 <style>
 #lifeOpen{position:fixed;left:10px;bottom:12px;z-index:60;background:rgba(11,18,32,.9);color:#f5c34d;border:1px solid rgba(245,195,77,.55);
@@ -2813,9 +2816,11 @@ body.matchOn #el6Build{bottom:118px;left:8px;opacity:.9}
 #mh0,#mh1,#mh2{text-shadow:0 2px 8px #000c}
 #mo .mbtn, #mo button{backdrop-filter:blur(4px)}
 </style>
-<div id="el6Build">EL6 AAA • v2026.12.13-14</div>
-<script>window.EL6_BUILD='2026.12.13-6';</script>
-<script src="audit-core.js?v=aaa-20261213-6"></script>
-<script src="audit-theme.js?v=aaa-20261213-6"></script>
+<div id="el6Build">EL6 AAA • v2026.12.13-15</div>
+<script>window.EL6_BUILD='2026.12.13-15';</script>
+<script src="face-editor.js?v=aaa-20261213-7"></script>
+<script src="audit-core.js?v=aaa-20261213-7"></script>
+<script src="match-events.js?v=aaa-20261213-7"></script>
+<script src="audit-theme.js?v=aaa-20261213-7"></script>
 </body>
 </html>

@@ -241,7 +241,32 @@
     '#nav2 button,.nav button{color:#aebdd8;min-height:58px;font-size:12.5px}',
     '#nav2 button.on,.nav button.on{color:#7db4ff!important;text-shadow:0 0 12px rgba(47,123,255,.7)}',
 
-    /* مقروئية على التابلت: رفع النصوص الصغيرة جدًا (داخل بطاقات اللاعب .fc ثابتة عمدًا) */
+    /* بطاقات اللاعبين .fc: رفع النصوص 8–9px دون تغيير أبعاد البطاقة
+       (sm ‏62×82 وكبيرة ‏112×150 كما هي، فلا يتأثر الملعب/القوائم).
+       التعويض داخلي فقط: مواضع سفلية محسوبة، التفاف الاسم لسطرين كحد
+       أقصى مع قصّ نظيف، وشارة القوة في sm تنتقل لركن علوي بدل تغطية
+       التقييم. لا يمسّ أزرار المباراة (.gb/‏ui4) إطلاقًا. */
+    '.fc .fn{font-size:13px;line-height:1.15;bottom:57px;padding:0 5px;box-sizing:border-box;' +
+      'display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;' +
+      'text-overflow:ellipsis;text-shadow:0 1px 2px rgba(0,0,0,.30)}',
+    '.fc .pwb{bottom:37px;font-size:11.5px;line-height:1.35;padding:1px 0}',
+    '.fc .fs{font-size:10.5px;line-height:1.15;bottom:6px;left:5px;right:5px;gap:2px 1px;' +
+      'font-weight:650;text-shadow:0 1px 2px rgba(0,0,0,.30)}',
+    '.fc .fs b{font-size:12px}',
+    '.fc .fs>span{white-space:nowrap;overflow:hidden}',
+    '.fc.sm .fo b{line-height:1}',
+    '.fc.sm .fo span{display:block;font-size:11px;line-height:1.15;font-weight:850;letter-spacing:.4px}',
+    '.fc.sm .fn{font-size:10px;line-height:1.18;bottom:5px;padding:0 3px}',
+    '.fc.sm .pwb{top:4px;bottom:auto;left:4px;right:auto;margin:0;padding:1px 4px;' +
+      'font-size:11px;line-height:1.25;border-radius:7px}',
+    /* بطاقة الكشف أكبر أصلًا: إبقاء مقاساتها مع فكّ تداخل الاسم/القوة */
+    '.reveal .fc .fn{font-size:17px;bottom:80px;padding:0 8px}',
+    '.reveal .fc .pwb{bottom:54px}',
+    '.reveal .fc .fs{font-size:12.5px;bottom:8px;left:8px;right:8px}',
+    '.reveal .fc .fs b{font-size:15.5px}',
+    '.citem{font-size:11.5px}.sellb{font-size:11.5px}',
+
+    /* مقروئية على التابلت: رفع النصوص الصغيرة جدًا خارج البطاقات */
     '@media (min-width:700px){.mut{font-size:14px}.li small,.tile small{font-size:12.5px}' +
       '.fxc s{font-size:12px}.fxc b{font-size:13px}.lt{font-size:13px}.tag{font-size:12.5px}' +
       '.mchips span{font-size:12px}.hint2{font-size:13.5px}.cp8box .c8t small{font-size:12.5px}' +

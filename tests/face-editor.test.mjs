@@ -1,0 +1,251 @@
+// Face editor checks (run: node tests/face-editor.test.mjs)
+// Loads face-editor.js in a vm sandbox with fake localStorage and no DOM,
+// plus a minimal fake THREE to exercise applyTo() head measurement/idempotence.
+import fs from 'node:fs';
+import vm from 'node:vm';
+let fails = 0;
+const ok = (name, cond, extra = '') => { console.log((cond ? 'PASS' : 'FAIL'), name, extra); if (!cond) fails++; };
+
+const src = fs.readFileSync(new URL('../face-editor.js', import.meta.url), 'utf8');
+
+function makeEnv(stored) {
+  const store = new Map(Object.entries(stored || {}));
+  const localStorage = {
+    getItem: k => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: k => store.delete(k),
+  };
+  const window = { localStorage };
+  const sandbox = { window, localStorage, console, setInterval: () => 0, clearInterval: () => {} };
+  sandbox.globalThis = sandbox;
+  vm.createContext(sandbox);
+  vm.runInContext(src, sandbox);
+  return { FE: window.FACE_EDITOR, window, store };
+}
+
+/* ---- API surface, absent interfaces must not throw ---- */
+{
+  const { FE } = makeEnv();
+  ok('FACE_EDITOR exposed', !!FE);
+  for (const fn of ['open', 'params', 'applyTo', 'reset', 'save', 'cardPortraitHTML', 'faceSVG'])
+    ok('api ' + fn, typeof FE[fn] === 'function');
+  let threw = false;
+  try { FE.open(); FE.close(); FE.applyTo(null, null); FE.applyTo({}, null); FE.cardPortraitHTML(null); }
+  catch (e) { threw = true; }
+  ok('absent DOM/THREE/root does not throw', !threw);
+  ok('applyTo(null) returns false', FE.applyTo(null, null) === false);
+}
+
+/* ---- migration: no face -> defaults inheriting style/beard ---- */
+{
+  const { FE } = makeEnv({ legend_av_v1: JSON.stringify(
+    { on: true, skin: '#c68642', hair: '#151515', style: 6, beard: true, h: 1, b: .92, num: 10, name: 'نجم' }) });
+  const p = FE.params();
+  ok('migration inherits hairCut from av.style', p.hairCut === 6);
+  ok('migration inherits beardStyle from av.beard', p.beardStyle === 1);
+  ok('migration sliders default 0', FE._core.SLIDER_KEYS.every(k => p[k] === 0));
+  ok('migration eyeColor default hex', /^#[0-9a-f]{6}$/i.test(p.eyeColor));
+}
+/* ---- corrupt storage does not break ---- */
+for (const bad of ['{oops', 'null', '"str"', '[1,2]', '{"face":"x"}', '{"face":{"jaw":"big","hairCut":999}}']) {
+  const { FE } = makeEnv({ legend_av_v1: bad });
+  let p = null, threw = false;
+  try { p = FE.params(); } catch (e) { threw = true; }
+  ok('corrupt save safe: ' + bad.slice(0, 24), !threw && p && isFinite(p.jaw));
+}
+/* ---- clamping ---- */
+{
+  const { FE } = makeEnv();
+  const p = FE._core.sanitizeFace(
+    { jaw: 5, noseLen: -9, eyeSize: NaN, hairCut: 999, beardStyle: -3, eyeColor: 'red', beardColor: '#123456' }, {});
+  ok('slider clamped high', p.jaw === 1);
+  ok('slider clamped low', p.noseLen === -1);
+  ok('NaN slider -> 0', p.eyeSize === 0);
+  ok('hairCut clamped to catalogue', p.hairCut === FE._core.HAIR_CUTS.length - 1);
+  ok('beardStyle clamped low', p.beardStyle === 0);
+  ok('bad eyeColor replaced', /^#[0-9a-f]{6}$/i.test(p.eyeColor) && p.eyeColor !== 'red');
+  ok('valid beardColor kept', p.beardColor === '#123456');
+}
+/* ---- save / reload roundtrip inside legend_av_v1, other fields preserved ---- */
+{
+  const env = makeEnv({ legend_av_v1: JSON.stringify(
+    { on: true, skin: '#d2a679', hair: '#1c120c', style: 0, h: 1.05, b: .92, num: 68, kit: '#d9c3a0', name: 'نجم' }) });
+  const face = { ...env.FE.params(), jaw: .8, noseLen: -.4, hairCut: 13, beardStyle: 3, eyeColor: '#3a6ea8' };
+  env.FE.save(face, { skin: '#a0693a', hair: '#6b4629' });
+  const raw = JSON.parse(env.store.get('legend_av_v1'));
+  ok('face saved inside legend_av_v1', raw.face && raw.face.jaw === .8 && raw.face.hairCut === 13);
+  ok('unrelated avatar fields preserved', raw.num === 68 && raw.kit === '#d9c3a0' && raw.h === 1.05);
+  ok('skin/hair colours saved', raw.skin === '#a0693a' && raw.hair === '#6b4629');
+  ok('legacy beard flag synced', raw.beard === true);
+  const env2 = makeEnv({ legend_av_v1: env.store.get('legend_av_v1') });
+  const p2 = env2.FE.params();
+  ok('reload restores face', p2.jaw === .8 && p2.noseLen === -.4 && p2.beardStyle === 3 && p2.eyeColor === '#3a6ea8');
+  env2.FE.reset();
+  const raw2 = JSON.parse(env2.store.get('legend_av_v1'));
+  ok('reset removes face, keeps avatar', !raw2.face && raw2.name === 'نجم');
+}
+
+/* ---- every slider changes a computed parameter ---- */
+{
+  const { FE } = makeEnv();
+  const C = FE._core, base = C.computeFace(C.sanitizeFace(null, {}), {});
+  const baseJSON = JSON.stringify([base.headScale, base.parts, base.hair, base.beard]);
+  ok('slider catalogue >= 18', C.SLIDERS.length >= 18, C.SLIDERS.length + ' sliders');
+  for (const k of C.SLIDER_KEYS) {
+    const seed = k === 'beardLen' ? { ...C.DEFAULT_FACE, beardStyle: 1 } : C.DEFAULT_FACE;
+    const baseK = JSON.stringify((() => { const b = C.computeFace(seed, {});
+      return [b.headScale, b.parts, b.hair, b.beard]; })());
+    const lo = C.computeFace({ ...seed, [k]: -1 }, {});
+    const hi = C.computeFace({ ...seed, [k]: 1 }, {});
+    const jLo = JSON.stringify([lo.headScale, lo.parts, lo.hair, lo.beard]);
+    const jHi = JSON.stringify([hi.headScale, hi.parts, hi.hair, hi.beard]);
+    ok('slider ' + k + ' changes geometry (lo!=base!=hi)', jLo !== baseK && jHi !== baseK && jLo !== jHi);
+  }
+  /* spot-check direction of key effects */
+  const wide = C.computeFace({ ...C.DEFAULT_FACE, faceWid: 1 }, {});
+  const narrow = C.computeFace({ ...C.DEFAULT_FACE, faceWid: -1 }, {});
+  ok('faceWid widens head bone scale', wide.headScale[0] > 1 && narrow.headScale[0] < 1);
+  const jawHi = C.computeFace({ ...C.DEFAULT_FACE, jaw: 1 }, {});
+  const jawPart = s => Math.max(...s.parts.filter(p => p[1] === 'skin' && p[3] < -.14 && p[3] > -.19).map(p => Math.abs(p[2]) + p[5]));
+  ok('jaw widens lower-face parts', jawPart(jawHi) > jawPart(base));
+  const eyeHi = C.computeFace({ ...C.DEFAULT_FACE, eyeSize: 1, eyeGap: 1 }, {});
+  const iris = s => s.parts.find(p => p[1] === 'iris');
+  ok('eyeSize enlarges iris, eyeGap moves it out',
+    iris(eyeHi)[5] > iris(base)[5] && Math.abs(iris(eyeHi)[2]) > Math.abs(iris(base)[2]));
+  const noseHi = C.computeFace({ ...C.DEFAULT_FACE, noseLen: 1, noseHgt: 1 }, {});
+  const tip = s => s.parts.filter(p => p[1] === 'skin').reduce((a, p) => (p[4] > a[4] ? p : a));
+  ok('nose sliders push tip forward/down', tip(noseHi)[4] > tip(base)[4] && tip(noseHi)[3] < tip(base)[3]);
+}
+/* ---- hair catalogue & beard styles ---- */
+{
+  const { FE } = makeEnv();
+  const C = FE._core;
+  ok('hair cuts >= 20 (12 legacy + extras)', C.HAIR_CUTS.length >= 20, C.HAIR_CUTS.length + ' cuts');
+  ok('legacy cut order preserved (2=bald,3=afro,6=curly,11=dreads)',
+    C.HAIR_CUTS[2][0] === 'bald' && C.HAIR_CUTS[3][0] === 'afro' &&
+    C.HAIR_CUTS[6][0] === 'curly' && C.HAIR_CUTS[11][0] === 'dreads');
+  for (let i = 0; i < C.HAIR_CUTS.length; i++) {
+    const parts = C.hairPartsFor(i, 0, 0);
+    ok('cut ' + C.HAIR_CUTS[i][0] + (i === 2 ? ' has no parts' : ' has parts'),
+      i === 2 ? parts.length === 0 : parts.length >= 1, parts.length + ' parts');
+  }
+  const longHair = C.hairPartsFor(5, 1, 0), shortHair = C.hairPartsFor(5, -1, 0);
+  const lowest = ps => Math.min(...ps.map(p => p[3] - p[6]));
+  ok('hairLen lengthens hanging hair', lowest(longHair) < lowest(shortHair));
+  const volHair = C.hairPartsFor(0, 0, 1), flatHair = C.hairPartsFor(0, 0, -1);
+  ok('hairVol inflates hair', Math.max(...volHair.map(p => p[5])) > Math.max(...flatHair.map(p => p[5])));
+  ok('beard styles >= 8 incl none/mustache', C.BEARDS.length >= 8 &&
+    C.BEARDS[0][0] === 'none' && C.BEARDS.some(b => b[0] === 'mustache'));
+  ok('beard none -> no parts', C.beardPartsFor(0, 0).length === 0);
+  for (let i = 1; i < C.BEARDS.length; i++)
+    ok('beard ' + C.BEARDS[i][0] + ' has parts', C.beardPartsFor(i, 0).length >= 2);
+  const beardLong = C.beardPartsFor(6, 1), beardShort = C.beardPartsFor(6, -1);
+  ok('beardLen lengthens beard', lowest(beardLong) < lowest(beardShort));
+  ok('eye colours >= 6', C.EYE_COLORS.length >= 6);
+}
+/* ---- card portrait gating + SVG reflects params ---- */
+{
+  const env = makeEnv({ legend_av_v1: JSON.stringify(
+    { on: true, skin: '#d2a679', hair: '#1c120c', style: 0, name: 'نجم',
+      face: { jaw: .9, hairCut: 3, beardStyle: 1, eyeColor: '#3a6ea8' } }) });
+  ok('card portrait only for own card',
+    env.FE.cardPortraitHTML({ name: 'نجم' }).includes('<svg') &&
+    env.FE.cardPortraitHTML({ name: 'غيره' }) === '');
+  const svgA = env.FE.faceSVG({ jaw: -1, hairCut: 2, beardStyle: 0 }, { skin: '#d2a679', hair: '#111111' }, 64);
+  const svgB = env.FE.faceSVG({ jaw: 1, hairCut: 3, beardStyle: 1 }, { skin: '#d2a679', hair: '#111111' }, 64);
+  ok('faceSVG differs with params', svgA !== svgB && svgA.startsWith('<svg'));
+}
+
+/* ---- applyTo with fake THREE + fake skinned character ---- */
+function fakeTHREE() {
+  class V3 { constructor(x=0,y=0,z=0){this.x=x;this.y=y;this.z=z}
+    set(x,y,z){this.x=x;this.y=y;this.z=z;return this}
+    copy(v){this.x=v.x;this.y=v.y;this.z=v.z;return this}
+    applyMatrix4(){return this} }
+  class Euler { set(x,y,z){this.x=x;this.y=y;this.z=z;return this} }
+  class Quat { setFromEuler(){return this} copy(){return this} invert(){return this} multiply(){return this} }
+  class M4 { compose(p,q,s){this._p=p;this._s=s;return this}
+    copy(m){this._p=m._p;this._s=m._s;return this} invert(){return this}
+    multiply(m){this._p=m._p;this._s=m._s;return this}
+    decompose(p,q,s){ if(this._p)p.copy(this._p); if(this._s)s.copy(this._s); return this} }
+  class Geo { constructor(){this.index={};this.attributes={
+      position:{array:new Float32Array(36)},normal:{array:new Float32Array(36)}}}
+    clone(){return new Geo()} applyMatrix4(){return this}
+    toNonIndexed(){return this} setAttribute(){} computeBoundingSphere(){} dispose(){} }
+  class Mat { constructor(o){Object.assign(this,o)} dispose(){} }
+  class Obj { constructor(){this.children=[];this.userData={};this.visible=true;
+      this.position=new V3();this.scale=new V3(1,1,1);this.quaternion=new Quat();
+      this.matrixWorld=new M4();this.name=''}
+    add(c){c.parent=this;this.children.push(c);return this}
+    remove(c){this.children=this.children.filter(x=>x!==c);c.parent=null}
+    traverse(fn){fn(this);this.children.slice().forEach(c=>c.traverse&&c.traverse(fn))}
+    updateMatrixWorld(){}
+    getWorldQuaternion(q){return q} getWorldPosition(v){return v.set(0,1.55,0)}
+    getWorldScale(v){return v.set(1,1,1)} }
+  class Mesh extends Obj { constructor(g,m){super();this.isMesh=true;this.geometry=g;this.material=m} }
+  class Group extends Obj {}
+  return { Vector3:V3, Euler, Quaternion:Quat, Matrix4:M4, BufferGeometry:Geo,
+    SphereGeometry:Geo, BoxGeometry:Geo, CylinderGeometry:Geo, ConeGeometry:Geo,
+    Float32BufferAttribute:class{constructor(a){this.array=a}},
+    MeshStandardMaterial:Mat, Mesh, Group };
+}
+function fakeCharacter(THREE) {
+  const root = new THREE.Group(); root.name = 'player';
+  const head = new THREE.Group(); head.isBone = true; head.name = 'Head_12';
+  root.add(head);
+  // skinned body: 200 verts on a head-sized ellipsoid, all weighted to head (bone idx 1)
+  const N = 200, pos = [];
+  for (let i = 0; i < N; i++) {
+    const t = i / N * Math.PI * 2, y = -0.14 + (i % 20) / 19 * 0.30;
+    pos.push([Math.cos(t) * .098, 1.62 + y, Math.sin(t) * .105]);
+  }
+  const attr = vals => ({ count: N, getX: i => vals[i][0], getY: i => vals[i][1],
+    getZ: i => vals[i][2], getW: () => 0 });
+  const body = new THREE.Mesh(new THREE.BufferGeometry(), { name: 'Body' });
+  body.isSkinnedMesh = true; body.name = 'Object_8';
+  body.skeleton = { bones: [{ name: 'Neck_11' }, head], update() {} };
+  body.geometry.attributes = {
+    position: { count: N },
+    skinIndex: attr(pos.map(() => [1, 0, 0, 0])),
+    skinWeight: attr(pos.map(() => [1, 0, 0, 0])),
+  };
+  body.getVertexPosition = (i, v) => v.set(pos[i][0], pos[i][1], pos[i][2]);
+  root.add(body);
+  const hair = new THREE.Mesh(new THREE.BufferGeometry(), { name: 'Hair' });
+  hair.name = 'Object_12'; root.add(hair);
+  const attached = new THREE.Mesh(new THREE.BufferGeometry(), { name: 'HairMat' });
+  attached.name = 'HairStyle_curly'; head.add(attached);
+  return { root, head, hair, attached };
+}
+{
+  const env = makeEnv({ legend_av_v1: JSON.stringify(
+    { on: true, skin: '#c68642', hair: '#151515', style: 6, name: 'نجم',
+      face: { jaw: .8, faceWid: .5, hairCut: 13, beardStyle: 1, eyeColor: '#3a6ea8' } }) });
+  const THREE = fakeTHREE();
+  const { root, head, hair, attached } = fakeCharacter(THREE);
+  ok('applyTo succeeds on skinned character', env.FE.applyTo(root, THREE) === true);
+  const grp = head.children.find(c => c.name === 'FaceEditor');
+  ok('face group parented to Head bone', !!grp);
+  ok('merged meshes per material (<=9 draw calls)', grp && grp.children.length >= 5 && grp.children.length <= 9,
+    grp && grp.children.length + ' meshes');
+  ok('original + attached hair hidden', hair.visible === false && attached.visible === false);
+  ok('head bone widened by faceWid/jaw', head.scale.x > 1.05, 'sx=' + head.scale.x.toFixed(3));
+  ok('face group placed at measured head', grp && Math.abs(grp.position.y - (1.62 + .16 - .11)) < .08,
+    grp && 'y=' + grp.position.y.toFixed(3));
+  // idempotent re-apply: no stacking, no scale compounding
+  const sx1 = head.scale.x;
+  env.FE.applyTo(root, THREE);
+  ok('re-apply does not stack groups',
+    head.children.filter(c => c.name === 'FaceEditor').length === 1);
+  ok('re-apply does not compound head scale', Math.abs(head.scale.x - sx1) < 1e-9);
+  // reset path restores hair + base scale
+  ok('applyTo(null face) resets', env.FE.applyTo(root, THREE, null) === true);
+  ok('reset removes group, restores hair + scale',
+    !head.children.some(c => c.name === 'FaceEditor') &&
+    hair.visible === true && Math.abs(head.scale.x - 1) < 1e-9);
+  // no head bone -> false, no throw
+  ok('applyTo without head returns false', env.FE.applyTo(new THREE.Group(), THREE) === false);
+}
+
+console.log(fails ? `\n${fails} FAILURES` : '\nALL PASS');
+process.exit(fails ? 1 : 0);
