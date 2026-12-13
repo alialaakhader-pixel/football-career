@@ -790,8 +790,10 @@ try{if(window.PERS)PERS.drift(res==='W'?'win':res==='L'?'loss':'praise')}catch(e
  const resTxt=res==='W'?'فوز':res==='L'?'خسارة':'تعادل';
  const line=`${fx.home?c.name+' '+hs+' - '+as+' '+opp.name:opp.name+' '+hs+' - '+as+' '+c.name}`;
  S.lastMatch=`${line}<br>${resTxt} • ${M.g?`⚽×${M.g} `:''}${M.a?`🅰️×${M.a} `:''}${M.f?`🟨×${M.f} `:''}تقييم <b>${M.rt}</b>`;
+ try{if(window.CAREER_DEPTH)CAREER_DEPTH.onMatch(S,{gf:tg,ga:og,goals:M.g,assists:M.a,rating:M.rt,starter:M.starter,minutes:M.starter?90:30,stats:M.stats})}catch(e){}
  S.week++;S.energy=cl(S.energy+32,0,100);S.trained=false;S.money+=S.wage;
  if(S.injury>0)S.injury--;
+ try{if(window.CAREER_DEPTH)CAREER_DEPTH.onWeek(S)}catch(e){}
  save();
  // result screen
  $('#nav').style.display='none';
@@ -804,6 +806,7 @@ try{if(window.PERS)PERS.drift(res==='W'?'win':res==='L'?'loss':'praise')}catch(e
 
 /* ============ season end ============ */
 function endSeason(){
+ try{if(window.CAREER_DEPTH)CAREER_DEPTH.onSeasonEnd(S)}catch(e){}
  const c=myClub(),t=sorted(),pos=t.findIndex(x=>x.id===c.id)+1;
  const avg=S.st.apps?+(S.st.rat/S.st.apps).toFixed(1):0;
  S.hist.push({age:S.age,club:c.name,apps:S.st.apps,g:S.st.goals,a:S.st.ast,r:avg});
@@ -1473,6 +1476,8 @@ function liveStep0(dt){
   if(c&&B.own&&B.own.t===0&&B.own!==c)requestPass(c);
   else if((!B.own||B.own.t!==0)&&(M.pressCd||0)<=0){M.pressT=1.6;M.pressCd=4.5;flash(B.own?'🔥 ضغط جماعي!':'🔥 اضغطوا على الكرة!')}
   else if((M.pressCd||0)>0&&M.flT<=0)flash('🔥 الضغط بيتجهّز…')}
+ if(IN.proSkill){const _ps=IN.proSkill;IN.proSkill=null;if(B.own===c){try{const r=window.PSK?PSK.trySkill(M,c,_ps.id,{input:CI,sprinting:IN.sprint,PW,PH,hooks:{onEvent:e=>{if(c.t===0){flash((e.quality==='perfect'?'🌟 ':e.quality==='success'?'✨ ':'')+e.name+(e.beat?'! تخطّيت '+e.beat:'!'));beep(e.quality==='fail'||e.quality==='loose'?220:760,.09)}}}}):{ok:false};if(!r.ok&&r.reason==='no-context')skillMove(c,null,CI,IN.sprint);else if(!r.ok&&(r.reason==='cooldown'||r.reason==='shared-cooldown')&&M.flT<=0)flash('⏳ المهارة بتتجهّز…')}catch(e){skillMove(c,null,CI,IN.sprint)}}}
+ if(window.PSK)try{PSK.tick(M,dt)}catch(e){}
  if(IN.skill2){const m=IN.skill2;IN.skill2=null;if(B.own===c&&c.skCd<=0)skillMove(c,m,CI,IN.sprint)}
  if(IN.sk1){IN.sk1=false;if(B.own===c&&c.skCd<=0)skillMove(c,null,CI,IN.sprint)}
   /* touch skill button: tap = contextual, hold >=380ms = chosen skill, double tap = chained roulette.
@@ -2625,7 +2630,7 @@ function avatarScreen(){
  <label>لون طقم اللاعب</label><div class="chips" id="avkit"><div class="chip" data-k="#26c06a" style="background:#26c06a;width:38px;height:38px;padding:0"></div><div class="chip" data-k="#e03131" style="background:#e03131;width:38px;height:38px;padding:0"></div><div class="chip" data-k="#2f6df0" style="background:#2f6df0;width:38px;height:38px;padding:0"></div><div class="chip" data-k="#f2c200" style="background:#f2c200;width:38px;height:38px;padding:0"></div><div class="chip" data-k="#8a4fff" style="background:#8a4fff;width:38px;height:38px;padding:0"></div><div class="chip" data-k="#ffffff" style="background:#ffffff;width:38px;height:38px;padding:0"></div><div class="chip" data-k="#111111" style="background:#111111;width:38px;height:38px;padding:0"></div></div><label>الطول</label><input type="range" id="ht" min="90" max="112" value="${Math.round(A.h*100)}">
  <label>البنية</label><div class="chips" id="bd">${[['نحيف',.9],['عادي',1],['قوي',1.12]].map(([n,v])=>`<div class="chip ${v===A.b?'on':''}" data-k="${v}">${n}</div>`).join('')}</div>
  <div class="grid2"><div><label>الاسم على القميص</label><input id="nm2" maxlength="12" value="${A.name}"></div><div><label>رقم القميص</label><input id="nu" type="number" min="1" max="99" value="${A.num}"></div></div>
- <button class="btn" id="sv">💾 حفظ المجسم</button><button class="btn dark" id="bk2">رجوع</button></div>`;
+ <button class="btn alt" id="wdrobe">👔 خزانة الملابس والسكنات</button><button class="btn" id="sv">💾 حفظ المجسم</button><button class="btn dark" id="bk2">رجوع</button></div>`;
  let ultraOn=false,ukit='#26c06a';const showU=()=>{if(stopPv)stopPv();$('#pvn').textContent='جارِ تحميل النموذج...';stopPv=G3D.previewUltra($('#pv'),ukit,ok=>{$('#pvn').textContent=ok?'':'تعذر تحميل النموذج'})};
  $('#ultra').onclick=()=>{if(!window.G3D||!G3D.ready){toast('3D غير متاح');return}ultraOn=true;showU();$('#pv').scrollIntoView({behavior:'smooth'})};
  $('#ukit').onclick=e=>{const c=e.target.closest('.chip');if(!c)return;ukit=c.dataset.k;if(window.G3D&&G3D.ready){ultraOn=true;showU()}};
@@ -2636,6 +2641,7 @@ function avatarScreen(){
  $('#kid').onclick=()=>{Object.assign(A,{skin:'#e8c49a',hair:'#2a1a10',style:0,h:.9,b:.9,num:68});avatarScreen();toast('تم تطبيق الشخصية ✔ اضغط حفظ')};
  $('#ht').oninput=e=>{A.h=e.target.value/100;redraw()};
  $('#nm2').oninput=e=>A.name=e.target.value;$('#nu').oninput=e=>A.num=cl(+e.target.value||10,1,99);
+ const _wd=$('#wdrobe');if(_wd)_wd.onclick=()=>{if(window.WARDROBE)WARDROBE.open();else toast('الخزانة بتتحمّل…')};
  $('#sv').onclick=()=>{A.on=true;A.name=$('#nm2').value;A.num=cl(+$('#nu').value||10,1,99);localStorage.setItem(AVK,JSON.stringify(A));toast('تم حفظ مجسمك ✔');homeScreen()};
  $('#bk2').onclick=()=>{if(stopPv)stopPv();homeScreen()};
  redraw()}
@@ -2846,7 +2852,7 @@ body.matchOn #el6Build{bottom:118px;left:8px;opacity:.9}
 #mh0,#mh1,#mh2{text-shadow:0 2px 8px #000c}
 #mo .mbtn, #mo button{backdrop-filter:blur(4px)}
 </style>
-<div id="el6Build">EL6 AAA • v2026.12.13-17</div>
+<div id="el6Build">EL6 AAA • v2026.12.13-18</div>
 <script>window.EL6_BUILD='2026.12.13-15';</script>
 <script src="face-editor.js?v=aaa-20261213-16"></script>
 <script src="audit-core.js?v=aaa-20261213-7"></script>
@@ -2855,5 +2861,6 @@ body.matchOn #el6Build{bottom:118px;left:8px;opacity:.9}
 <script src="perf.js?v=aaa-20261213-16"></script>
 <script src="pro-skills.js?v=aaa-20261213-16"></script>
 <script src="wardrobe.js?v=aaa-20261213-16"></script>
+<script>try{if(window.PERF)PERF.start({targetFps:60})}catch(e){}</script>
 </body>
 </html>

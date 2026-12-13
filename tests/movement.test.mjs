@@ -225,7 +225,7 @@ ok('flick map includes through button', ui4.includes("through:{up:['hlob'"));
 ok('flick right on pass = short pass', ui4.includes("right:['short','قصيرة']"));
 ok('flick through routes to pass2', ui4.includes("f.act==='through')IN.pass2=m"));
 ok('script versions bumped for cache busting', idx.includes('aaa-20261213-7'));
-ok('visible build badge', idx.includes('EL6 AAA') && idx.includes('v2026.12.13-17'));
+ok('visible build badge', idx.includes('EL6 AAA') && idx.includes('v2026.12.13-18'));
 ok('broadcast camera default', g3d.includes('[19,31,0,7]') && g3d.includes('legend_cm_v4'));
 ok('checker mow pitch', g3d.includes('(i+j)%2'));
 ok('sky dome present', g3d.includes('SphereGeometry(380'));
