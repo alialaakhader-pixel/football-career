@@ -114,7 +114,7 @@ window.rHub=function(){
  <div class="vs">${(fx.home?[c,opp]:[opp,c]).map((t,i)=>`${i?'<b>VS</b>':''}<div class="tm">${clubBadge(t,64)}<div>${t.name}</div><small>قوة ${t.str}</small></div>`).join('')}</div>
  <div style="font-size:12px;color:#9fe3c0;margin-top:10px">${inj?'🤕 مصاب — '+S.injury+' أسابيع':'لياقتك '+Math.round(S.energy)+'%'}</div></div>`:`<div class="pn mt nb"><h4>انتهى الموسم</h4><button class="ch on" id="endS">ملخص الموسم ▶</button></div>`;
  app.innerHTML=`${fxStrip()}<div class="dg"><div>${miniTable()}${S.lastMatch?`<div class="pn nb" style="margin-top:12px"><h4>آخر مباراة</h4><div style="font-size:12px;text-align:center">${S.lastMatch}</div></div>`:''}</div>
- <div>${pr}<div class="pn nb"><h4>أهداف الموسم من المدرب</h4>${objectives()||'<div class="mut" style="text-align:center">-</div>'}</div><div style="height:12px"></div>${mid}<div style="height:12px"></div><div class="pn nb nw"><h4>آخر الأخبار • القيمة السوقية ${fmtVal()}</h4>${newsList()}</div></div>
+ <div>${pr}<div class="pn nb"><h4>أهداف الموسم من المدرب</h4>${objectives()||'<div class="mut" style="text-align:center">-</div>'}</div><div style="height:12px"></div>${tipPanel()}<div style="height:12px"></div>${mid}<div style="height:12px"></div><div class="pn nb nw"><h4>آخر الأخبار • القيمة السوقية ${fmtVal()}</h4>${newsList()}</div></div>
  <div>${playerCard()}${sp}</div></div>
  <button class="go" id="cont" ${fx?'':'style="display:none"'}>${inj?'تخطي الأسبوع':'كمّل'}<small>${fx?(fx.home?c.name+' ضد '+opp.name:opp.name+' ضد '+c.name):''}</small></button>`;
  bindExtra();
@@ -126,10 +126,10 @@ function fmtVal(){const v=Math.round(Math.pow(me()/10,4)*0.6+S.fame*40);return '
 
 window.rProfile=function(){
  const sp=S.skp||0;
- const rows=ATTRS.map(([k,n])=>`<div class="ar"><span>${n}</span><div class="bb"><i style="width:${S.a[k]}%"></i></div><b>${Math.round(S.a[k])}</b><button class="sb" data-up="${k}" ${sp>0&&S.a[k]<99?'':'disabled'}>تطوير ⭐1</button><button class="sb t" data-tr="${k}" ${S.trained||S.injury>0?'disabled':''}>تمرين</button></div>`).join('');
+ const rows=ATTRS.map(([k,n])=>`<div class="ar"><span>${n}</span><div class="bb"><i style="width:${S.a[k]}%;background:${S.a[k]>=80?'linear-gradient(90deg,#ffd23f,#ff9d2e)':S.a[k]>=65?'linear-gradient(90deg,#35d06a,#c6ff3d)':S.a[k]>=50?'linear-gradient(90deg,#4aa3ff,#19e3ff)':'linear-gradient(90deg,#ff5d6c,#ff9d2e)'}"></i></div><b style="color:${S.a[k]>=80?'#ffd23f':S.a[k]>=65?'#c6ff3d':S.a[k]>=50?'#9fd0ff':'#ff8a96'}">${Math.round(S.a[k])}</b><button class="sb" data-up="${k}" ${sp>0&&S.a[k]<99?'':'disabled'}>تطوير ⭐1</button><button class="sb t" data-tr="${k}" ${S.trained||S.injury>0?'disabled':''}>تمرين</button></div>`).join('');
  const mvs=[['ستيب أوفر',0],['روليت',0],['سحب الكورة',1],['ستيب أوفر مزدوج',2],['إلاستيكو',4],['سحب وولف',5],['لفة كرويف',7],['رينبو فليك',9]];
  app.innerHTML=`<div class="pl"><div><div class="pn nb" style="margin-bottom:12px"><h4 style="text-align:right;font-size:18px;color:#fff">لاعبي</h4><div style="font-size:13px;color:#aab6d8">كل مباراة تعطيك نقاط مهارة (+1 للمشاركة، +1 للهدف، +1 للفوز). استخدمها لتطوير مهارة بعينها، أو تدرّب مرة واحدة في الأسبوع. <b style="color:#ffd23f">نقاط المهارة: ${sp}</b></div></div>
- <div class="pn nb">${rows}<div class="ar" style="grid-template-columns:62px 1fr 30px 160px"><span>⚡ قوى</span><div></div><span></span><span style="font-size:11px;color:#8d9bc4">تُفتح من الأسفل</span></div>
+ <div class="pn nb"><div class="hint2">🎯 أضعف مهارة عندك: <b>${ATTRS.reduce((m,a)=>S.a[a[0]]<S.a[m[0]]?a:m,ATTRS[0])[1]}</b> — درّبها الأسبوع ده أو طوّرها بنقطة مهارة. الألوان: <span style="color:#ffd23f">ذهبي 80+</span> • <span style="color:#c6ff3d">أخضر 65+</span> • <span style="color:#9fd0ff">أزرق 50+</span></div>${rows}<div class="ar" style="grid-template-columns:62px 1fr 30px 160px"><span>⚡ قوى</span><div></div><span></span><span style="font-size:11px;color:#8d9bc4">تُفتح من الأسفل</span></div>
  <div style="font-size:13px;font-weight:800;margin-top:10px">⚡ القوى الخارقة</div>${[['ss',2],['tb',2],['mg',3]].map(([k,c])=>{const has=(S.pws||[]).includes(k);return `<div class="ar" style="grid-template-columns:1fr 100px"><b>${PWN[k][0]} ${PWN[k][1]}</b>${has?'<span style="color:#c6ff3d">مفعّلة ✅</span>':`<button class="sb" data-pw="${k}" ${sp>=c?'':'disabled'}>فتح ⭐${c}</button>`}</div>`}).join('')}
  <div class="mv">${mvs.map(([n,l])=>`<span class="${me()>=l*6+40?'on':''}">${me()>=l*6+40?'✓ ':'🔒 '}${n}</span>`).join('')}</div></div></div>
  <div>${playerCard()}<div style="height:10px"></div><button class="ch" id="av1" style="width:100%">🧍 مجسم لاعبي</button><button class="ch" id="rs" style="width:100%;margin-top:8px;background:#5a1023">حذف المسيرة</button></div></div>`;
@@ -144,7 +144,7 @@ const _train=window.train;
 
 window.rTable=function(){
  const t=sorted();
- app.innerHTML=`<div class="pl" style="grid-template-columns:1.6fr 1fr"><div class="pn nb"><h4 style="text-align:right;font-size:17px;color:#fff">${TIERS[myClub().tier]} — الموسم ${S.season}</h4><table class="lt" style="font-size:14px"><tr style="color:#8d9bc4"><td>#</td><td>النادي</td><td>لعب</td><td>له</td><td>عليه</td><td>+/-</td><td>نقاط</td></tr>${t.map((c,i)=>`<tr class="${c.id===S.club?'me':''}"><td>${i+1}</td><td><span style="color:${c.kit}">●</span> ${c.name}</td><td>${c.pl}</td><td>${c.gf}</td><td>${c.ga}</td><td>${c.gf-c.ga}</td><td><b>${c.pts}</b></td></tr>`).join('')}</table><div class="mut" style="margin-top:8px;font-size:12px">الأول يصعد/يتوّج • الأخير يهبط (باستثناء الدرجة الأدنى)</div></div>
+ app.innerHTML=`<div class="pl" style="grid-template-columns:1.6fr 1fr"><div class="pn nb"><h4 style="text-align:right;font-size:17px;color:#fff">${TIERS[myClub().tier]} — الموسم ${S.season}</h4><table class="lt" style="font-size:14px"><tr style="color:#8d9bc4"><td>#</td><td>النادي</td><td>لعب</td><td>له</td><td>عليه</td><td>+/-</td><td>نقاط</td></tr>${t.map((c,i)=>`<tr class="${c.id===S.club?'me':''} ${i===0?'pro':i===t.length-1?'rel':''}"><td>${i+1}</td><td><span style="color:${c.kit}">●</span> ${c.name}</td><td>${c.pl}</td><td>${c.gf}</td><td>${c.ga}</td><td>${c.gf-c.ga}</td><td><b>${c.pts}</b></td></tr>`).join('')}</table><div class="mut" style="margin-top:8px;font-size:12px"><span style="color:#35d06a">▎</span> الأول يصعد/يتوّج • <span style="color:#ff5d6c">▎</span> الأخير يهبط (باستثناء الدرجة الأدنى) • <span style="color:#c6ff3d">■</span> فريقك</div></div>
  <div>${fxStrip().replace('class="fxs"','class="fxs" style="flex-direction:column;overflow:visible"')}</div></div>`;topbar()};
 
 window.rHistory=function(){
@@ -189,15 +189,15 @@ function prep(){
  app.classList.add('c2');
  app.innerHTML=`<div class="mp"><div class="tp"><button class="ch" id="bk">رجوع ›</button><div class="tpn">${TIERS[c.tier]} — الجولة ${S.week+1}</div><span class="mut" style="font-size:13px">${fx.home?'على أرضك':'خارج الأرض'} • لياقة ${Math.round(S.energy)}%</span></div>
  <div class="big2">${(fx.home?[c,opp]:[opp,c]).map((t,i)=>`${i?'<b>VS</b>':''}<div class="tm">${clubBadge(t,76)}<div style="margin-top:8px">${t.name}</div><small>تقييم ${t.str}</small></div>`).join('')}</div>
- <div class="pn nb" style="margin-bottom:12px"><h4>1) تدريب الأسبوع ${trained?'✅':'(اختر واحد)'}</h4><div class="tr">${ATTRS.map(([k,n])=>`<button class="ch" data-tr="${k}" ${trained?'disabled':''}>${n}</button>`).join('')}<button class="ch" data-tr="rest" ${trained?'disabled':''}>😴 راحة</button></div></div>
+ <div class="pn nb" style="margin-bottom:12px"><h4>1) تدريب الأسبوع ${trained?'✅':'(اختر واحد)'}</h4><div class="hint2">${trained?'تمام، تدريب الأسبوع خلص — جاهز للمباراة 💪':'التدريب مرة واحدة في الأسبوع: اختر المهارة الأهم لمركزك، أو «😴 راحة» لو لياقتك قليلة.'}</div><div class="tr">${ATTRS.map(([k,n])=>`<button class="ch" data-tr="${k}" ${trained?'disabled':''}>${n}</button>`).join('')}<button class="ch" data-tr="rest" ${trained?'disabled':''}>😴 راحة</button></div></div>
  <div class="ctl"><div class="gp"><span>التحكم</span><button class="ch ${opts.ctl?'':'on'}" data-o="ctl:0">لاعبي بس</button><button class="ch ${opts.ctl?'on':''}" data-o="ctl:1">الفريق كله</button></div><div class="gp"><span>شكل الأزرار</span><button class="ch ${opts.btn?'':'on'}" data-o="btn:0">قديم</button><button class="ch ${opts.btn?'on':''}" data-o="btn:1">جديد</button></div><div class="gp"><span>التسلل</span><button class="ch ${opts.aid?'on':''}" data-o="aid:1">شغّال</button><button class="ch ${opts.aid?'':'on'}" data-o="aid:0">مقفول</button></div></div>
  <div class="c3"><div class="pn nb"><h4>تعليمات المدرب ليك</h4>${tips.map(t=>`<div style="font-size:13px;margin:6px 0">• ${t}</div>`).join('')}</div><div class="pn nb"><h4>خطتنا: ${plan.split(':')[0]}</h4><div style="font-size:13px;text-align:center">${plan.split(':')[1]||''}</div></div></div>
  <div style="display:flex;gap:12px;justify-content:center;align-items:center;flex-wrap:wrap"><button class="ch" id="sk" ${trained?'':'disabled'}>⚡ لحظات المباراة (سريع)</button></div>
- <button class="play" id="pl" ${trained?'':'disabled'}>العب الماتش</button></div>`;
+ <button class="play" id="pl" ${trained?'':'disabled'}>العب الماتش</button>${trained?'':'<div class="hint2" style="text-align:center;margin-top:8px">👆 اختر تدريب الأسبوع أولًا عشان تفتح المباراة</div>'}</div>`;
  $('#bk').onclick=()=>{S.tab='hub';render()};
  app.querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>{train(b.dataset.tr);prep()});
  app.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const[k,v]=b.dataset.o.split(':');opts[k]=+v;localStorage.setItem('legend_prep',JSON.stringify(opts));prep()});
- $('#sk').onclick=playMatch;$('#pl').onclick=playLiveCareer;
+ $('#sk').onclick=()=>{loadTip();playMatch()};$('#pl').onclick=()=>{loadTip();playLiveCareer()};
 }
 window.prep=prep;
 
@@ -240,6 +240,70 @@ const mx2=mm.getContext('2d');
  mx2.strokeStyle='#ffffff55';mx2.strokeRect(1,1,W-2,H-2);mx2.beginPath();mx2.moveTo(W/2,0);mx2.lineTo(W/2,H);mx2.stroke();
  LM.P.forEach((p,i)=>{mx2.fillStyle=p.t?'#ff5d5d':'#ffd23f';mx2.beginPath();mx2.arc(p.y*sy,p.x*sx,p.user?3:2,0,7);mx2.fill();if(i===LM.ctrl){mx2.strokeStyle='#fff';mx2.stroke()}});
  mx2.fillStyle='#fff';mx2.beginPath();mx2.arc(LM.ball.y*sy,LM.ball.x*sx,2,0,7);mx2.fill()})();
+
+
+/* ===== ui2 round 2: presentation polish, coach tips, loading tips ===== */
+const css2=document.createElement('style');css2.textContent=`
+.pn{box-shadow:0 10px 28px #0007,inset 0 1px 0 #ffffff14}
+.pn h4{letter-spacing:.2px}
+.mt{background:radial-gradient(ellipse at 50% -20%,#1e5c3d,#0a1a22 75%)!important}
+.mt .vs b{font-size:15px;background:#ffffff14;border:1px solid #ffffff2a;border-radius:999px;padding:4px 12px;color:#eaffea}
+.fxc{transition:transform .15s,border-color .15s}.fxc:hover{transform:translateY(-2px);border-color:#3a4f96}
+.fxc.cur{border-color:#c6ff3d;box-shadow:0 0 0 1px #c6ff3d66,0 6px 18px #0008}
+.lt tr:nth-child(even) td{background:#ffffff06}
+.lt tr:hover td{background:#ffffff0d}
+.lt tr.me:hover td{background:#c6ff3d}
+.lt tr.rel td:first-child{box-shadow:inset 3px 0 #ff5d6c}
+.pr i,.ar .bb i{border-radius:4px;transition:width .6s ease}
+.pc{box-shadow:0 14px 34px #000a,inset 0 1px 0 #ffffff33}
+.pc:after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,#ffffff22 48%,transparent 62%);pointer-events:none}
+.ch{transition:transform .12s,background .15s,box-shadow .15s}
+.ch:hover:not([disabled]){transform:translateY(-1px);box-shadow:0 6px 16px #0007}
+.ch:active:not([disabled]){transform:scale(.97)}
+.ch[disabled]{opacity:.38;cursor:not-allowed}
+.ch:focus-visible,.sb:focus-visible,.go:focus-visible,.play:focus-visible,#tn .lk button:focus-visible{outline:2px solid #19e3ff;outline-offset:2px}
+.sb{transition:transform .12s,filter .15s}.sb:hover:not([disabled]){filter:brightness(1.25)}
+.go,.mp .play{transition:filter .15s,transform .15s}
+.go:hover,.mp .play:hover:not([disabled]){filter:brightness(1.08)}
+.mp .play[disabled]{filter:grayscale(.6)}
+.hint2{font-size:12.5px;color:#aab6d8;line-height:1.8;margin:2px 0 8px}
+.tip2{background:linear-gradient(135deg,#14240f,#0d1530);border:1px solid #3d5a1e;border-radius:14px;padding:12px 14px}
+.tip2 h4{margin:0 0 4px;font-size:13px;color:#c6ff3d}
+.tip2 div{font-size:13.5px;line-height:1.9;color:#e8f3d8}
+#loadTip2{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:96;max-width:88vw;box-sizing:border-box;background:#05080fe8;border:1px solid #c6ff3d66;border-radius:14px;padding:12px 18px;text-align:center;direction:rtl;color:#fff;pointer-events:none;opacity:0;transition:opacity .25s;box-shadow:0 10px 30px #000a}
+#loadTip2 b{display:block;color:#c6ff3d;font-size:14px;margin-bottom:2px}
+#loadTip2 span{font-size:13.5px;line-height:1.8;color:#d6defa}
+@media (prefers-reduced-motion:reduce){.fxc,.ch,.pr i,.ar .bb i{transition:none}}
+@media(max-width:760px){#tn .lk{overflow-x:auto;scrollbar-width:none}#tn .lk button{padding:14px 9px 11px;font-size:14px;white-space:nowrap}}
+`;
+document.head.appendChild(css2);
+const TIPS2=[
+'مرّر الكورة بدري قبل ما الضغط يقفل عليك — التمريرة السريعة بتفتح الملعب كله.',
+'الركض السريع بيستهلك لياقتك؛ استخدمه في اللحظة الصح بس، مش طول الماتش.',
+'سدّد من زاوية مفتوحة بدل التسديد في الزحمة — فرصة أهدى = هدف أقرب.',
+'طوّر أضعف مهارة عندك الأول؛ نقطة واحدة فيها بتفرق أكتر من نقطة في أقوى مهارة.',
+'تابع أهداف المدرب في الرئيسية: تحقيقها بيرفع ثقته فيك وفرص مشاركتك.',
+'لو لياقتك قليلة قبل ماتش مهم، «راحة» في تدريب الأسبوع أذكى من تدريب زيادة.',
+'المراوغة في نص الملعب مخاطرة، وعلى الجنب فرصة — اختار مكانك صح.',
+'بعد كل ماتش بص على إحصائياتك: تسديداتك وتمريراتك بيقولولك تطوّر إيه الأسبوع الجاي.'];
+function tipPanel(){
+ let t=null;
+ if(S.injury>0)t='إصابتك لسه '+S.injury+' أسبوع — ركّز على التعافي، واشتري أخصائي تغذية من الموبايل لو عايز ترجع أسرع.';
+ else if(S.energy<45)t='لياقتك '+Math.round(S.energy)+'% بس! فكّر في «راحة» في تدريب الأسبوع أو زيارة أخصائي التعافي قبل الماتش.';
+ else if((S.skp||0)>0)t='عندك '+S.skp+' نقطة مهارة لسه ما استخدمتهاش — ادخل «لاعبي» وطوّر مهارة أو افتح قوة خارقة.';
+ else if(S.form<45)t='فورمتك نازلة شوية ('+Math.round(S.form)+') — ماتش كويس واحد بيرجعها، العب ببساطة: مرّر وسدّد في المضمون.';
+ else if(!S.trained)t='لسه ما اتدربتش الأسبوع ده — اضغط «كمّل» واختر تدريبك قبل المباراة.';
+ if(!t)t=TIPS2[((S.week||0)+(S.season||1)*3)%TIPS2.length];
+ return `<div class="tip2"><h4>💡 نصيحة المدرب</h4><div>${t}</div></div>`}
+let loadTipT=0;
+function loadTip(){
+ let d=document.getElementById('loadTip2');
+ if(!d){d=document.createElement('div');d.id='loadTip2';document.body.appendChild(d)}
+ const t=TIPS2[Math.floor(Math.random()*TIPS2.length)];
+ d.innerHTML='<b>⚽ جارٍ تجهيز الملعب…</b><span>💡 '+t+'</span>';
+ requestAnimationFrame(()=>{d.style.opacity='1'});
+ clearTimeout(loadTipT);loadTipT=setTimeout(()=>{d.style.opacity='0'},3400)}
+window.__loadTip=loadTip;
 
 const oldRender=window.render;
 window.render=function(){

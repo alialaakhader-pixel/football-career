@@ -17,7 +17,12 @@
  #cine.on .bar{width:min(190px,42vw)}
  #cine.s1 .l1,#cine.s2 .l2{opacity:1;transform:none}
  #cine.s3 .season{opacity:1}
- #cine .skip{position:absolute;bottom:17px;left:50%;transform:translateX(-50%);background:#ffffff12;border:1px solid #ffffff42;color:#e8edf6;font:inherit;font-size:12px;padding:9px 20px;border-radius:24px;cursor:pointer;backdrop-filter:blur(8px);opacity:0;transition:opacity .5s}
+ #cine:before,#cine:after{content:'';position:absolute;left:0;right:0;height:7vh;background:#000;z-index:3;transition:height 1.1s cubic-bezier(.2,.8,.2,1)}
+ #cine:before{top:0}#cine:after{bottom:0}
+ #cine.out:before,#cine.out:after{height:0}
+ #cine .nm{background:linear-gradient(180deg,#fff 30%,#f3dfae);-webkit-background-clip:text;background-clip:text;color:transparent}
+ #cine .skip{z-index:4;position:absolute;bottom:17px;left:50%;transform:translateX(-50%);background:#ffffff12;border:1px solid #ffffff42;color:#e8edf6;font:inherit;font-size:12px;padding:9px 20px;border-radius:24px;cursor:pointer;backdrop-filter:blur(10px);opacity:0;transition:opacity .5s,background .2s,transform .15s;box-shadow:0 12px 34px #000a,inset 0 1px 0 #ffffff33}
+ #cine .skip:hover{background:#ffffff26}#cine .skip:active{transform:translateX(-50%) scale(.95)}
  #cine.on .skip{opacity:1}
  @media(max-height:520px){#cine .wrap{padding-bottom:7vh}#cine .l2{margin-top:5px}#cine .season{margin-top:8px}}
  `;
