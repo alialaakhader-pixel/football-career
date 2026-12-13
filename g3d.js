@@ -248,7 +248,7 @@ function fixArms(c){
    const ch=b.children.find(x=>x.isBone);if(!ch)continue;
    b.getWorldPosition(_fa1);ch.getWorldPosition(_fa2);_fa2.sub(_fa1);
    if(_fa2.lengthSq()<1e-8)continue;_fa2.normalize();
-   const target=-0.38;
+   const target=-0.85;
    if(_fa2.y<=target+0.05)continue;
    const ang=Math.asin(Math.max(-1,Math.min(1,_fa2.y)))-Math.asin(target);
    _fa3.crossVectors(_fa2,_UP);if(_fa3.lengthSq()<1e-8)continue;_fa3.normalize();
