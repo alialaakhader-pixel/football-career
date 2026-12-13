@@ -13,31 +13,18 @@ function kitTex(hex,av){
  const key=hex+(av?JSON.stringify([av.skin,av.hair,av.style]):'');
  if(texCache[key])return texCache[key];
  const img=baseMap.image,w=img.width,h=img.height;const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(img,0,0);
- const id=x.getImageData(0,0,w,h),d=id.data;const kMask=[];
+ const id=x.getImageData(0,0,w,h),d=id.data;
  const tc=new THREE.Color(hex);const th={};tc.getHSL(th);
  const hx=h=>{const n=parseInt(h.slice(1),16);return[n>>16,(n>>8)&255,n&255]};const sk=av?hx(av.skin):0,hr=av?hx(av.hair):0;
  for(let i=0;i<d.length;i+=4){const r=d[i]/255,g=d[i+1]/255,b=d[i+2]/255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b);
   if(b===mx&&b-Math.max(r,g)>.12&&mx-mn>.25){ // blue-ish kit pixel
    const l=(mx+mn)/2,s=mx-mn;
    const col=new THREE.Color().setHSL(th.h,Math.min(1,th.s*(.6+s*.5)),Math.min(.95,Math.max(.05,th.l*(.55+l*.9))));
-   d[i]=col.r*255;d[i+1]=col.g*255;d[i+2]=col.b*255;kMask.push(i);continue}
+   d[i]=col.r*255;d[i+1]=col.g*255;d[i+2]=col.b*255;continue}
   if(av){const R=d[i],Gg=d[i+1],Bb=d[i+2];
    const ds=Math.hypot(R-240,Gg-176,Bb-140),dh=Math.hypot(R-107,Gg-70,Bb-41);
    if(ds<46){const f=(R*.3+Gg*.59+Bb*.11)/(240*.3+176*.59+140*.11);d[i]=Math.min(255,sk[0]*f);d[i+1]=Math.min(255,sk[1]*f);d[i+2]=Math.min(255,sk[2]*f)}
    else if(dh<38&&R>Bb+25){const f=(R*.3+Gg*.59+Bb*.11)/(107*.3+70*.59+41*.11);const t=av.style===2?sk:hr;d[i]=Math.min(255,t[0]*f);d[i+1]=Math.min(255,t[1]*f);d[i+2]=Math.min(255,t[2]*f)}}}
- try{
-  const pat=window.kitPatternFor?window.kitPatternFor(hex):0;
-  if(pat>0&&kMask.length){
-   const sec=new THREE.Color(window.kitSecondaryFor?window.kitSecondaryFor(hex):'#ffffff');
-   for(let mi=0;mi<kMask.length;mi++){const i=kMask[mi],pi=i>>2,px=pi%w,py=(pi/w)|0;
-    let on=false;
-    if(pat===1)on=((px%16)<8);
-    else if(pat===2)on=((py%14)<7);
-    else if(pat===3)on=(((px+py)%44)<15);
-    else if(pat===4)on=(px<w*0.5);
-    if(on){d[i]=sec.r*255;d[i+1]=sec.g*255;d[i+2]=sec.b*255}}
-  }
- }catch(e){}
  x.putImageData(id,0,0);
  const t=new THREE.CanvasTexture(c);t.flipY=baseMap.flipY;t.colorSpace=baseMap.colorSpace;t.anisotropy=2;
  texCache[key]=t;return t}
@@ -227,7 +214,13 @@ function kitTexture(hex){
  const base=new THREE.Color(hex),dark=base.clone().multiplyScalar(.62),lite=base.clone().lerp(new THREE.Color(1,1,1),.35);
  const css=col=>'#'+col.getHexString();
  x.fillStyle=css(base);x.fillRect(0,0,256,256);
- for(let i=0;i<8;i++){x.fillStyle=i%2?css(dark):css(lite);x.globalAlpha=i%2?.34:.16;x.fillRect(i*32,0,32,256)}
+ const _pat=window.kitPatternFor?window.kitPatternFor(hex):0;
+ const _sec=window.kitSecondaryFor?new THREE.Color(window.kitSecondaryFor(hex)):new THREE.Color('#ffffff');
+ if(_pat===1){x.fillStyle=css(_sec);for(let i=0;i<8;i+=2)x.fillRect(i*32,0,32,256)}
+ else if(_pat===2){x.fillStyle=css(_sec);for(let i=0;i<8;i+=2)x.fillRect(0,i*32,256,32)}
+ else if(_pat===3){x.save();x.translate(128,128);x.rotate(-Math.PI/4);x.fillStyle=css(_sec);x.fillRect(-220,-26,440,52);x.restore()}
+ else if(_pat===4){x.fillStyle=css(_sec);x.fillRect(0,0,128,256)}
+ else {for(let i=0;i<8;i++){x.fillStyle=i%2?css(dark):css(lite);x.globalAlpha=i%2?.34:.16;x.fillRect(i*32,0,32,256)}}
  x.globalAlpha=1;x.fillStyle='rgba(255,255,255,.92)';x.fillRect(0,52,256,7);x.fillRect(0,196,256,10);
  x.fillStyle='#e8b94a';x.fillRect(0,62,256,3);x.fillRect(0,209,256,3);
  const vg=x.createLinearGradient(0,0,0,256);vg.addColorStop(0,'rgba(255,255,255,.20)');vg.addColorStop(.5,'rgba(255,255,255,0)');vg.addColorStop(1,'rgba(0,0,0,.28)');x.fillStyle=vg;x.fillRect(0,0,256,256);
