@@ -214,7 +214,13 @@ function kitTexture(hex){
  const base=new THREE.Color(hex),dark=base.clone().multiplyScalar(.62),lite=base.clone().lerp(new THREE.Color(1,1,1),.35);
  const css=col=>'#'+col.getHexString();
  x.fillStyle=css(base);x.fillRect(0,0,256,256);
- for(let i=0;i<8;i++){x.fillStyle=i%2?css(dark):css(lite);x.globalAlpha=i%2?.34:.16;x.fillRect(i*32,0,32,256)}
+ const _pat=window.kitPatternFor?window.kitPatternFor(hex):0;
+ const _sec=window.kitSecondaryFor?new THREE.Color(window.kitSecondaryFor(hex)):new THREE.Color('#ffffff');
+ if(_pat===1){x.fillStyle=css(_sec);for(let i=0;i<8;i+=2)x.fillRect(i*32,0,32,256)}
+ else if(_pat===2){x.fillStyle=css(_sec);for(let i=0;i<8;i+=2)x.fillRect(0,i*32,256,32)}
+ else if(_pat===3){x.save();x.translate(128,128);x.rotate(-Math.PI/4);x.fillStyle=css(_sec);x.fillRect(-220,-26,440,52);x.restore()}
+ else if(_pat===4){x.fillStyle=css(_sec);x.fillRect(0,0,128,256)}
+ else {for(let i=0;i<8;i++){x.fillStyle=i%2?css(dark):css(lite);x.globalAlpha=i%2?.34:.16;x.fillRect(i*32,0,32,256)}}
  x.globalAlpha=1;x.fillStyle='rgba(255,255,255,.92)';x.fillRect(0,52,256,7);x.fillRect(0,196,256,10);
  x.fillStyle='#e8b94a';x.fillRect(0,62,256,3);x.fillRect(0,209,256,3);
  const vg=x.createLinearGradient(0,0,0,256);vg.addColorStop(0,'rgba(255,255,255,.20)');vg.addColorStop(.5,'rgba(255,255,255,0)');vg.addColorStop(1,'rgba(0,0,0,.28)');x.fillStyle=vg;x.fillRect(0,0,256,256);

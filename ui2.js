@@ -97,7 +97,7 @@ function fxStrip(){const fx=S.fixtures||[],a=Math.max(0,Math.min((S.week||0)-1,f
  return `<div class="fxs">${fx.slice(a,a+8).map((f,i)=>{const w=a+i,o=(f&&S.clubs[f.opp])||{name:'—'};return `<div class="fxc ${w===S.week?'cur':''} ${w<S.week?'done':''}"><i>${w===S.week?'التالية':'دوري'}</i><b>${o.name||'—'}</b><s>${dateOf(w)} ${f.home?'• على أرضك':'• خارج'}</s></div>`}).join('')}</div>`}
 
 function miniTable(){const t=sorted(),me2=t.findIndex(x=>x.id===S.club),a=Math.max(0,Math.min(me2-3,t.length-8));
- return `<div class="pn nb"><h4>${TIERS[myClub().tier]} • المركز ${me2+1}</h4><table class="lt">${t.slice(a,a+8).map((c,i)=>`<tr class="${c.id===S.club?'me':''}"><td>${a+i+1}</td><td>${c.name}</td><td>${c.pl}</td><td>${c.pts}</td></tr>`).join('')}</table></div>`}
+ return `<div class="pn nb"><h4>${TIERS[myClub().tier]} • المركز ${me2+1}</h4><table class="lt">${t.slice(a,a+8).map((c,i)=>`<tr class="${c.id===S.club?'me':''}"><td>${a+i+1}</td><td>${window.crestSVG?crestSVG(c.id,c.kit,16,{name:c.name}):c.name}</td><td>${c.pl}</td><td>${c.pts}</td></tr>`).join('')}</table></div>`}
 
 function newsList(){const l=S.log.slice(-6).reverse();const items=l.length?l:['أهلاً بك في '+myClub().name];
  return items.map((t,i)=>`<div><b>${i?'النادي':'المدرب'}:</b> ${String(t).replace(/^\[\d+\]\s*/,'')}</div>`).join('')}
@@ -144,7 +144,7 @@ const _train=window.train;
 
 window.rTable=function(){
  const t=sorted();
- app.innerHTML=`<div class="pl" style="grid-template-columns:1.6fr 1fr"><div class="pn nb"><h4 style="text-align:right;font-size:17px;color:#fff">${TIERS[myClub().tier]} — الموسم ${S.season}</h4><table class="lt" style="font-size:14px"><tr style="color:#8d9bc4"><td>#</td><td>النادي</td><td>لعب</td><td>له</td><td>عليه</td><td>+/-</td><td>نقاط</td></tr>${t.map((c,i)=>`<tr class="${c.id===S.club?'me':''} ${i===0?'pro':i===t.length-1?'rel':''}"><td>${i+1}</td><td><span style="color:${c.kit}">●</span> ${c.name}</td><td>${c.pl}</td><td>${c.gf}</td><td>${c.ga}</td><td>${c.gf-c.ga}</td><td><b>${c.pts}</b></td></tr>`).join('')}</table><div class="mut" style="margin-top:8px;font-size:12px"><span style="color:#35d06a">▎</span> الأول يصعد/يتوّج • <span style="color:#ff5d6c">▎</span> الأخير يهبط (باستثناء الدرجة الأدنى) • <span style="color:#ffd23f">■</span> فريقك</div></div>
+ app.innerHTML=`<div class="pl" style="grid-template-columns:1.6fr 1fr"><div class="pn nb"><h4 style="text-align:right;font-size:17px;color:#fff">${TIERS[myClub().tier]} — الموسم ${S.season}</h4><table class="lt" style="font-size:14px"><tr style="color:#8d9bc4"><td>#</td><td>النادي</td><td>لعب</td><td>له</td><td>عليه</td><td>+/-</td><td>نقاط</td></tr>${t.map((c,i)=>`<tr class="${c.id===S.club?'me':''} ${i===0?'pro':i===t.length-1?'rel':''}"><td>${i+1}</td><td>${window.crestSVG?crestSVG(c.id,c.kit,17,{name:c.name}):'● '+c.name}</td><td>${c.pl}</td><td>${c.gf}</td><td>${c.ga}</td><td>${c.gf-c.ga}</td><td><b>${c.pts}</b></td></tr>`).join('')}</table><div class="mut" style="margin-top:8px;font-size:12px"><span style="color:#35d06a">▎</span> الأول يصعد/يتوّج • <span style="color:#ff5d6c">▎</span> الأخير يهبط (باستثناء الدرجة الأدنى) • <span style="color:#ffd23f">■</span> فريقك</div></div>
  <div>${fxStrip().replace('class="fxs"','class="fxs" style="flex-direction:column;overflow:visible"')}</div></div>`;topbar()};
 
 window.rHistory=function(){
