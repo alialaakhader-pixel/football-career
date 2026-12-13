@@ -235,6 +235,32 @@ function blobShadow(r,op){
  m.rotation.x=-Math.PI/2;m.position.y=.03;m.renderOrder=1;return m}
 const _numTexC={};
 function numTexture(num){if(_numTexC[num])return _numTexC[num];const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');const t=String(num);x.font='900 '+(t.length>1?168:196)+'px Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.lineWidth=26;x.strokeStyle='rgba(8,12,22,.92)';x.strokeText(t,128,134);x.lineWidth=7;x.strokeStyle='#e8b94a';x.strokeText(t,128,134);x.fillStyle='#ffffff';x.fillText(t,128,134);const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=8;_numTexC[num]=tx;return tx}
+
+const _fa1=new THREE.Vector3(),_fa2=new THREE.Vector3(),_fa3=new THREE.Vector3(),_UP=new THREE.Vector3(0,1,0),_fq1=new THREE.Quaternion(),_fq2=new THREE.Quaternion(),_fq3=new THREE.Quaternion();
+/* keep the upper arms from drifting above the shoulder: some mocap/idle poses
+   leave the hands over the head, which reads as a bug on the pitch */
+function fixArms(c){
+ try{
+  if(!c._arms){const L=[];c.o.traverse(n=>{if(n.isBone&&/(Left|Right)Arm/.test(n.name)&&!/Fore|Hand/.test(n.name))L.push(n)});c._arms=L}
+  if(!c._arms.length)return;
+  c.o.updateMatrixWorld(true);
+  for(const b of c._arms){
+   const ch=b.children.find(x=>x.isBone);if(!ch)continue;
+   b.getWorldPosition(_fa1);ch.getWorldPosition(_fa2);_fa2.sub(_fa1);
+   if(_fa2.lengthSq()<1e-8)continue;_fa2.normalize();
+   if(_fa2.y<=0.12)continue;
+   const ang=Math.asin(Math.min(1,_fa2.y))-0.12;
+   _fa3.crossVectors(_fa2,_UP);if(_fa3.lengthSq()<1e-8)continue;_fa3.normalize();
+   _fq1.setFromAxisAngle(_fa3,-ang);
+   b.getWorldQuaternion(_fq2);
+   _fq1.multiply(_fq2);
+   b.parent.getWorldQuaternion(_fq3);
+   b.quaternion.copy(_fq3.invert().multiply(_fq1));
+   b.updateMatrixWorld(true);
+  }
+ }catch(e){}
+}
+
 function makeR(hex,av,num){
  const o=SU.clone(G.rp.scene);const kit=new THREE.Color(hex);const L=kit.r*.3+kit.g*.59+kit.b*.11;
  const kN=(G._n=(G._n||0)+1);const boot=['#151515','#f2f2f2','#ff5a1f','#19c3ff','#c6ff3d','#ff2e88','#ffd21a','#7a2bff'][(kN*3)%8];
@@ -860,7 +886,7 @@ function renderCore(M){
   if(p.skT>0)c.ang+=dt*0;c.g.rotation.order='YXZ';const rw=cl2((sp-42)/48,0,1),ww=sp>12?1-rw:0;
   if(c.q){qAnim(c,p,sp,dt)}else{
   c.run.setEffectiveWeight(rw);c.walk.setEffectiveWeight(sp>12?Math.max(ww,.001):1);
-  const ts=sp>12?cl2(sp/24,.45,3.2):0;c.mixer.timeScale=ts;if(sp<=12){c.walk.time=idleT;c.run.time=0}c.mixer.update(dt);if(sp<=12)c.walk.time=idleT;
+  const ts=sp>12?cl2(sp/24,.45,3.2):0;c.mixer.timeScale=ts;if(sp<=12){c.walk.time=idleT;c.run.time=0}c.mixer.update(dt);if(sp<=12)c.walk.time=idleT;c._af=((c._af||0)+1)%3;if(c._af===0)fixArms(c);
   // Only explicit slide actions may lower the fallback rig; routine AI tackles must not tip the whole player over.
   if(p.lunge>0&&p.slide){c.g.rotation.x=Math.max(c.g.rotation.x,-.28);c.g.position.y=-.04}}
   if(p.cel>0){const t=2-p.cel;c.g.position.y=Math.abs(Math.sin(t*6))*(c.q?.28:.5);if(!c.q){c.g.rotation.y=c.ang+t*5;if(c.la){c.la.rotation.z=2.4;c.ra.rotation.z=-2.4}}}
