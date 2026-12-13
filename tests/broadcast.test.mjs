@@ -313,5 +313,103 @@ function fakeG3D(env, quality=2) {
   ok('intro weak RAM detected as lowQ', e3.sandbox.__el6IntroLowQ===true);
 }
 
+
+// ---------- ticker / summary / event banner / scorer log ----------
+{
+  const e = makeEnv(); const M = fakeMatch(); e.sandbox.__M = () => M;
+  fakeG3D(e); e.load(); e.tick();
+  const L = e.sandbox.BCAST.logic;
+  const items = L.tickerItems({minute:67,score:'2 - 1',home:'الأهلي',away:'الزمالك',
+    poss:[58,42],att:[5,2],mom:.6,danger:.9,
+    scorers:[{name:'نجم',minute:23},{name:'هداف',minute:61}],user:{g:1,a:1,sh:4,pa:20,pc:17}});
+  ok('ticker items contextual', items.length===5 && /67/.test(items[0]) && /58%/.test(items[1]) &&
+     /خطر محدق/.test(items[2]) && /نجم 23/.test(items[3]) && /أرقامك/.test(items[4]), items.join(' | '));
+  ok('phase/danger words', /القاتلة/.test(L.phaseWord(88)) && /هادئ/.test(L.dangerWord(.1)));
+  ok('ticker API shows bar', e.sandbox.BCAST.ticker()===true &&
+     e.byId('bcTicker').classList.contains('on') &&
+     /مباشر/.test(e.byId('bcTicker').innerHTML));
+  // goal feeds scorer log, then half transition auto-summary
+  M.sc=[1,0]; M.state='goal'; M.st=6.2; M.concede=1; M.ball.last=M.P[9]; e.tick();
+  ok('scorer log recorded', e.sandbox.BCAST.scorers().length===1 &&
+     e.sandbox.BCAST.scorers()[0].name==='نجم الفريق');
+  M.state='play'; M.half=2; e.tick();
+  const sum = e.byId('bcSummary');
+  ok('half summary auto-shown', !!sum && sum.classList.contains('on') &&
+     /ملخص الشوط الأول/.test(sum.querySelector('.bcT').textContent) &&
+     /نجم الفريق/.test(sum.querySelector('.bcRow2').textContent),
+     sum && sum.querySelector('.bcRow2').textContent);
+  ok('event banner VAR + comm hook', e.sandbox.BCAST.eventBanner({kind:'var',body:'الهدف صحيح ✅'})===true &&
+     /مراجعة VAR/.test(e.byId('bcCard').querySelector('.bcT').textContent));
+  M.over=true; e.tick();
+  ok('full-time summary on over', /ملخص المباراة/.test(e.byId('bcSummary').querySelector('.bcT').textContent));
+}
+
+// ---------- ticker/summary lowQ: static, tagged ----------
+{
+  const e = makeEnv({storage:{legend_q:'0'}}); const M = fakeMatch(); e.sandbox.__M = () => M;
+  fakeG3D(e, 0); e.load(); e.tick();
+  ok('lowQ ticker static + tagged', e.sandbox.BCAST.ticker()===true &&
+     e.byId('bcTicker').classList.contains('lowQ') &&
+     /الاستحواذ|⏱/.test(e.byId('bcTicker').querySelector('.bcTxt').textContent));
+  ok('lowQ summary tagged', e.sandbox.BCAST.summary('half')===true &&
+     e.byId('bcSummary').classList.contains('lowQ'));
+}
+
+// ---------- commentary: new categories + kind routing + caption meta ----------
+{
+  const e = makeEnv(); e.load();
+  const C = e.sandbox.COMM;
+  const _w=C.line('woodwork'),_sk=C.line('skill'),_tk=C.line('tackle'),_vr=C.line('var');
+  ok('woodwork/skill/tackle/var pools',
+     /القائم|العارضة|الخشب/.test(_w) && /مهارة|مراوغة|لمسة|كوبري|رقصة/.test(_sk) &&
+     /افتكاك|قطعها|تدخل/.test(_tk) && /VAR|الفار|شاشة|مراجعة|اللقطة/.test(_vr),
+     [_w,_sk,_tk,_vr].join(' | '));
+  const _gh=C.line('goal',{kind:'header'}),_gf=C.line('goal',{kind:'freekick'}),_gp=C.line('goal',{kind:'penalty'});
+  ok('goal kind pools', /بالرأس|رأسية|رأسي/.test(_gh) &&
+     /ركلة حرة|المقص|الثابتة|الثبات/.test(_gf) && /جزاء|بينالتي/.test(_gp),
+     [_gh,_gf,_gp].join(' | '));
+  ok('reduce-gap + penalty-save + derby pools',
+     /تقليص|قلّصنا|يرجّعنا/.test(C.line('goal',{diff:-1,score:'1 - 2'})) &&
+     /جزاء|بينالتي/.test(C.line('save',{kind:'penalty'})) &&
+     /ديربي|قمة/.test(C.line('kickoff',{derby:true})));
+  ok('miss woodwork routing', /القائم|العارضة|الخشب/.test(C.line('miss',{woodwork:true})));
+  const pools = C.pools();
+  ok('new pools registered', pools.woodwork>=4 && pools.goalHeader>=3 && pools.var>=5 && pools.skill>=6, JSON.stringify(pools));
+  C.emit('goal',{name:'هداف',minute:73,score:'2 - 1'});
+  const cap = e.byId('commcap');
+  ok('caption minute/score meta chip', /ccMeta/.test(cap.innerHTML) && /73/.test(cap.innerHTML) &&
+     /2 - 1/.test(cap.innerHTML), cap.innerHTML.slice(0,160));
+  let prev='', repeat=false;
+  for (let i=0;i<30;i++){ const l=C.line('skill'); if(l===prev) repeat=true; prev=l; }
+  ok('no consecutive skill repeat (30)', !repeat);
+}
+
+// ---------- prematch: info chips, form-5 dots, star spotlight ----------
+{
+  const e = makeEnv(); const M = fakeMatch(); M.state='kick'; M.st=1.1; M.t=0;
+  e.sandbox.__M = () => M; e.sandbox.G3D = { failed:true };
+  e.loadSrc(pmSrc);
+  const L = e.sandbox.PREMATCH.logic;
+  ok('formDots parse W/D/L + Arabic', L.formDots('WWDLW').length===5 &&
+     L.formDots('ف ت خ')[0].cls==='w' && L.formDots('').length===0 && L.formDots(null).length===0);
+  ok('infoChips optional fields', L.infoChips({comp:'الدوري',venue:'استاد القاهرة',weather:'صافي'}).length===3 &&
+     L.infoChips({}).length===0 && L.infoChips(null).length===0);
+  e.sandbox.PREMATCH.start({homeName:'الأهلي',awayName:'الزمالك',homeKit:'#c00',awayKit:'#fff',
+    homeStr:84,awayStr:72,comp:'دوري الأبطال',venue:'استاد القاهرة',weather:'أجواء مثالية',
+    homeForm5:'WWDLW',awayForm5:'DLWDL',
+    star:{name:'نجم الفريق',pos:'مهاجم',ovr:88}},4.4);
+  const pm = e.byId('pmCine');
+  ok('prematch info chips + form5 + star', !!pm && /pmInfo/.test(pm.innerHTML) &&
+     /دوري الأبطال/.test(pm.innerHTML) && /pmForm5/.test(pm.innerHTML) &&
+     /آخر ٥/.test(pm.innerHTML) && /نجم تحت المجهر/.test(pm.innerHTML) &&
+     /نجم الفريق/.test(pm.innerHTML));
+  // bare cfg still works (no chips/star/form5, no crash)
+  const e2 = makeEnv(); const M2 = fakeMatch(); M2.state='kick'; M2.t=0;
+  e2.sandbox.__M = () => M2; e2.sandbox.G3D = { failed:true };
+  e2.loadSrc(pmSrc);
+  e2.sandbox.PREMATCH.start({homeName:'أ',awayName:'ب'},4.4);
+  ok('prematch bare cfg fail-soft', !!e2.byId('pmCine') && !/pmStar/.test(e2.byId('pmCine').innerHTML));
+}
+
 console.log(fails ? `\n${fails} FAILURES` : '\nALL PASS');
 process.exit(fails ? 1 : 0);

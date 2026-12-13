@@ -39,7 +39,7 @@
 
   /* ===== الكتالوج =====
      colors: primary أساسي، secondary للنقشة، accent لمسات (ياقة/ربطة/خطوط).
-     pattern: solid|stripes|hoops|halves|gradient|dots|check|camo|bolt|pinstripe|sash|waves
+     pattern: solid|stripes|hoops|halves|gradient|dots|check|camo|bolt|pinstripe|sash|waves|chevron|argyle
      unlock: {} مجاني | {coins:n} شراء | {fame:n} شهرة مسيرة | {pop:n} شعبية حياة */
   const it = (id, cat, slot, name, primary, secondary, accent, pattern, unlock, kind) =>
     ({ id, cat, slot, name, colors: { primary, secondary, accent }, pattern: pattern || 'solid', unlock: unlock || {}, kind: kind || cat });
@@ -129,7 +129,24 @@
     it('chain_silver', 'accessories', 'neck', 'سلسلة فضية', '#c0c4c8', '#8b97a6', '#ffffff', 'solid', { coins: 900 }, 'necklace'),
     it('chain_gold', 'accessories', 'neck', 'سلسلة ذهبية', '#d7ad55', '#8a6a1f', '#fff3c4', 'solid', { coins: 1400 }, 'necklace'),
     it('pendant_star', 'accessories', 'neck', 'قلادة النجم', '#ffd23f', '#c9962a', '#ffffff', 'solid', { fame: 15 }, 'necklace'),
-    it('scarf_club', 'accessories', 'neck', 'وشاح النادي', '#123a8f', '#35c4ff', '#ffd23f', 'stripes', { coins: 500 }, 'scarf')
+    it('scarf_club', 'accessories', 'neck', 'وشاح النادي', '#123a8f', '#35c4ff', '#ffd23f', 'stripes', { coins: 500 }, 'scarf'),
+    // --- توسعة تنوّع: نقوش جديدة + قطع مؤتمر/سفر/شتاء ---
+    it('match_chevron', 'match', 'top', 'قميص الشيفرون الملكي', '#123a8f', '#ffd23f', '#ffffff', 'chevron', { coins: 800 }),
+    it('match_diamond', 'match', 'top', 'قميص الألماس', '#0d4f44', '#d8fff4', '#ffd23f', 'argyle', { fame: 20 }),
+    it('tee_argyle', 'tee', 'top', 'تيشيرت معيّنات', '#5e1224', '#f0e3c8', '#d7ad55', 'argyle', { coins: 500 }),
+    it('hoodie_sand', 'hoodie', 'top', 'هودي رملي', '#d8c8a8', '#b8a888', '#5a4632', 'solid'),
+    it('suit_tan', 'suit', 'top', 'بدلة بيج وربطة خضراء', '#b89a72', '#f7ead9', '#0d7a3e', 'solid', { coins: 1400 }),
+    it('train_volt', 'training', 'top', 'طقم تدريب فولت', '#c8e82a', '#2e3440', '#ffffff', 'chevron', { coins: 900 }),
+    it('bottom_joggers', 'bottom', 'bottom', 'جوجرز رمادي', '#6b7684', '#4a525e', '#35c4ff', 'solid', { coins: 550 }, 'pants'),
+    it('shoes_high_top', 'shoes', 'shoes', 'سنيكر عالي الرقبة', '#f5f7fa', '#c81e2b', '#123a8f', 'halves', { coins: 950 }),
+    it('visor_white', 'accessories', 'head', 'فيزور أبيض', '#f5f7fa', '#d7dee8', '#123a8f', 'solid', {}, 'visor'),
+    it('visor_neon', 'accessories', 'head', 'فيزور نيون', '#39ff88', '#0a7a44', '#0a0f2e', 'solid', { coins: 650 }, 'visor'),
+    it('bucket_khaki', 'accessories', 'head', 'قبعة باكيت كاكي', '#8a8a5e', '#6a6a46', '#f0e3c8', 'solid', { coins: 500 }, 'bucket'),
+    it('glasses_clear', 'accessories', 'face', 'نظارة شفافة أنيقة', '#bcd7e8', '#8b97a6', '#14161c', 'solid', { coins: 500 }, 'glasses'),
+    it('bowtie_black', 'accessories', 'neck', 'بابيون أسود', '#14161c', '#2a2f3a', '#d7ad55', 'solid', { coins: 600 }, 'bowtie'),
+    it('tie_red', 'accessories', 'neck', 'ربطة عنق حمراء', '#c81e2b', '#7d0f1a', '#ffd23f', 'stripes', { coins: 450 }, 'tie'),
+    it('chain_cuban', 'accessories', 'neck', 'سلسلة كوبية عريضة', '#d7ad55', '#a87f2e', '#fff3c4', 'solid', { fame: 22 }, 'necklace'),
+    it('scarf_winter', 'accessories', 'neck', 'وشاح شتوي دافئ', '#7d2434', '#f0e3c8', '#ffd23f', 'check', { coins: 650 }, 'scarf')
   ];
   const byId = {};
   CATALOG.forEach(i => { byId[i.id] = i });
@@ -142,7 +159,11 @@
     { id: 'street', name: 'ستايل شارع', icon: '🧢', items: { top: 'hoodie_navy', bottom: 'bottom_jeans', shoes: 'shoes_white', head: 'cap_navy', face: 'glasses_black', wrist: null, bag: 'bag_cross', neck: 'chain_silver' } },
     { id: 'training', name: 'حصة تدريب', icon: '🏃', items: { top: 'train_blue', bottom: 'bottom_track', shoes: 'shoes_runner_teal', head: 'headband_red', face: null, wrist: 'watch_sport', bag: 'bag_duffel', neck: null } },
     { id: 'gala', name: 'سهرة الجوائز', icon: '🏆', items: { top: 'suit_burgundy', bottom: 'bottom_black', shoes: 'shoes_brown_formal', head: null, face: null, wrist: 'watch_luxury', bag: null, neck: 'chain_gold' } },
-    { id: 'legend', name: 'الأسطورة', icon: '⭐', items: { top: 'match_gold', bottom: 'bottom_shorts_navy', shoes: 'shoes_gold', head: 'cap_gold', face: 'glasses_mirror', wrist: 'watch_luxury', bag: 'bag_duffel', neck: 'pendant_star' } }
+    { id: 'legend', name: 'الأسطورة', icon: '⭐', items: { top: 'match_gold', bottom: 'bottom_shorts_navy', shoes: 'shoes_gold', head: 'cap_gold', face: 'glasses_mirror', wrist: 'watch_luxury', bag: 'bag_duffel', neck: 'pendant_star' } },
+    { id: 'daily', name: 'يومي مجاني', icon: '☀️', items: { top: 'tee_white', bottom: 'bottom_jeans', shoes: 'shoes_white', head: 'cap_navy', face: null, wrist: null, bag: null, neck: null } },
+    { id: 'derby', name: 'ليلة الديربي', icon: '🔥', items: { top: 'match_chevron', bottom: 'bottom_shorts_navy', shoes: 'shoes_cleats_white', head: null, face: null, wrist: 'watch_sport', bag: 'bag_duffel', neck: null } },
+    { id: 'airport', name: 'سفر المباريات', icon: '✈️', items: { top: 'hoodie_sand', bottom: 'bottom_joggers', shoes: 'shoes_high_top', head: 'visor_white', face: 'glasses_clear', wrist: 'watch_blue', bag: 'bag_cross', neck: 'chain_silver' } },
+    { id: 'winter', name: 'شتوي دافئ', icon: '🧣', items: { top: 'hoodie_teal', bottom: 'bottom_cargo', shoes: 'shoes_runner_teal', head: 'beanie_grey', face: null, wrist: 'bracelet_leather', bag: null, neck: 'scarf_winter' } }
   ];
 
   /* ===== التخزين والترحيل الآمن ===== */
@@ -259,8 +280,13 @@
     for (const slot of SLOTS) slots[slot] = itemCopy(byId[state.equipped[slot]]);
     const top = slots.top;
     const col = slot => slots[slot] ? slots[slot].colors.primary : null;
+    const patterns = {}, kinds = {};
+    for (const slot of SLOTS) {
+      patterns[slot] = slots[slot] ? slots[slot].pattern : null;
+      kinds[slot] = slots[slot] ? slots[slot].kind : null;
+    }
     return {
-      version: 1, slots,
+      version: 1, slots, patterns, kinds,
       topCat: top ? top.cat : null, isSuit: !!(top && top.cat === 'suit'),
       colors: {
         top: top ? top.colors.primary : null, topSecondary: top ? top.colors.secondary : null,
@@ -280,7 +306,8 @@
           top: col('top'), bottom: col('bottom'), shoes: col('shoes'), neck: col('neck') },
         life: { top: col('top'), topCat: top ? top.cat : null, bottom: col('bottom'),
           shoes: col('shoes'), head: col('head'), face: col('face'),
-          wrist: col('wrist'), bag: col('bag'), neck: col('neck') }
+          wrist: col('wrist'), bag: col('bag'), neck: col('neck'),
+          pattern: top ? top.pattern : null, headKind: kinds.head, neckKind: kinds.neck }
       }
     };
   }
@@ -290,9 +317,10 @@
     try {
       const av = isObj(W.AVATAR) ? W.AVATAR : (readJSON(AVK) || {});
       if (item && item.cat === 'match') av.kit = item.colors.primary;
-      const o = getOutfit(), snap = { topCat: o.topCat, colors: {
+      const o = getOutfit(), snap = { topCat: o.topCat, patterns: o.patterns, kinds: o.kinds, colors: {
         top: o.colors.top, bottom: o.colors.bottom, shoes: o.colors.shoes,
-        accent: o.colors.accent, tie: o.colors.tie, head: o.colors.head, neck: o.colors.neck } };
+        accent: o.colors.accent, tie: o.colors.tie, head: o.colors.head, neck: o.colors.neck,
+        topSecondary: o.colors.topSecondary, bottomSecondary: o.colors.bottomSecondary } };
       for (const slot of SLOTS) snap[slot] = o.slots[slot] ? o.slots[slot].id : null;
       av.outfit = snap;
       if (isObj(W.AVATAR)) { W.AVATAR.kit = av.kit; W.AVATAR.outfit = snap }
@@ -379,6 +407,10 @@
       const item = Math.random() < .4 ? null : pick(unlocked(slot));
       state.equipped[slot] = item ? item.id : null;
     }
+    const neckItem = byId[state.equipped.neck];
+    if (neckItem && top && ((top.cat === 'match' && ['tie', 'bowtie', 'scarf'].includes(neckItem.kind)) ||
+        (top.cat === 'suit' && neckItem.kind === 'scarf')))
+      state.equipped.neck = null;
     persist(); syncAvatarKit(byId[state.equipped.top]); emit(); refreshUI();
     return getOutfit();
   }
@@ -396,7 +428,9 @@
       bolt: `<path d="M11 0 L4 12 h5 L7 22 L16 9 h-5 z" fill="${c.secondary}"/>`,
       pinstripe: `<rect width="2" height="20" fill="${c.secondary}"/>`,
       sash: `<path d="M0 14 L20 0 V8 L0 22z" fill="${c.secondary}"/>`,
-      waves: `<circle cx="5" cy="10" r="5" fill="none" stroke="${c.secondary}" stroke-width="2.5"/><circle cx="15" cy="10" r="5" fill="none" stroke="${c.secondary}" stroke-width="2.5"/>`
+      waves: `<circle cx="5" cy="10" r="5" fill="none" stroke="${c.secondary}" stroke-width="2.5"/><circle cx="15" cy="10" r="5" fill="none" stroke="${c.secondary}" stroke-width="2.5"/>`,
+      chevron: `<path d="M0 12 L10 4 L20 12 L20 18 L10 10 L0 18z" fill="${c.secondary}"/>`,
+      argyle: `<path d="M10 0 L20 10 L10 20 L0 10z" fill="${c.secondary}" opacity=".8"/><path d="M0 0 L10 10 M20 0 L10 10 M0 20 L10 10 M20 20 L10 10" stroke="${c.accent}" stroke-width="1.2"/>`
     };
     if (item.pattern === 'gradient')
       return { fill: `url(#${id})`, def: `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.primary}"/><stop offset="1" stop-color="${c.secondary}"/></linearGradient>` };
@@ -462,8 +496,12 @@
       if (top.cat === 'hoodie') s += `<rect x="82" y="118" width="36" height="20" rx="5" fill="${tc.secondary}" opacity=".8"/><path d="M92 88 v14 M108 88 v14" stroke="${tc.accent}" stroke-width="3" stroke-linecap="round"/>`;
       if (top.cat === 'training') s += `<rect x="64" y="128" width="72" height="6" fill="${tc.accent}"/>`;
     }
-    // رقبة: سلسلة/قلادة أو وشاح فوق الياقة
-    if (neck && neck.kind === 'scarf')
+    // رقبة: سلسلة/قلادة أو وشاح أو بابيون/ربطة فوق الياقة
+    if (neck && neck.kind === 'bowtie')
+      s += `<path d="M100 82 L84 74 v16z M100 82 L116 74 v16z" fill="${neck.colors.primary}"/><circle cx="100" cy="82" r="4" fill="${neck.colors.accent}"/>`;
+    else if (neck && neck.kind === 'tie')
+      s += `<path d="M96 78 h8 l-2 8 h-4z" fill="${neck.colors.primary}"/><path d="M98 86 h4 l3 30 -5 8 -5-8z" fill="${neck.colors.primary}"/><path d="M97 96 l7-4 M97 106 l8-5" stroke="${neck.colors.secondary}" stroke-width="2.4"/>`;
+    else if (neck && neck.kind === 'scarf')
       s += `<path d="M84 76 q16 10 32 0 l3 12 q-19 10-38 0z" fill="${neck.colors.primary}"/><rect x="112" y="84" width="11" height="30" rx="4" fill="${neck.colors.secondary}"/>`;
     else if (neck)
       s += `<path d="M86 74 q14 16 28 0" fill="none" stroke="${neck.colors.primary}" stroke-width="3.4" stroke-linecap="round"/><path d="M100 88 l3.2 6.6 7.3 1 -5.3 5.1 1.3 7.2 -6.5-3.4 -6.5 3.4 1.3-7.2 -5.3-5.1 7.3-1z" fill="${neck.colors.accent}"/>`;
@@ -489,6 +527,10 @@
       s += `<path d="M74 42 a26 22 0 0 1 52 0z" fill="${head.colors.primary}"/><rect x="73" y="38" width="54" height="9" rx="4" fill="${head.colors.secondary}"/><circle cx="100" cy="18" r="5" fill="${head.colors.accent}"/>`;
     else if (head && head.kind === 'headband')
       s += `<path d="M75 42 a25 21 0 0 1 50 0 l0 6 a25 21 0 0 0-50 0z" fill="${head.colors.primary}"/><rect x="75" y="40" width="50" height="7" rx="3" fill="${head.colors.primary}"/>`;
+    else if (head && head.kind === 'visor')
+      s += `<path d="M75 42 a25 21 0 0 1 50 0 l0 5 a25 21 0 0 0-50 0z" fill="${head.colors.primary}"/><ellipse cx="100" cy="45" rx="27" ry="5" fill="${head.colors.secondary}"/>`;
+    else if (head && head.kind === 'bucket')
+      s += `<path d="M78 40 a22 18 0 0 1 44 0z" fill="${head.colors.primary}"/><ellipse cx="100" cy="42" rx="31" ry="6" fill="${head.colors.secondary}"/>`;
     else if (head && head.kind === 'flatcap')
       s += `<path d="M74 40 a26 16 0 0 1 52 0 q-26-7-52 0z" fill="${head.colors.primary}"/><ellipse cx="100" cy="42" rx="17" ry="4" fill="${head.colors.secondary}"/>`;
     else if (head) s += `<path d="M75 40 a25 20 0 0 1 50 0z" fill="${head.colors.primary}"/><path d="M72 40 h56 a4 4 0 0 1-4 7 H76 a4 4 0 0 1-4-7z" fill="${head.colors.secondary}"/><circle cx="100" cy="30" r="4" fill="${head.colors.accent}"/>`;
@@ -528,6 +570,14 @@
       body = `<path d="M18 20 q22 14 44 0 l4 14 q-26 14-52 0z" fill="${p.fill}"/><rect x="50" y="30" width="13" height="32" rx="5" fill="${c.secondary}"/><rect x="50" y="54" width="13" height="5" fill="${c.accent}"/>`;
     } else if (item.kind === 'bracelet') {
       body = `<circle cx="40" cy="37" r="20" fill="none" stroke="${c.primary}" stroke-width="8"/><circle cx="40" cy="57" r="6" fill="${c.secondary}"/>`;
+    } else if (item.kind === 'visor') {
+      body = `<path d="M16 40 a24 20 0 0 1 48 0 l0 6 a24 20 0 0 0-48 0z" fill="${c.primary}"/><ellipse cx="40" cy="46" rx="29" ry="6" fill="${c.secondary}"/><circle cx="40" cy="30" r="4" fill="${c.accent}"/>`;
+    } else if (item.kind === 'bucket') {
+      body = `<path d="M20 42 a20 17 0 0 1 40 0z" fill="${c.primary}"/><ellipse cx="40" cy="44" rx="32" ry="7" fill="${c.secondary}"/><rect x="20" y="36" width="40" height="5" fill="${c.accent}" opacity=".7"/>`;
+    } else if (item.kind === 'bowtie') {
+      body = `<path d="M40 36 L14 22 v28z M40 36 L66 22 v28z" fill="${c.primary}"/><circle cx="40" cy="36" r="7" fill="${c.accent}"/>`;
+    } else if (item.kind === 'tie') {
+      body = `<path d="M34 10 h12 l-3 10 h-6z" fill="${c.primary}"/><path d="M37 20 h6 l4 34 -7 10 -7-10z" fill="${p.fill}"/>`;
     } else if (item.kind === 'bag') {
       body = `<rect x="20" y="22" width="40" height="40" rx="10" fill="${p.fill}"/><path d="M32 22 a8 8 0 0 1 16 0" stroke="${c.secondary}" stroke-width="5" fill="none"/><rect x="28" y="38" width="24" height="16" rx="5" fill="${c.secondary}" opacity=".85"/>`;
     }
@@ -659,7 +709,7 @@
 
   load();
   W.WARDROBE = {
-    version: 'el6-wardrobe-2',
+    version: 'el6-wardrobe-3',
     categories: () => CATEGORIES.map(c => ({ ...c })),
     catalog: () => CATALOG.map(i => ({ ...itemCopy(i), unlock: { ...i.unlock } })),
     open, close,

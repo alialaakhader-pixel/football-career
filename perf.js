@@ -1,4 +1,4 @@
-/* perf.js — طبقة أداء EL6 (v20): حاكم جودة متدرّج + كشف جهاز + تحميل ذكي + أدوات anti-jank.
+/* perf.js — طبقة أداء EL6 (v21): حاكم جودة متدرّج + كشف جهاز + تحميل ذكي + أدوات anti-jank.
    يُحمَّل كسكربت عادي (قبل/بعد g3d لا يهم؛ لا يلمس المحرك إلا عبر PERF.applyToG3D).
    الاستخدام الأساسي (المنسّق):
      PERF.start({ apply:(p,prev)=>PERF.applyToG3D(window.G3D,p,prev), targetFps:60 });
@@ -10,6 +10,7 @@
   'use strict';
   var nowMs = (typeof performance !== 'undefined' && performance.now)
     ? function () { return performance.now(); } : function () { return Date.now(); };
+  var clearT = (typeof clearTimeout === 'function') ? clearTimeout : function () {};
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function lsGet(k) { try { return root.localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { root.localStorage.setItem(k, v); } catch (e) {} }
@@ -116,7 +117,7 @@
       var saved = parseInt(lsGet('legend_perf_level'), 10);
       if (isFinite(saved)) level = clamp(saved, floor, cap); /* ابدأ حيث استقرّت آخر مرة */
     }
-    var emaMs = 1000 / target, frames = 0, warm = 0, badT = 0, goodT = 0, coolT = 0;
+    var emaMs = 1000 / target, frames = 0, warm = 0, badT = 0, goodT = 0, downBlockT = 0, upBlockT = 0;
     var jank = 0, total = 0, changes = 0, paused = false, locked = false, jankWin = 0;
     var ring = new Float32Array(240), ri = 0, rn = 0;
     var state = { level: level, profile: LADDER[level], fps: target, emaMs: emaMs,
@@ -131,7 +132,11 @@
       n = clamp(Math.round(n), floor, cap);
       if (n === level) return false;
       var prev = level; level = n; changes++; badT = 0; goodT = 0;
-      coolT = why === 'down' ? 2.5 : 6; /* بعد الرفع ننتظر أطول قبل أي حركة */
+      /* Directional cooldowns: after a drop, wait 2.5s before dropping again
+         but 20s before probing back up (anti ping-pong); after a probe up,
+         retreat is allowed after only 1s if it cannot hold, next probe in 10s. */
+      if (n < prev) { downBlockT = 2.5; upBlockT = 20; }
+      else if (n > prev) { downBlockT = 1; upBlockT = 10; }
       emit(prev, why || 'set');
       return true;
     }
@@ -157,21 +162,26 @@
         if (warm < 90) { warm++; return state; }        /* ~1.5s إقلاع/تحميل أصول */
         if (locked) return state;
         var dtS = dtMs / 1000;
-        if (coolT > 0) { coolT -= dtS; badT = 0; goodT = 0; return state; }
+        if (downBlockT > 0) downBlockT -= dtS;
+        if (upBlockT > 0) upBlockT -= dtS;
         /* stutter guard: EMA can look fine while periodic >50ms hitches ruin
            play (GC/texture upload). 8 hitches inside ~10s steps down once. */
         jankWin = Math.max(0, jankWin - dtS * 0.8);
-        if (dtMs > 50) { jankWin += 1;
-          if (jankWin >= 8 && level > floor) { jankWin = 0; setLevel(level - 1, 'stutter'); return state; } }
+        if (dtMs > 50) { jankWin += 1; goodT = 0;
+          if (jankWin >= 8 && level > floor && downBlockT <= 0) { jankWin = 0; setLevel(level - 1, 'stutter'); return state; } }
         var budget = 1000 / target;
         if (emaMs > budget * 1.18) {                    /* تحت ~85% من الهدف */
           badT += dtS; goodT = 0;
           /* ضغط شديد (أقل من نصف الهدف) يخفض درجتين دفعة واحدة */
-          if (badT >= (emaMs > budget * 2 ? 0.6 : 1.4) && level > floor)
+          if (downBlockT <= 0 && badT >= (emaMs > budget * 2 ? 0.6 : 1.4) && level > floor)
             setLevel(level - (emaMs > budget * 2.2 ? 2 : 1), 'down');
-        } else if (emaMs < budget * 0.82 && level < cap) { /* هامش مريح حقيقي فقط */
+        } else if (emaMs <= budget * 1.03 && level < cap && upBlockT <= 0) {
+          /* Sustained at-target is the only up signal available: on a 60Hz
+             panel rAF dt can never go below 16.7ms, so the old
+             ema<0.82*budget test NEVER fired and quality never recovered.
+             Probe one rung after 8s at target; retreat is fast (above). */
           goodT += dtS; badT = 0;
-          if (goodT >= 5) setLevel(level + 1, 'up');
+          if (goodT >= 8) setLevel(level + 1, 'up');
         } else { badT = Math.max(0, badT - dtS); goodT = 0; }
         return state;
       },
@@ -211,20 +221,28 @@
     if (G.ready && G.setQuality && (qlChanged || rsChanged || shadowChanged || opts.force)) {
       /* setQuality يقرأ G.rs؛ نحفظ اختيار المستخدم في legend_q من الكتابة المتكررة بإعادته */
       var userQ = lsGet('legend_q');
-      G.setQuality(p.ql); done.push('quality:' + p.ql);
+      try { G.setQuality(p.ql); done.push('quality:' + p.ql); } catch (e) { done.push('quality:err'); }
       if (userQ != null && lsGet('legend_q') !== userQ) lsSet('legend_q', userQ);
     }
-    if (G.setCrowdDensity) { G.setCrowdDensity(p.crowd); done.push('crowd:' + p.crowd); }
+    /* Every optional hook is isolated: one failing extra (crowd/fog/…)
+       must not abort the rest of the profile or the game. */
+    var opt = function (fn, tag) { try { fn(); done.push(tag); } catch (e) { done.push(tag + ':err'); } };
+    if (G.setCrowdDensity) opt(function () { G.setCrowdDensity(p.crowd); }, 'crowd:' + p.crowd);
     else if (Array.isArray(G.crowdGroups) && G.crowdGroups[1])
       G.crowdGroups[1].visible = p.crowd > 0.45; /* المدرج العلوي أول ما يُخفى */
-    if (G.setStadDetail) { G.setStadDetail(p.level >= 2); done.push('detail:' + (p.level >= 2)); }
-    else if (G.stadLod) { G.stadLod(p.crowd > 0.4); done.push('stadLod:' + (p.crowd > 0.4)); }
-    if (G.setFxOverdraw) { G.setFxOverdraw(p.fx > 0.4); done.push('fxOver:' + (p.fx > 0.4)); }
-    var scene = typeof G.scene === 'function' ? G.scene() : G.scene;
-    if (scene && scene.fog) { scene.fog.far = Math.max(scene.fog.near + 40, p.view); done.push('fogFar:' + scene.fog.far); }
-    var cam = typeof G.camObj === 'function' ? G.camObj() : G.cam;
-    if (cam && cam.far !== p.view + 60) { cam.far = p.view + 60; cam.updateProjectionMatrix(); done.push('camFar:' + cam.far); }
-    if (opts.allowShadowToggle && G.setShadows) { G.setShadows(p.shadow > 0); done.push('shadows:' + (p.shadow > 0)); }
+    if (G.setStadDetail) opt(function () { G.setStadDetail(p.level >= 2); }, 'detail:' + (p.level >= 2));
+    else if (G.stadLod) opt(function () { G.stadLod(p.crowd > 0.4); }, 'stadLod:' + (p.crowd > 0.4));
+    if (G.setFxOverdraw) opt(function () { G.setFxOverdraw(p.fx > 0.4); }, 'fxOver:' + (p.fx > 0.4));
+    opt(function () {
+      var scene = typeof G.scene === 'function' ? G.scene() : G.scene;
+      if (scene && scene.fog) scene.fog.far = Math.max(scene.fog.near + 40, p.view);
+    }, 'fogFar:' + p.view);
+    opt(function () {
+      var cam = typeof G.camObj === 'function' ? G.camObj() : G.cam;
+      if (cam && cam.far !== p.view + 60) { cam.far = p.view + 60;
+        if (cam.updateProjectionMatrix) cam.updateProjectionMatrix(); }
+    }, 'camFar:' + (p.view + 60));
+    if (opts.allowShadowToggle && G.setShadows) opt(function () { G.setShadows(p.shadow > 0); }, 'shadows:' + (p.shadow > 0));
     return done;
   }
 
@@ -279,15 +297,16 @@
       },
       /* تقطيع حلقة كبيرة على فريمات: eachChunked(items, fn, 4, done) */
       eachChunked: function (items, fn, budgetMs, done) {
-        var i = 0, self = this;
+        var i = 0, errors = 0, self = this;
         (function step() {
           var t0 = nowMs();
           while (i < items.length) {
-            fn(items[i], i); i++;
+            try { fn(items[i], i); } catch (e) { errors++; } /* one bad item never kills the chunk/done */
+            i++;
             if (nowMs() - t0 >= (budgetMs || 4)) break;
           }
           if (i < items.length) self.add(step, 0);
-          else if (done) done();
+          else if (done) done(errors);
         })();
       }
     };
@@ -305,23 +324,34 @@
     var dev = opts.device || {};
     var fetchFn = opts.fetch || (typeof root.fetch === 'function' ? root.fetch.bind(root) : null);
     var conc = opts.concurrency || (dev.slowNet ? 2 : dev.score != null && dev.score < 40 ? 3 : 6);
+    var timeoutMs = opts.timeoutMs != null ? opts.timeoutMs : 15000;
+    var maxRetries = opts.retries != null ? opts.retries : 2;
     var cache = {}, queue = [], active = 0, seq = 0;
-    var st = { loaded: 0, failed: 0, deduped: 0, skipped: 0, bytes: 0 };
+    var st = { loaded: 0, failed: 0, deduped: 0, skipped: 0, bytes: 0, retries: 0 };
     function pump() {
       queue.sort(function (a, b) { return b.prio - a.prio || a.seq - b.seq; });
       while (active < conc && queue.length) {
         var job = queue.shift(); active++;
         (function (job) {
           var attempt = function (tries) {
-            fetchFn(job.url).then(function (r) {
+            /* A hung fetch must not hold a concurrency slot forever:
+               abort at timeoutMs (when AbortController exists), then retry. */
+            var ctl = (typeof root.AbortController === 'function') ? new root.AbortController() : null;
+            var timer = setTimeout(function () { if (ctl) { try { ctl.abort(); } catch (e) {} } }, timeoutMs);
+            var req;
+            try { req = ctl ? fetchFn(job.url, { signal: ctl.signal }) : fetchFn(job.url); }
+            catch (e) { req = Promise.reject(e); }
+            Promise.resolve(req).then(function (r) {
               if (r && r.ok === false) throw new Error('HTTP ' + r.status);
               return r;
             }).then(function (r) {
-              active--; st.loaded++;
+              clearT(timer); active--; st.loaded++;
               if (r && r.headers && r.headers.get) st.bytes += +r.headers.get('content-length') || 0;
               job.resolve(r); pump();
             }).catch(function (e) {
-              if (tries < 1) { setTimeout(function () { attempt(tries + 1); }, 400); return; }
+              clearT(timer);
+              if (tries < maxRetries) { st.retries++;
+                setTimeout(function () { attempt(tries + 1); }, 400 * Math.pow(2, tries)); return; }
               active--; st.failed++; delete cache[job.url]; job.reject(e); pump();
             });
           };
@@ -329,16 +359,21 @@
         })(job);
       }
     }
+    /* Deduped callers each get a clone: a Response body reads only once,
+       so handing everyone the same Response breaks the second consumer. */
+    function cloneOf(p) {
+      return p.then(function (r) { return (r && typeof r.clone === 'function') ? r.clone() : r; });
+    }
     var loader = {
       load: function (url, o) {
         o = o || {};
-        if (cache[url]) { st.deduped++; return cache[url]; }
+        if (cache[url]) { st.deduped++; return cloneOf(cache[url]); }
         if (!fetchFn) return Promise.reject(new Error('no fetch'));
         var p = new Promise(function (resolve, reject) {
           queue.push({ url: url, prio: o.priority || 0, seq: seq++, resolve: resolve, reject: reject });
         });
         cache[url] = p; pump();
-        return p;
+        return cloneOf(p);
       },
       /* تحميل مسبق منخفض الأولوية في وقت الخمول؛ يُلغى على شبكة بطيئة/توفير بيانات */
       prefetch: function (urls) {
@@ -354,18 +389,22 @@
       },
       /* تحميل كسول عند الاقتراب من الشاشة (صور/بطاقات) */
       lazy: function (el, url, cb) {
-        if (typeof root.IntersectionObserver !== 'function' || !el) {
-          return loader.load(url).then(cb);
-        }
+        /* Optional asset failure is reported as cb(null, err), never an
+           unhandled rejection / silently dead card. */
+        var deliver = function () {
+          return loader.load(url).then(function (r) { cb(r); },
+                                        function (e) { cb(null, e); });
+        };
+        if (typeof root.IntersectionObserver !== 'function' || !el) return deliver();
         var io = new root.IntersectionObserver(function (en) {
-          if (en[0].isIntersecting) { io.disconnect(); loader.load(url).then(cb); }
+          if (en[0].isIntersecting) { io.disconnect(); deliver(); }
         }, { rootMargin: '200px' });
         io.observe(el);
         return io;
       },
       stats: function () {
         return { loaded: st.loaded, failed: st.failed, deduped: st.deduped,
-                 skipped: st.skipped, bytes: st.bytes, active: active, queued: queue.length,
+                 skipped: st.skipped, bytes: st.bytes, retries: st.retries, active: active, queued: queue.length,
                  concurrency: conc };
       }
     };
@@ -392,7 +431,9 @@
     var rnd = function () { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
     function run(useGov) {
       seed = opts.seed || 12345;
-      var gov = useGov ? createGovernor({ start: 5, cap: 5, targetFps: 60, persist: false, applyNow: false }) : null;
+      var gov = useGov ? createGovernor({ start: opts.startLevel != null ? opts.startLevel : 5,
+        cap: opts.cap != null ? opts.cap : 5, targetFps: opts.targetFps || 60,
+        persist: false, applyNow: false }) : null;
       var t = 0, frames = 0, jank = 0, below30 = 0, sumFps = 0;
       while (t < seconds * 1000) {
         var lvl = gov ? gov.level() : 5;
@@ -450,19 +491,17 @@
     opts = opts || {};
     if (running) return running;
     var dev = opts.device || probeDevice(opts);
-    var gov = createGovernor({ device: dev, targetFps: opts.targetFps,
+    /* A weak device's 30fps target must win over a caller's blanket 60:
+       chasing 60 there just pins quality at the floor / oscillates.
+       opts.forceTarget:true is the explicit escape hatch. */
+    var targetFps = opts.targetFps || dev.targetFps || 60;
+    if (!opts.forceTarget && dev.targetFps) targetFps = Math.min(targetFps, dev.targetFps);
+    var gov = createGovernor({ device: dev, targetFps: targetFps,
       cap: opts.cap, floor: opts.floor, start: opts.start,
       apply: opts.apply || function (p, prev) { applyToG3D(root.G3D, p, prev, opts); },
       onChange: opts.onChange });
     var loader = createLoader({ device: dev });
-    var last = 0, raf = 0, on = true;
-    /* perf.js usually runs before the g3d module: re-apply once the engine
-       is actually ready, otherwise the governor profile never lands */
-    var tries = 0, readyTimer = setInterval(function () {
-      tries++;
-      if (root.G3D && root.G3D.ready) { clearInterval(readyTimer); gov.applyNow(); }
-      else if (tries > 120) clearInterval(readyTimer);
-    }, 500);
+    var last = 0, raf = 0, on = true, engineWasReady = false;
     var onVis = function () {
       if (root.document && root.document.hidden) gov.pause(true);
       else { gov.pause(false); last = 0; }
@@ -471,14 +510,24 @@
       root.document.addEventListener('visibilitychange', onVis);
     function loop(ts) {
       if (!on) return;
-      if (last) gov.tick(ts - last);
+      /* perf.js runs before the lazy g3d module, which may load minutes
+         later: watch readiness in-loop (the old 500ms poll gave up after
+         60s) and re-apply the profile the moment the engine is ready.
+         Governor ticks ONLY while the engine renders — menu frames at
+         60fps say nothing about match load and must not probe quality up. */
+      var ready = !!(root.G3D && root.G3D.ready);
+      if (ready && !engineWasReady) gov.applyNow();
+      engineWasReady = ready;
+      var measure = opts.alwaysTick || ready ||
+        (typeof opts.measureWhen === 'function' && opts.measureWhen());
+      if (last && measure) gov.tick(ts - last);
       last = ts;
       tasks.run(3); /* مهام مؤجلة بميزانية 3ms/فريم */
       raf = root.requestAnimationFrame(loop);
     }
     if (root.requestAnimationFrame) raf = root.requestAnimationFrame(loop);
-    running = { governor: gov, device: dev, loader: loader,
-      stop: function () { on = false; clearInterval(readyTimer);
+    running = { governor: gov, device: dev, loader: loader, targetFps: targetFps,
+      stop: function () { on = false;
         if (root.document && root.document.removeEventListener)
           root.document.removeEventListener('visibilitychange', onVis);
         if (root.cancelAnimationFrame) root.cancelAnimationFrame(raf); running = null; } };
@@ -490,7 +539,7 @@
     simulateLoad: simulateLoad, costModel: costModel,
     createGovernor: createGovernor, applyToG3D: applyToG3D, createPool: createPool,
     vec: vecPool, arr: arrPool, createTaskQueue: createTaskQueue, tasks: tasks, idle: idle,
-    createLoader: createLoader, bench: bench, simulate: simulate, start: start, version: 'v20' };
+    createLoader: createLoader, bench: bench, simulate: simulate, start: start, version: 'v21' };
   root.PERF = PERF;
   if (typeof module !== 'undefined' && module.exports) module.exports = PERF;
 })(typeof window !== 'undefined' ? window : globalThis);

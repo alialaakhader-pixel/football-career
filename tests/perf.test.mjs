@@ -188,7 +188,7 @@ ok('potato no shadow map, ultra 2048', cm0.shadowPx === 0 && cm5.shadowPx === 20
 ok('cost monotonic', PERF.LADDER.every((p, i) => i === 0 || PERF.costModel(i).pixels >= PERF.costModel(i - 1).pixels * 0.8));
 
 /* ---- SW invariants ---- */
-ok('SW new cache version v14', sw.includes("el6-code-v14") && sw.includes("el6-media-v14"));
+ok('SW new cache version v15', sw.includes("el6-code-v15") && sw.includes("el6-media-v15"));
 ok('SW network-first navigation/code', sw.includes('networkFirst') && sw.includes("req.mode === 'navigate'"));
 ok('SW code always network-first (no stale mix)', !sw.includes('cacheFirst(req, CODE_CACHE'));
 ok('SW range requests bypass cache', sw.includes("headers.has('range')"));
@@ -199,7 +199,73 @@ ok('SW skipWaiting + claim', sw.includes('skipWaiting') && sw.includes('clients.
 ok('SW media revalidate age-gated (7d)', sw.includes('MEDIA_FRESH_MS') && sw.includes('isFresh'));
 ok('SW assets json stale-while-revalidate', sw.includes("revalidate === 'always'"));
 ok('SW code cache trimmed (no ?v= leak)', sw.includes('CODE_MAX') && sw.includes('trimCache(cacheName'));
-ok('SW nav timeout 1.8s', sw.includes('NET_TIMEOUT = 1800'));
+ok('SW nav timeout 1.8s', sw.includes('NET_TIMEOUT') && sw.includes(': 1800'));
+
+
+/* ---- v21: governor can actually climb at vsync (regression) ---- */
+const gUp = PERF.createGovernor({ start: 2, cap: 5, persist: false });
+feed(gUp, 16.7, 30); /* perfect 60Hz panel: dt can never beat the budget */
+ok('vsync 60fps probes quality up', gUp.level() >= 3, 'level=' + gUp.level());
+const gRetreat = PERF.createGovernor({ start: 3, cap: 5, persist: false });
+feed(gRetreat, 16.7, 12);
+const probed = gRetreat.level();
+feed(gRetreat, 34, 6); /* probe cannot hold: must retreat, not sit at 29fps */
+ok('failed probe retreats fast', probed === 4 && gRetreat.level() <= 3,
+   `probed=${probed} now=${gRetreat.level()}`);
+feed(gRetreat, 16.7, 15); /* anti ping-pong: no immediate re-probe after a drop */
+ok('no ping-pong re-probe', gRetreat.level() <= 3, 'level=' + gRetreat.level());
+
+/* ---- v21: weak-device 30fps target wins over blanket 60 in start() ---- */
+const weakRun = PERF.start({ device: weak, targetFps: 60, probeGL: false });
+ok('start() caps target at device 30fps', weakRun.targetFps === 30 &&
+   weakRun.governor.stats().target === 30);
+weakRun.stop();
+const strongRun = PERF.start({ device: strong, targetFps: 60, probeGL: false });
+ok('start() keeps 60fps on strong device', strongRun.targetFps === 60);
+strongRun.stop();
+
+/* ---- v21: loader timeout frees the slot; dedupe clones; lazy reports ---- */
+sandbox.AbortController = AbortController;
+const hangLoader = PERF.createLoader({ concurrency: 1, timeoutMs: 30, retries: 1,
+  fetch: (url, o) => url === 'hang.glb'
+    ? new Promise((_, rej) => { if (o && o.signal) o.signal.addEventListener('abort', () => rej(new Error('aborted'))); })
+    : Promise.resolve({ ok: true, headers: { get: () => '1' } }) });
+await hangLoader.load('hang.glb').then(() => ok('hung fetch rejects', false),
+                                      () => ok('hung fetch rejects after timeout+retry', true));
+ok('loader counted retry+failure', hangLoader.stats().retries === 1 && hangLoader.stats().failed === 1);
+await hangLoader.load('ok.glb');
+ok('slot freed after timeout', hangLoader.stats().loaded === 1);
+const cloneLoader = PERF.createLoader({ fetch: () => Promise.resolve(
+  { ok: true, headers: { get: () => '1' }, clone() { return { ok: true, cloned: true }; } }) });
+const [r1, r2] = await Promise.all([cloneLoader.load('m.glb'), cloneLoader.load('m.glb')]);
+ok('deduped callers get separate clones', r1.cloned && r2.cloned && r1 !== r2);
+let lazyErr = null;
+await new Promise(res => PERF.createLoader({ fetch: () => Promise.reject(new Error('nope')), retries: 0 })
+  .lazy(null, 'x.png', (r, e) => { lazyErr = e; res(); }));
+ok('lazy failure reported via cb(null,err)', !!lazyErr && /nope/.test(lazyErr.message));
+
+/* ---- v21: chunk + adapter failure isolation ---- */
+const tq3 = PERF.createTaskQueue();
+let chunkDone = null, chunkRan = 0;
+tq3.eachChunked([1, 2, 3], (v) => { if (v === 2) throw new Error('bad item'); chunkRan++; },
+                50, (errors) => { chunkDone = errors; });
+ok('eachChunked isolates item errors, done still fires', chunkRan === 2 && chunkDone === 1);
+const calls2 = [];
+const fakeG2 = { ready: true, rs: 1, setQuality() {}, setCrowdDensity() { throw new Error('crowd boom'); },
+  setStadDetail(v) { calls2.push('detail' + v); }, scene: () => ({ fog: { near: 1, far: 2 } }),
+  camObj: () => ({ far: 1, updateProjectionMatrix() {} }) };
+const doneTags = PERF.applyToG3D(fakeG2, PERF.LADDER[3], null);
+ok('throwing optional hook does not abort profile',
+   doneTags.some(t => t.includes(':err')) && calls2.includes('detailtrue'), doneTags.join(','));
+
+/* ---- v21: weak-start simulation (device start/cap/target, not ultra) ---- */
+const simWeak = PERF.simulate({ seconds: 60, baseMs: 34, startLevel: weak.start, cap: weak.cap, targetFps: 30 });
+console.log('sim weak-start base34', simWeak.governed);
+ok('weak start stays within cap, playable fps', simWeak.governed.endLevel <= weak.cap &&
+   simWeak.governed.avgFps >= 30);
+ok('SW no-dead-screen + single-fetch markers',
+   sw.includes('never a dead screen') && sw.includes('putAndMaybeTrim') &&
+   sw.includes('await netP'));
 
 console.log(fails ? `\n${fails} FAILURES` : '\nALL PASS');
 process.exit(fails ? 1 : 0);

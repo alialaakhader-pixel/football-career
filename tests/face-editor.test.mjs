@@ -92,7 +92,7 @@ for (const bad of ['{oops', 'null', '"str"', '[1,2]', '{"face":"x"}', '{"face":{
   const baseJSON = JSON.stringify([base.headScale, base.parts, base.hair, base.beard]);
   ok('slider catalogue >= 18', C.SLIDERS.length >= 18, C.SLIDERS.length + ' sliders');
   for (const k of C.SLIDER_KEYS) {
-    const seed = k === 'beardLen' ? { ...C.DEFAULT_FACE, beardStyle: 1 } : C.DEFAULT_FACE;
+    const seed = (k === 'beardLen' || k === 'beardDensity') ? { ...C.DEFAULT_FACE, beardStyle: 1 } : C.DEFAULT_FACE;
     const baseK = JSON.stringify((() => { const b = C.computeFace(seed, {});
       return [b.headScale, b.parts, b.hair, b.beard]; })());
     const lo = C.computeFace({ ...seed, [k]: -1 }, {});
@@ -325,7 +325,7 @@ function fakeCharacter(THREE) {
   const dirty = C.sanitizeFace({ freckles: 9, mole: 99, scar: -2, glassesStyle: 'x',
     hatStyle: 2.6, headband: true, glassesColor: 'red', hatColor: '#12345',
     lipColor: '#abcdef', evil: '<script>', jaw: {} }, {});
-  ok('sanitize marks/accessories clamped', dirty.freckles === 1 && dirty.mole === C.MOLES.length - 1 &&
+  ok('sanitize marks/accessories clamped', dirty.freckles === 2 && dirty.mole === C.MOLES.length - 1 &&
      dirty.scar === 0 && dirty.glassesStyle === 0 && dirty.hatStyle === 3 && dirty.headband === 0);
   ok('sanitize accessory colors', dirty.glassesColor === C.DEFAULT_FACE.glassesColor &&
      dirty.hatColor === C.DEFAULT_FACE.hatColor && dirty.lipColor === '#abcdef');
@@ -495,6 +495,78 @@ function fakeCharacter(THREE) {
     skinMesh.geometry.attrs.color.array.every(v => v > 0 && v <= 1) &&
     skinMesh.geometry.attrs.color.array.some(v => v < .95));
   ok('skin material vertexColors on', skinMesh.material.vertexColors === true);
+}
+
+
+/* ---- توسعة تنوّع: منزلقات/قصّات/لحى/إكسسوارات/presets جديدة + ترحيل محايد ---- */
+{
+  const { FE } = makeEnv(); const C = FE._core;
+  const NEW = ['eyeRound','eyeBag','mouthOpen','faceAsym','adamApple','beardDensity'];
+  ok('53 sliders incl diversity set', C.SLIDER_KEYS.length >= 53 &&
+    NEW.every(k => C.SLIDER_KEYS.includes(k) && C.SLIDERS.some(r => r[1] === k)));
+  const old = C.sanitizeFace({ jaw: .5, hairCut: 0, freckles: 1, scar: 1, headband: 1 }, {});
+  ok('new sliders neutral on old face, old mark values keep meaning',
+    NEW.every(k => old[k] === 0) && old.freckles === 1 && old.scar === 1 && old.headband === 1);
+  const base = C.computeFace(C.DEFAULT_FACE, {});
+  const eyeWH = sp => sp.parts.filter(q => q[1] === 'eyeW')[0][6];
+  ok('eyeRound rounds the eye', eyeWH(C.computeFace({...C.DEFAULT_FACE,eyeRound:1},{})) > eyeWH(base) &&
+    eyeWH(C.computeFace({...C.DEFAULT_FACE,eyeRound:-1},{})) < eyeWH(base));
+  const teeth = sp => sp.parts.filter(q => q[1] === 'eyeW').length;
+  ok('mouthOpen shows teeth only when open',
+    teeth(C.computeFace({...C.DEFAULT_FACE,mouthOpen:.8},{})) === teeth(base) + 1 &&
+    teeth(C.computeFace({...C.DEFAULT_FACE,mouthOpen:0},{})) === teeth(base));
+  const irisYs = sp => sp.parts.filter(q => q[1] === 'iris').map(q => q[3]);
+  const asym = irisYs(C.computeFace({...C.DEFAULT_FACE,faceAsym:1},{}));
+  ok('faceAsym offsets eyes naturally', Math.abs(asym[0] - asym[1]) > .004 &&
+    Math.abs(irisYs(base)[0] - irisYs(base)[1]) < 1e-9);
+  ok('adamApple adds neck part only when positive',
+    C.computeFace({...C.DEFAULT_FACE,adamApple:.8},{}).parts.length === base.parts.length + 1 &&
+    C.computeFace({...C.DEFAULT_FACE,adamApple:0},{}).parts.length === base.parts.length);
+  const beardW = d => Math.max(...C.beardPartsFor(1, 0, d).map(q => q[5]));
+  ok('beardDensity widens beard', beardW(1) > beardW(0) && beardW(-1) < beardW(0));
+  ok('catalogues widened again', C.HAIR_CUTS.length >= 35 && C.BEARDS.length >= 14 &&
+     C.GLASSES.length >= 9 && C.HATS.length >= 9 && C.EARRINGS.length >= 7 && C.MOLES.length >= 9);
+  for (const cut of [31,32,33,34])
+    ok('new cut ' + C.HAIR_CUTS[cut][0] + ' has parts', C.hairPartsFor(cut,0,0).length >= 3);
+  for (const b of [12,13])
+    ok('new beard ' + C.BEARDS[b][0] + ' has parts', C.beardPartsFor(b,0).length >= 3);
+  const marks = f => C.computeFace({...C.DEFAULT_FACE,...f},{}).marks.length;
+  ok('freckles heavy > light > none', marks({freckles:2}) > marks({freckles:1}) && marks({freckles:1}) > 0);
+  ok('chin scar + new mole spots', marks({scar:3}) === 1 && marks({mole:7}) === 1 && marks({mole:8}) === 1);
+  const acc = f => C.computeFace({...C.DEFAULT_FACE,...f},{}).accessories;
+  ok('shield glasses one-piece lens', acc({glassesStyle:7}).filter(q=>q[1]==='lens').length === 1);
+  ok('half-frame glasses parts', acc({glassesStyle:8}).length >= 6);
+  ok('visor/bandana hats', acc({hatStyle:7}).filter(q=>q[1]==='hat').length >= 2 &&
+    acc({hatStyle:8}).filter(q=>q[1]==='hat').length >= 4);
+  ok('headband styles grow', acc({headband:1}).length === 1 &&
+    acc({headband:2}).length === 2 && acc({headband:3}).length >= 4);
+  ok('double-stud/bar earrings', acc({earring:5}).length === 2 && acc({earring:6}).length === 3);
+  ok('presets >= 25 distinct + balanced skins', C.PRESETS.length >= 25 &&
+    new Set(C.PRESETS.map(pr => JSON.stringify(pr[1]))).size === C.PRESETS.length &&
+    C.PRESETS.every(pr => { const l = C.lumHex(pr[2]); return l > .04 && l < .87 }));
+  for (let i = 19; i < C.PRESETS.length; i++) {
+    const pr = C.presetFace(i);
+    ok('new preset ' + pr.name + ' valid spec',
+      C.computeFace(pr.face, { skin: pr.skin, hair: pr.hair }).parts.length > 20);
+  }
+  const svgNew = FE.faceSVG({ hairCut: 33, beardStyle: 13, glassesStyle: 7, hatStyle: 8,
+    headband: 3, freckles: 2, scar: 3, mouthOpen: .8, earring: 5 },
+    { skin: '#75482e', hair: '#0d0d0d' }, 64);
+  ok('faceSVG renders diversity styles', svgNew.startsWith('<svg') &&
+    svgNew !== FE.faceSVG({}, { skin: '#75482e', hair: '#0d0d0d' }, 64));
+  /* بشرة متوازنة عبر الطيف كله: ملامح مقروءة بلا بقع سوداء */
+  ok('derived colours readable on every skin tone', C.SKINS.every(skin => {
+    const d = C.derivedColors(skin), L = C.lumHex(skin);
+    return C.lumHex(d.mark) < L && C.lumHex(d.mark) > .006 &&
+      C.lumHex(d.dimple) > L * .42 && C.lumHex(d.lip) !== L;
+  }));
+  /* جهاز ضعيف: عدد الأجزاء محدود حتى مع كل شيء مفعّل */
+  const full = C.computeFace({ ...C.DEFAULT_FACE, hairCut: 34, beardStyle: 12,
+    glassesStyle: 7, hatStyle: 8, headband: 3, freckles: 2, earring: 2, dimples: 1,
+    mole: 7, scar: 3, mouthOpen: 1, adamApple: 1 }, {});
+  ok('full-featured face part budget (weak device)',
+    full.parts.length + full.hair.length + full.beard.length <= 130,
+    (full.parts.length + full.hair.length + full.beard.length) + ' parts');
 }
 
 console.log(fails ? `\n${fails} FAILURES` : '\nALL PASS');

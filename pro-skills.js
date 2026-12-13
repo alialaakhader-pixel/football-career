@@ -16,6 +16,17 @@
      nutmeg         بين القدمين        ball through the legs, run round
      laCroqueta     لا كروكيتا         foot-to-foot shift across the body, burst out
      scoopTurn      سكوب تيرن          sole-drag turn away from a man behind/side
+     stepOver       ستيب أوفر          fake step round the ball, exit the other side
+     elastico       إلاستيكو           fake inside, snap outside (mirror of reverse)
+     ballRoll       دحرجة بالباطن      sole roll sideways: escape under pressure
+
+   Fake skills (stepOver/elastico) sell a dummy: a lunging defender bites
+   harder (closing bonus), a set/jockeying one barely moves (extra penalty).
+   ballRoll is the pressure escape: extra men and a too-close man hurt it
+   far less, and a second man arriving mid-move cuts it half as much.
+   All three are reached in-game with NO new hook: pickContextual() (plain
+   skill tap / AI carrier) picks them for their pictures, and gesture()
+   maps stick variants to them for any button layer that asks.
 
    v16 depth: the defender READS a repeated move (same skill vs same man
    inside 20s loses chance, contextual/AI picks vary instead), a lunging
@@ -118,6 +129,15 @@
     { id: 'scoopTurn', ar: 'سكوب تيرن', en: 'Scoop Turn', diff: .40, dur: .62, cd: 1.8, cost: 3.0,
       range: [10, 18, 40, 62], cone: -.55, exit: 166, resolveAt: .58, skty: 1, ballH: 0, kk: 0,
       exitDeg: 118, needsSpeed: -1, precise: 0 },
+    { id: 'stepOver', ar: 'ستيب أوفر', en: 'Step Over', diff: .48, dur: .56, cd: 1.5, cost: 3.0,
+      range: [16, 28, 54, 80], cone: .2, exit: 190, resolveAt: .55, skty: 9, ballH: 0, kk: 0,
+      exitDeg: 46, needsSpeed: 1, precise: 0, fake: 1, dummy: 1 },
+    { id: 'elastico', ar: 'إلاستيكو', en: 'Elastico', diff: .64, dur: .54, cd: 1.8, cost: 3.5,
+      range: [14, 24, 48, 72], cone: .25, exit: 192, resolveAt: .52, skty: 9, ballH: 0, kk: 0,
+      exitDeg: 50, needsSpeed: 0, precise: 1, fake: 1 },
+    { id: 'ballRoll', ar: 'دحرجة بالباطن', en: 'Sole Roll', diff: .34, dur: .48, cd: 1.2, cost: 2.4,
+      range: [10, 18, 42, 64], cone: -.2, exit: 172, resolveAt: .5, skty: 2, ballH: 0, kk: 0,
+      exitDeg: 78, needsSpeed: -1, precise: 0, shield: 1 },
   ];
   const BY_ID = {};
   SKILLS.forEach(s => { BY_ID[s.id] = s; });
@@ -159,10 +179,10 @@
     f.base = .80 - s.diff * .50;
     f.rating = (drib - 70) * .006 - (defQ - 70) * .0045;
     f.timing = (timing - .55) * .18;                       // perfect window +, late/early -
-    if (o.defDist != null && o.defDist < s.range[0]) f.tooClose = -.16; else f.tooClose = 0;
+    if (o.defDist != null && o.defDist < s.range[0]) f.tooClose = s.shield ? -.07 : -.16; else f.tooClose = 0;
     f.space = clamp((space - 48) / 300, -.17, .055);
     f.margin = margin < 46 ? -.13 : margin < 84 ? -.05 : 0;
-    f.pressure = -Math.min(3, extraMen) * .05;
+    f.pressure = -Math.min(3, extraMen) * .05 * (s.shield ? .45 : 1);  // sole roll escapes a crowd
     f.stamina = stamina < 18 ? -.13 : stamina < 38 ? -.06 : 0;
     f.speed = 0;
     if (s.needsSpeed > 0) f.speed = speed > 52 ? .045 : speed < 22 ? -.07 : 0;
@@ -173,6 +193,11 @@
     f.read = -Math.min(2, o.read || 0) * .06;              // he has seen this move before
     f.closing = 0;                                         // lunging man's momentum is yours
     if (o.closing != null) f.closing = o.closing > 72 ? .05 : o.closing > 44 ? .025 : o.closing < -46 ? -.03 : 0;
+    f.fake = 0;                                            // dummy-selling skills
+    if (s.fake) {
+      if (o.defenderSet) f.fake -= .05;                    // jockeying man doesn't bite
+      if (o.closing != null) f.fake += o.closing > 44 ? .04 : o.closing < -46 ? -.02 : 0;
+    }
     let p = 0; for (const k in f) p += f[k];
     return { p: clamp(p, .05, .94), factors: f, timing };
   }
@@ -203,7 +228,14 @@
     }
     if (p.x < 74) sd = Math.abs(sd) * (right.x >= 0 ? 1 : -1) || sd;      // don't exit into touchline
     if (PW && p.x > PW - 74) sd = right.x >= 0 ? -1 : 1;
-    let dir = rot(fwd, s.exitDeg * sd);
+    /* dummy skills (stepOver): sd is the DUMMY side (toward the defender
+       by default, so the real exit goes away from him); exit snaps to -sd.
+       elastico keeps sd as the exit side and fakes to -sd instead. */
+    if (s.dummy && near) {
+      const lat = (near.q.x - p.x) * right.x + (near.q.y - p.y) * right.y;
+      if (Math.abs(lat) > 4) sd = lat > 0 ? 1 : -1;
+    }
+    let dir = rot(fwd, s.exitDeg * (s.dummy ? -sd : sd));
     const il = input ? len(input.x || 0, input.y || 0) : 0;
     if (il > .35) {
       const iv = norm(input.x, input.y);
@@ -214,6 +246,11 @@
       } else if (s.id === 'reverseElastico') {
         sd = sideDot > 0 ? 1 : -1;                 // stick side = the fake
         dir = rot(fwd, s.exitDeg * sd);            // exit snaps back the other way
+      } else if (s.dummy) {
+        sd = sideDot > 0 ? 1 : -1;                 // stick side = the dummy
+        dir = rot(fwd, s.exitDeg * -sd);           // exit the other side
+      } else if (s.id === 'ballRoll') {
+        dir = rot(fwd, s.exitDeg * sd);            // roll out to the stick side
       } else if (s.id !== 'nutmeg') {
         dir = norm(dir.x * .6 + iv.x * .55, dir.y * .6 + iv.y * .55);
       } else {
@@ -288,6 +325,13 @@
     if (speed > 58 && near.d >= 26) add('sharpCut', 2.8);
     if (near.dot > .35 && near.d >= 28 && near.d <= 54) add('dragSpin', 2.4);
     if (near.dot > .5 && near.d >= 32 && (p.stamina == null || p.stamina > 42)) add('heelOverHead', 1.6);
+    /* pressure escape: a second man close or pinned to the touchline —
+       sole-roll out sideways instead of running into the trap */
+    const extraNear = defs.filter(d => d.d < 68 && d.q !== near.q).length;
+    const pinned = Math.abs(p.x - (opts.PW || 648) / 2) > (opts.PW || 648) * .36;
+    if (near.d < 44 && (extraNear >= 1 || pinned)) add('ballRoll', extraNear >= 1 ? 3.3 : 3.05);
+    if (near.dot > .35 && near.d >= 28 && near.d <= 54 && speed > 40) add('stepOver', 2.75);
+    if (near.dot > .3 && near.d >= 22 && near.d <= 46 && rating(p, 'drib') >= 76) add('elastico', 2.7);
     if (!cands.length) return null;
     cands.sort((a, b) => b[1] - a[1]);
     return cands[0][0];
@@ -344,6 +388,9 @@
     else if (id === 'laCroqueta') { p.vx = fwd.x * 34 + right.x * -sd * 52; p.vy = fwd.y * 34 + right.y * -sd * 52; } // first shift across
     else if (id === 'scoopTurn') { p.vx = p.vx * .3 + right.x * sd * 44 - fwd.x * 16; p.vy = p.vy * .3 + right.y * sd * 44 - fwd.y * 16; } // sole drag, plant & turn
     else if (id === 'sharpCut') { p.vx *= .72; p.vy *= .72; }
+    else if (id === 'stepOver') { p.vx = fwd.x * 56 + right.x * sd * 72; p.vy = fwd.y * 56 + right.y * sd * 72; }   // dummy step to sd
+    else if (id === 'elastico') { p.vx = fwd.x * 64 + right.x * -sd * 80; p.vy = fwd.y * 64 + right.y * -sd * 80; } // fake inside
+    else if (id === 'ballRoll') { p.vx = right.x * sd * 88 + fwd.x * 18; p.vy = right.y * sd * 88 + fwd.y * 18; }   // roll out sideways
 
     /* existing animation hooks only */
     p.skty = s.skty; p.skT = s.dur; p.skDur = s.dur; p.sd = sd;
@@ -377,7 +424,7 @@
       if (dist(q, p) < 42) arrived++;
     }
     const leftBehind = a.near && dist(a.near, p) > s.range[3] + 34;
-    const effChance = clamp(a.chance - Math.min(2, arrived) * .07 + (leftBehind ? .04 : 0), .03, .96);
+    const effChance = clamp(a.chance - Math.min(2, arrived) * .07 * (s.shield ? .5 : 1) + (leftBehind ? .04 : 0), .03, .96);
     let quality, beat = 0;
     if (a.whiff) quality = 'whiff';
     else if (a.roll < effChance) quality = (a.timing >= .92 && a.roll < effChance * .55) ? 'perfect' : 'success';
@@ -485,6 +532,16 @@
                 y: p.y + fy * Math.cos(ang) * 13 + ry * Math.sin(ang) * 13 };
         B.h = 0; break;
       }
+      case 'stepOver': { // foot circles over a near-still ball, then pushes it opposite the dummy
+        const k = clamp((pr - .38) / .62, 0, 1), sm = k * k * (3 - 2 * k);
+        pos = front(12, Math.sin(pr * Math.PI) * 4 * sd - sd * 15 * sm); B.h = 0; break;
+      }
+      case 'elastico': // fake inside (-sd), snap outside (+sd)
+        pos = front(13, Math.sin(pr * Math.PI) * 13 * -sd * (pr < .5 ? 1 : -1.6)); B.h = 0; break;
+      case 'ballRoll': { // sole drags the ball across and out to the roll side
+        const sm = pr * pr * (3 - 2 * pr);
+        pos = front(11, sd * (-7 + 20 * sm)); B.h = 0; break;
+      }
       default: pos = front(13, 0);
     }
     if (pos) {
@@ -550,10 +607,13 @@
       if (kind === 'tap') {
         if (y < -.45 && Math.abs(x) > .45) return { type: 'pro', id: 'reverseElastico' }; // steep diag fwd
         if (Math.abs(x) > .6 && y < -.15) return { type: 'pro', id: 'laCroqueta' };       // shallow diag fwd
+        if (y < -.5 && Math.abs(x) > .26) return { type: 'pro', id: 'elastico' };           // moderate diag fwd
         if (y < -.5) return { type: 'pro', id: 'nutmeg' };                                  // straight fwd
         if (y > .45 && Math.abs(x) > .45) return { type: 'pro', id: 'scoopTurn' };        // diag back: turn away
         if (y > .55) return { type: 'pro', id: 'dragSpin' };                               // straight back
+        if (Math.abs(x) > .55 && y > .14) return { type: 'pro', id: 'stepOver' };           // side, slightly back
         if (Math.abs(x) > .55) return { type: 'pro', id: 'doubleTouch' };                  // pure side
+        if (Math.abs(x) > .32 && Math.abs(y) < .35) return { type: 'pro', id: 'ballRoll' }; // gentle side: roll out
         return { type: 'pro', id: 'context' };
       }
       return null;                                      // hold stays rainbow (legacy)
@@ -905,7 +965,7 @@
   };
 
   return {
-    version: '16.0.0',
+    version: '17.0.0',
     SKILLS, byId: BY_ID, chance, timingQuality, context, pickContextual,
     trySkill, tick, gesture, cooldownLeft, isBusy, state, defenders, rating,
     ai, mulberry32, clamp,

@@ -265,7 +265,8 @@
     ST.fx / prefers-reduced-motion gate every effect. Low quality keeps
     the cheap DOM bug/strip and drops zoom, 2nd angle, confetti, pulses. */
  var BC={on:true,bug:true,camFx:true,slowMo:true,matchRef:null,poss:[0,0],att:[0,0],
-   zone:-1,scorers:{},names:{},danger:0,mom:0,fov:46,stripAt:0,stripUntil:0,
+   zone:-1,scorers:{},scorerLog:[],names:{},danger:0,mom:0,fov:46,stripAt:0,stripUntil:0,
+   tickerAt:0,halfSeen:1,overSeen:false,
    lastDangerHi:0,hooked:false,slowAdded:0,lastFrame:0,bugKey:'',stripKey:''};
  function bcLowQ(){return lowQ()}
  function bcFx(){return fxOn()}
@@ -298,7 +299,24 @@
     if(mom<-.35)return'الزخم مع '+(away||'الضيوف');return'المباراة متكافئة'},
   tallyWord:function(n){return n===2?'هدفه الثاني في المباراة':n===3?'هاتريك! ثلاثة أهداف':
     n>3?('هدفه رقم '+n+' في المباراة'):''},
-  shortName:function(n){n=String(n||'').trim();return n.length>14?n.slice(0,13)+'…':n}
+  shortName:function(n){n=String(n||'').trim();return n.length>14?n.slice(0,13)+'…':n},
+  dangerWord:function(d){return d>.8?'خطر محدق':d>.55?'ضغط عالٍ':d>.3?'محاولات متبادلة':'لعب هادئ في الوسط'},
+  phaseWord:function(min){return min>=85?'الدقائق القاتلة':min>=75?'الربع الأخير':min>=60?'ساعة من اللعب':
+    min>=45?'بداية الشوط الثاني':min>=30?'ثلث ساعة متبقٍ من الشوط':min>=15?'الربع ساعة الأولى':'الدقائق الافتتاحية'},
+  scorerLine:function(log){if(!log||!log.length)return'لا أهداف بعد — الشباك نظيفة';
+    return log.map(function(g){return g.name+' '+g.minute+"'"}).join('  •  ')},
+  /* rotating bottom ticker items from a plain snapshot (pure, tested) */
+  tickerItems:function(o){o=o||{};var items=[];
+    items.push('⏱ '+(o.minute||0)+"'  •  "+(o.home||'فريقنا')+' '+(o.score||'0 - 0')+' '+(o.away||'الخصم')
+      +'  •  '+BC_LOGIC.phaseWord(o.minute||0));
+    if(o.poss)items.push('الاستحواذ '+o.poss[0]+'% – '+o.poss[1]+'%  •  هجمات خطيرة '+(o.att?o.att[0]+' – '+o.att[1]:'0 – 0'));
+    items.push(BC_LOGIC.momentumLabel(o.mom||0,o.home,o.away)+'  •  '+BC_LOGIC.dangerWord(o.danger||0));
+    items.push('⚽ الهدافون: '+BC_LOGIC.scorerLine(o.scorers));
+    var u=o.user||{};
+    if(u.g||u.a||u.sh)items.push('⭐ أرقامك: '+(u.g||0)+' هدف  •  '+(u.a||0)+' صناعة  •  '+(u.sh||0)+' تسديدة'
+      +(u.pa?'  •  تمريرات '+(u.pc||0)+'/'+u.pa:''));
+    return items},
+  summaryTitle:function(kind){return kind==='full'?'🏁 ملخص المباراة':'⏸ ملخص الشوط الأول'}
  };
  const BC_CSS=`
  #bcBug{position:fixed;top:8px;right:8px;z-index:99980;direction:rtl;pointer-events:none;
@@ -350,8 +368,31 @@
  #bcReplay .bcProg i{display:block;height:100%;width:0;background:linear-gradient(90deg,#26c06a,#e5c46e)}
  #bcPulse{position:fixed;inset:0;z-index:99970;pointer-events:none;opacity:0;transition:opacity .5s;
   background:radial-gradient(ellipse at 50% 55%,transparent 52%,rgba(198,47,47,.34) 100%)}
- @media (prefers-reduced-motion: reduce){#bcBug,#bcStrip,#bcCard{transition:opacity .2s;transform:translate(-50%,0)}
-  #bcBug{transform:none}#bcPulse{display:none}}`;
+ #bcTicker{position:fixed;left:50%;bottom:8px;transform:translate(-50%,16px);z-index:99981;direction:rtl;
+  pointer-events:none;font-family:inherit;color:#e8eef7;opacity:0;transition:all .45s ease;max-width:94vw}
+ #bcTicker.on{opacity:1;transform:translate(-50%,0)}
+ #bcTicker .bcIn{display:flex;align-items:center;gap:10px;background:linear-gradient(90deg,rgba(6,17,38,.95),rgba(10,32,64,.95) 55%,rgba(6,17,38,.95));
+  border:1px solid #38bdf866;border-radius:12px;padding:7px 14px;box-shadow:0 16px 40px #000b,inset 0 1px 0 #cbd5e133;backdrop-filter:blur(8px)}
+ #bcTicker .bcTag{flex:none;background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;font-size:10px;font-weight:1000;
+  letter-spacing:.18em;border-radius:7px;padding:3px 10px;box-shadow:0 0 16px #0ea5e955}
+ #bcTicker .bcTxt{font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#dbe7f5}
+ #bcTicker:not(.lowQ) .bcTxt{animation:bcTickIn .5s ease both}
+ @keyframes bcTickIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+ #bcTicker.lowQ .bcIn,#bcSummary.lowQ .bcIn{backdrop-filter:none;box-shadow:0 10px 24px #000a}
+ #bcSummary{position:fixed;left:50%;top:12vh;transform:translate(-50%,-14px);z-index:99983;direction:rtl;
+  pointer-events:none;font-family:inherit;color:#fff;opacity:0;transition:all .5s cubic-bezier(.2,1.2,.3,1);
+  width:min(430px,92vw);text-align:center}
+ #bcSummary.on{opacity:1;transform:translate(-50%,0)}
+ #bcSummary .bcIn{background:linear-gradient(165deg,rgba(7,20,44,.96),rgba(4,12,28,.96));border:1px solid #38bdf877;
+  border-radius:18px;padding:14px 20px 13px;box-shadow:0 26px 64px #000d,0 0 34px #0ea5e92e;backdrop-filter:blur(10px)}
+ #bcSummary .bcT{font-size:11px;font-weight:1000;letter-spacing:.24em;color:#7dd3fc}
+ #bcSummary .bcScore{margin-top:5px;font-size:clamp(24px,6vw,34px);font-weight:1000;color:#f1f5f9;text-shadow:0 6px 24px #000}
+ #bcSummary .bcScore b{color:#38bdf8}
+ #bcSummary .bcRow2{margin-top:7px;font-size:12.5px;font-weight:800;color:#cbd5e1;line-height:1.9}
+ #bcSummary .bcPoss{display:flex;height:7px;border-radius:4px;overflow:hidden;margin:9px 2px 2px;background:#ffffff22}
+ #bcSummary .bcPoss i{display:block;height:100%}
+ @media (prefers-reduced-motion: reduce){#bcBug,#bcStrip,#bcCard,#bcTicker,#bcSummary{transition:opacity .2s;transform:translate(-50%,0)}
+  #bcBug{transform:none}#bcPulse{display:none}#bcTicker .bcTxt{animation:none}}`;
  function bcStyle(){try{if(document.getElementById('bccss'))return;const s=document.createElement('style');
    s.id='bccss';s.textContent=BC_CSS;(document.head||document.documentElement).appendChild(s)}catch(e){}}
  function bcEl(id,html){var d=document.getElementById(id);
@@ -361,8 +402,10 @@
    return d}
  function bcMatch(){try{if(typeof window.__M!=='function')return null;var M=window.__M();
    if(!M||!M.cfg||M.cfg.drill||M.over)return null;return M}catch(e){return null}}
- function bcReset(M){BC.matchRef=M;BC.poss=[0,0];BC.att=[0,0];BC.zone=-1;BC.scorers={};
-   BC.names={};BC.mom=0;BC.danger=0;BC.stripAt=0;BC.slowAdded=0;BC.bugKey='';BC.stripKey='';
+ function bcReset(M){BC.matchRef=M;BC.poss=[0,0];BC.att=[0,0];BC.zone=-1;BC.scorers={};BC.scorerLog=[];
+   BC.names={};BC.mom=0;BC.danger=0;BC.stripAt=Date.now();BC.tickerAt=Date.now()-30000;
+   BC.halfSeen=(M&&M.half)||1;BC.overSeen=false;
+   BC.slowAdded=0;BC.bugKey='';BC.stripKey='';
    if(M&&M.P)M.P.forEach(function(p,i){BC.names[i]=p.nm||''})}
  /* ---- score bug + momentum ---- */
  function bcBugTick(M){
@@ -428,7 +471,8 @@
  function bcGoalCard(M,team){
   var sc=M.ball&&M.ball.last,name=(sc&&sc.t===team&&sc.nm)?sc.nm:(sc&&sc.user?'أنت!':'');
   var tally=0;
-  if(name){BC.scorers[name]=(BC.scorers[name]||0)+1;tally=BC.scorers[name]}
+  if(name){BC.scorers[name]=(BC.scorers[name]||0)+1;tally=BC.scorers[name];
+    BC.scorerLog.push({name:name,team:team,minute:BC_LOGIC.minute(M)})}
   var teamName=team===0?(M.cfg.homeName||''):(M.cfg.awayName||'');
   var sub=[teamName,BC_LOGIC.minute(M)+"'",BC_LOGIC.tallyWord(tally),
     M.sc?('النتيجة '+(M.sc[0]+' - '+M.sc[1])):''].filter(Boolean).join('  •  ');
@@ -442,6 +486,60 @@
   var body='⬆ '+(info.on||'لاعب جديد')+(info.off?'   ⬇ '+info.off:'');
   var shown=bcCard('🔄 تبديل',body,sub,3800,info.kit);
   try{if(window.COMM&&COMM.emit)COMM.emit('sub',{name:info.on||'',subOut:info.off||''})}catch(e){}
+  return shown;
+ }
+ /* ---- rotating live ticker (bottom broadcast bar) ---- */
+ var tickerTimer=0,tickerRot=0;
+ function bcSnapshot(M){var st=M.stats||{};return{minute:BC_LOGIC.minute(M),
+   score:M.sc?(M.sc[0]+' - '+M.sc[1]):'0 - 0',home:M.cfg.homeName,away:M.cfg.awayName,
+   poss:BC_LOGIC.possession(BC.poss),att:BC.att.slice(),mom:BC.mom,danger:BC.danger,
+   scorers:BC.scorerLog.slice(),user:{g:st.g||0,a:st.a||0,sh:st.sh||0,pa:st.pa||0,pc:st.pc||0}}}
+ function bcTicker(M,ms){
+  try{M=M||bcMatch();if(!M||!BC.on)return false;
+   var items=BC_LOGIC.tickerItems(bcSnapshot(M));
+   var d=bcEl('bcTicker','<div class="bcIn"><span class="bcTag">مباشر</span><span class="bcTxt"></span></div>');
+   var txt=d.querySelector('.bcTxt');var i=0;
+   var show=function(){txt.textContent=items[i%items.length];
+     if(bcFx()){txt.style.animation='none';void txt.offsetWidth;txt.style.animation=''}};
+   /* weak devices: one static line, no rotation timers */
+   if(bcLowQ())txt.textContent=items.slice(0,2).join('   •   ');
+   else show();
+   d.classList.add('on');BC.tickerAt=Date.now();
+   clearTimeout(tickerTimer);clearInterval(tickerRot);
+   if(!bcLowQ())tickerRot=setInterval(function(){i++;show()},2600);
+   tickerTimer=setTimeout(function(){d.classList.remove('on');clearInterval(tickerRot)},ms||9000);
+   return true}catch(e){return false}
+ }
+ /* ---- half / full-time broadcast summary card ---- */
+ var summaryTimer=0;
+ function bcSummary(kind,M){
+  try{M=M||BC.matchRef||bcMatch();if(!M||!M.cfg||!BC.on)return false;
+   var poss=BC_LOGIC.possession(BC.poss),st=M.stats||{};
+   var d=bcEl('bcSummary','<div class="bcIn"><div class="bcT"></div><div class="bcScore"></div>'
+     +'<div class="bcPoss"><i></i><i></i></div><div class="bcRow2"></div></div>');
+   d.querySelector('.bcT').textContent=BC_LOGIC.summaryTitle(kind);
+   d.querySelector('.bcScore').innerHTML=esc(BC_LOGIC.shortName(M.cfg.homeName||'فريقنا'))
+     +' <b dir="ltr">'+(M.sc?M.sc[0]+' - '+M.sc[1]:'0 - 0')+'</b> '
+     +esc(BC_LOGIC.shortName(M.cfg.awayName||'الخصم'));
+   var bars=d.querySelector('.bcPoss').children;
+   if(bars&&bars[0]){bars[0].style.width=poss[0]+'%';bars[0].style.background=kitOf(M.cfg.homeKit,'#38bdf8');
+     bars[1].style.width=poss[1]+'%';bars[1].style.background=kitOf(M.cfg.awayKit,'#94a3b8')}
+   d.querySelector('.bcRow2').textContent=
+     'الاستحواذ '+poss[0]+'% – '+poss[1]+'%  •  هجمات خطيرة '+BC.att[0]+' – '+BC.att[1]
+     +'\n⚽ '+BC_LOGIC.scorerLine(BC.scorerLog)
+     +((st.g||st.a||st.sh)?'\n⭐ أرقامك: '+(st.g||0)+' هدف • '+(st.a||0)+' صناعة • '+(st.sh||0)+' تسديدة':'');
+   d.querySelector('.bcRow2').style.whiteSpace='pre-line';
+   d.classList.add('on');clearTimeout(summaryTimer);
+   summaryTimer=setTimeout(function(){d.classList.remove('on')},kind==='full'?8000:6000);
+   return true}catch(e){return false}
+ }
+ /* ---- generic event banner for coordinator (VAR / penalty / red…) ---- */
+ function bcEventBanner(info){
+  info=info||{};var kinds={var:['📺 مراجعة VAR','#38bdf8'],penalty:['⚪ ركلة جزاء','#f1f5f9'],
+    red:['🟥 بطاقة حمراء','#ef4444'],woodwork:['🥅 القائم!','#38bdf8'],info:['📡 بث مباشر','#38bdf8']};
+  var k=kinds[info.kind]||kinds.info;
+  var shown=bcCard(info.title||k[0],info.body||'',info.sub||'',info.ms||3800,info.kit||k[1]);
+  try{if(info.comm&&window.COMM&&COMM.emit)COMM.emit(info.comm,info.commOpt||{})}catch(e){}
   return shown;
  }
  /* ---- crowd atmosphere via existing hooks ---- */
@@ -543,6 +641,8 @@
  setInterval(function(){
   try{
    bcHook();
+   var Mraw=null;try{Mraw=(typeof window.__M==='function')?window.__M():null}catch(e){}
+   if(Mraw&&Mraw.over&&BC.matchRef===Mraw&&!BC.overSeen){BC.overSeen=true;bcSummary('full',Mraw)}
    var M=bcMatch();
    if(!M){bcBugTick(null);bcReplayTick(null);
      var p=document.getElementById('bcPulse');if(p)p.style.opacity='0';return}
@@ -586,7 +686,11 @@
        bcSubCard({on:nm,off:BC.names[i],team:p.t===0?(M.cfg.homeName||''):(M.cfg.awayName||'')});
      BC.names[i]=nm;
    });
+   if((M.half||1)>BC.halfSeen){BC.halfSeen=M.half;bcSummary('half',M)}
    bcBugTick(M);bcReplayTick(M);
+   /* rotating ticker, staggered away from the stats strip */
+   if(BC.on&&M.state==='play'&&BC_LOGIC.minute(M)>=6&&now-BC.tickerAt>55000&&now-BC.stripAt>14000)
+     bcTicker(M,9000);
    /* periodic stats strip during open play */
    if(BC.on&&M.state==='play'&&BC_LOGIC.minute(M)>=8&&now-BC.stripAt>45000){
      BC.stripAt=now;bcShowStats(M,5200);
@@ -596,6 +700,10 @@
  window.BCAST={
   logic:BC_LOGIC,
   stats:function(){return bcShowStats(null,5600)},
+  ticker:function(){return bcTicker(null,9000)},
+  summary:function(kind){return bcSummary(kind==='full'?'full':'half',null)},
+  eventBanner:bcEventBanner,
+  scorers:function(){return BC.scorerLog.slice()},
   card:bcCard,sub:bcSubCard,goalCard:function(){var M=bcMatch();return M?bcGoalCard(M,M.concede===0?1:0):0},
   crowd:bcCrowd,
   setEnabled:function(v){BC.on=!!v;if(!v){bcBugTick(null);bcReplayTick(null)}},
