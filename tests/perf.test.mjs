@@ -188,7 +188,7 @@ ok('potato no shadow map, ultra 2048', cm0.shadowPx === 0 && cm5.shadowPx === 20
 ok('cost monotonic', PERF.LADDER.every((p, i) => i === 0 || PERF.costModel(i).pixels >= PERF.costModel(i - 1).pixels * 0.8));
 
 /* ---- SW invariants ---- */
-ok('SW new cache version v15', sw.includes("el6-code-v15") && sw.includes("el6-media-v15"));
+ok('SW new cache version v15', sw.includes("el6-code-v16") && sw.includes("el6-media-v16"));
 ok('SW network-first navigation/code', sw.includes('networkFirst') && sw.includes("req.mode === 'navigate'"));
 ok('SW code always network-first (no stale mix)', !sw.includes('cacheFirst(req, CODE_CACHE'));
 ok('SW range requests bypass cache', sw.includes("headers.has('range')"));

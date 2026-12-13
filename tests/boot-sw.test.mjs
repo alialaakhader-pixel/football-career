@@ -74,13 +74,13 @@ function makeSW(fetchImpl) {
 {
   let fetches = 0;
   const sw = makeSW(async () => { fetches++; await sleep(130); return sw.res('fresh'); });
-  await sw.cacheObj('el6-code-v15').put(sw.req('/a.js?v=1'), sw.res('cached'));
+  await sw.cacheObj('el6-code-v16').put(sw.req('/a.js?v=1'), sw.res('cached'));
   const t0 = Date.now();
   const { responded, waits } = sw.fire(sw.req('/a.js?v=1'));
   const out = await responded;
   const servedMs = Date.now() - t0;
   await Promise.all(waits); await sleep(160);
-  const after = await sw.cacheObj('el6-code-v15').match(sw.req('/a.js?v=1'));
+  const after = await sw.cacheObj('el6-code-v16').match(sw.req('/a.js?v=1'));
   ok('SW slow+cache serves cache fast, single fetch refreshes',
      out.body === 'cached' && servedMs < 120 && fetches === 1 && after.body === 'fresh',
      `served=${servedMs}ms fetches=${fetches} cacheNow=${after && after.body}`);
@@ -88,31 +88,31 @@ function makeSW(fetchImpl) {
 /* offline / server-error with cache: cache wins; without cache: real error */
 {
   const sw = makeSW(async () => { throw new Error('offline'); });
-  await sw.cacheObj('el6-code-v15').put(sw.req('/b.js'), sw.res('cached'));
+  await sw.cacheObj('el6-code-v16').put(sw.req('/b.js'), sw.res('cached'));
   ok('SW offline serves cache', (await sw.fire(sw.req('/b.js')).responded).body === 'cached');
   let threw = false;
   try { await sw.fire(sw.req('/nope.js')).responded; } catch (e) { threw = true; }
   ok('SW offline+no cache rejects (nothing to serve)', threw);
   const sw500 = makeSW(async () => sw500.res('err', false));
-  await sw500.cacheObj('el6-code-v15').put(sw500.req('/c.js'), sw500.res('cached'));
+  await sw500.cacheObj('el6-code-v16').put(sw500.req('/c.js'), sw500.res('cached'));
   ok('SW 500 falls back to cache', (await sw500.fire(sw500.req('/c.js')).responded).body === 'cached');
 }
 /* media: fresh cache = zero network; stale = background revalidate */
 {
   let fetches = 0;
   const sw = makeSW(async () => { fetches++; return sw.res('new-model'); });
-  await sw.cacheObj('el6-media-v15').put(sw.req('/m.glb'),
+  await sw.cacheObj('el6-media-v16').put(sw.req('/m.glb'),
     sw.res('model', true, new Date().toUTCString()));
   const out = await sw.fire(sw.req('/m.glb')).responded;
   ok('SW fresh media served with no network', out.body === 'model' && fetches === 0);
-  await sw.cacheObj('el6-media-v15').put(sw.req('/old.glb'),
+  await sw.cacheObj('el6-media-v16').put(sw.req('/old.glb'),
     sw.res('old', true, new Date(Date.now() - 8 * 864e5).toUTCString()));
   const f2 = sw.fire(sw.req('/old.glb'));
   ok('SW stale media served instantly + revalidates',
      (await f2.responded).body === 'old');
   await Promise.all(f2.waits); await sleep(10);
   ok('SW stale media refreshed in background', fetches === 1 &&
-     (await sw.cacheObj('el6-media-v15').match(sw.req('/old.glb'))).body === 'new-model');
+     (await sw.cacheObj('el6-media-v16').match(sw.req('/old.glb'))).body === 'new-model');
 }
 /* version.json / range / cross-origin bypass the SW entirely */
 {
@@ -124,7 +124,7 @@ function makeSW(fetchImpl) {
 /* code cache is trimmed: old ?v= publishes cannot leak forever */
 {
   const sw = makeSW(async () => sw.res('code'));
-  const c = sw.cacheObj('el6-code-v15');
+  const c = sw.cacheObj('el6-code-v16');
   for (let i = 0; i < 75; i++) await c.put(sw.req(`/old${i}.js?v=old`), sw.res('o'));
   const waits = [];
   for (let i = 0; i < 25; i++) waits.push(...sw.fire(sw.req(`/n${i}.js?v=new`)).waits);

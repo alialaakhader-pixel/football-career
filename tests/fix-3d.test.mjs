@@ -1,0 +1,14 @@
+import fs from 'node:fs';
+const idx=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const g=fs.readFileSync(new URL('../g3d.js',import.meta.url),'utf8');
+let fails=0;const ok=(n,c)=>{console.log((c?'PASS ':'FAIL ')+n);if(!c)fails++};
+ok('badge v24',idx.includes('v2026.12.13-24'));
+ok('player.glb optional when realistic ready',g.includes('player.glb optional, realistic model ready'));
+ok('player.glb retry 3x 60s',g.includes("60000,'player.glb'")&&g.includes('for(let a=0;a<3;a++)'));
+ok('clips retry 3x 45s',g.includes("45000,'clips'"));
+ok('weak device skips stadium.glb',g.includes('weak device: built-in stadium'));
+ok('G.load retries and clears failed',g.includes('3D load attempt')&&g.includes('G.failed=false'));
+ok('openLive retries load3D 3x before fallback',idx.includes('إعادة محاولة تحميل 3D')&&idx.includes('بعد 3 محاولات'));
+ok('locker does not gate match',!idx.includes("Promise.all([__load3D(),__loadMod('locker')"));
+ok('retry 3D button in match',idx.includes('retry3dBtn')&&idx.includes('إعادة محاولة 3D'));
+console.log(fails?fails+' FAILURES':'ALL PASS');process.exit(fails?1:0);

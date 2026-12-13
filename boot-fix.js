@@ -12,9 +12,9 @@
 (function(){
 'use strict';
 /* Coordinator: V must always match the ?v= cache-bust in index.html. */
-var V='aaa-20261213-23';
+var V='aaa-20261213-24';
 /* Must match CODE_CACHE in sw.js. */
-var CODE_CACHE='el6-code-v15';
+var CODE_CACHE='el6-code-v16';
 var MODS={g3d:'./g3d.js?v='+V,life:'./life-mode.js?v='+V,lifeAreas:'./life-areas.js?v='+V,
  training:'./training-3d.js?v='+V,locker:'./locker.js?v='+V,vip:'./vip.js?v='+V};
 /* Test seams (unset in production): window.__el6Import, __EL6_MOD_TIMEOUT_MS */

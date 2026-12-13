@@ -14,8 +14,8 @@
    - assets/*.json (clips): stale-while-revalidate — instant, fresh next open.
    - Code and media caches are count-trimmed (old ?v= publishes leak).
    - version.json / range requests / non-GET / cross-origin: network only. */
-const CODE_CACHE = 'el6-code-v15';
-const MEDIA_CACHE = 'el6-media-v15';
+const CODE_CACHE = 'el6-code-v16';
+const MEDIA_CACHE = 'el6-media-v16';
 const KEEP = [CODE_CACHE, MEDIA_CACHE];
 const NET_TIMEOUT = (typeof self.__EL6_NET_TIMEOUT === 'number') ? self.__EL6_NET_TIMEOUT : 1800;
 const MEDIA_MAX = 120; /* entries, trimmed oldest-first */

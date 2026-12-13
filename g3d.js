@@ -231,8 +231,8 @@ async function loadReal(){
  if(rp.clips&&rp.clips.Idle)return;
  /* default cache: sw.js serves assets/ stale-while-revalidate, so repeat
     opens skip the 1.29MB revalidation the old no-cache forced every time */
- const attempt=()=>withTimeout(fetch('assets/p/clips.json').then(r=>{if(!r.ok)throw new Error('clips '+r.status);return r.json()}),20000,'clips');
- let cj;try{cj=await attempt()}catch(e){console.warn('loadReal retry',e);cj=await attempt()}
+ const attempt=()=>withTimeout(fetch('assets/p/clips.json').then(r=>{if(!r.ok)throw new Error('clips '+r.status);return r.json()}),45000,'clips');
+ let cj,ce;for(let a=0;a<3&&!cj;a++){try{cj=await attempt()}catch(e){ce=e;console.warn('loadReal retry',a,e);await new Promise(r=>setTimeout(r,800*(a+1)))}}if(!cj)throw ce||new Error('clips failed')
  const gl={scene:rp.scene};
  const bones={};let hips=null;gl.scene.traverse(n=>{if(n.isBone){const k=n.name.replace(/^mixamorig5/,'').replace(/_\d+$/,'');bones[k]=n.name;if(k==='Hips')hips=n}});
  const rest=hips.position.toArray();const clips=rp.clips||(rp.clips={});
@@ -1238,7 +1238,7 @@ function buildRingStadium(L,Wd){
 }
 
 async function buildReal(){
- try{
+ try{if(window.__weakDev){console.warn('weak device: built-in stadium, skipping stadium.glb');return false}
   const gl=await withTimeout(new Promise((res,rej)=>new GLTFLoader().load('assets/stadium.glb',res,undefined,rej)),18000,'stadium.glb');
   const L=PW*SC,Wd=PH*SC;const root=new THREE.Group();root.add(gl.scene);root.rotation.y=Math.PI/2;root.position.set(L/2,0,Wd/2);root.scale.setScalar(Wd/105*1.10);
   const mx=renderer.capabilities.getMaxAnisotropy();let pm=null;
@@ -1304,11 +1304,11 @@ G.init=async function(cb){
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   cam=new THREE.PerspectiveCamera(46,360/600,.5,400);G.cam=cam;
   const tl=new THREE.TextureLoader();const ld=(u,cs)=>new Promise(r=>tl.load(u,t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;if(cs)t.colorSpace=cs;r(t)},undefined,()=>r(null)));
-  const weakDev=/Mobi|Android|iPhone/i.test(navigator.userAgent)&&((navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4));
+  const weakDev=/Mobi|Android|iPhone/i.test(navigator.userAgent)&&((navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4));window.__weakDev=weakDev;
   /* start the heavy downloads NOW, in parallel with grass+stadium build:
      the old waterfall (grass -> stadium -> player.glb -> model+clips) serialised
      ~9MB behind each other on exactly the devices that can least afford it */
-  const gltfP=withTimeout(new Promise((res,rej)=>new GLTFLoader().load('assets/player.glb',res,undefined,rej)),25000,'player.glb');
+  const gltfP=(async()=>{let e;for(let a=0;a<3;a++){try{return await withTimeout(new Promise((res,rej)=>new GLTFLoader().load('assets/player.glb',res,undefined,rej)),60000,'player.glb')}catch(x){e=x;await new Promise(r=>setTimeout(r,800*(a+1)))}}throw e})();
   gltfP.catch(()=>{});
   const realP=loadReal().catch(e=>{console.warn('realistic player failed',e);G.rp=null});
   P(.15,'تحميل العشب');const lowQ=(localStorage.getItem('legend_q')==='0')||(window.__Q0)||weakDev;
@@ -1327,10 +1327,10 @@ G.init=async function(cb){
   G._ball=ballM;ballShadow=new THREE.Mesh(new THREE.CircleGeometry(.19*FIELD_UNITS_PER_METER,12),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.4,depthWrite:false}));ballShadow.rotation.x=-Math.PI/2;ballShadow.position.y=.04;scene.add(ballShadow);
   markerM=new THREE.Mesh(new THREE.ConeGeometry(.34,.8,4),new THREE.MeshBasicMaterial({color:0xffe84a}));markerM.rotation.x=Math.PI;scene.add(markerM);
   {const rg=new THREE.Mesh(new THREE.RingGeometry(1.5,1.95,40),new THREE.MeshBasicMaterial({color:0xffe84a,transparent:true,opacity:.95,depthWrite:false,side:THREE.DoubleSide}));rg.rotation.x=-Math.PI/2;rg.renderOrder=3;scene.add(rg);G._ctrlRing=rg;}
-  P(.5,'تحميل اللاعبين');gltf=await gltfP;
-  P(.7,'تحميل الحركات');await realP;if(!G.rp)try{G.qg=await withTimeout(new Promise((res,rej)=>new GLTFLoader().load('assets/Casual_Male.glb',res,undefined,rej)),20000,'Casual_Male');G.qg.animations.forEach(c=>{c.tracks=c.tracks.filter(t=>!/Head\.scale$/.test(t.name));const lim={Idle:.6,Walk:.6,Run:.6,Victory:.6,Defeat:.6,RecieveHit:.34}[c.name];if(lim&&c.duration>lim){c.tracks.forEach(tr=>{const keep=[];for(let i=0;i<tr.times.length;i++)if(tr.times[i]<=lim)keep.push(i);const V=tr.getValueSize(),nt=new Float32Array(keep.length),nv=new Float32Array(keep.length*V);keep.forEach((ix,j)=>{nt[j]=tr.times[ix];for(let k=0;k<V;k++)nv[j*V+k]=tr.values[ix*V+k]});tr.times=nt;tr.values=nv});c.duration=lim}})}catch(e){G.qg=null}
-  baseMap=null;gltf.scene.traverse(n=>{if(n.isMesh&&n.material.map)baseMap=n.material.map});
-  if(!baseMap)throw new Error('no map');
+  P(.5,'تحميل اللاعبين');await realP;
+  P(.7,'تحميل الحركات');gltf=await gltfP.catch(e=>{if(G.rp){console.warn('player.glb optional, realistic model ready',e);return null}throw e});if(!G.rp)try{G.qg=await withTimeout(new Promise((res,rej)=>new GLTFLoader().load('assets/Casual_Male.glb',res,undefined,rej)),20000,'Casual_Male');G.qg.animations.forEach(c=>{c.tracks=c.tracks.filter(t=>!/Head\.scale$/.test(t.name));const lim={Idle:.6,Walk:.6,Run:.6,Victory:.6,Defeat:.6,RecieveHit:.34}[c.name];if(lim&&c.duration>lim){c.tracks.forEach(tr=>{const keep=[];for(let i=0;i<tr.times.length;i++)if(tr.times[i]<=lim)keep.push(i);const V=tr.getValueSize(),nt=new Float32Array(keep.length),nv=new Float32Array(keep.length*V);keep.forEach((ix,j)=>{nt[j]=tr.times[ix];for(let k=0;k<V;k++)nv[j*V+k]=tr.values[ix*V+k]});tr.times=nt;tr.values=nv});c.duration=lim}})}catch(e){G.qg=null}
+  baseMap=null;if(gltf)gltf.scene.traverse(n=>{if(n.isMesh&&n.material.map)baseMap=n.material.map});
+  if(!baseMap&&!G.rp)throw new Error('no map');
   G.setStadium(localStorage.getItem('legend_st')||0);P(.95,'تشغيل');calcIdle();
   G.setQuality(+(localStorage.getItem('legend_q')??(weakDev?0:2)));G.ready=true;
   try{const pp=window.PERF&&PERF.current&&PERF.current();
@@ -1556,7 +1556,7 @@ G.setRes=function(f){G.rs=f;if(renderer)G.setQuality(QL)};
 G.setShadows=function(on){G.noSh=!on;if(renderer)G.setQuality(QL)};
 G.rainTick=function(dt){if(!rainM||!rainM.visible)return;rainM.position.set(camPos.x,0,camPos.z);rainM.position.y=-((performance.now()/1000*40)%50)*0;const a=rainM.geometry.attributes.position.array;for(let k=0;k<a.length;k+=6){a[k+1]-=dt*45;a[k+4]-=dt*45;if(a[k+1]<0){a[k+1]+=50;a[k+4]+=50}}rainM.geometry.attributes.position.needsUpdate=true};
 const cl2=(v,a,b)=>Math.max(a,Math.min(b,v));
-G.load=function(cb){if(G.ready)return Promise.resolve();if(G.failed)return Promise.reject(new Error(G.err||'3D failed'));if(!G._p)G._p=G.init(cb).then(()=>{if(G.failed)throw new Error(G.err||'3D failed')});return G._p};
+G.load=function(cb){if(G.ready)return Promise.resolve();if(!G._p)G._p=(async()=>{let e;for(let a=0;a<3;a++){G.failed=false;G.err=null;try{await G.init(cb);if(G.ready)return;throw new Error(G.err||'3D failed')}catch(x){e=x;console.warn('3D load attempt',a+1,x);if(cb)cb(.1+a*.1,'إعادة محاولة تحميل 3D ('+(a+2)+'/3)');await new Promise(r=>setTimeout(r,1000*(a+1)))}}throw e})().catch(e=>{G._p=null;throw e});return G._p};
 
 let ultraP=null;const ultraTex={};
 function ultraTexture(img,hex){if(ultraTex[hex])return ultraTex[hex];const w=img.width,h=img.height,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(img,0,0,w,h);const id=x.getImageData(0,0,w,h),d=id.data;const t=new THREE.Color(hex),hs={};t.getHSL(hs);

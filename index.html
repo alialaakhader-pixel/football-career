@@ -275,7 +275,7 @@ input[type=range]{accent-color:var(--g);height:28px}
 <script>(function(){function fit(){var w=innerWidth,h=innerHeight,z=w>h?Math.min(w/848,h/480):Math.min(w/400,h/760);z=Math.max(w>h?.72:1,Math.min(z,2.2));document.documentElement.style.setProperty('--z',z.toFixed(3))}fit();addEventListener('resize',fit);addEventListener('orientationchange',function(){setTimeout(fit,200)});document.addEventListener('fullscreenchange',function(){setTimeout(fit,150)})})()</script>
 </head>
 <body>
-<script src="intro.js?v=aaa-20261213-23"></script>
+<script src="intro.js?v=aaa-20261213-24"></script>
 <div id="app"></div>
 <div class="nav" id="nav" style="display:none"><div>
 <button data-t="hub"><span>🏠</span>الرئيسية</button>
@@ -1276,14 +1276,14 @@ function ld3(on,p,t){let d=document.getElementById('ld3');if(!on){d&&d.remove();
 function openLive(cfg,cb){
  if(!window.G3D&&window.__load3D){
   ld3(true,5,'تحميل محرك 3D');
-  Promise.all([__load3D(),__loadMod('locker').catch(()=>null)]).then(()=>{ld3(false);openLive(cfg,cb)})
-  .catch(()=>{ld3(false);window.__g3dDead=true;toast('تعذّر تحميل 3D — هنلعب بوضع خفيف');openLive0(cfg,cb)});
+  (async()=>{let e;for(let a=0;a<3;a++){try{await __load3D();__loadMod('locker').catch(()=>null);ld3(false);openLive(cfg,cb);return}catch(x){e=x;ld3(true,10+a*10,'إعادة محاولة تحميل 3D ('+(a+2)+'/3)');await new Promise(r=>setTimeout(r,1000*(a+1)))}}throw e})()
+  .catch(()=>{ld3(false);window.__g3dDead=true;toast('تعذّر تحميل 3D بعد 3 محاولات — هنلعب بوضع خفيف، وفيه زر إعادة محاولة 3D جوه المباراة');openLive0(cfg,cb)});
   return}
  const G=window.G3D;{const hk=localStorage.getItem('legend_hk');if(hk&&hk!=='#26c06a')cfg.homeKit=hk;const kp=+(localStorage.getItem('legend_kp')||0);const lum=(c=>{c=c.replace('#','');if(c.length===3)c=c.split('').map(x=>x+x).join('');return parseInt(c.slice(0,2),16)*.3+parseInt(c.slice(2,4),16)*.6+parseInt(c.slice(4,6),16)*.1})(cfg.homeKit);window.__KP={pat:kp,hex:cfg.homeKit,sec:lum>150?'#1a1a1a':'#ffffff'}}
  if(G&&G.setStadium&&G.ready)G.setStadium(localStorage.getItem('legend_st')||0);
  if(G&&!G.ready){
   let done=false;const go=()=>{if(done)return;done=true;ld3(false);openLive0(cfg,cb)};
-  const fail=()=>{ld3(false);window.__g3dDead=true;toast('تعذّر تحميل الملعب 3D — هنلعب بوضع خفيف');openLive0(cfg,cb)};
+  const fail=()=>{ld3(false);window.__g3dDead=true;toast('تعذّر تحميل الملعب 3D بعد المحاولات — هنلعب بوضع خفيف، وفيه زر إعادة محاولة 3D جوه المباراة');openLive0(cfg,cb)};
   ld3(true,0,'تحميل الملعب');
   const to=setTimeout(()=>{if(!done)ld3(true,90,'التحميل بطيء شوية، استنى لحظات...')},30000);
   G.load((p,t)=>ld3(true,p,t)).then(()=>{clearTimeout(to);go()}).catch(e=>{clearTimeout(to);fail()});
@@ -1306,7 +1306,7 @@ function openLive0(cfg,cb){
  cfg.diffP=GP.diffProfile(typeof ST!=='undefined'?ST.ai:1);
  pwButtons();
  resetKick(0);try{if(cfg.drill){if(window.DRL)DRL.setup(LM)}else{const go=()=>{try{cfg.homeForm=cfg.homeForm||'4-3-3';cfg.awayForm=cfg.awayForm||'4-4-2';cfg.venue=cfg.venue||'ملعب EL6';window.PREMATCH&&window.PREMATCH.start(cfg,5.2)}catch(e){}};if(window.LOCKER)window.LOCKER.play(cfg,go);else go()}}catch(e){}if(cfg.drill&&window.DRL)DRL.setup(LM);
- $('#mo').classList.add('show');let sh=document.getElementById('staminaHud');if(!sh){sh=document.createElement('div');sh.id='staminaHud';sh.style.cssText='position:absolute;z-index:7;top:43px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:5px;padding:4px 8px;border-radius:12px;background:#06101dcc;border:1px solid #ffffff35;color:#fff;font:800 10px sans-serif;pointer-events:none';sh.innerHTML='<span>⚡</span><div style="width:78px;height:6px;border-radius:6px;background:#ffffff35;overflow:hidden"><i id="staminaFill" style="display:block;width:100%;height:100%;background:#9cff57;border-radius:6px"></i></div>';$('#mo').appendChild(sh)}$('#mh1').textContent=cfg.homeName;$('#mh2').textContent=cfg.awayName;
+ $('#mo').classList.add('show');let sh=document.getElementById('staminaHud');if(!sh){sh=document.createElement('div');sh.id='staminaHud';sh.style.cssText='position:absolute;z-index:7;top:43px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:5px;padding:4px 8px;border-radius:12px;background:#06101dcc;border:1px solid #ffffff35;color:#fff;font:800 10px sans-serif;pointer-events:none';sh.innerHTML='<span>⚡</span><div style="width:78px;height:6px;border-radius:6px;background:#ffffff35;overflow:hidden"><i id="staminaFill" style="display:block;width:100%;height:100%;background:#9cff57;border-radius:6px"></i></div>';$('#mo').appendChild(sh)}{let rb=document.getElementById('retry3dBtn');if(window.__g3dDead){if(!rb){rb=document.createElement('button');rb.id='retry3dBtn';rb.textContent='🔄 إعادة محاولة 3D';rb.style.cssText='position:absolute;z-index:9;top:70px;left:50%;transform:translateX(-50%);padding:8px 16px;border-radius:10px;border:0;background:#38d56f;color:#04120a;font-weight:900';rb.onclick=async()=>{rb.disabled=true;rb.textContent='⏳ جارِ تحميل 3D…';try{await __load3D();await G3D.load((p,tx)=>{rb.textContent='⏳ '+Math.round(p*100)+'% '+tx});window.__g3dDead=false;rb.textContent='✅ 3D جاهزة — ابدأ مباراة جديدة';toast('3D جاهزة! المباراة الجاية هتكون 3D حقيقية')}catch(e){rb.disabled=false;rb.textContent='🔄 إعادة محاولة 3D';toast('لسه تعذّر تحميل 3D — جرّب تاني أو تحقق من النت')}};$('#mo').appendChild(rb)}rb.style.display=''}else if(rb)rb.style.display='none'}$('#mh1').textContent=cfg.homeName;$('#mh2').textContent=cfg.awayName;
  let last=performance.now();
  const step=n=>{if(!LM)return;if(ST.fps===30&&n-(window.__lt||0)<30){LRAF=requestAnimationFrame(step);return}window.__lt=n;const dt=Math.min(.04,(n-last)/1000);last=n;try{let padSlow=false;if(navigator.getGamepads){const pads=navigator.getGamepads();for(let gi=0;gi<pads.length;gi++){const gp=pads[gi];if(!gp||!gp.connected)continue;
   /* full gamepad control: left stick moves, LB sprint, A pass, B shoot, X through, Y switch, RB skill, LT tackle, RT slow-mo */
@@ -2778,29 +2778,29 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')window.close
 const _sl=setInterval(()=>{if(window.G3D&&G3D.ready){clearInterval(_sl);applySet()}},400);
 applySet();
 </script>
-<script src="crests.js?v=aaa-20261213-23"></script>
-<script src="ui2.js?v=aaa-20261213-23"></script>
-<script src="match-sound.js?v=aaa-20261213-23"></script>
-<script src="ui3.js?v=aaa-20261213-23"></script>
-<script src="ui4.js?v=aaa-20261213-23"></script>
-<script src="ui5.js?v=aaa-20261213-23"></script>
-<script src="ui6.js?v=aaa-20261213-23"></script>
-<script src="ui7.js?v=aaa-20261213-23"></script>
-<script src="ui8.js?v=aaa-20261213-23"></script>
-<script src="cine.js?v=aaa-20261213-23"></script>
-<script src="cp10.js?v=aaa-20261213-23"></script>
-<script src="cp11.js?v=aaa-20261213-23"></script>
-<script src="press-plus.js?v=aaa-20261213-23"></script>
-<script src="career-pro.js?v=aaa-20261213-23"></script>
-<script src="training-pro.js?v=aaa-20261213-23"></script>
-<script defer src="drills.js?v=aaa-20261213-23"></script>
-<script src="save-io.js?v=aaa-20261213-23"></script>
-<script src="commentary.js?v=aaa-20261213-23"></script>
-<script defer src="events.js?v=aaa-20261213-23"></script>
-<script src="prematch.js?v=aaa-20261213-23"></script>
-<script src="life.js?v=aaa-20261213-23"></script>
-<script src="life-ui.js?v=aaa-20261213-23"></script>
-<script defer src="career-life-plus.js?v=aaa-20261213-23"></script>
+<script src="crests.js?v=aaa-20261213-24"></script>
+<script src="ui2.js?v=aaa-20261213-24"></script>
+<script src="match-sound.js?v=aaa-20261213-24"></script>
+<script src="ui3.js?v=aaa-20261213-24"></script>
+<script src="ui4.js?v=aaa-20261213-24"></script>
+<script src="ui5.js?v=aaa-20261213-24"></script>
+<script src="ui6.js?v=aaa-20261213-24"></script>
+<script src="ui7.js?v=aaa-20261213-24"></script>
+<script src="ui8.js?v=aaa-20261213-24"></script>
+<script src="cine.js?v=aaa-20261213-24"></script>
+<script src="cp10.js?v=aaa-20261213-24"></script>
+<script src="cp11.js?v=aaa-20261213-24"></script>
+<script src="press-plus.js?v=aaa-20261213-24"></script>
+<script src="career-pro.js?v=aaa-20261213-24"></script>
+<script src="training-pro.js?v=aaa-20261213-24"></script>
+<script defer src="drills.js?v=aaa-20261213-24"></script>
+<script src="save-io.js?v=aaa-20261213-24"></script>
+<script src="commentary.js?v=aaa-20261213-24"></script>
+<script defer src="events.js?v=aaa-20261213-24"></script>
+<script src="prematch.js?v=aaa-20261213-24"></script>
+<script src="life.js?v=aaa-20261213-24"></script>
+<script src="life-ui.js?v=aaa-20261213-24"></script>
+<script defer src="career-life-plus.js?v=aaa-20261213-24"></script>
 <style>
 #lifeOpen{position:fixed;left:10px;bottom:12px;z-index:60;background:rgba(11,18,32,.9);color:#f5c34d;border:1px solid rgba(245,195,77,.55);
  border-radius:12px;padding:8px 12px;font:800 12px system-ui;box-shadow:0 4px 14px #0007;backdrop-filter:blur(6px);cursor:pointer}
@@ -2860,16 +2860,16 @@ body.matchOn #el6Build{bottom:118px;left:8px;opacity:.9}
 #mh0,#mh1,#mh2{text-shadow:0 2px 8px #000c}
 #mo .mbtn, #mo button{backdrop-filter:blur(4px)}
 </style>
-<div id="el6Build">EL6 AAA • v2026.12.13-23</div>
-<script>window.EL6_BUILD='2026.12.13-23';</script>
-<script src="face-editor.js?v=aaa-20261213-23"></script>
-<script src="audit-core.js?v=aaa-20261213-23"></script>
-<script src="match-events.js?v=aaa-20261213-23"></script>
-<script src="audit-theme.js?v=aaa-20261213-23"></script>
-<script src="perf.js?v=aaa-20261213-23"></script>
-<script src="pro-skills.js?v=aaa-20261213-23"></script>
-<script src="wardrobe.js?v=aaa-20261213-23"></script>
-<script src="boot-fix.js?v=aaa-20261213-23"></script>
+<div id="el6Build">EL6 AAA • v2026.12.13-24</div>
+<script>window.EL6_BUILD='2026.12.13-24';</script>
+<script src="face-editor.js?v=aaa-20261213-24"></script>
+<script src="audit-core.js?v=aaa-20261213-24"></script>
+<script src="match-events.js?v=aaa-20261213-24"></script>
+<script src="audit-theme.js?v=aaa-20261213-24"></script>
+<script src="perf.js?v=aaa-20261213-24"></script>
+<script src="pro-skills.js?v=aaa-20261213-24"></script>
+<script src="wardrobe.js?v=aaa-20261213-24"></script>
+<script src="boot-fix.js?v=aaa-20261213-24"></script>
 <script>try{if(window.PERF)PERF.start({targetFps:60})}catch(e){}</script>
 </body>
 </html>
