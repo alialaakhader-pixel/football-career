@@ -421,5 +421,117 @@ const outReal=eval('('+outM[0].replace('function out','function')+')');
      'recv i='+(M.ball.recv&&M.ball.recv.i));
 }
 
+
+// ---------- round 3: clearance, tackle vs slide, press/contain ----------
+ok('IN.clearBall is consumed by the engine', idx.includes('if(IN.clearBall){IN.clearBall=false;if(c&&!c.gk)doClear(c,CI.x,CI.y)}'));
+ok('standing tackle stays on his feet (no Roll/slide flag)',
+   idx.includes("c._tk='tackle';c.lunge=.22;c.tcd=.75;c.slide=0"));
+ok('slide reach longer than tackle reach', idx.includes("controlled._tk==='slide'?46:28"));
+ok('slide recovery longer than tackle recovery',
+   idx.includes("challenger._tk==='slide'?1.5:.75") && idx.includes('c.tcd=1.55'));
+ok('team press has a cooldown and roles the AI reads',
+   idx.includes('M.pressCd=4.5') && idx.includes('p._pressUntil&&M.t<p._pressUntil'));
+ok('AI clears under pressure in his own third', idx.includes('if(doClear(p,(p.x<PW/2?-1:1)*.7,dir))return'));
+
+// clearance planner: safe direction, wing, power, height
+const cl0=GP.clearance({x:324,y:850,team:0,PW,PH,ix:0,iy:0,opps:[]});
+ok('clearance goes forward and wide, not central',
+   cl0.dy<-.55 && Math.abs(cl0.tx-PW/2)>90 && cl0.ty<850-240, JSON.stringify(cl0));
+ok('clearance power and height are safe but sane',
+   cl0.speed>=240&&cl0.speed<=296&&cl0.vh>=80&&cl0.vh<=98&&cl0.speed*cl0.flight*.82>260,
+   'spd='+cl0.speed.toFixed(0)+' vh='+cl0.vh.toFixed(0)+' flight='+cl0.flight.toFixed(2));
+const clBack=GP.clearance({x:324,y:850,team:0,PW,PH,ix:0,iy:1,opps:[]});
+ok('stick pointing at own goal never aims the clearance backward', clBack.dy<-.4,'dy='+clBack.dy.toFixed(2));
+ok('stick biases the clearance side',
+   GP.clearance({x:324,y:850,team:0,PW,PH,ix:-1,iy:-.4,opps:[]}).tx<PW/2 &&
+   GP.clearance({x:324,y:850,team:0,PW,PH,ix:1,iy:-.4,opps:[]}).tx>PW/2);
+const clBlocked=GP.clearance({x:324,y:850,team:0,PW,PH,ix:0,iy:0,
+  opps:[{x:545,y:540},{x:455,y:500},{x:560,y:465}]});
+ok('clearance avoids the crowded wing', clBlocked.tx<PW/2,'tx='+clBlocked.tx.toFixed(0));
+const clT1=GP.clearance({x:324,y:150,team:1,PW,PH,ix:0,iy:0,opps:[]});
+ok('clearance mirrored for team 1', clT1.dy>.55&&clT1.ty>150+240,JSON.stringify(clT1));
+
+// parry goes wide
+const pv0=GP.parry({x:340,kx:324,team:0,PW,speed:430});
+const pv1=GP.parry({x:300,kx:324,team:1,PW,speed:430});
+ok('keeper parry is wide and away from goal, both ends',
+   Math.abs(pv0.vx)>Math.abs(pv0.vy)&&pv0.vy<0&&pv0.vx>0&&pv1.vy>0&&pv1.vx<0,
+   JSON.stringify({pv0,pv1}));
+
+// slide is a gamble, standing tackle is precise
+ok('slide beats standing tackle front-on, loses from behind',
+   GP.tackleChance({...tk,dfn:.95,att:.4,front:true,slide:true})>GP.tackleChance({...tk,dfn:.95,att:.4,front:true}) &&
+   GP.tackleChance({...tk,dfn:.95,att:.4,behind:true,slide:true})<GP.tackleChance({...tk,dfn:.95,att:.4,behind:true}));
+ok('slide precision decays faster with distance than a standing tackle',
+   (GP.tackleChance({...tk,front:true,slide:true,dist:14})-GP.tackleChance({...tk,front:true,slide:true,dist:44}))>
+   (GP.tackleChance({...tk,front:true,dist:14})-GP.tackleChance({...tk,front:true,dist:44})));
+
+// extract doClear and simulate its contexts
+const clearM=idx.match(/function doClear\(p,ix,iy\)\{[\s\S]*?\n(?=function endLive)/);
+ok('doClear found', !!clearM);
+globalThis.vib=()=>{}; globalThis.window={};
+const doClearReal=eval('('+clearM[0].replace('function doClear','function')+')');
+{ // own ball deep: cleared forward/wide/high, cooldown spent
+  const M=buildMatch({x:324,y:850},0); globalThis.LM=M;
+  const c=M.ball.own; M.ctrl=c.i;
+  const r=doClearReal(c,0,0), sp=Math.hypot(M.ball.vx,M.ball.vy);
+  ok('own ball in defensive third is cleared safe',
+     r===true&&M.ball.own===null&&M.ball.vy<-140&&Math.abs(M.ball.vx)>60&&
+     sp>=230&&sp<=300&&M.ball.vh>=80&&M.ball.lob>0&&c.clearCd>0&&c.kk>0,
+     'v='+M.ball.vx.toFixed(0)+','+M.ball.vy.toFixed(0)+' vh='+M.ball.vh.toFixed(0));
+  const vx=M.ball.vx;
+  ok('clearance cooldown blocks an instant repeat',
+     doClearReal(c,0,0)===false&&M.ball.vx===vx);
+}
+{ // own ball upfield: nothing happens, no cooldown spent
+  const M=buildMatch({x:324,y:300},0); globalThis.LM=M;
+  const c=M.ball.own;
+  ok('clearance upfield does nothing absurd',
+     doClearReal(c,0,-1)===false&&M.ball.own===c&&!(c.clearCd>0));
+}
+{ // opponent far away: no lunge, no cooldown, carrier untouched
+  const M=buildMatch({x:324,y:850},1); globalThis.LM=M;
+  const p=M.P.find(q=>q.t===0&&q.role==='DF'); p.x=324; p.y=600; p.vx=p.vy=0;
+  const carrier=M.ball.own;
+  ok('clearance vs a far opponent does nothing',
+     doClearReal(p,0,-1)===false&&M.ball.own===carrier&&p.vx===0&&p.vy===0&&!(p.clearCd>0)&&!p.lunge);
+}
+{ // loose ball: close clears first-time, far does nothing
+  const M=buildMatch({x:200,y:830},0); globalThis.LM=M;
+  const p=M.P.find(q=>q.t===0&&q.role==='DF'); p.x=215; p.y=845;
+  M.ball.own=null; M.ball.vx=40; M.ball.vy=60; M.ball.h=4;
+  ok('loose ball close by is cleared first-time',
+     doClearReal(p,0,0)===true&&M.ball.vy<-120&&M.ball.vh>=75,
+     'vy='+M.ball.vy.toFixed(0)+' vh='+M.ball.vh.toFixed(0));
+  const M2=buildMatch({x:200,y:830},0); globalThis.LM=M2;
+  const p2=M2.P.find(q=>q.t===0&&q.role==='DF'); p2.x=200; p2.y=650;
+  M2.ball.own=null;
+  ok('loose ball far away is not teleported to', doClearReal(p2,0,0)===false&&!(p2.clearCd>0));
+}
+{ // opponent close in the box: poke-clear wins it away, never keeps possession;
+  // a miss leaves the carrier with the ball and slows the defender
+  const realRandom=Math.random;
+  const M=buildMatch({x:324,y:850},1); globalThis.LM=M;
+  const carrier=M.ball.own; carrier.fx=0; carrier.fy=1;
+  const p=M.P.find(q=>q.t===0&&q.role==='DF'); p.x=324; p.y=872; M.ctrl=p.i;
+  Math.random=()=>0;
+  ok('poke-clear takes the ball away from a close carrier',
+     doClearReal(p,0,0)===true&&M.ball.own===null&&M.ball.own!==p&&M.ball.vy<-120);
+  const M2=buildMatch({x:324,y:850},1); globalThis.LM=M2;
+  const carrier2=M2.ball.own; carrier2.fx=0; carrier2.fy=1;
+  const p2=M2.P.find(q=>q.t===0&&q.role==='DF'); p2.x=324; p2.y=872; p2.vx=0; p2.vy=-60; M2.ctrl=p2.i;
+  Math.random=()=>0.999;
+  ok('missed poke-clear leaves carrier in possession, defender slowed',
+     doClearReal(p2,0,0)===false&&M2.ball.own===carrier2&&Math.abs(p2.vy)<40&&p2.clearCd>0);
+  Math.random=realRandom;
+}
+{ // teammate has it: clear button must not steal his ball
+  const M=buildMatch({x:324,y:850},0); globalThis.LM=M;
+  const mate=M.ball.own;
+  const p=M.P.find(q=>q.t===0&&q.role==='DF'); p.x=340; p.y=860;
+  ok('clearance never takes a teammate\'s ball',
+     doClearReal(p,0,0)===false&&M.ball.own===mate&&!(p.clearCd>0));
+}
+
 console.log(fails?`\n${fails} FAILURES`:'\nALL PASS (gameplay)');
 process.exit(fails?1:0);

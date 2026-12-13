@@ -1,6 +1,39 @@
 /* ui5: in-game phone hub. Original art, inline SVG, optional save fields (S.mh, S.inv) guarded. */
 (function(){
 const $=s=>document.querySelector(s);
+/* Generated stadium moment (original, programmatic SVG: floodlit pitch, crowd lights,
+   pitch lines, ball, gold trophy, celebrating player). No external/copyrighted images. */
+const art5=(()=>{let s=987654;const rnd=()=>{s=(s*16807)%2147483647;return s/2147483647};
+const cols=['#ffe9a8','#ffffff','#7be495','#ffd23f','#9fd8ff'];const byCol=cols.map(()=>'');
+for(let i=0;i<120;i++)byCol[i%5]+=`<circle cx="${(rnd()*800).toFixed(0)}" cy="${(24+rnd()*112).toFixed(0)}" r="${(1.4+rnd()*2.2).toFixed(1)}" opacity="${(.35+rnd()*.6).toFixed(2)}"/>`;
+const dots=byCol.map((d,i)=>`<g fill="${cols[i]}">${d}</g>`).join('');
+let stripes='';for(let i=0;i<8;i++){const x0=i*100,x1=x0+100,t0=120+i*70,t1=t0+70;
+ stripes+=`<polygon points="${x0},450 ${x1},450 ${t1},212 ${t0},212" fill="${i%2?'#0d6b38':'#095c2f'}"/>`}
+const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450">
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#07122e"/><stop offset=".62" stop-color="#0a2a4a"/><stop offset="1" stop-color="#06351f"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset=".55" stop-color="#ffb800"/><stop offset="1" stop-color="#b97a00"/></linearGradient>
+<radialGradient id="glow"><stop offset="0" stop-color="#fff8d6" stop-opacity=".95"/><stop offset="1" stop-color="#fff8d6" stop-opacity="0"/></radialGradient></defs>
+<rect width="800" height="450" fill="url(#sky)"/>
+<polygon points="60,0 190,0 430,300 210,300" fill="#ffffff" opacity=".06"/><polygon points="610,0 740,0 590,300 370,300" fill="#ffffff" opacity=".06"/>
+<circle cx="105" cy="34" r="95" fill="url(#glow)"/><circle cx="695" cy="34" r="95" fill="url(#glow)"/>
+<rect x="0" y="18" width="800" height="128" fill="#0a1c44" opacity=".88"/>${dots}
+<rect x="0" y="146" width="800" height="7" fill="url(#gold)" opacity=".85"/>
+<polygon points="0,450 800,450 680,212 120,212" fill="#0a5a34"/>${stripes}
+<g fill="none" stroke="#ffffff" stroke-opacity=".8" stroke-width="3">
+<polygon points="28,442 772,442 664,222 136,222"/><line x1="400" y1="222" x2="400" y2="442"/>
+<ellipse cx="400" cy="356" rx="132" ry="40"/><polygon points="268,442 532,442 500,372 300,372"/></g>
+<g transform="translate(400,58)"><path d="M-30,-34 h60 v18 q0,34 -30,40 q-30,-6 -30,-40z" fill="url(#gold)"/>
+<path d="M-30,-26 q-30,2 -22,24 q6,16 28,14 M30,-26 q30,2 22,24 q-6,16 -28,14" fill="none" stroke="url(#gold)" stroke-width="7"/>
+<rect x="-6" y="24" width="12" height="20" fill="url(#gold)"/><rect x="-24" y="44" width="48" height="9" rx="3" fill="url(#gold)"/>
+<path d="M0,-24 l4,9 10,1 -7,7 2,10 -9,-5 -9,5 2,-10 -7,-7 10,-1z" fill="#07122e"/></g>
+<g transform="translate(560,318)" stroke="#04101f" stroke-width="15" stroke-linecap="round" fill="none">
+<path d="M0,-58 L-38,-104 M0,-58 L40,-108"/><path d="M0,-66 L0,-8"/><path d="M0,-8 L-30,58 M0,-8 L34,52"/></g>
+<g transform="translate(560,318)"><circle cx="0" cy="-86" r="17" fill="#04101f"/>
+<path d="M-17,-70 h34 l6,58 h-46z" fill="#0d6b38"/><rect x="-17" y="-70" width="34" height="8" fill="url(#gold)"/></g>
+<g transform="translate(648,386)"><circle r="27" fill="#ffffff"/><polygon points="0,-11 10,-4 6,9 -6,9 -10,-4" fill="#07122e"/>
+<path d="M0,-11 V-26 M10,-4 L24,-12 M6,9 L16,22 M-6,9 L-16,22 M-10,-4 L-25,-10" stroke="#07122e" stroke-width="3"/></g>
+</svg>`;
+return 'data:image/svg+xml;utf8,'+svg.replace(/"/g,"'").replace(/%/g,'%25').replace(/#/g,'%23').replace(/</g,'%3C').replace(/>/g,'%3E')})();
 const css=document.createElement('style');
 css.textContent=`
 .ph5{display:flex;gap:18px;justify-content:center;align-items:flex-start;max-width:900px;margin:0 auto;direction:rtl}
@@ -28,6 +61,23 @@ css.textContent=`
 .bt5{background:#ffd23f;color:#111;border:0;border-radius:12px;padding:9px 14px;font-weight:800;font-family:inherit;cursor:pointer;margin:4px}
 .bt5:disabled{opacity:.4}
 @media(max-width:760px){.ph5{flex-direction:column;align-items:center}.side5{width:340px}}
+
+/* Unified identity: deep pitch green / gold / navy / white; generated stadium
+   moment (art5) under contrast overlays on every phone surface. */
+:root{--fc5:url("${art5}")}
+.phone5{background:linear-gradient(160deg,#1b2f6b,#05070f 42%,#0a3a24);border-color:rgba(255,184,0,.65)}
+.scr5{background:linear-gradient(180deg,rgba(5,22,44,.52),rgba(3,26,16,.86) 78%),var(--fc5) center/cover no-repeat,#07122e}
+.bal5{background:linear-gradient(150deg,rgba(13,107,56,.72),rgba(7,18,46,.82)),var(--fc5) center/cover no-repeat;border-color:rgba(255,184,0,.6)}
+.bal5 small{color:#eaf2ff}.bal5 b{color:#ffe9a8;text-shadow:0 2px 12px #000}
+.t5{color:#fff;text-shadow:0 1px 6px #000}.t5 i{border:1px solid rgba(255,233,168,.55);box-shadow:0 5px 14px #0009,inset 0 1px 0 #ffffff55}
+.t5 em{background:#ffb800;color:#2a1a00;font-weight:900;border:1px solid #fff3c4}
+.home5{background:linear-gradient(90deg,#128a4c,#ffb800,#128a4c)}
+.ap5{background:linear-gradient(180deg,rgba(5,22,44,.93),rgba(3,30,18,.95)),var(--fc5) center/cover no-repeat,#07122e;border:1px solid rgba(123,228,149,.35);color:#fff}
+.ap5 h4{color:#ffe9a8;border-bottom:2px solid rgba(255,184,0,.55);padding-bottom:7px}
+.row5{border-bottom-color:rgba(123,228,149,.3)}
+.np5{background:radial-gradient(circle at 50% -8%,rgba(255,184,0,.4),transparent 55%),repeating-linear-gradient(90deg,rgba(13,107,56,.08) 0 42px,rgba(255,255,255,0) 42px 84px),linear-gradient(180deg,#fffbe8,#f3ead2);border:2px solid #ffb800;box-shadow:0 16px 38px #0009}
+.np5 .mh{border-bottom-color:#06351f}.np5 .mh b{color:#06351f}.np5 .hd{color:#07122e}
+.bt5{background:linear-gradient(135deg,#ff9d00,#ffb800 55%,#ffe9a8);color:#2a1a00;border:1px solid #fff3c4;box-shadow:0 6px 18px #0008}
 `;
 document.head.appendChild(css);
 const ic={
@@ -43,7 +93,7 @@ coach:'<path d="M12 3l2.500 6 6.500.5-5 4.200 1.600 6.300L12 16.500 6.400 20l1.6
 shop:'<rect x="4" y="8" width="16" height="12" rx="2"/><path d="M9 8V5h6v3"/>',
 log:'<path d="M6 3h12v18H6z"/><path d="M9 8h6M9 12h6M9 16h4"/>'};
 const svg=k=>`<svg viewBox="0 0 24 24">${ic[k]}</svg>`;
-const APPS=[['mail','الرسائل','#2f6fb5'],['chat','الشات','#25a85a'],['news','الكورة اليوم','#b5502f'],['social','السوشيال','#7a44c8'],['inv','الاستثمار','#1f8a6a'],['acc','المحاسب','#6a7a1f'],['agent','الوكيل','#8a5a1a'],['fix','المباريات','#c0392b'],['coach','المدرب','#2f8a5a'],['shop','المكتب','#1a7a8a'],['log','السجل','#445a7a']];
+const APPS=[['mail','الرسائل','#1d4e89'],['chat','الشات','#128a4c'],['news','الكورة اليوم','#8a6408'],['social','السوشيال','#0f766e'],['inv','الاستثمار','#0a7a42'],['acc','المحاسب','#1b2f6b'],['agent','الوكيل','#9a6a10'],['fix','المباريات','#14532d'],['coach','المدرب','#0d6b38'],['shop','المكتب','#0e5a6e'],['log','السجل','#243b6e']];
 const fm=n=>Math.round(n||0).toLocaleString('en-US');
 function mh(){if(!Array.isArray(S.mh))S.mh=[];const l=S.mh[S.mh.length-1];if(!l||l.m!==S.money||l.w!==S.week){S.mh.push({m:S.money||0,w:S.week||0});if(S.mh.length>24)S.mh.shift()}return S.mh}
 function spark(a,w,h,col){if(a.length<2)a=[a[0]||{m:0},a[0]||{m:0}];const v=a.map(x=>x.m),mn=Math.min(...v),mx=Math.max(...v),r=(mx-mn)||1;const pts=v.map((y,i)=>`${(i/(v.length-1)*w).toFixed(1)},${(mx===mn?h/2:h-3-(y-mn)/r*(h-6)).toFixed(1)}`).join(' ');return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="direction:ltr;width:100%;height:${h}px;display:block"><polyline points="${pts}" fill="none" stroke="${col||'#7dffa8'}" stroke-width="2.500" stroke-linejoin="round"/></svg>`}
@@ -79,15 +129,15 @@ function appBody(k){
    {f:'الراعي',s:'ظهور إعلاني',b:fame>20?'الجمهور عارفك. عندنا عرض تصوير الأسبوع الجاي.':'لسه محتاجين ظهور أكتر قبل ما ندخل في إعلانات.'},
    {f:'إدارة الدوري',s:'جدول الجولة',b:'الجولة '+(wk+1)+' من 38. شوف مبارياتك في تبويب المباريات.'}
   ];
-  return `<h4>الرسائل</h4>${M.map(m=>`<div class="row5"><b>${m.f}</b> — ${m.s}<div style="color:#9fb0d8;font-size:12px;margin-top:3px">${m.b}</div></div>`).join('')}`}
+  return `<h4>الرسائل</h4>${M.map(m=>`<div class="row5"><b>${m.f}</b> — ${m.s}<div style="color:#c7d6f2;font-size:12px;margin-top:3px">${m.b}</div></div>`).join('')}`}
  if(k==='chat'){
   const g=(S.st&&S.st.goals)||0;
   const B=[['زميلك في الفريق','يلا بينا النهارده'],['انت',g>2?'أنا جاهز، هسجل':'محتاج كورة في نص الملعب'],['زميلك في الفريق','ابعتلي الباص على الجناح وأنا هجيبها'],['انت','ماشي، بس اضغط معايا في الدفاع']];
-  return `<h4>الشات</h4>${B.map(([w,t])=>{const me=w==='انت';return `<div style="display:flex;justify-content:${me?'flex-start':'flex-end'};margin:7px 0"><div style="max-width:75%;background:${me?'#1f8a5a':'#182449'};color:#fff;padding:7px 10px;border-radius:12px;font-size:13px">${t}<div style="font-size:10px;color:#cfe0ff;opacity:.7;margin-top:3px">${w}</div></div></div>`}).join('')}`}
+  return `<h4>الشات</h4>${B.map(([w,t])=>{const me=w==='انت';return `<div style="display:flex;justify-content:${me?'flex-start':'flex-end'};margin:7px 0"><div style="max-width:75%;background:${me?'linear-gradient(150deg,#128a4c,#06351f)':'linear-gradient(150deg,#1b2f6b,#07122e)'};border:1px solid rgba(255,184,0,.45);color:#fff;padding:7px 10px;border-radius:12px;font-size:13px">${t}<div style="font-size:10px;color:#cfe0ff;opacity:.7;margin-top:3px">${w}</div></div></div>`}).join('')}`}
  if(k==='social'){
   const g=(S.st&&S.st.goals)||0,fame=S.fame||0,likes=Math.round(120+fame*37+g*140);
   const P=[[myClub().name+' — الحساب الرسمي','تشكيلة الجولة جاهزة، وكلنا ورا اللاعيبة',likes],['جمهور',(g>0?'الولد ده موهبة حقيقية':'مستنين أول هدف ليه'),Math.round(likes*.6)],['صفحة الدوري','ترتيب الجولة اتغير. شوف الجدول',Math.round(likes*.35)]];
-  return `<h4>السوشيال</h4><div class="row5">المتابعين: <b>${fm(likes)}</b></div>${P.map(([w,t,n])=>`<div class="row5"><b>${w}</b><div style="font-size:12px;color:#9fb0d8;margin:3px 0">${t}</div><span style="font-size:11px;color:#7dffa8">${fm(n)} إعجاب</span></div>`).join('')}`}
+  return `<h4>السوشيال</h4><div class="row5">المتابعين: <b>${fm(likes)}</b></div>${P.map(([w,t,n])=>`<div class="row5"><b>${w}</b><div style="font-size:12px;color:#c7d6f2;margin:3px 0">${t}</div><span style="font-size:11px;color:#7dffa8">${fm(n)} إعجاب</span></div>`).join('')}`}
  if(k==='log')return `<h4>السجل</h4>${(S.log||[]).slice(-25).reverse().map(x=>`<div class="row5">${x}</div>`).join('')||'-'}`;
  if(k==='news'){const H=headlines();return `<div class="np5"><div class="mh"><b>الكورة اليوم</b><small>الجولة ${(S.week||0)+1} • موسم ${S.season||1}</small></div><div class="hd">${H[0].h}</div>${H.slice(1,7).map(x=>`<div class="sm">${x.h}</div>`).join('')}</div>`}
  if(k==='inv'){const h=mh(),inv=S.inv&&S.inv.amt>0?S.inv:null,val=inv?inv.amt*(1+.004*Math.max(0,(S.week||0)-inv.wk)):0;
@@ -114,7 +164,7 @@ window.rPhone=function(sub){
  if(!S)return;if(sub&&sub!==true)return openApp(sub);
  const h=mh(),n=unread();
  const home=`<div class="bal5"><small>رصيدك</small><b>$${fm(S.money)}</b><div>${spark(h,290,38,'#7dffa8')}</div></div>
- <div class="g5">${APPS.map(([k,nm,col])=>`<div class="t5" data-a="${k}"><i style="background:${col}">${svg(k)}</i>${nm}${k==='mail'&&n?`<em>${n}</em>`:''}</div>`).join('')}</div>`;
+ <div class="g5">${APPS.map(([k,nm,col])=>`<div class="t5" data-a="${k}"><i style="background:linear-gradient(150deg,${col},#07122e)">${svg(k)}</i>${nm}${k==='mail'&&n?`<em>${n}</em>`:''}</div>`).join('')}</div>`;
  const H=headlines();
  app.innerHTML=`<div class="ph5">${shell(home,false)}<div class="side5"><div class="np5"><div class="mh"><b>الكورة اليوم</b><small>الجولة ${(S.week||0)+1}</small></div><div class="hd" style="font-size:17px">${H[0].h}</div>${H.slice(1,3).map(x=>`<div class="sm">${x.h}</div>`).join('')}</div></div></div>`;
  app.querySelectorAll('.t5').forEach(a=>a.onclick=()=>openApp(a.dataset.a));
