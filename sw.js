@@ -1,4 +1,4 @@
-/* EL6 service worker v13 (AAA build 2026.12.13-20): fast start, never stale code.
+/* EL6 service worker v14 (AAA build 2026.12.13-22): fast start, never stale code.
    Strategy per request class:
    - Navigation / index.html / unversioned code: NETWORK-FIRST with a 1.8s timeout,
      cache only as offline/slow fallback, refreshed in the background on every hit.
@@ -11,8 +11,8 @@
    - assets/*.json (clips): stale-while-revalidate — instant, fresh next open.
    - Code cache is count-trimmed too: every ?v= publish used to leak entries.
    - version.json / range requests / non-GET / cross-origin: network only. */
-const CODE_CACHE = 'el6-code-v13';
-const MEDIA_CACHE = 'el6-media-v13';
+const CODE_CACHE = 'el6-code-v14';
+const MEDIA_CACHE = 'el6-media-v14';
 const KEEP = [CODE_CACHE, MEDIA_CACHE];
 const NET_TIMEOUT = 1800;
 const MEDIA_MAX = 120; /* entries, trimmed oldest-first */
@@ -128,11 +128,9 @@ self.addEventListener('fetch', e => {
   const isCode = /\.(js|css|json|html|webmanifest)$/i.test(url.pathname) || req.mode === 'navigate';
   if (!isCode) return;
 
-  /* Versioned asset URL (?v=…): immutable by construction → cache-first, no revalidate. */
-  if (url.searchParams.has('v') && req.mode !== 'navigate') {
-    e.respondWith(cacheFirst(req, CODE_CACHE, false));
-    return;
-  }
+  /* v22: code is ALWAYS network-first. Cache-first versioned URLs mixed
+     old/new files on phones when a publish changed a file without changing
+     its ?v=, which broke the game. Cache is offline/slow fallback only. */
   e.respondWith(networkFirst(req, e.preloadResponse));
 });
 
