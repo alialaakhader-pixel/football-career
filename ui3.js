@@ -285,19 +285,24 @@ function form(){
  {const A=window.AVATAR;A.on=true;const sv=()=>{try{localStorage.setItem(AVK,JSON.stringify(A))}catch(_){}};
   const sw=(id,arr,key)=>arr.map(c=>`<div class="chip ${c===A[key]?'on':''}" data-k="${c}" style="background:${c};width:38px;height:38px;padding:0"></div>`).join('');
   $('#go').insertAdjacentHTML('beforebegin',`<div id="ckshape" style="border:1px solid #2a3f8a;border-radius:12px;padding:10px;margin:10px 0;background:#0c1840"><b>🧍 شكل لاعبك (يظهر في المباراة)</b>
-  <canvas id="ckpv" style="width:100%;height:230px;display:block;background:#0a1020;border-radius:10px;margin:8px 0"></canvas>
+  <canvas id="ckpv" style="width:100%;height:270px;display:block;background:#0a1020;border-radius:10px;margin:8px 0"></canvas>
   <label>لون البشرة</label><div class="chips" id="cksk">${sw('',SKINS,'skin')}</div>
   <label>لون الشعر</label><div class="chips" id="ckhr">${sw('',HAIRS,'hair')}</div>
   <label>قصة الشعر</label><div class="chips" id="ckst">${['كلاسيك','تدريج قصير','حليق','أفرو','موهوك','طويل','كيرلي'].map((n,i)=>`<div class="chip ${i===A.style?'on':''}" data-k="${i}">${n}</div>`).join('')}</div>
-  <label>الطول <span id="ckhv">${A.h}</span></label><input type="range" id="ckh" min=".85" max="1.15" step=".01" value="${A.h}" style="width:100%">
-  <label>البنية <span id="ckbv">${A.b}</span></label><input type="range" id="ckb" min=".8" max="1.15" step=".01" value="${A.b}" style="width:100%"></div>`);
+  <label>الطول <b id="ckhv" style="color:#7de5ff">${Math.round((A.h||1)*180)} سم</b></label><input type="range" id="ckh" min="165" max="200" step="1" value="${Math.round((A.h||1)*180)}" style="width:100%;accent-color:#26c06a">
+  <label>البنية <b id="ckbv" style="color:#7de5ff">${(A.b||1)<.95?'نحيف':((A.b||1)>1.05?'قوي':'عادي')}</b></label><input type="range" id="ckb" min=".8" max="1.15" step=".01" value="${A.b||1}" style="width:100%;accent-color:#26c06a">
+  <div class="chips" id="cksum" style="justify-content:center;margin-top:6px"></div></div>`);
   const pick=(id,key,num)=>$(id).onclick=e=>{const c=e.target.closest('[data-k]');if(!c)return;A[key]=num?+c.dataset.k:c.dataset.k;$(id).querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===c));sv()};
   let apT=0,stopAp=null;const apv=$('#ckpv');
-  const apDraw=()=>{clearTimeout(apT);apT=setTimeout(()=>{try{if(stopAp)stopAp();stopAp=(apv&&typeof avatarPreview==='function')?avatarPreview(apv,{...A,on:true},null):null}catch(e){}},160)};
+  const apDraw=()=>{clearTimeout(apT);apT=setTimeout(()=>{try{if(stopAp)stopAp();stopAp=(window.G3D&&G3D.ready&&apv)?G3D.preview(apv,{...A,on:true},A.kit||'#26c06a'):null}catch(e){}},160)};
   const shp=$('#ckshape');if(shp)shp.addEventListener('click',()=>setTimeout(apDraw,30));
   pick('#cksk','skin');pick('#ckhr','hair');pick('#ckst','style',1);
-  $('#ckh').oninput=e=>{A.h=+e.target.value;$('#ckhv').textContent=A.h;sv();apDraw()};$('#ckb').oninput=e=>{A.b=+e.target.value;$('#ckbv').textContent=A.b;sv();apDraw()};
-  const apWait=()=>apDraw();
+  const ckSum=()=>{const e=$('#cksum');if(!e)return;const cm=Math.round((A.h||1)*180),bd=(A.b||1)<.95?'نحيف':((A.b||1)>1.05?'قوي':'عادي');e.innerHTML=`<div class="chip on">الطول ${cm} سم</div><div class="chip on">${bd}</div><div class="chip on">رقم ${window.__numNow||9}</div><div class="chip on" style="background:${A.kit||'#26c06a'};color:#08140c">لون القميص</div>`};$('#ckh').oninput=e=>{const cm=+e.target.value;A.h=cm/180;$('#ckhv').textContent=cm+' سم';ckSum();sv();apDraw()};$('#ckb').oninput=e=>{A.b=+e.target.value;$('#ckbv').textContent=(A.b<.95?'نحيف':(A.b>1.05?'قوي':'عادي'));ckSum();sv();apDraw()};ckSum();
+  let apTry=0;const apWait=()=>{const G=window.G3D;
+   if(G&&G.ready)return apDraw();
+   if(G&&G.load&&!G._p){try{const pr=G.load();if(pr&&pr.then)pr.then(()=>apDraw()).catch(()=>{if(apv)apv.style.display='none'})}catch(e){}}
+   if(apTry++<50)return setTimeout(apWait,300);
+   if(apv&&!G)apv.style.display='none'};
   setTimeout(apWait,150);window.__stopAp=()=>{try{stopAp&&stopAp()}catch(e){}}}
  $('#nm').oninput=e=>CF.name=e.target.value;$('#nt').onchange=e=>CF.nat=e.target.value;
  $('#pp').onclick=()=>{const m=document.createElement('div');m.className='mdl';m.innerHTML=`<div><h4 style="text-align:center;font-size:15px">اختر المركز</h4>${POSG.map(([g,a])=>`<h4>${g}</h4><div class="pg">${a.map(([k,n])=>`<div class="po ${k===CF.pos?'on':''}" data-k="${k}"><span>${n}</span><em>${k}</em></div>`).join('')}</div>`).join('')}</div>`;m.onclick=e=>{const o=e.target.closest('.po');if(o){CF.pos=o.dataset.k;m.remove();form()}else if(e.target===m)m.remove()};document.body.appendChild(m)};

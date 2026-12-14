@@ -7,8 +7,8 @@
 <meta name="theme-color" content="#0b1424"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png"><link rel="icon" type="image/png" sizes="16x16" href="assets/icons/favicon-16.png"><link rel="shortcut icon" href="assets/icons/favicon.ico"><link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png"><link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
 <script>
 (function(){var n=0;function show(m,detail){if(n++>2)return;var d=document.createElement('div');d.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;background:#7a1020;color:#fff;font:14px/1.5 sans-serif;padding:10px 12px;text-align:center;direction:rtl';d.innerHTML='⚠️ حدث خطأ في اللعبة، يتم التحويل للوضع الآمن.<br><small style="opacity:.8">'+(String(m)+' '+String(detail||'')).replace(/</g,'&lt;').slice(0,240)+'</small><br><button style="margin:6px 4px 0;padding:6px 14px;border-radius:8px;border:0" onclick="location.reload()">إعادة تحميل</button><button style="margin:6px 4px 0;padding:6px 14px;border-radius:8px;border:0" onclick="this.parentNode.remove()">إغلاق</button>';(document.body||document.documentElement).appendChild(d)}
-window.addEventListener('error',function(e){if(e.target&&e.target!==window)return;var m=e.message||'';if(/ResizeObserver|Script error/.test(m))return;try{if(window.G3D&&/g3d|three/.test(e.filename||'')){window.G3D.failed=true}}catch(x){}show(m,(e.filename||'')+':'+(e.lineno||0)+':'+(e.colno||0))});
-window.addEventListener('unhandledrejection',function(e){var m=(e.reason&&e.reason.message)||e.reason||'';if(/ResizeObserver/.test(m))return;show(m,(e.reason&&e.reason.stack)||'Promise rejection')});
+window.addEventListener('error',function(e){if(e.target&&e.target!==window)return;var m=e.message||'';if(/ResizeObserver|Script error/.test(m))return;try{if(window.G3D&&!window.G3D.ready){window.G3D.failed=true}else if(window.G3D&&/g3d|three/.test(e.filename||'')){window.G3D.failed=true}}catch(x){}show(m,(e.filename||'')+':'+(e.lineno||0)+':'+(e.colno||0))});
+window.addEventListener('unhandledrejection',function(e){var m=(e.reason&&e.reason.message)||e.reason||'';if(/ResizeObserver/.test(m))return;try{if(window.G3D&&!window.G3D.ready)window.G3D.failed=true}catch(x){}show(m,(e.reason&&e.reason.stack)||'Promise rejection')});
 })();
 </script>
 <script>
@@ -67,7 +67,7 @@ window.addEventListener('unhandledrejection',function(e){var m=(e.reason&&e.reas
  window.__viewSize=function(){return ROT?{w:window.innerHeight,h:window.innerWidth}:{w:window.innerWidth,h:window.innerHeight}};
 })();
 </script>
-<script>window.__APP=/[?&]app=1/.test(location.search);window.__V='1796684809999';
+<script>window.__APP=/[?&]app=1/.test(location.search);window.__V='1796684805379';
 (function(){
 function chk(){
  fetch('version.json?'+Date.now(),{cache:'no-store'})
@@ -275,7 +275,7 @@ input[type=range]{accent-color:var(--g);height:28px}
 <script>(function(){function fit(){var w=innerWidth,h=innerHeight,z=w>h?Math.min(w/848,h/480):Math.min(w/400,h/760);z=Math.max(w>h?.72:1,Math.min(z,2.2));document.documentElement.style.setProperty('--z',z.toFixed(3))}fit();addEventListener('resize',fit);addEventListener('orientationchange',function(){setTimeout(fit,200)});document.addEventListener('fullscreenchange',function(){setTimeout(fit,150)})})()</script>
 </head>
 <body>
-<script src="intro.js?v=aaa-20261213-24"></script>
+<script src="intro.js?v=1"></script>
 <div id="app"></div>
 <div class="nav" id="nav" style="display:none"><div>
 <button data-t="hub"><span>🏠</span>الرئيسية</button>
@@ -501,11 +501,12 @@ function renderStart(){
  <label>المركز</label><div class="chips" id="ps">${Object.keys(POS).map(k=>`<div class="chip ${k==='ST'?'on':''}" data-k="${k}">${POS[k].n}</div>`).join('')}</div>
  <label>الجنسية</label><div class="chips" id="ns">${NATS.map((n,i)=>`<div class="chip ${i?'':'on'}" data-k="${n}">${n}</div>`).join('')}</div>
  <label>شكل اللاعب</label><div class="mut" style="font-size:11px;margin-bottom:4px">ده اللي هيظهر في المباريات — تقدر تعدله بعدين من «مجسم لاعبي»</div>
- <canvas id="ap_pv" style="width:100%;height:210px;display:block;background:#0a1020;border-radius:12px"></canvas>
+ <canvas id="ap_pv" style="width:100%;height:260px;display:block;background:#0a1020;border-radius:12px"></canvas><div class="chips" id="ap_sum" style="justify-content:center;margin-top:6px"></div>
  <div class="chips" id="ap_sk">${['#f0b08c','#e3a67c','#c68642','#a0693a','#7a4a2a','#4a2c1a'].map(c=>`<div class="chip ${c===AV.skin?'on':''}" data-k="${c}" style="background:${c};width:34px;height:34px;padding:0"></div>`).join('')}</div>
  <div class="chips" id="ap_hr">${['#6b4629','#151515','#8a4b1f','#c79a42','#d8c58a','#a8342a','#6b6b6b'].map(c=>`<div class="chip ${c===AV.hair?'on':''}" data-k="${c}" style="background:${c};width:34px;height:34px;padding:0"></div>`).join('')}</div>
+ <label>الشعر</label><div class="chips" id="ap_st">${['شعر عادي','شعر داكن','حليق'].map((n,i)=>`<div class="chip ${i===(AV.style||0)?'on':''}" data-k="${i}">${n}</div>`).join('')}</div>
  <label>البنية</label><div class="chips" id="ap_bd">${[['نحيف',.9],['عادي',1],['قوي',1.12]].map(([n,v])=>`<div class="chip ${v===AV.b?'on':''}" data-k="${v}">${n}</div>`).join('')}</div>
- <label>الطول <b id="ap_hv">${Math.round(AV.h*180)} سم</b></label><input type="range" id="ap_ht" min="90" max="112" value="${Math.round(AV.h*100)}">
+ <label>الطول <b id="ap_hv">${Math.round(AV.h*180)} سم</b></label><input type="range" id="ap_ht" min="160" max="200" step="1" value="${Math.round(AV.h*180)}" style="width:100%;accent-color:#26c06a">
  <div class="grid2"><div><label>رقم القميص</label><input id="ap_nu" type="number" min="1" max="99" value="${AV.num||10}"></div><div><label>لون الطقم</label><div class="chips" id="ap_kit"><div class="chip" data-k="#26c06a" style="background:#26c06a;width:34px;height:34px;padding:0"></div><div class="chip" data-k="#e03131" style="background:#e03131;width:34px;height:34px;padding:0"></div><div class="chip" data-k="#2f6df0" style="background:#2f6df0;width:34px;height:34px;padding:0"></div><div class="chip" data-k="#f2c200" style="background:#f2c200;width:34px;height:34px;padding:0"></div></div></div></div>
  <label>عدد المواسم قبل إنهاء المسيرة</label><select id="seasonLimit"><option value="1">موسم واحد</option><option value="3">3 مواسم</option><option value="5" selected>5 مواسم</option><option value="10">10 مواسم</option><option value="0">بدون حد — أنا أحدد النهاية</option></select><div class="mut">تظهر شاشة ختام المسيرة تلقائياً بعد العدد الذي تختاره.</div><button class="btn" id="go">ابدأ المسيرة ▶</button><button class="btn alt" id="qm">🎮 مباراة سريعة</button></div>
  <div class="card mut">تبدأ بعمر 16 في نادٍ صغير. تدرّب، العب لحظات المباراة بنفسك، سجّل الأهداف، انتقل لأندية أكبر، العب للمنتخب، واجمع الألقاب والكرات الذهبية.</div>`;
@@ -513,10 +514,17 @@ function renderStart(){
  sel('#ps',k=>pos=k);sel('#ns',k=>nat=k);
  
  if(!AV.kit)AV.kit='#26c06a';
- let stopAp=null;const apDraw=()=>{try{if(stopAp)stopAp();stopAp=avatarPreview($('#ap_pv'),AV,null)}catch(e){}};
+ let stopAp=null;
+ const apSum=()=>{const e=$('#ap_sum');if(!e)return;const bd=AV.b<.95?'نحيف':(AV.b>1.05?'قوي':'عادي');
+  e.innerHTML=`<div class="chip on">الطول ${Math.round(AV.h*180)} سم</div><div class="chip on">${bd}</div><div class="chip on">رقم ${AV.num||10}</div>`};
+ const apDraw=()=>{const cv=$('#ap_pv');if(!cv)return;apSum();
+  const go=()=>{try{if(stopAp)stopAp();stopAp=G3D.preview(cv,{...AV,on:true},AV.kit||'#26c06a')}catch(e){}};
+  if(window.G3D&&G3D.ready){go();return}
+  try{G3D.load().then(go).catch(()=>{})}catch(e){}};
  sel('#ap_sk',v=>{AV.skin=v;apDraw()});sel('#ap_hr',v=>{AV.hair=v;apDraw()});sel('#ap_bd',v=>{AV.b=+v;apDraw()});
+ const apst=$('#ap_st');if(apst)apst.onclick=e=>{const c=e.target.closest('.chip');if(!c)return;apst.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');AV.style=+c.dataset.k;apDraw()};
  const apk=$('#ap_kit');if(apk)apk.onclick=e=>{const c=e.target.closest('.chip');if(!c)return;apk.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');AV.kit=c.dataset.k;apDraw()};
- const apht=$('#ap_ht');if(apht)apht.oninput=e=>{AV.h=+e.target.value/100;const hv=$('#ap_hv');if(hv)hv.textContent=Math.round(AV.h*180)+' سم';apDraw()};
+ const apht=$('#ap_ht');if(apht)apht.oninput=e=>{const cm=+e.target.value;AV.h=cm/180;const hv=$('#ap_hv');if(hv)hv.textContent=cm+' سم';apDraw()};
  setTimeout(apDraw,80);
  app.querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>{const i=+b.dataset.slot;const m=slotMeta(slotRead(i));
   if(m&&i!==slotAct())return slotSwitch(i);
@@ -604,9 +612,7 @@ function startCareerTraining(kind){
  const drillMap={pace:'phys',shoot:'shoot',pass:'pass',drib:'drib',def:'team',phys:'phys'};
  const drill=drillMap[kind]||'team',target=names[kind]||'تدريب شامل';
  if(!window.G3DTraining||typeof window.G3DTraining.run!=='function'){
-  toast('⏳ جارِ تحميل ملعب التدريب 3D…');
-  if(window.__loadMod)__loadMod('training').then(()=>startCareerTraining(kind)).catch(()=>toast('تعذّر تحميل ملعب التدريب — اتأكد من النت وحاول تاني'));
-  return;
+  toast('ملعب 3D لم يجهز بعد، انتظر لحظة وحاول مجدداً');return;
  }
  const oldEnergy=S.energy,before=Number(S.a[kind]||0);
  const fatigue=cl(100-oldEnergy,0,100);window.__PTFATIGUE=fatigue;
@@ -792,10 +798,8 @@ try{if(window.PERS)PERS.drift(res==='W'?'win':res==='L'?'loss':'praise')}catch(e
  const resTxt=res==='W'?'فوز':res==='L'?'خسارة':'تعادل';
  const line=`${fx.home?c.name+' '+hs+' - '+as+' '+opp.name:opp.name+' '+hs+' - '+as+' '+c.name}`;
  S.lastMatch=`${line}<br>${resTxt} • ${M.g?`⚽×${M.g} `:''}${M.a?`🅰️×${M.a} `:''}${M.f?`🟨×${M.f} `:''}تقييم <b>${M.rt}</b>`;
- try{if(window.CAREER_DEPTH)CAREER_DEPTH.onMatch(S,{gf:tg,ga:og,goals:M.g,assists:M.a,rating:M.rt,starter:M.starter,minutes:M.starter?90:30,stats:M.stats})}catch(e){}
  S.week++;S.energy=cl(S.energy+32,0,100);S.trained=false;S.money+=S.wage;
  if(S.injury>0)S.injury--;
- try{if(window.CAREER_DEPTH)CAREER_DEPTH.onWeek(S)}catch(e){}
  save();
  // result screen
  $('#nav').style.display='none';
@@ -808,7 +812,6 @@ try{if(window.PERS)PERS.drift(res==='W'?'win':res==='L'?'loss':'praise')}catch(e
 
 /* ============ season end ============ */
 function endSeason(){
- try{if(window.CAREER_DEPTH)CAREER_DEPTH.onSeasonEnd(S)}catch(e){}
  const c=myClub(),t=sorted(),pos=t.findIndex(x=>x.id===c.id)+1;
  const avg=S.st.apps?+(S.st.rat/S.st.apps).toFixed(1):0;
  S.hist.push({age:S.age,club:c.name,apps:S.st.apps,g:S.st.goals,a:S.st.ast,r:avg});
@@ -1274,16 +1277,11 @@ let LM=null,LRAF=0;
 function ld3(on,p,t){let d=document.getElementById('ld3');if(!on){d&&d.remove();return}if(!d){d=document.createElement('div');d.id='ld3';d.style.cssText='position:fixed;inset:0;z-index:9999;background:radial-gradient(circle at 50% 32%,#123a24,#04120a 68%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 18px sans-serif;direction:rtl';d.innerHTML='<div style="font-size:13px;letter-spacing:4px;color:#ffd23f;font-weight:900">EL6 • BE A LEGEND</div><div style="font-size:54px;margin-top:8px">⚽</div><div id="ld3t" style="margin:12px 0">جاري تحميل الملعب...</div><div style="width:70%;height:10px;background:#1b3a28;border-radius:6px;overflow:hidden"><i id="ld3b" style="display:block;height:100%;width:0;background:#38d56f"></i></div><button id="ld3r" style="display:none;margin-top:22px;padding:10px 22px;border-radius:10px;border:0;background:#38d56f;color:#04120a;font-weight:900">إعادة المحاولة</button>';document.body.appendChild(d)}
  document.getElementById('ld3b').style.width=Math.round((p||0)*100)+'%';{const pc=Math.round((p||0)*100);if(t)document.getElementById('ld3t').textContent=pc+'% • '+t;let h=document.getElementById('ld3h');if(!h){h=document.createElement('div');h.id='ld3h';h.style.cssText='margin-top:8px;font:500 12px sans-serif;color:#9fd7b4;max-width:80%;text-align:center';document.getElementById('ld3t').parentNode.appendChild(h)}(window.__ldLog=window.__ldLog||[]).push([pc,t,Math.round(performance.now())]);if(pc>0&&pc<100){h.textContent='بتنزّل ملفات اللعبة — '+pc+'% ('+t+'). استنى لحظات، الملعب بيتحمّل بجودة 3D كاملة.'}}}
 function openLive(cfg,cb){
- if(!window.G3D&&window.__load3D){
-  ld3(true,5,'تحميل محرك 3D');
-  (async()=>{let e;for(let a=0;a<3;a++){try{await __load3D();__loadMod('locker').catch(()=>null);ld3(false);openLive(cfg,cb);return}catch(x){e=x;ld3(true,10+a*10,'إعادة محاولة تحميل 3D ('+(a+2)+'/3)');await new Promise(r=>setTimeout(r,1000*(a+1)))}}throw e})()
-  .catch(()=>{ld3(false);window.__g3dDead=true;toast('تعذّر تحميل 3D بعد 3 محاولات — هنلعب بوضع خفيف، وفيه زر إعادة محاولة 3D جوه المباراة');openLive0(cfg,cb)});
-  return}
  const G=window.G3D;{const hk=localStorage.getItem('legend_hk');if(hk&&hk!=='#26c06a')cfg.homeKit=hk;const kp=+(localStorage.getItem('legend_kp')||0);const lum=(c=>{c=c.replace('#','');if(c.length===3)c=c.split('').map(x=>x+x).join('');return parseInt(c.slice(0,2),16)*.3+parseInt(c.slice(2,4),16)*.6+parseInt(c.slice(4,6),16)*.1})(cfg.homeKit);window.__KP={pat:kp,hex:cfg.homeKit,sec:lum>150?'#1a1a1a':'#ffffff'}}
  if(G&&G.setStadium&&G.ready)G.setStadium(localStorage.getItem('legend_st')||0);
  if(G&&!G.ready){
   let done=false;const go=()=>{if(done)return;done=true;ld3(false);openLive0(cfg,cb)};
-  const fail=()=>{ld3(false);window.__g3dDead=true;toast('تعذّر تحميل الملعب 3D بعد المحاولات — هنلعب بوضع خفيف، وفيه زر إعادة محاولة 3D جوه المباراة');openLive0(cfg,cb)};
+  const fail=()=>{ld3(true,0,'تعذّر تحميل الملعب، اتأكد من النت وحاول تاني');const r=document.getElementById('ld3r');if(r){r.style.display='block';r.onclick=()=>location.reload()}};
   ld3(true,0,'تحميل الملعب');
   const to=setTimeout(()=>{if(!done)ld3(true,90,'التحميل بطيء شوية، استنى لحظات...')},30000);
   G.load((p,t)=>ld3(true,p,t)).then(()=>{clearTimeout(to);go()}).catch(e=>{clearTimeout(to);fail()});
@@ -1305,8 +1303,8 @@ function openLive0(cfg,cb){
    stats:{g:0,a:0,sh:0,pa:0,pc:0,tk:0,lost:0,touch:0},fl:'',flT:0,swT:0,kick:0,pws:[...new Set([...(cfg.slots||[]).map(x=>x.pw).filter(Boolean),...(cfg.pwsExtra||[])])],pwCd:{ss:0,tb:0,mg:0},pwOn:{ss:0,tb:0,mg:0}};
  cfg.diffP=GP.diffProfile(typeof ST!=='undefined'?ST.ai:1);
  pwButtons();
- resetKick(0);try{if(cfg.drill){if(window.DRL)DRL.setup(LM)}else{const go=()=>{try{cfg.homeForm=cfg.homeForm||'4-3-3';cfg.awayForm=cfg.awayForm||'4-4-2';cfg.venue=cfg.venue||'ملعب EL6';window.PREMATCH&&window.PREMATCH.start(cfg,5.2)}catch(e){}};if(window.LOCKER)window.LOCKER.play(cfg,go);else go()}}catch(e){}if(cfg.drill&&window.DRL)DRL.setup(LM);
- $('#mo').classList.add('show');let sh=document.getElementById('staminaHud');if(!sh){sh=document.createElement('div');sh.id='staminaHud';sh.style.cssText='position:absolute;z-index:7;top:43px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:5px;padding:4px 8px;border-radius:12px;background:#06101dcc;border:1px solid #ffffff35;color:#fff;font:800 10px sans-serif;pointer-events:none';sh.innerHTML='<span>⚡</span><div style="width:78px;height:6px;border-radius:6px;background:#ffffff35;overflow:hidden"><i id="staminaFill" style="display:block;width:100%;height:100%;background:#9cff57;border-radius:6px"></i></div>';$('#mo').appendChild(sh)}{let rb=document.getElementById('retry3dBtn');if(window.__g3dDead){if(!rb){rb=document.createElement('button');rb.id='retry3dBtn';rb.textContent='🔄 إعادة محاولة 3D';rb.style.cssText='position:absolute;z-index:9;top:70px;left:50%;transform:translateX(-50%);padding:8px 16px;border-radius:10px;border:0;background:#38d56f;color:#04120a;font-weight:900';rb.onclick=async()=>{rb.disabled=true;rb.textContent='⏳ جارِ تحميل 3D…';try{await __load3D();await G3D.load((p,tx)=>{rb.textContent='⏳ '+Math.round(p*100)+'% '+tx});window.__g3dDead=false;rb.textContent='✅ 3D جاهزة — ابدأ مباراة جديدة';toast('3D جاهزة! المباراة الجاية هتكون 3D حقيقية')}catch(e){rb.disabled=false;rb.textContent='🔄 إعادة محاولة 3D';toast('لسه تعذّر تحميل 3D — جرّب تاني أو تحقق من النت')}};$('#mo').appendChild(rb)}rb.style.display=''}else if(rb)rb.style.display='none'}$('#mh1').textContent=cfg.homeName;$('#mh2').textContent=cfg.awayName;
+ resetKick(0);try{if(cfg.drill){if(window.DRL)DRL.setup(LM)}else{const go=()=>{try{window.PREMATCH&&window.PREMATCH.start(cfg,5.2)}catch(e){}};if(window.LOCKER)window.LOCKER.play(cfg,go);else go()}}catch(e){}if(cfg.drill&&window.DRL)DRL.setup(LM);
+ $('#mo').classList.add('show');let sh=document.getElementById('staminaHud');if(!sh){sh=document.createElement('div');sh.id='staminaHud';sh.style.cssText='position:absolute;z-index:7;top:43px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:5px;padding:4px 8px;border-radius:12px;background:#06101dcc;border:1px solid #ffffff35;color:#fff;font:800 10px sans-serif;pointer-events:none';sh.innerHTML='<span>⚡</span><div style="width:78px;height:6px;border-radius:6px;background:#ffffff35;overflow:hidden"><i id="staminaFill" style="display:block;width:100%;height:100%;background:#9cff57;border-radius:6px"></i></div>';$('#mo').appendChild(sh)}$('#mh1').textContent=cfg.homeName;$('#mh2').textContent=cfg.awayName;
  let last=performance.now();
  const step=n=>{if(!LM)return;if(ST.fps===30&&n-(window.__lt||0)<30){LRAF=requestAnimationFrame(step);return}window.__lt=n;const dt=Math.min(.04,(n-last)/1000);last=n;try{let padSlow=false;if(navigator.getGamepads){const pads=navigator.getGamepads();for(let gi=0;gi<pads.length;gi++){const gp=pads[gi];if(!gp||!gp.connected)continue;
   /* full gamepad control: left stick moves, LB sprint, A pass, B shoot, X through, Y switch, RB skill, LT tackle, RT slow-mo */
@@ -1402,10 +1400,7 @@ function liveStep0(dt){
   if(p.i===M.ctrl&&p.t===0&&!p.gk){const l=Math.hypot(CI.x,CI.y);if(l>.15){tx=CI.x/Math.max(1,l);ty=CI.y/Math.max(1,l)};sprint=IN.sprint;
    /* facing is derived from velocity below: snapping it to the stick made the body spin before the feet moved */
    if(p.lunge>0&&B.own!==p){const lx=B.x-p.x,ly=B.y-p.y,ll=Math.hypot(lx,ly)||1;const lf=p._tk==='slide'?1.55:.85;tx=lx/ll*lf;ty=ly/ll*lf}
-  } else {ai(p);
-   /* PSK tactical AI: double-team / overlap / GK plan + AI carrier skills */
-   if(window.PSK)try{PSK.ai.apply(p,M,{ctrl:M.ctrl,PW,PH});
-    if(B.own===p&&!p.gk){const _sid=PSK.ai.carrierSkill(p,M,{PW,PH});if(_sid)PSK.trySkill(M,p,_sid,{PW,PH})}}catch(e){}}
+  } else ai(p);
   if(p.aiv){tx=p.aiv.x;ty=p.aiv.y;sprint=p.aiv.s;p.aiv=null}
   const sprinting=!!sprint&&p.stamina>2;p.stamina=GP.fatigue({stamina:p.stamina,effort:Math.hypot(tx,ty)*(sprint?1.38:1),gk:p.gk,dt});const staminaFactor=.78+.22*p.stamina/100;if(p.t===0&&p.i===M.ctrl){const sf=document.getElementById('staminaFill');if(sf){sf.style.width=p.stamina+'%';sf.style.background=p.stamina<22?'#ff6464':p.stamina<48?'#ffd45a':'#9cff57'}}const sp=p.sp*staminaFactor*(sprinting?1.38:1)*(IN.jockey&&p.i===M.ctrl&&p.t===0&&B.own!==p?.55:1)*(B.own===p?.93:1)*(p.skT>0?1.35:1)*(p===M.P[M.ctrl]&&p.t===0&&M.pwOn&&M.pwOn.tb>0?1.4:1);
   const ax=tx*sp,ay=ty*sp;const mine=p.t===0&&p.i===M.ctrl;
@@ -1486,15 +1481,13 @@ function liveStep0(dt){
   if(c&&B.own&&B.own.t===0&&B.own!==c)requestPass(c);
   else if((!B.own||B.own.t!==0)&&(M.pressCd||0)<=0){M.pressT=1.6;M.pressCd=4.5;flash(B.own?'🔥 ضغط جماعي!':'🔥 اضغطوا على الكرة!')}
   else if((M.pressCd||0)>0&&M.flT<=0)flash('🔥 الضغط بيتجهّز…')}
- if(IN.proSkill){const _ps=IN.proSkill;IN.proSkill=null;if(B.own===c){try{const r=window.PSK?PSK.trySkill(M,c,_ps.id,{input:CI,sprinting:IN.sprint,PW,PH,hooks:{onEvent:e=>{if(c.t===0){flash((e.quality==='perfect'?'🌟 ':e.quality==='success'?'✨ ':'')+e.name+(e.beat?'! تخطّيت '+e.beat:'!'));beep(e.quality==='fail'||e.quality==='loose'?220:760,.09)}}}}):{ok:false};if(!r.ok&&r.reason==='no-context')skillMove(c,null,CI,IN.sprint);else if(!r.ok&&(r.reason==='cooldown'||r.reason==='shared-cooldown')&&M.flT<=0)flash('⏳ المهارة بتتجهّز…')}catch(e){skillMove(c,null,CI,IN.sprint)}}}
- if(window.PSK)try{PSK.tick(M,dt)}catch(e){}
  if(IN.skill2){const m=IN.skill2;IN.skill2=null;if(B.own===c&&c.skCd<=0)skillMove(c,m,CI,IN.sprint)}
  if(IN.sk1){IN.sk1=false;if(B.own===c&&c.skCd<=0)skillMove(c,null,CI,IN.sprint)}
-  /* touch skill button: tap = contextual, hold >=380ms = chosen skill, double tap = chained roulette.
-     A hold that lands before the ball arrives keeps the request alive briefly instead of wasting it. */
-  if(IN.skHold&&!IN.skFired&&performance.now()-(IN.skDown||0)>=380){IN.skFired=true;if(B.own===c&&c.skCd<=0)skillMove(c,skChoice(CI),CI,IN.sprint);else IN.skPend=.8}
-  if(IN.skPend>0){IN.skPend-=dt;if(B.own===c&&c.skCd<=0){skillMove(c,skChoice(CI),CI,IN.sprint);IN.skPend=0}}
-  if(IN.skTouch){const _sm=IN.skTouch;IN.skTouch=null;if(B.own===c&&c.skCd<=0)skillMove(c,_sm,CI,IN.sprint)}
+ /* touch skill button: tap = contextual, hold >=380ms = chosen skill, double tap = chained roulette.
+    A hold that lands before the ball arrives keeps the request alive briefly instead of wasting it. */
+ if(IN.skHold&&!IN.skFired&&performance.now()-(IN.skDown||0)>=380){IN.skFired=true;if(B.own===c&&c.skCd<=0)skillMove(c,skChoice(CI),CI,IN.sprint);else IN.skPend=.8}
+ if(IN.skPend>0){IN.skPend-=dt;if(B.own===c&&c.skCd<=0){skillMove(c,skChoice(CI),CI,IN.sprint);IN.skPend=0}}
+ if(IN.skTouch){const _sm=IN.skTouch;IN.skTouch=null;if(B.own===c&&c.skCd<=0)skillMove(c,_sm,CI,IN.sprint)}
  if(IN.sk2){IN.sk2=false;if(B.own===c)doPass(c,CI.x,CI.y,false,true)}
  if(B.lob>0)B.lob-=dt;
  if(IN.pass){IN.pass=false;if(B.own===c)doPass(c,CI.x,CI.y);else if(!M.cfg.career){const mine=M.P.filter(p=>p.t===0&&!p.gk&&p!==c).sort((a,b)=>dist(a,B)-dist(b,B))[0];if(mine)M.ctrl=mine.i}}
@@ -1723,7 +1716,6 @@ const GP={
     }
    }
   }catch(e){}
-  fy+=dir*(tb?(p.role==='FW'?105:p.role==='MF'?68:36):-(p.role==='FW'?48:p.role==='MF'?42:18));
   return{x:GP.clamp(fx,34,PW-34),y:GP.clamp(fy,58,PH-58)}},
  /* fatigue by effort, not just sprinting: walking/jogging recover, running
     drains slowly, sprinting drains fast; keepers barely tire. Same rates for
@@ -2238,22 +2230,7 @@ function endLive(){
 function liveDraw(){
  const M=LM;
  if(window.G3D&&G3D.ready){$('#mc').style.display='none';$('#m3').style.display='block';G3D.render(M);$('#msg3').textContent=M.flT>0?M.fl:'';$('#mh0').textContent=M.cfg.drill&&window.DRL?DRL.hud(M):`${M.sc[0]} - ${M.sc[1]}  \u2022  ${Math.min(90,Math.floor(M.t/M.dur*90))}'`;return}
- /* Emergency light match: if 3D failed to load on this device, the game
-    must still be playable — never a black screen with endless loading. */
- if(window.__g3dDead||(window.G3D&&G3D.failed)){
-  ld3(false);$('#m3').style.display='none';$('#mc').style.display='block';
-  const W=mc.width,H=mc.height,sx=W/PW,sy=H/PH;
-  mx.fillStyle='#1d7a3a';mx.fillRect(0,0,W,H);
-  mx.fillStyle='rgba(255,255,255,.06)';for(let i=0;i<8;i+=2)mx.fillRect(0,i*H/8,W,H/8);
-  mx.strokeStyle='rgba(255,255,255,.8)';mx.lineWidth=2;
-  mx.strokeRect(8,8,W-16,H-16);mx.beginPath();mx.moveTo(8,H/2);mx.lineTo(W-8,H/2);mx.stroke();
-  mx.beginPath();mx.arc(W/2,H/2,42,0,7);mx.stroke();
-  mx.strokeRect(W/2-GW*sx/2,8,GW*sx,54);mx.strokeRect(W/2-GW*sx/2,H-62,GW*sx,54);
-  M.P.forEach((p,i)=>{mx.fillStyle=p.t?'#e33':'#ffd23f';mx.beginPath();mx.arc(p.x*sx,p.y*sy,i===M.ctrl?9:7,0,7);mx.fill();
-   if(i===M.ctrl){mx.strokeStyle='#fff';mx.stroke()}});
-  mx.fillStyle='#fff';mx.beginPath();mx.arc(M.ball.x*sx,M.ball.y*sy,5,0,7);mx.fill();
-  $('#mh0').textContent=M.sc[0]+' - '+M.sc[1]+'  \u2022  '+Math.min(90,Math.floor(M.t/M.dur*90))+"'";
-  return}
+ /* 3D only: never fall back to a 2D match. Show loading/retry instead. */
  $('#mc').style.display='none';$('#m3').style.display='block';
  ld3(true,.7,'تحميل الحركات');
  const r=document.getElementById('ld3r');if(r){r.style.display='block';r.textContent='إعادة المحاولة';r.onclick=()=>location.reload()}
@@ -2598,7 +2575,7 @@ function drillsScreen(){
   const best=U.squad.map(cardById).filter(Boolean).sort((a,b)=>b.ovr-a.ovr)[0];
   const sv=S;S={a:best?best.a:{pace:60,shoot:60,pass:60,drib:60,def:60,phys:60},pos:'ST',clubs:[{kit:'#26c06a'}],club:0};
   const kind=({shoot:'shoot',dribble:'drib',pass:'pass',defend:'team'})[b.dataset.d]||'team';
-  if(!window.G3DTraining||typeof window.G3DTraining.run!=='function'){S=sv;toast('⏳ جارِ تحميل ملعب التدريب 3D… دوس التدريب تاني بعد لحظات');if(window.__loadMod)__loadMod('training').catch(()=>toast('تعذّر تحميل ملعب التدريب — اتأكد من النت'));return}
+  if(!window.G3DTraining||typeof window.G3DTraining.run!=='function'){S=sv;toast('ملعب التدريب ثلاثي الأبعاد لم يتم تحميله. أعد فتح اللعبة.');return}
   window.G3DTraining.run(kind,(quality,stats)=>{
    S=sv;const q=Math.max(0,Math.min(1,Number(quality)||0));
    const win=q>=.72||(b.dataset.d==='dribble'&&q>=.5),c=win?250:60;
@@ -2608,25 +2585,6 @@ function drillsScreen(){
   });
  })}
 
-
-function avatarPreview(cv,A,note){ /* 3D حقيقية خفيفة مستقلة من أول فريم؛ لا بديل 2D */let stop=null,dead=false,state='loading';
- const setNote=t=>{if(note)note.textContent=t};
- setNote('جارِ تحميل شخصيتك 3D الحقيقية… 0%');
- const start=()=>{
-  if(dead||!cv.isConnected)return;
-  if(!window.G3D||!G3D.previewReal){
-   if(window.__load3D){__load3D().then(()=>{if(!dead)start()}).catch(e=>{state='error';setNote('تعذّر تحميل محرك 3D — اتأكد من النت والمس المعاينة لإعادة المحاولة')});return}
-   setTimeout(start,300);return}
-  try{stop=G3D.previewReal(cv,{...A,on:true},A.kit||'#26c06a',{
-   onProgress:(f,l,t)=>{if(state==='loading')setNote('جارِ تحميل شخصيتك 3D الحقيقية… '+Math.round(f*100)+'% ('+(l/1048576).toFixed(1)+'MB)')},
-   onState:(st,e)=>{
-    if(st==='ready'){state='ready';setNote('✔ شخصية 3D حقيقية — اسحب بإصبعك للتدوير')}
-    else if(st==='error'){state='error';setNote('تعذّر تحميل النموذج 3D ('+String(e&&e.message||e).slice(0,90)+') — المس المعاينة لإعادة المحاولة')}
-   }})}catch(e){state='error';setNote('تعذّر بدء المعاينة 3D — المس المعاينة لإعادة المحاولة')}
- };
- cv.onclick=()=>{if(state==='error'){state='loading';setNote('إعادة محاولة تحميل 3D…');if(stop)stop();stop=null;start()}};
- start();
- return()=>{dead=true;if(stop)stop()}}
 /* ============ AVATAR EDITOR ============ */
 const AVK='legend_av_v1';
 window.AVATAR=(()=>{try{return JSON.parse(localStorage.getItem(AVK))}catch(e){return null}})()||{on:true,skin:'#d2a679',hair:'#1c120c',style:0,h:1,b:.92,num:10,name:''};
@@ -2636,26 +2594,28 @@ const HAIRS=['#6b4629','#151515','#8a4b1f','#c79a42','#d8c58a','#a8342a','#6b6b6
 let stopPv=null;
 function avatarScreen(){
  uNav('home');const A=window.AVATAR;if(!A.name)A.name=(S&&S.name)||'';
- app.innerHTML=`<div class="card hero" style="text-align:center"><h2>🧍 مجسم لاعبك</h2><div class="mut">اجعل اللاعب يشبهك — يظهر في المباريات ثلاثية الأبعاد</div><canvas id="pv" style="width:100%;height:300px;display:block;margin-top:6px"></canvas><div id="pvn" class="mut"></div></div>
- <div class="card"><h3>✨ نموذج ألترا</h3><div class="mut">نموذج كرتوني عالي التفاصيل (عرض ثابت، للاستعراض فقط)</div><div class="chips" id="ukit" style="margin:8px 0">${['#26c06a','#e03131','#2f6df0','#f2c200','#8a4fff','#ffffff','#111111'].map(c=>`<div class="chip" data-k="${c}" style="background:${c};width:40px;height:40px;padding:0"></div>`).join('')}</div><button class="btn alt" id="ultra">✨ شاهد نموذج ألترا</button><div class="mut" style="font-size:11px">Football Player - Brazil by neshallads (CC BY 4.0), sketchfab.com</div></div>
- <div class="card"><button class="btn" id="me">🧑 لاعبي (شعر مجعد داكن، بشرة قمحية، بنية رياضية)</button><button class="btn alt" id="kid">👦 شخصية كرتونية: ولد صغير بشعر مجعد رقم 68</button><label>لون البشرة</label><div class="chips" id="sk">${SKINS.map(c=>`<div class="chip ${c===A.skin?'on':''}" data-k="${c}" style="background:${c};width:44px;height:44px;padding:0"></div>`).join('')}</div>
- <label>لون الشعر</label><div class="chips" id="hr">${HAIRS.map(c=>`<div class="chip ${c===A.hair?'on':''}" data-k="${c}" style="background:${c};width:44px;height:44px;padding:0"></div>`).join('')}</div>
- <label>الشعر</label><div class="chips" id="st">${['شعر عادي','شعر داكن','حليق'].map((n,i)=>`<div class="chip ${i===A.style?'on':''}" data-k="${i}">${n}</div>`).join('')}</div>
- <label>لون طقم اللاعب</label><div class="chips" id="avkit"><div class="chip" data-k="#26c06a" style="background:#26c06a;width:38px;height:38px;padding:0"></div><div class="chip" data-k="#e03131" style="background:#e03131;width:38px;height:38px;padding:0"></div><div class="chip" data-k="#2f6df0" style="background:#2f6df0;width:38px;height:38px;padding:0"></div><div class="chip" data-k="#f2c200" style="background:#f2c200;width:38px;height:38px;padding:0"></div><div class="chip" data-k="#8a4fff" style="background:#8a4fff;width:38px;height:38px;padding:0"></div><div class="chip" data-k="#ffffff" style="background:#ffffff;width:38px;height:38px;padding:0"></div><div class="chip" data-k="#111111" style="background:#111111;width:38px;height:38px;padding:0"></div></div><label>الطول</label><input type="range" id="ht" min="90" max="112" value="${Math.round(A.h*100)}">
- <label>البنية</label><div class="chips" id="bd">${[['نحيف',.9],['عادي',1],['قوي',1.12]].map(([n,v])=>`<div class="chip ${v===A.b?'on':''}" data-k="${v}">${n}</div>`).join('')}</div>
- <div class="grid2"><div><label>الاسم على القميص</label><input id="nm2" maxlength="12" value="${A.name}"></div><div><label>رقم القميص</label><input id="nu" type="number" min="1" max="99" value="${A.num}"></div></div>
- <button class="btn alt" id="wdrobe">👔 خزانة الملابس والسكنات</button><button class="btn" id="sv">💾 حفظ المجسم</button><button class="btn dark" id="bk2">رجوع</button></div>`;
- let ultraOn=false,ukit='#26c06a';const showU=()=>{if(stopPv)stopPv();$('#pvn').textContent='جارِ تحميل النموذج...';stopPv=G3D.previewUltra($('#pv'),ukit,ok=>{$('#pvn').textContent=ok?'':'تعذر تحميل النموذج'})};
- $('#ultra').onclick=()=>{if(!window.G3D||!G3D.ready){toast('3D غير متاح');return}ultraOn=true;showU();$('#pv').scrollIntoView({behavior:'smooth'})};
- $('#ukit').onclick=e=>{const c=e.target.closest('.chip');if(!c)return;ukit=c.dataset.k;if(window.G3D&&G3D.ready){ultraOn=true;showU()}};
- let tm=0;const redraw=()=>{clearTimeout(tm);tm=setTimeout(()=>{ultraOn=false;if(stopPv)stopPv();stopPv=avatarPreview($('#pv'),A,$('#pvn'))},120)};
- const sel=(id,key,fn)=>$(id).onclick=e=>{const c=e.target.closest('.chip');if(!c)return;$(id).querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');A[key]=fn(c.dataset.k);redraw()};
+ if(!A.cm)A.cm=Math.round(178*(A.h||1));
+ if(!A.kit)A.kit='#26c06a';
+ const sum=()=>`<div class="chip on">الطول ${Math.round(A.cm)} سم</div><div class="chip on">${A.b<.95?'نحيف':(A.b>1.05?'قوي':'عادي')}</div><div class="chip on">رقم ${A.num}</div>`;
+ app.innerHTML=`<div class="card hero" style="text-align:center"><h2>🧍 مجسم لاعبك</h2><div class="mut">كل تغيير بيظهر فورًا على المجسم — وهو نفسه اللي بيلعب في الماتش</div><canvas id="pv" style="width:100%;height:360px;display:block;margin-top:6px"></canvas><div id="pvn" class="mut"></div><div class="chips" id="sum" style="justify-content:center;margin-top:6px">${sum()}</div></div>
+ <div class="card">
+  <label>الطول <b id="hcm" style="color:#7de5ff">${Math.round(A.cm)} سم</b></label>
+  <input id="ht" type="range" min="160" max="200" step="1" value="${Math.round(A.cm)}" style="width:100%;accent-color:#26c06a">
+  <label>البنية</label><div class="chips" id="bd">${[['نحيف',.9],['عادي',1],['قوي',1.12]].map(([n,v])=>`<div class="chip ${Math.abs(v-A.b)<.01?'on':''}" data-k="${v}">${n}</div>`).join('')}</div>
+  <label>لون البشرة</label><div class="chips" id="sk">${SKINS.map(c=>`<div class="chip ${c===A.skin?'on':''}" data-k="${c}" style="background:${c};width:44px;height:44px;padding:0"></div>`).join('')}</div>
+  <label>الشعر</label><div class="chips" id="st">${['شعر عادي','شعر داكن','حليق'].map((n,i)=>`<div class="chip ${i===A.style?'on':''}" data-k="${i}">${n}</div>`).join('')}</div>
+  <label>لون الشعر</label><div class="chips" id="hr">${HAIRS.map(c=>`<div class="chip ${c===A.hair?'on':''}" data-k="${c}" style="background:${c};width:44px;height:44px;padding:0"></div>`).join('')}</div>
+  <label>لون القميص</label><div class="chips" id="avkit">${['#26c06a','#e03131','#2f6df0','#f2c200','#8a4fff','#ffffff','#111111','#00b8d4','#ff7a00'].map(c=>`<div class="chip ${c===A.kit?'on':''}" data-k="${c}" style="background:${c};width:38px;height:38px;padding:0"></div>`).join('')}</div>
+  <div class="grid2"><div><label>الاسم على القميص</label><input id="nm2" maxlength="12" value="${A.name}"></div><div><label>رقم القميص</label><input id="nu" type="number" min="1" max="99" value="${A.num}"></div></div>
+  <button class="btn" id="sv">💾 حفظ المجسم</button><button class="btn dark" id="bk2">رجوع</button></div>`;
+ let tm=0;const redraw=()=>{clearTimeout(tm);tm=setTimeout(()=>{const cv=$('#pv');if(!cv)return;
+  const go=()=>{if(stopPv)stopPv();try{stopPv=G3D.preview(cv,{...A,on:true},A.kit);$('#pvn').textContent=''}catch(e){$('#pvn').textContent='المعاينة ثلاثية الأبعاد غير متاحة على هذا الجهاز'}};
+  if(window.G3D&&G3D.ready){go();return}
+  $('#pvn').textContent='جارِ تحميل المجسم...';try{G3D.load().then(go).catch(()=>{$('#pvn').textContent='المعاينة ثلاثية الأبعاد غير متاحة على هذا الجهاز'})}catch(e){$('#pvn').textContent='المعاينة ثلاثية الأبعاد غير متاحة على هذا الجهاز'}},110)};
+ const sel=(id,key,fn)=>$(id).onclick=e=>{const c=e.target.closest('.chip');if(!c)return;$(id).querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');A[key]=fn(c.dataset.k);$('#sum').innerHTML=sum();redraw()};
  sel('#sk','skin',v=>v);sel('#hr','hair',v=>v);sel('#st','style',v=>+v);sel('#bd','b',v=>+v);sel('#avkit','kit',v=>v);
- $('#me').addEventListener('click',()=>{ultraOn=false});$('#me').onclick=()=>{Object.assign(A,{on:true,skin:'#d2a679',hair:'#1c120c',style:0,h:1,b:.92});avatarScreen();toast('تم تطبيق لاعبي ✔ اضغط حفظ')};
- $('#kid').onclick=()=>{Object.assign(A,{skin:'#e8c49a',hair:'#2a1a10',style:0,h:.9,b:.9,num:68});avatarScreen();toast('تم تطبيق الشخصية ✔ اضغط حفظ')};
- $('#ht').oninput=e=>{A.h=e.target.value/100;redraw()};
- $('#nm2').oninput=e=>A.name=e.target.value;$('#nu').oninput=e=>A.num=cl(+e.target.value||10,1,99);
- const _wd=$('#wdrobe');if(_wd)_wd.onclick=()=>{if(window.WARDROBE)WARDROBE.open();else toast('الخزانة بتتحمّل…')};
+ $('#ht').oninput=e=>{A.cm=+e.target.value;A.h=A.cm/178;$('#hcm').textContent=Math.round(A.cm)+' سم';$('#sum').innerHTML=sum();redraw()};
+ $('#nm2').oninput=e=>A.name=e.target.value;$('#nu').oninput=e=>{A.num=cl(+e.target.value||10,1,99);$('#sum').innerHTML=sum()};
  $('#sv').onclick=()=>{A.on=true;A.name=$('#nm2').value;A.num=cl(+$('#nu').value||10,1,99);localStorage.setItem(AVK,JSON.stringify(A));toast('تم حفظ مجسمك ✔');homeScreen()};
  $('#bk2').onclick=()=>{if(stopPv)stopPv();homeScreen()};
  redraw()}
@@ -2778,29 +2738,33 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')window.close
 const _sl=setInterval(()=>{if(window.G3D&&G3D.ready){clearInterval(_sl);applySet()}},400);
 applySet();
 </script>
-<script src="crests.js?v=aaa-20261213-24"></script>
-<script src="ui2.js?v=aaa-20261213-24"></script>
-<script src="match-sound.js?v=aaa-20261213-24"></script>
-<script src="ui3.js?v=aaa-20261213-24"></script>
-<script src="ui4.js?v=aaa-20261213-24"></script>
-<script src="ui5.js?v=aaa-20261213-24"></script>
-<script src="ui6.js?v=aaa-20261213-24"></script>
-<script src="ui7.js?v=aaa-20261213-24"></script>
-<script src="ui8.js?v=aaa-20261213-24"></script>
-<script src="cine.js?v=aaa-20261213-24"></script>
-<script src="cp10.js?v=aaa-20261213-24"></script>
-<script src="cp11.js?v=aaa-20261213-24"></script>
-<script src="press-plus.js?v=aaa-20261213-24"></script>
-<script src="career-pro.js?v=aaa-20261213-24"></script>
-<script src="training-pro.js?v=aaa-20261213-24"></script>
-<script defer src="drills.js?v=aaa-20261213-24"></script>
-<script src="save-io.js?v=aaa-20261213-24"></script>
-<script src="commentary.js?v=aaa-20261213-24"></script>
-<script defer src="events.js?v=aaa-20261213-24"></script>
-<script src="prematch.js?v=aaa-20261213-24"></script>
-<script src="life.js?v=aaa-20261213-24"></script>
-<script src="life-ui.js?v=aaa-20261213-24"></script>
-<script defer src="career-life-plus.js?v=aaa-20261213-24"></script>
+<script src="crests.js?v=1"></script>
+<script src="ui2.js?v=aaa-20261213-6"></script>
+<script src="match-sound.js?v=aaa-20261213-6"></script>
+<script src="ui3.js?v=13"></script>
+<script src="ui4.js?v=aaa-20261213-6"></script>
+<script src="ui5.js?v=1"></script>
+<script src="ui6.js?v=1"></script>
+<script src="ui7.js?v=22"></script>
+<script src="ui8.js?v=1796641300"></script>
+<script src="cine.js?v=aaa-20261213-6"></script>
+<script src="cp10.js?v=1"></script>
+<script src="cp11.js?v=1796641201"></script>
+<script src="career-pro.js?v=aaa-20261213-6"></script>
+<script src="training-pro.js?v=4"></script>
+<script type="module" src="training-3d.js?v=5"></script>
+<script defer src="drills.js?v=5"></script>
+<script src="save-io.js?v=1"></script>
+<script src="commentary.js?v=aaa-20261213-6"></script>
+<script defer src="events.js?v=2"></script>
+<script type="module" src="g3d.js?v=aaa-20261213-12-tr"></script>
+<script src="prematch.js?v=aaa-20261213-6"></script>
+<script type="module" src="locker.js?v=1"></script>
+<script type="module" src="vip.js?v=1"></script>
+<script src="life.js?v=1"></script>
+<script src="life-ui.js?v=2"></script>
+<script type="module" src="life-mode.js?v=el6-life-7"></script>
+<script defer src="career-life-plus.js?v=1"></script>
 <style>
 #lifeOpen{position:fixed;left:10px;bottom:12px;z-index:60;background:rgba(11,18,32,.9);color:#f5c34d;border:1px solid rgba(245,195,77,.55);
  border-radius:12px;padding:8px 12px;font:800 12px system-ui;box-shadow:0 4px 14px #0007;backdrop-filter:blur(6px);cursor:pointer}
@@ -2860,16 +2824,9 @@ body.matchOn #el6Build{bottom:118px;left:8px;opacity:.9}
 #mh0,#mh1,#mh2{text-shadow:0 2px 8px #000c}
 #mo .mbtn, #mo button{backdrop-filter:blur(4px)}
 </style>
-<div id="el6Build">EL6 AAA • v2026.12.13-24</div>
-<script>window.EL6_BUILD='2026.12.13-24';</script>
-<script src="face-editor.js?v=aaa-20261213-24"></script>
-<script src="audit-core.js?v=aaa-20261213-24"></script>
-<script src="match-events.js?v=aaa-20261213-24"></script>
-<script src="audit-theme.js?v=aaa-20261213-24"></script>
-<script src="perf.js?v=aaa-20261213-24"></script>
-<script src="pro-skills.js?v=aaa-20261213-24"></script>
-<script src="wardrobe.js?v=aaa-20261213-24"></script>
-<script src="boot-fix.js?v=aaa-20261213-24"></script>
-<script>try{if(window.PERF)PERF.start({targetFps:60})}catch(e){}</script>
+<div id="el6Build">EL6 AAA • v2026.12.14-1</div>
+<script>window.EL6_BUILD='2026.12.13-6';</script>
+<script src="audit-core.js?v=aaa-20261213-6"></script>
+<script src="audit-theme.js?v=aaa-20261213-6"></script>
 </body>
 </html>

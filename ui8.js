@@ -321,9 +321,9 @@ function hairSlider(){
  if(document.getElementById('ckhl'))return;
  const ckb=document.getElementById('ckb');if(!ckb)return;
  const A=av();const v=(typeof A.hl==='number'?A.hl:1);
- ckb.insertAdjacentHTML('afterend','<label>طول الشعر <b id="ckhlv">'+v.toFixed(2)+'</b></label><input type="range" id="ckhl" min="0.6" max="1.35" step="0.05" value="'+v+'" style="width:100%"><div class="mut" style="font-size:11px">اختار قصة الشعر من القائمة، وبعدها اضبط طولها هنا.</div>');
+ ckb.insertAdjacentHTML('afterend','<label>طول الشعر <b id="ckhlv">'+Math.round(v*100)+'%</b></label><input type="range" id="ckhl" min="0.6" max="1.35" step="0.05" value="'+v+'" style="width:100%"><div class="mut" style="font-size:11px">اختار قصة الشعر من القائمة، وبعدها اضبط طولها هنا.</div>');
  const el=document.getElementById('ckhl');
- el.oninput=e=>{try{const a=window.AVATAR;a.hl=+e.target.value;localStorage.setItem(window.AVK||'legend_av',JSON.stringify(a))}catch(_){};const l=document.getElementById('ckhlv');if(l)l.textContent=(+e.target.value).toFixed(2);tint()};
+ el.oninput=e=>{try{const a=window.AVATAR;a.hl=+e.target.value;localStorage.setItem(window.AVK||'legend_av',JSON.stringify(a))}catch(_){};const l=document.getElementById('ckhlv');if(l)l.textContent=Math.round((+e.target.value)*100)+'%';tint()};
 }
 
 /* ---------- summary before confirming ---------- */
