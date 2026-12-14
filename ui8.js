@@ -19,13 +19,15 @@ const css=document.createElement('style');css.textContent=`
 .cp8box label{display:block;font-size:12px;color:#cfe0f5;margin:8px 0 4px}
 .cp8box label b{color:#ffd23f}
 #cp8id .chips{display:flex;flex-wrap:wrap;gap:6px}
-.s8m{position:fixed;inset:0;z-index:96;background:linear-gradient(180deg,rgba(7,22,51,.55),rgba(4,20,11,.9)),var(--fc-trophy);background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;padding:12px}
+.s8m{position:fixed;inset:0;z-index:9999;background:rgba(2,6,16,.9);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:12px}
 .s8c{background:radial-gradient(420px 190px at 50% -50px,rgba(255,210,63,.2),transparent 65%),linear-gradient(160deg,rgba(11,30,63,.94),rgba(7,22,51,.92) 55%,rgba(14,92,54,.88));border:1px solid #ffd23f;border-radius:14px;width:min(94vw,520px);max-height:88vh;overflow:auto;padding:14px 16px;box-shadow:0 20px 60px #000a}
 .s8c h3{margin:0 0 10px;color:#ffd23f;font-size:16px;text-align:center}
 .s8r{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #ffffff14;padding:6px 0;font-size:13px}
 .s8r span{color:#93a8bf}.s8r b{color:#fff;font-weight:700;text-align:left}
-.s8c .bt8{display:flex;gap:8px;margin-top:12px}
+.s8c .bt8{display:flex;gap:8px;margin-top:12px;position:sticky;bottom:-14px;background:linear-gradient(180deg,rgba(9,22,44,0),#0a1630 26%);padding:14px 0 10px;z-index:2}
 .s8c .bt8 button{flex:1;border:0;border-radius:10px;padding:12px 8px;font-family:inherit;font-weight:800;font-size:14px;cursor:pointer}
+.s8c .bt8 #s8ok{background:linear-gradient(180deg,#3ee089,#159c4f);color:#04160b;font-size:18px;font-weight:900;padding:18px 10px;border-radius:14px;box-shadow:0 8px 24px #26c06a55}
+.s8c .bt8 #s8ed{background:#16233d;color:#cfe0ff;border:1px solid #2a4a8f}
 .s8c .bt8 .ok{background:linear-gradient(135deg,#ffe98a,#ffd23f 45%,#1b8244);color:#071633}
 .s8c .bt8 .ed{background:linear-gradient(145deg,#12315e,#0b3d27);color:#fff;border:1px solid rgba(255,210,63,.4)}
 #cp8id .chip{background:linear-gradient(145deg,#12315e,#0b3d27);color:#fff;border:1px solid rgba(255,255,255,.2)}
@@ -333,7 +335,9 @@ function summary(){
  const nmEl=document.getElementById('nm');
  const nmv=(nmEl&&nmEl.value||'').trim();
  if(!nmv){try{toast('اكتب اسم اللاعب أولاً')}catch(_){};return}
- if(!X.traits.length){try{toast('اختار صفة واحدة على الأقل')}catch(_){};return}
+ /* The primary button must always lead somewhere: if no trait was picked, take the first one
+    so the sheet opens, and say so, instead of a toast the player can easily miss. */
+ if(!X.traits.length){try{X.traits.push(TR[0][0]);paint();toast('اخترنا لك صفة «'+TR[0][1]+'» — تقدر تغيّرها من الصفات')}catch(_){}}
  const ntEl=document.getElementById('nt');const nat=ntEl?ntEl.value:'';
  const pks=document.querySelectorAll('.fm .pk');
  const league=pks[0]?pks[0].textContent.replace(/^[^\p{L}]+/u,'').trim():'';const club=pks[1]?pks[1].textContent.trim():'';
@@ -357,16 +361,25 @@ function summary(){
   '<div class="bt8"><button class="ed" id="s8ed">تعديل</button><button class="ok" id="s8ok">تأكيد وابدأ المسيرة ▶</button></div></div>';
  document.body.appendChild(m);
  m.querySelector('#s8ed').onclick=()=>m.remove();
- m.querySelector('#s8ok').onclick=()=>{m.remove();sumOK=true;
+ const confirm=()=>{if(!m.isConnected)return;m.remove();sumOK=true;
   try{const c=window.__cc;if(c&&c.startSigning){c.startSigning();setTimeout(()=>{sumOK=false},400);return}}catch(e){}
-  const g=document.getElementById('go');if(g)g.click();setTimeout(()=>{sumOK=false},400)};
+  /* call the real start handler directly: a plain click would be caught again by the summary guard */
+  const g=document.getElementById('go');if(g&&g.onclick)g.onclick();setTimeout(()=>{sumOK=false},400)};
+ m.querySelector('#s8ok').onclick=confirm;
+ m.querySelector('#s8ok').addEventListener('pointerup',confirm);
 }
-document.addEventListener('click',e=>{
+/* Touch devices do not always deliver a click on this button, so pointerup opens the same sheet.
+   The guard keeps the two paths from opening it twice. */
+const goSheet=e=>{
  const t=e.target;const g=t&&t.closest?t.closest('#go'):null;
  if(!g||sumOK)return;
- e.preventDefault();e.stopPropagation();
+ if(document.getElementById('cp8sum'))return;
+ if(e.cancelable)e.preventDefault();
+ e.stopPropagation();
  summary();
-},true);
+};
+document.addEventListener('click',goSheet,true);
+document.addEventListener('pointerup',goSheet,true);
 
 /* react to the existing appearance controls in ui3's form */
 document.addEventListener('click',e=>{if(e.target.closest('#cksk,#ckhr,#ckst'))setTimeout(tint,60)},true);
