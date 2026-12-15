@@ -107,8 +107,10 @@ function start(opts){
  if(busy)return;busy=true;
  const s=QS();
  const root=document.createElement('div');root.id='pc11';
- root.innerHTML='<div class="bar"><div>مؤتمر صحفي — '+clubName()+'</div><div><button class="skip" id="sk11">تخطي</button></div></div><div class="flash"></div><div class="dlg"></div><div class="ld">جاري تجهيز المؤتمر الصحفي...</div>';
+ const _ltc=document.createElement('style');_ltc.textContent=".lt3{position:absolute;left:18px;bottom:74px;display:flex;align-items:center;gap:10px;z-index:3;pointer-events:none;background:linear-gradient(90deg,rgba(6,14,30,.92),rgba(6,14,30,.35));border-left:4px solid #ffd23f;border-radius:6px;padding:7px 14px 7px 10px;box-shadow:0 6px 20px #0008}\n.lt3 b{color:#fff;font-size:15px;letter-spacing:.2px}\n.lt3 i{color:#ffd23f;font-style:normal;font-size:12px;opacity:.95}\n@media (max-width:520px){.lt3{bottom:64px;left:10px;padding:5px 10px}.lt3 b{font-size:13px}.lt3 i{font-size:11px}}";document.head.appendChild(_ltc);
+ root.innerHTML='<div class="bar"><div>مؤتمر صحفي — '+clubName()+'</div><div><button class="skip" id="sk11">تخطي</button></div></div><div class="flash"></div><div class="dlg"></div><div class="lt3"><b id="lt3n"></b><i id="lt3c"></i></div><div class="ld">جاري تجهيز المؤتمر الصحفي...</div>';
  document.body.appendChild(root);
+ try{const _n=root.querySelector('#lt3n'),_c=root.querySelector('#lt3c');const _nm=(opts&&opts.name)||(s&&s.name)||'';if(_n)_n.textContent=_nm;if(_c)_c.textContent=clubName();}catch(e){}
  let raf=0,renderer,scene,cam,shotT=0,shot=0,signCam=null,idx=0;
  const tot={xp:0,media:0,fans:0,board:0,morale:0};
  const close=(then)=>{try{if(raf)cancelAnimationFrame(raf)}catch(e){}root.remove();busy=false;then&&then()};
@@ -122,7 +124,7 @@ function start(opts){
   root.insertBefore(renderer.domElement,root.firstChild);
   scene=new THREE.Scene();scene.background=new THREE.Color(0x080d16);
   cam=new THREE.PerspectiveCamera(46,innerWidth/innerHeight,.05,120);
-  scene.add(new THREE.HemisphereLight(0xfff4e2,0x555a66,2.1));scene.add(new THREE.AmbientLight(0xffffff,.42));
+  scene.add(new THREE.HemisphereLight(0xfff4e2,0x555a66,1.75));scene.add(new THREE.AmbientLight(0xffffff,.34));
   const key=new THREE.DirectionalLight(0xffeccc,2.6);key.position.set(1.6,3.2,0.6);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.bias=-.0012;scene.add(key);
   const fill=new THREE.DirectionalLight(0xcfe0ff,1.25);fill.position.set(-1.4,2.4,-1.8);scene.add(fill);
   const front=new THREE.DirectionalLight(0xffffff,.85);front.position.set(0.2,2.0,2.6);scene.add(front);
@@ -290,10 +292,9 @@ function start(opts){
   let playerHead=null;
   try{
    const look=(opts&&opts.look)||(s&&s.look)||{};
-   const pl=mkPerson(0.00,0.66,Math.PI,{h:look.h||1,b:look.b||1,skin:look.skin||'#c98a63',hair:look.hair||'#2a1a10',style:(look.style||0),suit:'#1b2029',shirt:'#f2f4f7',
+   const pl=mkPerson(0.00,0.66,Math.PI,{h:look.h||1,b:look.b||1,skin:look.skin||'#c98a63',hair:look.hair||'#2a1a10',style:(look.style||0),suit:'#121722',shirt:(typeof col==='function'?col(clubName()):'#26c06a'),
      lean:.12,armZ:.15,armX:0.30,faA:-0.40,turn:0});
    playerHead=pl.head;
-   try{window.FACE_EDITOR&&FACE_EDITOR.applyTo(pl.o,THREE)}catch(e){}
    const Bs={};pl.o.traverse(n=>{if(n.isBone)Bs[n.name]=n});
    const base={};['Head','neck','Spine','Spine01','Spine02'].forEach(k=>{if(Bs[k])base[k]=Bs[k].quaternion.clone()});
    window.__pcIdle={B:Bs,base};
@@ -303,7 +304,7 @@ function start(opts){
   window.__pcJ=ppl.map((p,i)=>{const v=new THREE.Vector3();p.o.getWorldPosition(v);const h=new THREE.Vector3();if(p.head)h.copy(p.head);return {i,pos:[+v.x.toFixed(2),+v.y.toFixed(2),+v.z.toFixed(2)],head:[+h.x.toFixed(2),+h.y.toFixed(2),+h.z.toFixed(2)]}});
   /* cinematic director: four press-room angles, auto-cutting, drag to look, press flashes */
   const VIEWS=[
-   {p:[0.66,2.15,-1.72],l:[-0.14,1.60,0.72],fov:61},   // over the press row, table as a band
+   {p:[0.58,1.92,-1.38],l:[-0.10,1.46,0.70],fov:50},   // over the press row, table as a band
    {p:[1.66,2.10,-1.80],l:[0.02,1.00,0.84],fov:54}    // higher, tighter over the press row
   ];
   let viewI=0,viewT=0,auto=true,dragX=0,dragY=0,lookV=new THREE.Vector3(VIEWS[0].l[0],VIEWS[0].l[1],VIEWS[0].l[2]);
