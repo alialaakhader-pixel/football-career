@@ -28,7 +28,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
   #el6Controls{position:absolute;left:14px;bottom:18px;display:grid;grid-template-columns:56px 56px 56px;grid-template-rows:56px 56px;gap:5px;touch-action:none}#el6Sprint{position:absolute;left:18px;bottom:146px;border:1px solid #ffe08a;background:#152b40e8;color:#ffe08a;border-radius:13px;padding:10px 14px;font-weight:900;touch-action:none}#el6Stamina{height:5px;width:116px;background:#24394c;border-radius:9px;overflow:hidden;margin-top:5px}#el6StaminaFill{height:100%;width:100%;background:linear-gradient(90deg,#48e29b,#c5e86b);border-radius:9px;transition:width .12s}#el6World{touch-action:none}
   #el6Controls button{border:1px solid #ffffff55;background:#0b1b2dcc;color:white;border-radius:15px;font-size:22px;font-weight:900;touch-action:none}
   #el6Controls [data-move=forward]{grid-column:2;grid-row:1}#el6Controls [data-move=left]{grid-column:1;grid-row:2}#el6Controls [data-move=back]{grid-column:2;grid-row:2}#el6Controls [data-move=right]{grid-column:3;grid-row:2}
-  #el6Action{position:absolute;right:18px;bottom:30px;border:0;border-radius:50%;width:78px;height:78px;background:linear-gradient(145deg,#ffe58a,#c38b2b);color:#231807;font-weight:1000;font-size:13px;box-shadow:0 5px 0 #79541d}#el6Aim{position:absolute;right:14px;bottom:120px;display:flex;gap:6px;padding:6px;border:1px solid #d6b45b88;border-radius:14px;background:#071321e8;z-index:3}#el6Aim button{border:1px solid #ffffff35;border-radius:10px;background:#182b40;color:#e9f2fb;padding:9px 11px;font-weight:800;font-size:12px}#el6Aim button.active{background:#e8bd59;color:#211707;border-color:#ffe08a}#el6TrainingStats{margin-top:7px;color:#d9e7f1;font-size:12px}
+  #el6Action{position:absolute;right:18px;bottom:30px;border:0;border-radius:50%;width:78px;height:78px;background:linear-gradient(145deg,#ffe58a,#c38b2b);color:#231807;font-weight:1000;font-size:13px;box-shadow:0 5px 0 #79541d}#el6Aim{position:absolute;left:50%;transform:translateX(-50%);bottom:112px;display:flex;gap:6px;padding:6px;border:1px solid #d6b45b88;border-radius:14px;background:#071321e8;z-index:3}#el6Aim button{border:1px solid #ffffff35;border-radius:10px;background:#182b40;color:#e9f2fb;padding:9px 11px;font-weight:800;font-size:12px}#el6Aim button.active{background:#e8bd59;color:#211707;border-color:#ffe08a}#el6TrainingStats{margin-top:7px;color:#d9e7f1;font-size:12px}
   #el6Toast{position:absolute;left:50%;top:43%;transform:translate(-50%,-50%);background:#071321ed;border:1px solid #ffe08a;border-radius:15px;padding:16px 20px;text-align:center;display:none;max-width:85%;font-weight:800}
   #el6Toast.show{display:block}@media(min-width:850px){#el6Controls{left:30px;bottom:30px}#el6Mission{top:86px;width:300px}}
   `;
@@ -59,70 +59,6 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
   const keys={forward:false,back:false,left:false,right:false,sprint:false},vel=new THREE.Vector3(),look=new THREE.Vector3();
   const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
   function box(parent,x,y,z,w,h,d,material){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
-  /* ===== بيانات نقية (بلا THREE) — تُختبر في tests/life-fp.test.mjs =====
-     LIFE_FP_PURE_START */
-  // تدرّج بشرة متوازن: الأفتح فاتح فعلًا، والأدكن غنيّ دافئ (r>g>b) لا مسطّح/رمادي
-  const LIFE_SKIN=['#f2cf9f','#f0c9a2','#e2b088','#cf9768','#b57a4e','#8f5a36','#653d24','#422818'];
-  const LIFE_HAIR=['#17100c','#2a1a10','#4a2e1a','#7a5230','#b98b4e','#8a8a8a','#a83c1e','#e3d3a8'];
-  const LIFE_HAIR_STYLES=['cap','fade','afro','long','bun','mohawk','curly','bald','hat'];
-  const LIFE_SHIRTS=[0x2867a8,0x9a4a42,0x5b6b37,0x6d54a2,0xd4a017,0x1f8a70,0xe8e4da,0x27324a,0xc25e7a,0x3a7ca5];
-  const LIFE_PANTS=[0x202c3d,0x3d3d44,0x6b5a44,0x2e4a3a,0x7a7f87,0x4a2e3a,0x1c1c22,0x8a6d4f];
-  const LIFE_SHOES=[0x10151c,0xf2f2f2,0x8a2f1a,0x24558a,0x3a3a3a,0xd4a017];
-  // ملف NPC حتمي متنوّع: أول 8 يغطّون تدرّج البشرة كله بترتيب مخلوط، ولا يتكرر الشكل
-  function npcProfile(i){
-    i=Math.abs(Math.floor(i)||0);
-    const skinOrder=[2,6,0,4,7,1,5,3];
-    const skinIdx=skinOrder[(i+Math.floor(i/8)*3)%8];
-    return {
-      skin:LIFE_SKIN[skinIdx],skinIdx,
-      hair:LIFE_HAIR[(i*3+1)%LIFE_HAIR.length],
-      hairStyle:LIFE_HAIR_STYLES[(i*4+Math.floor(i/9))%LIFE_HAIR_STYLES.length], // أول 9 = كل القصات
-      shirt:LIFE_SHIRTS[(i*7+2)%LIFE_SHIRTS.length],
-      pants:LIFE_PANTS[(i*5+1)%LIFE_PANTS.length],
-      shoes:LIFE_SHOES[(i*5)%LIFE_SHOES.length],
-      height:.93+((i*37)%13)/13*.14,          // 0.93..1.07
-      build:.88+((i*53)%11)/11*.30,           // 0.88..1.18 (نحيف..عريض)
-      longSleeves:i%3!==0,
-      shorts:i%4===1,
-      stripe:i%3===1
-    };
-  }
-  // أوضاع اليدين في المنظور الأول: raise=ارتفاع الظهور، center=تقارب لوسط الشاشة،
-  // fwd=امتداد للأمام، curl=انقباض الأصابع (0 مفتوحة..1 قبضة)، liftR=رفع إضافي لليمنى
-  const FP_POSES={
-    idle:   {raise:0,   center:0,   fwdL:0,   fwdR:0,   curlL:.25,curlR:.25,liftR:0,  liftL:0},
-    ready:  {raise:.38, center:.15, fwdL:.1,  fwdR:.1,  curlL:.3, curlR:.3, liftR:0,  liftL:0},
-    reach:  {raise:.78, center:.35, fwdL:.15, fwdR:1,   curlL:.3, curlR:.12,liftR:.35,liftL:0},
-    grab:   {raise:.82, center:.4,  fwdL:.3,  fwdR:.85, curlL:.55,curlR:.9, liftR:.3, liftL:.1},
-    hold:   {raise:.72, center:.75, fwdL:.45, fwdR:.45, curlL:.8, curlR:.8, liftR:.08,liftL:.08},
-    phone:  {raise:.8,  center:.92, fwdL:.5,  fwdR:.5,  curlL:.72,curlR:.72,liftR:.16,liftL:.16},
-    door:   {raise:.85, center:.3,  fwdL:.05, fwdR:.95, curlL:.3, curlR:.92,liftR:.42,liftL:0},
-    sign:   {raise:.78, center:.7, fwdL:.55, fwdR:.55, curlL:.45,curlR:.68,liftR:.2, liftL:.14},
-    wave:   {raise:.95, center:.1,  fwdL:0,   fwdR:.25, curlL:.3, curlR:.05,liftR:.95,liftL:0},
-    gesture:{raise:.8,  center:.3,  fwdL:.35, fwdR:.6,  curlL:.2, curlR:.18,liftR:.45,liftL:.25}
-  };
-  const FP_ACTIONS=Object.keys(FP_POSES).filter(a=>a!=='idle'&&a!=='ready');
-  function normalizeFpAction(a){return (typeof a==='string'&&FP_ACTIONS.includes(a))?a:'reach'}
-  /* LIFE_FP_PURE_END */
-
-  // خامات/هندسات مشتركة (أداء): لا خامة جديدة لكل مجسّم
-  const _matCache=new Map(),_geoCache=new Map();
-  function sharedMat(color,rough=.8){
-    const k=color+'|'+rough;
-    if(!_matCache.has(k))_matCache.set(k,new THREE.MeshStandardMaterial({color,roughness:rough,metalness:0}));
-    return _matCache.get(k);
-  }
-  // بشرة: sheen دافئ خفيف يمنع تسطّح الدرجات الداكنة في الظل ويُبقي الفاتحة نظيفة
-  function skinMat(color){
-    const k='skin|'+color;
-    if(!_matCache.has(k))_matCache.set(k,new THREE.MeshPhysicalMaterial({color,roughness:.58,metalness:0,sheen:.4,sheenRoughness:.6,sheenColor:new THREE.Color(0xffc9a3)}));
-    return _matCache.get(k);
-  }
-  function capsuleGeo(r,len){const k='cap'+r+'_'+len;if(!_geoCache.has(k))_geoCache.set(k,new THREE.CapsuleGeometry(r,Math.max(.001,len),3,10));return _geoCache.get(k)}
-  function sphereGeo(r){const k='sph'+r;if(!_geoCache.has(k))_geoCache.set(k,new THREE.SphereGeometry(r,14,11));return _geoCache.get(k)}
-  function mesh(parent,geo,material,x=0,y=0,z=0,shadow=true){
-    const o=new THREE.Mesh(geo,material);o.position.set(x,y,z);o.castShadow=shadow;o.receiveShadow=true;parent.add(o);return o;
-  }
   function building(x,z,w,d,h,color,shop=false){
     obstacles.push({minX:x-w/2-.65,maxX:x+w/2+.65,minZ:z-d/2-.65,maxZ:z+d/2+.65});
     box(scene,x,h/2,z,w,h,d,mat(color));
@@ -141,168 +77,15 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     box(scene,x,2.4,z,.12,4.8,.12,mat(0x202b39,.5,.65));
     const bulb=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),new THREE.MeshBasicMaterial({color:0xffe5a3}));bulb.position.set(x,4.9,z);scene.add(bulb);
   }
-  /* شخصية حياة بنسب واقعية (~1.78م): رأس/رقبة/جذع مدبّب/أذرع بمفصل كوع/أرجل بركبة،
-     وجه بسيط (عينان/أنف/حاجبان/فم/أذنان)، شعر/قصات وملابس وبنية متنوعة عبر opts.
-     التوافق: userData.limbs=[رجل يسار، ذراع يسار، رجل يمين، ذراع يمين] كما كانت. */
-  function makePerson(color=0x2867a8,opts={}){
-    const prof=Object.assign(npcProfile(opts.seed||0),opts);
-    if(opts.shirt===undefined&&color!==undefined)prof.shirt=color;
-    const g=new THREE.Group();
-    const skin=skinMat(prof.skin),hairM=sharedMat(prof.hair,.92),
-      shirt=sharedMat(prof.shirt,.78),pants=sharedMat(prof.pants,.85),
-      shoe=sharedMat(prof.shoes,.5),dark=sharedMat(0x1a1210,.6);
-    const B=prof.build;
-    // ---- أرجل: ورك -> فخذ -> ركبة -> ساق -> حذاء ----
-    const legs=[],knees=[];
-    for(const side of [-1,1]){
-      const hip=new THREE.Group();hip.position.set(side*.095*B,.92,0);g.add(hip);
-      const thighM=prof.shorts?skin:pants;
-      mesh(hip,capsuleGeo(.072*B,.30),prof.shorts?shirt:pants,0,-.17,0); // شورت/بنطلون علوي
-      if(prof.shorts)mesh(hip,capsuleGeo(.062*B,.16),skin,0,-.36,0);
-      const knee=new THREE.Group();knee.position.y=-.44;hip.add(knee);
-      mesh(knee,capsuleGeo(.052*B,.30),prof.shorts?skin:pants,0,-.19,0);
-      const foot=mesh(knee,new THREE.BoxGeometry(.095,.085,.27),shoe,0,-.435,.05);
-      mesh(knee,sphereGeo(.048),shoe,0,-.435,.17,false).scale.set(1,.85,1); // مقدمة حذاء مستديرة
-      legs.push(hip);knees.push(knee);
+  function makePerson(color=0x2867a8){
+    const g=new THREE.Group(),shirt=mat(color),skin=mat(0xc88f68),pants=mat(0x202c3d),shoe=mat(0x10151c);
+    const torso=box(g,0,1.45,0,.62,.82,.34,shirt),head=new THREE.Mesh(new THREE.SphereGeometry(.23,16,12),skin);head.position.y=2.12;g.add(head);
+    const limbs=[];
+    for(const x of [-.19,.19]){
+      const leg=box(g,x,.65,0,.2,.7,.22,pants);const arm=box(g,x*2,1.48,0,.16,.66,.16,skin);limbs.push(leg,arm);
+      box(g,x,.22,.04,.24,.18,.42,shoe);
     }
-    // ---- جذع علوي (محور عند الخصر للانحناء/التنفس) ----
-    const upper=new THREE.Group();upper.position.y=.98;g.add(upper);
-    const U=y=>y-.98;
-    const hips=mesh(upper,new THREE.CylinderGeometry(.135*B,.125*B,.20,12),pants,0,U(.97),0);hips.scale.z=.72;
-    const torso=mesh(upper,new THREE.CylinderGeometry(.158*B,.122*B,.54,14),shirt,0,U(1.25),0);torso.scale.z=.66;
-    const chest=mesh(upper,sphereGeo(.155*B),shirt,0,U(1.44),0);chest.scale.set(1,.72,.66);
-    if(prof.stripe){const band=mesh(upper,new THREE.CylinderGeometry(.148*B,.14*B,.07,14),sharedMat(0xf4f1e8,.7),0,U(1.33),0,false);band.scale.z=.68}
-    const collar=mesh(upper,new THREE.TorusGeometry(.062,.018,8,16),sharedMat(0x1c2733,.8),0,U(1.52),0,false);
-    collar.rotation.x=Math.PI/2;
-    mesh(upper,new THREE.CylinderGeometry(.042,.048,.11,10),skin,0,U(1.56),0,false); // رقبة
-    // ---- رأس ووجه ----
-    const head=new THREE.Group();head.position.y=U(1.60);upper.add(head);
-    const skull=mesh(head,sphereGeo(.115),skin,0,.075,0);skull.scale.set(.92,1.12,.98);
-    const jaw=mesh(head,sphereGeo(.082),skin,0,-.012,.018,false);jaw.scale.set(.86,.82,.88);
-    for(const side of [-1,1]){
-      mesh(head,sphereGeo(.0115),dark,side*.040,.088,.104,false);                    // عين
-      const brow=mesh(head,new THREE.BoxGeometry(.034,.007,.008),hairM,side*.040,.118,.106,false);
-      brow.rotation.z=side*-.08;
-      const ear=mesh(head,sphereGeo(.021),skin,side*.104,.062,0,false);ear.scale.set(.45,.8,.65);
-    }
-    const nose=mesh(head,new THREE.ConeGeometry(.016,.045,8),skin,0,.048,.112,false);
-    nose.rotation.x=Math.PI/2.25;
-    mesh(head,new THREE.BoxGeometry(.036,.007,.006),sharedMat(0x7a4438,.6),0,-.018,.098,false); // فم
-    // ---- شعر / قبعة ----
-    const hairCapGeo=(r,theta)=>{const k='hair'+r+'_'+theta;
-      if(!_geoCache.has(k))_geoCache.set(k,new THREE.SphereGeometry(r,16,12,0,Math.PI*2,0,theta));
-      return _geoCache.get(k)};
-    const capHair=(r,y,z,sy=1,theta=1.85)=>{
-      const h=mesh(head,hairCapGeo(r,theta),hairM,0,y,z,false);
-      h.scale.set(.97,sy,1.02);h.rotation.x=-.20;return h}; // خط شعر أمامي مرتفع
-    switch(prof.hairStyle){
-      case 'bald':break;
-      case 'fade':capHair(.118,.108,-.010,.85,1.55);break;
-      case 'afro':{const a=capHair(.150,.155,-.028,1.0,2.05);a.scale.x=1.06;break}
-      case 'long':capHair(.122,.102,-.014,.98,1.95);
-        {const back=mesh(head,capsuleGeo(.085,.26),hairM,0,-.10,-.085,false);back.scale.z=.55}break;
-      case 'bun':capHair(.121,.106,-.012,.92,1.8);mesh(head,sphereGeo(.052),hairM,0,.205,-.075,false);break;
-      case 'mohawk':{const m=mesh(head,new THREE.BoxGeometry(.035,.11,.21),hairM,0,.185,-.005,false);m.rotation.x=-.06}break;
-      case 'curly':for(const [x,y,z] of [[0,.165,0],[-.07,.14,.03],[.07,.14,.03],[-.05,.15,-.06],[.05,.15,-.06],[0,.155,.062]])
-        mesh(head,sphereGeo(.052),hairM,x,y,z,false);break;
-      case 'hat':{const hatM=sharedMat(prof.shirt,.7);
-        const dome=mesh(head,hairCapGeo(.124,1.45),hatM,0,.108,-.005,false);dome.scale.set(.98,.82,1.02);dome.rotation.x=-.08;
-        const brim=mesh(head,new THREE.CylinderGeometry(.105,.115,.014,14),hatM,0,.105,.13,false);brim.scale.z=.75}break;
-      default:capHair(.122,.104,-.014,.96); // cap
-    }
-    // ---- أذرع: كتف -> عضد -> كوع -> ساعد -> يد ----
-    const arms=[],elbows=[];
-    for(const side of [-1,1]){
-      const sh=new THREE.Group();sh.position.set(side*.205*B,U(1.46),0);upper.add(sh);
-      const cap=mesh(sh,sphereGeo(.072*B),shirt,0,-.01,0);cap.scale.set(1,1.05,1); // كمّ/كتف
-      mesh(sh,capsuleGeo(.050*B,.20),prof.longSleeves?shirt:skin,0,-.16,0);
-      const el=new THREE.Group();el.position.y=-.29;sh.add(el);
-      mesh(el,capsuleGeo(.042*B,.19),prof.longSleeves?shirt:skin,0,-.13,0);
-      const hand=mesh(el,sphereGeo(.045),prof.gloves?sharedMat(prof.gloves,.6):skin,0,-.295,.005,false);
-      hand.scale.set(.82,1.25,.45);
-      sh.rotation.z=side*.07; // ابتعاد طبيعي خفيف عن الجسم
-      arms.push(sh);elbows.push(el);
-    }
-    g.scale.set(1,prof.height,1); // العرض مضمّن في النسب أصلًا
-    g.userData.limbs=[legs[0],arms[0],legs[1],arms[1]];
-    g.userData.parts={upper,head,torso,arms,elbows,legs,knees};
-    g.userData.profile=prof;
-    return g;
-  }
-  /* حركة طبيعية بلا سقوط: مشي بأرجحة متقابلة + ثني كوع/ركبة، وقوف بتنفس،
-     جلوس بثني ورك/ركبة وتأرجح ساق، وتلويح عند الاقتراب. phase يتقدم مع السرعة. */
-  function animatePerson(g,mode,phase,t,opts={}){
-    const P=g&&g.userData&&g.userData.parts;if(!P)return;
-    const {upper,head,arms,elbows,legs,knees}=P;
-    if(mode==='sit'){
-      legs[0].rotation.x=legs[1].rotation.x=-1.28;
-      knees[0].rotation.x=1.12+Math.sin(t*1.7)*.10;      // تأرجح ساق هادئ
-      knees[1].rotation.x=1.12+Math.sin(t*1.7+1.4)*.10;
-      upper.rotation.x=.06+Math.sin(t*.9)*.015;
-      head.rotation.x=opts.phone?.38:.08+Math.sin(t*.5)*.05;
-      if(opts.phone){arms[0].rotation.x=-.55;arms[1].rotation.x=-.55;arms[0].rotation.z=.35;arms[1].rotation.z=-.35;
-        elbows[0].rotation.x=elbows[1].rotation.x=-.85}
-      else if(opts.wave){arms[1].rotation.z=2.45+Math.sin(t*6.5)*.38;arms[1].rotation.x=0;elbows[1].rotation.x=-.15;
-        arms[0].rotation.x=-.18;arms[0].rotation.z=.07;elbows[0].rotation.x=-.35}
-      else{arms[0].rotation.x=-.22+Math.sin(t*.8)*.04;arms[1].rotation.x=-.22+Math.cos(t*.8)*.04;
-        arms[0].rotation.z=.12;arms[1].rotation.z=-.12;elbows[0].rotation.x=elbows[1].rotation.x=-.4}
-      return;
-    }
-    const speed=opts.speed||0,amp=Math.min(.58,speed*.34),sw=Math.sin(phase)*amp;
-    legs[0].rotation.x=sw;legs[1].rotation.x=-sw;
-    knees[0].rotation.x=Math.max(0,-Math.cos(phase))*.75*Math.min(1,speed);
-    knees[1].rotation.x=Math.max(0,Math.cos(phase))*.75*Math.min(1,speed);
-    upper.position.y=.98+Math.abs(Math.sin(phase))*.022*Math.min(1,speed)+Math.sin(t*1.6)*.004;
-    upper.rotation.x=Math.min(.14,speed*.035);           // ميل أمامي خفيف مع السرعة
-    upper.rotation.y=Math.sin(phase)*.07*Math.min(1,speed);
-    head.rotation.y=opts.lookYaw||Math.sin(t*.45)*.16;
-    head.rotation.x=opts.phone?.34:Math.sin(t*.7)*.04;
-    if(opts.wave){
-      arms[1].rotation.z=2.5+Math.sin(t*6.5)*.4;arms[1].rotation.x=0;elbows[1].rotation.x=-.12;
-      arms[0].rotation.x=-sw*.75;arms[0].rotation.z=.07;elbows[0].rotation.x=-.3;
-    }else if(opts.phone){
-      arms[0].rotation.x=-.5;arms[1].rotation.x=-.5;arms[0].rotation.z=.3;arms[1].rotation.z=-.3;
-      elbows[0].rotation.x=elbows[1].rotation.x=-.9;
-    }else{
-      arms[0].rotation.x=-sw*.8;arms[1].rotation.x=sw*.8;
-      arms[0].rotation.z=.07;arms[1].rotation.z=-.07;
-      elbows[0].rotation.x=-.28-Math.abs(Math.cos(phase))*.32*Math.min(1,speed);
-      elbows[1].rotation.x=-.28-Math.abs(Math.sin(phase))*.32*Math.min(1,speed);
-    }
-  }
-  // تلوين NPC من نموذج GLTF (إن وُجد) ببشرة/شعر/ملابس متنوعة — دفاعي بالاسم، بلا كسر عند الغياب
-  function restyleNpcClone(npc,prof){
-    try{npc.traverse(n=>{
-      if(!n.isMesh)return;
-      const name=((n.name||'')+' '+(n.material&&n.material.name||'')).toLowerCase();
-      const apply=m=>{if(!m||!m.color)return;
-        if(/skin|body|head|face|hand|arm|leg/.test(name)&&!/shirt|pants|cloth/.test(name)){m.color.set(prof.skin);m.roughness=.58}
-        else if(/hair/.test(name))m.color.set(prof.hair);
-        else if(/shirt|top|cloth|jacket/.test(name))m.color.set(prof.shirt);
-        else if(/pants|trouser|short|skirt/.test(name))m.color.set(prof.pants);
-        else if(/shoe|boot/.test(name))m.color.set(prof.shoes);
-      };
-      n.material=Array.isArray(n.material)?n.material.map(m=>m.clone()):n.material.clone();
-      if(Array.isArray(n.material))n.material.forEach(apply);else apply(n.material);
-      n.castShadow=true;n.receiveShadow=true;
-    })}catch(_){}
-  }
-  function avatarLook(){
-    try{
-      const av=(window.AVATAR&&window.AVATAR.on)?window.AVATAR
-        :JSON.parse(localStorage.getItem(window.AVK||'legend_av')||'null');
-      return av&&typeof av==='object'?av:null;
-    }catch(_){return null}
-  }
-  /* محرّر الوجه (face-editor.js، عامل آخر): تطبيق دفاعي على شخصية المستخدم فقط.
-     إن غاب أو رمى خطأً لا يتأثر وضع الحياة؛ يُعاد النداء عند كل بناء للعالم. */
-  function applyFaceEditor(root){
-    try{
-      if(root&&window.FACE_EDITOR&&typeof window.FACE_EDITOR.applyTo==='function'){
-        window.FACE_EDITOR.applyTo(root,THREE);return true;
-      }
-    }catch(e){console.warn('FACE_EDITOR applyTo failed',e)}
-    return false;
+    g.userData.limbs=limbs;g.userData.torso=torso;return g;
   }
   function styleLifePlayer(model,av){
     const kit=new THREE.Color(av&&av.kit||window.__kitNow||'#24558a');
@@ -317,9 +100,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
         if(/Shirt|Socks/.test(part))m.color.copy(kit);
         else if(/Shorts/.test(part))m.color.set(light>.42?'#17243a':'#e7e9ec');
         else if(/Shoes/.test(part))m.color.set('#17191d');
-        else if(/Body/.test(part)){m.color.copy(skin);m.roughness=.55;
-          const lum=skin.r*.3+skin.g*.59+skin.b*.11;
-          if(m.emissive)m.emissive.copy(skin).multiplyScalar(.10*(1-lum));}
+        else if(/Body/.test(part))m.color.copy(skin);
         else if(/Hair/.test(part))m.color.copy(hair);
       };
       if(Array.isArray(n.material))n.material.forEach(apply);else apply(n.material);
@@ -409,210 +190,30 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     }
     g.position.set(x,0,z);g.rotation.y=speed<0?Math.PI:0;scene.add(g);traffic.push({group:g,speed});
   }
-  /* ===== يدان المنظور الأول =====
-     تظهران فقط عند التفاعل (اقتراب/إمساك/باب/هاتف/توقيع/تلويح) وتنخفضان بهدوء غير ذلك.
-     كفّ بعضلات إبهام، أصابع بثلاثة مفاصل وأظافر، إبهام بمفصلين، ساعد وكمّ بلون الطقم،
-     ولون بشرة المستخدم من AVATAR. واجهة عامل المناطق: window.LIFE_FP (أسفل الملف). */
-  const fp={action:null,t0:0,until:0,hold:false,pending:null,near:false,
-    cur:Object.assign({},FP_POSES.idle)};
-  function fpSkinColor(){const av=avatarLook();return (av&&av.skin)||'#c98a63'}
-  function makeFpHand(side,skin,nail,sleeve){
-    const arm=new THREE.Group();
-    // ساعد + كمّ (يمتد لأسفل/نحو الكاميرا خارج الشاشة)
-    const fore=new THREE.Group();fore.rotation.x=-.52;arm.add(fore);
-    mesh(fore,capsuleGeo(.052,.16),sleeve,0,-.30,0,false);
-    const cuff=mesh(fore,new THREE.CylinderGeometry(.056,.056,.05,12),sharedMat(0xd2b36b,.55),0,-.205,0,false);
-    cuff.material=cuff.material.clone();cuff.material.depthTest=false;
-    mesh(fore,capsuleGeo(.040,.12),skin,0,-.125,0,false);
-    const wrist=mesh(fore,sphereGeo(.037),skin,0,-.04,0,false);wrist.scale.set(1,1,.72);
-    // يد: كفّ + عضلات + أصابع مفصلية + أظافر (ظهر اليد +Z نحو الكاميرا، الكف -Z)
-    const hand=new THREE.Group();hand.rotation.x=-.16;hand.rotation.y=side*-.10;arm.add(hand);
-    const palm=mesh(hand,capsuleGeo(.041,.046),skin,0,.045,0,false);palm.scale.set(1.04,1,.44);
-    const thenar=mesh(hand,sphereGeo(.030),skin,-side*.027,.026,-.008,false);thenar.scale.set(.8,1.3,.55);
-    const hypo=mesh(hand,sphereGeo(.024),skin,side*.029,.030,-.006,false);hypo.scale.set(.75,1.15,.5);
-    const fingerSpecs=[
-      {len:[.036,.025,.020],r:.0092},{len:[.040,.028,.021],r:.0095},
-      {len:[.037,.026,.020],r:.0090},{len:[.029,.020,.016],r:.0078}];
-    const fingers=[];
-    fingerSpecs.forEach((spec,i)=>{
-      const base=new THREE.Group();
-      base.position.set(side*[-.0315,-.0105,.0105,.0315][i],.092,.002);
-      base.rotation.z=side*(i-1.5)*.045; // انتشار طبيعي خفيف
-      hand.add(base);
-      mesh(base,sphereGeo(spec.r*1.18),skin,0,0,.002,false); // مفصل/برجمة
-      const joints=[];let parent=base;
-      spec.len.forEach((L,j)=>{
-        const joint=new THREE.Group();if(j>0)joint.position.y=spec.len[j-1];
-        parent.add(joint);joints.push(joint);
-        const r=spec.r*(1-j*.13);
-        mesh(joint,capsuleGeo(r,Math.max(.004,L-r*1.1)),skin,0,L/2,0,false);
-        if(j<2)mesh(joint,sphereGeo(r*1.08),skin,0,L,0,false);
-        if(j===2){ // ظفر على ظهر السلامية الأخيرة
-          const n=mesh(joint,sphereGeo(.0076),nail,0,L*.60,r*.80,false);
-          n.scale.set(.95,1.4,.38);n.rotation.x=.28;
-        }
-        parent=joint;
-      });
-      fingers.push(joints);
-    });
-    // إبهام بمفصلين من قاعدة الكف نحو الداخل
-    const thumbBase=new THREE.Group();thumbBase.position.set(-side*.040,.030,-.004);
-    thumbBase.rotation.z=side*.68;thumbBase.rotation.x=-.30;hand.add(thumbBase);
-    const thumbJoints=[];let tp=thumbBase;
-    [.034,.028].forEach((L,j)=>{
-      const joint=new THREE.Group();if(j>0)joint.position.y=.034;
-      tp.add(joint);thumbJoints.push(joint);
-      const r=.0105-j*.0015;
-      mesh(joint,capsuleGeo(r,Math.max(.004,L-r*1.1)),skin,0,L/2,0,false);
-      if(j===1){const n=mesh(joint,sphereGeo(.0082),nail,0,L*.58,r*.80,false);n.scale.set(1,1.35,.38);n.rotation.x=.28}
-      tp=joint;
-    });
-    arm.userData={side,hand,fingers,thumbBase,thumbJoints};
-    return arm;
-  }
   function makeFirstPersonHands(){
     const rig=new THREE.Group();
-    const skinC=new THREE.Color(fpSkinColor());
-    const skin=skinMat(fpSkinColor()).clone();
-    skin.depthTest=false;skin.userData.fpSkin=true;
-    const nail=new THREE.MeshPhysicalMaterial({color:skinC.clone().lerp(new THREE.Color(0xf4dcc9),.6),
-      roughness:.35,sheen:.5,sheenColor:new THREE.Color(0xffe4d0)});
-    nail.depthTest=false;nail.userData.fpNail=true;
-    const av=avatarLook();
-    const sleeve=new THREE.MeshStandardMaterial({color:new THREE.Color((av&&av.kit)||window.__kitNow||'#24558a').multiplyScalar(.75),roughness:.85});
-    sleeve.depthTest=false;sleeve.userData.fpSleeve=true;
-    const left=makeFpHand(-1,skin,nail,sleeve),right=makeFpHand(1,skin,nail,sleeve);
-    rig.add(left,right);
-    // هاتف يُمسك باليدين (وضع phone)
-    const phone=new THREE.Group();
-    const pbody=mesh(phone,new THREE.BoxGeometry(.078,.158,.009),
-      new THREE.MeshStandardMaterial({color:0x101820,metalness:.5,roughness:.3}),0,0,0,false);
-    const screen=mesh(phone,new THREE.PlaneGeometry(.068,.144),
-      new THREE.MeshBasicMaterial({color:0x8fd4f2}),0,0,.006,false);
-    for(let i=0;i<3;i++)mesh(phone,new THREE.PlaneGeometry(.05-i*.009,.009),
-      new THREE.MeshBasicMaterial({color:0xffffff}),-.004,.045-i*.03,.007,false);
-    mesh(phone,new THREE.CircleGeometry(.007,12),new THREE.MeshBasicMaterial({color:0xffffff}),0,-.058,.007,false);
-    phone.rotation.x=-.30;phone.visible=false;rig.add(phone);
-    // ورقة وقلم (وضع sign): اليسرى تمسك الورقة واليمنى تكتب
-    const paper=new THREE.Group();
-    mesh(paper,new THREE.PlaneGeometry(.17,.115),
-      new THREE.MeshStandardMaterial({color:0xf6f1e2,roughness:.9,side:THREE.DoubleSide}),0,0,0,false);
-    for(let i=0;i<4;i++)mesh(paper,new THREE.PlaneGeometry(.13,.004),
-      new THREE.MeshBasicMaterial({color:0x9aa4ae}),0,.035-i*.022,.002,false);
-    paper.rotation.x=-1.02;paper.visible=false;rig.add(paper);
-    const pen=new THREE.Group();
-    mesh(pen,new THREE.CylinderGeometry(.0055,.0055,.125,8),
-      new THREE.MeshStandardMaterial({color:0x14335e,roughness:.35,metalness:.3}),0,0,0,false);
-    const tip=mesh(pen,new THREE.ConeGeometry(.0055,.02,8),
-      new THREE.MeshStandardMaterial({color:0xd2b36b,metalness:.6,roughness:.3}),0,-.072,0,false);
-    tip.rotation.x=Math.PI;
-    pen.position.set(-.012,.075,-.018);pen.rotation.set(.5,0,.55);pen.visible=false;
-    right.userData.hand.add(pen);
-    // إضاءة ملء دافئة قصيرة المدى حتى تُقرأ البشرة بكل درجاتها دون إضاءة العالم
-    const fill=new THREE.PointLight(0xffe2c4,.55,2.4,2);fill.position.set(0,.12,-.15);rig.add(fill);
-    rig.traverse(n=>{if(n.isMesh){n.renderOrder=30;n.frustumCulled=false;
-      if(n.material&&n.material.depthTest!==false){n.material=n.material.clone();n.material.depthTest=false}}});
-    rig.userData={left,right,phone,paper,pen};
-    rig.visible=false;
-    return rig;
-  }
-  let fpColorKey='';
-  function refreshFpColors(){
-    if(!fpHands)return;
-    const av=avatarLook(),key=fpSkinColor()+'|'+((av&&av.kit)||window.__kitNow||'');
-    if(key===fpColorKey)return;fpColorKey=key;
-    const skinC=new THREE.Color(fpSkinColor());
-    fpHands.traverse(n=>{
-      const m=n.material;if(!m||!m.userData)return;
-      if(m.userData.fpSkin)m.color.copy(skinC);
-      else if(m.userData.fpNail)m.color.copy(skinC).lerp(new THREE.Color(0xf4dcc9),.6);
-      else if(m.userData.fpSleeve)m.color.set((av&&av.kit)||window.__kitNow||'#24558a').multiplyScalar(.75);
-    });
-  }
-  function ensureFpHands(){
-    if(!camera)return null;
-    if(!fpHands)fpHands=makeFirstPersonHands();
-    if(fpHands.parent!==camera)camera.add(fpHands);
-    refreshFpColors();
-    return fpHands;
-  }
-  /* إظهار اليدين لفعل تفاعل. action: reach|grab|hold|phone|door|sign|wave|gesture
-     opts: {dur: مللي ثانية قبل الانخفاض (افتراضي 2200), hold: إبقاء حتى hideHands()}
-     يعيد false إن لم نكن في المنظور الأول (يُحفظ كطلب معلّق لثوانٍ عند التبديل إليه). */
-  function showHands(action,opts={}){
-    try{
-      action=normalizeFpAction(action);
-      if(!active||!firstPerson){fp.pending={action,opts:opts||{},at:performance.now()};return false}
-      ensureFpHands();
-      fp.action=action;fp.t0=performance.now();
-      fp.hold=!!(opts&&opts.hold);
-      fp.until=fp.t0+Math.max(300,(opts&&opts.dur)||2200);
-      return true;
-    }catch(_){return false}
-  }
-  function hideHands(){fp.action=null;fp.pending=null;return true}
-  function updateFpHands(dt){
-    if(!fpHands)return;
-    const now=performance.now();
-    const explicit=fp.action&&(fp.hold||now<fp.until);
-    if(fp.action&&!explicit)fp.action=null;
-    const target=explicit?FP_POSES[fp.action]:(firstPerson&&fp.near?FP_POSES.ready:FP_POSES.idle);
-    const k=1-Math.exp(-7*dt);
-    for(const key in fp.cur)fp.cur[key]+=(target[key]-fp.cur[key])*k;
-    const c=fp.cur,elapsed=explicit?(now-fp.t0)/1000:0;
-    // تجاوزات حركية حسب الفعل: إمساك بعد مدّ، لفّ مقبض باب، كتابة، تلويح
-    let curlL=c.curlL,curlR=c.curlR,twistR=0,waveZ=0,signX=0,signY=0;
-    if(explicit&&fp.action==='reach')curlR=.12+Math.min(1,Math.max(0,elapsed-.42)/.35)*.78;
-    if(explicit&&fp.action==='door'){twistR=Math.sin(Math.min(1,elapsed/1.1)*Math.PI)*.85;curlR=.92}
-    if(explicit&&fp.action==='sign'){signX=Math.sin(elapsed*7.5)*.016;signY=Math.cos(elapsed*7.5)*.007}
-    if(explicit&&fp.action==='wave')waveZ=Math.sin(elapsed*6.8)*.38;
-    const speedF=Math.min(1,Math.hypot(vel.x,vel.z)/4);
-    const bob=Math.sin(now*.009)*speedF*.02*(c.raise>.05?1:0);
-    const sway=Math.sin(now*.0045)*speedF*.008;
-    for(const arm of [fpHands.userData.left,fpHands.userData.right]){
-      const side=arm.userData.side;
-      const fwd=side<0?c.fwdL:c.fwdR,lift=side<0?c.liftL:c.liftR;
-      arm.position.set(
-        side*(.38-.31*c.center)+sway+(side>0?signX:0),
-        -.66+.40*c.raise+lift*.22+bob*(side<0?1:-.7)+(side>0?signY:0),
-        -.58-.17*fwd);
-      arm.rotation.set(.42-.62*c.raise-(side>0?twistR*.35:0),
-        side*(.28-.22*c.center),
-        side*-.10+(side>0?waveZ:0)+(side>0?twistR*.5:0));
-      const curl=side<0?curlL:curlR;
-      arm.userData.fingers.forEach((joints,i)=>{
-        const f=curl*(0.92+i*.05); // الخنصر ينقبض أكثر قليلًا
-        joints.forEach((joint,j)=>{joint.rotation.x=-f*[1.12,.95,.68][j]});
-      });
-      arm.userData.thumbBase.rotation.z=side*(.68-.34*curl);
-      arm.userData.thumbJoints.forEach((joint,j)=>{joint.rotation.x=-curl*[.55,.7][j]});
+    const sleeve=mat(0x172d52,.88),skin=mat(0xb98261,.9);
+    for(const side of [-1,1]){
+      const arm=new THREE.Group();
+      const fore=new THREE.Mesh(new THREE.CylinderGeometry(.105,.14,.58,10),sleeve);fore.rotation.x=-.22;fore.position.y=-.28;arm.add(fore);
+      const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.108,.108,.09,10),mat(0xd2b36b));cuff.position.y=-.02;arm.add(cuff);
+      const palm=new THREE.Mesh(new THREE.BoxGeometry(.22,.23,.105),skin);palm.position.set(0,.13,.015);arm.add(palm);
+      for(let i=0;i<4;i++){const finger=new THREE.Mesh(new THREE.CylinderGeometry(.025,.03,.13,7),skin);finger.position.set((i-1.5)*.047,.29,.02);arm.add(finger)}
+      const thumb=new THREE.Mesh(new THREE.CylinderGeometry(.03,.035,.12,7),skin);thumb.rotation.z=side*.7;thumb.position.set(side*.13,.13,.015);arm.add(thumb);
+      arm.position.set(side*.39,-.47,-.72);arm.rotation.z=side*-.16;rig.add(arm);arm.userData.baseY=arm.position.y;arm.userData.side=side;
     }
-    const {phone,paper,pen}=fpHands.userData;
-    phone.visible=explicit&&fp.action==='phone'&&c.raise>.35;
-    if(phone.visible)phone.position.set(0,-.64+.40*c.raise+c.liftR*.22,-.56);
-    paper.visible=explicit&&fp.action==='sign'&&c.raise>.35;
-    pen.visible=paper.visible;
-    if(paper.visible)paper.position.set(-.075,-.63+.40*c.raise,-.55);
-    fpHands.visible=firstPerson&&(c.raise>.03||!!explicit);
+    camera.add(rig);return rig;
   }
-  function setPerspective(on){
-    const want=typeof on==='boolean'?on:!firstPerson;
-    if(want===firstPerson&&active)return firstPerson;
-    firstPerson=want;$('el6View').textContent=firstPerson?'🎥 منظور ثالث':'👁 منظور أول';
+  function setPerspective(){
+    firstPerson=!firstPerson;$('el6View').textContent=firstPerson?'🎥 منظور ثالث':'👁 منظور أول';
     if(player)player.visible=!firstPerson;
-    if(firstPerson){
-      viewYaw=cameraYaw;camera.position.set(player?player.position.x:0,1.64,player?player.position.z:0);
-      camera.rotation.order='YXZ';camera.rotation.set(viewPitch,viewYaw,0);
-      ensureFpHands();
-      if(fp.pending&&performance.now()-fp.pending.at<5000)showHands(fp.pending.action,fp.pending.opts);
-      fp.pending=null;
-    }else{cameraYaw=viewYaw;hideHands();if(fpHands)fpHands.visible=false;camera.rotation.set(0,0,0)}
-    return firstPerson;
+    if(firstPerson){viewYaw=cameraYaw;camera.position.set(0,1.62,0);camera.rotation.order='YXZ';camera.rotation.set(viewPitch,viewYaw,0);if(!fpHands)fpHands=makeFirstPersonHands();fpHands.visible=true;}
+    else{cameraYaw=viewYaw;if(fpHands)fpHands.visible=false;camera.rotation.set(0,0,0);}
   }
   function buildWorld(){
     obstacles=[];npcAgents=[];traffic=[];clubBuilt=false;clubGroup=null;clubMarkers=[];clubBeacon=null;nearClub=null;
     scene=new THREE.Scene();scene.background=new THREE.Color(0x91b7cf);scene.fog=new THREE.Fog(0x91b7cf,45,155);
-    hemiLight=new THREE.HemisphereLight(0xcde6ff,0x6a5138,2);scene.add(hemiLight);
+    hemiLight=new THREE.HemisphereLight(0xcde6ff,0x4b4939,2);scene.add(hemiLight);
     sunLight=new THREE.DirectionalLight(0xffe0ad,2.1);sunLight.position.set(-35,65,-20);sunLight.castShadow=true;sunLight.shadow.mapSize.set(1024,1024);sunLight.shadow.camera.left=-70;sunLight.shadow.camera.right=70;sunLight.shadow.camera.top=70;sunLight.shadow.camera.bottom=-70;scene.add(sunLight);
     const ground=box(scene,0,-.4,0,150,.7,150,mat(0x9b9b83));ground.receiveShadow=true;
     box(scene,0,-.02,0,13,.08,150,mat(0x303a43));box(scene,0,.03,0,.22,.02,150,mat(0xe7d28d));
@@ -636,35 +237,22 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     const bar=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,7.3,12),goalMat);bar.rotation.z=Math.PI/2;bar.position.y=2.42;goal.add(bar);
     for(let x=-3.5;x<=3.5;x+=.7){const net=new THREE.Mesh(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x,0,.2),new THREE.Vector3(x,2.3,2.2)]),new THREE.LineBasicMaterial({color:0xdde5e8,transparent:true,opacity:.55}));goal.add(net)}
     goal.position.set(31,0,-7.5);scene.add(goal);practiceGoals.push(goal);
-    practiceKeeper=makePerson(0xd46b34,{seed:5,gloves:0xf2f2f2,shorts:true,longSleeves:false,build:1.08,height:.97});practiceKeeper.position.set(31,0,-6.35);scene.add(practiceKeeper);
+    practiceKeeper=makePerson(0xd46b34);practiceKeeper.scale.setScalar(.92);practiceKeeper.position.set(31,0,-6.35);scene.add(practiceKeeper);
     practiceBall=new THREE.Mesh(new THREE.SphereGeometry(.34,24,18),new THREE.MeshStandardMaterial({color:0xf7f7f2,roughness:.52}));practiceBall.position.set(31,.36,13);practiceBall.castShadow=true;scene.add(practiceBall);ballFlight=null;
     box(scene,0,.12,-34,28,.2,22,mat(0x477b50));for(let i=0;i<7;i++)tree(-11+i*3.6,-40+(i%2)*9);
     const people=collectPeople();
     const npcSpawns=[[-9,-12],[-4,-15],[3,-11],[9,-17],[-12,19],[12,26],[-6,38],[7,43]];
     for(let i=0;i<npcSpawns.length;i++){
-      const prof=npcProfile(i);let npc;
+      let npc;
       if(people.length){
         npc=SkeletonUtils.clone(people[i%people.length]);
-        restyleNpcClone(npc,prof);
         const bb=new THREE.Box3().setFromObject(npc),ss=bb.getSize(new THREE.Vector3()),sc=1.72/Math.max(ss.y,.01);
-        npc.scale.set(sc*prof.build,sc*prof.height,sc*prof.build);npc.position.y=-bb.min.y*sc*prof.height;
-      }else npc=makePerson(prof.shirt,Object.assign({seed:i},prof));
+        npc.scale.setScalar(sc);npc.position.y=-bb.min.y*sc;
+      }else npc=makePerson([0x2867a8,0x9a4a42,0x5b6b37,0x6d54a2][i%4]);
       const [sx,sz]=npcSpawns[i];npc.position.set(sx,npc.position.y,sz);scene.add(npc);
       npc.userData.npc=true;npc.userData.fan=true;npc.userData.fanId='fan-'+i;
       const lane=i%2===0?1:-1;
-      npcAgents.push({mesh:npc,phase:i*1.7,speed:.55+(i%3)*.16,mode:'walk',profile:prof,
-        points:[[sx,sz],[sx+lane*(1.8+i%2),sz+2.8],[sx-lane*1.1,sz+5.2]],index:1,baseY:npc.position.y});
-    }
-    // جالسون على مقاعد الشارع (أحدهما على هاتفه) — إيماءات طبيعية وتلويح عند الاقتراب
-    for(const [i,bx,bz,face,phone] of [[8,-13,-8,1,false],[9,13,23,-1,true]]){
-      const prof=npcProfile(i);
-      const npc=makePerson(prof.shirt,Object.assign({seed:i},prof));
-      npc.position.set(bx,.66-.92*prof.height,bz+face*.10); // الورك على حافة المقعد، وجهه على طول الشارع
-      npc.rotation.y=face>0?0:Math.PI;
-      scene.add(npc);
-      npc.userData.npc=true;npc.userData.fan=true;npc.userData.fanId='fan-'+i;
-      npcAgents.push({mesh:npc,phase:i*1.7,speed:0,mode:'sit',phone,profile:prof,
-        points:[[bx,bz]],index:0,baseY:npc.position.y,faceYaw:npc.rotation.y});
+      npcAgents.push({mesh:npc,phase:i*.8,speed:.42+(i%3)*.13,points:[[sx,sz],[sx+lane*(1.8+i%2),sz+2.8],[sx-lane*1.1,sz+5.2]],index:1,baseY:npc.position.y});
     }
     // parked cars
     for(const [x,z,c] of [[-6,-19,0x315f91],[6,29,0x9e3434],[-7,48,0xd7d9dc]]){
@@ -683,24 +271,10 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     beaconBeam.position.y=1.7;clubBeacon.add(beaconBeam);
     clubBeacon.position.set(20.3,0,40);scene.add(clubBeacon);
     addTrafficCar(-3.2,-58,0x285b88,5.2);addTrafficCar(3.2,22,0x9c3932,-4.4);
-    if(lifeAssets.player)player=lifeAssets.player;
-    else{
-      const av=avatarLook();
-      const hairStyles=['cap','fade','bald','afro','mohawk','long','curly'];
-      player=makePerson(new THREE.Color((av&&av.kit)||window.__kitNow||'#24558a').getHex(),{
-        seed:3,skin:(av&&av.skin)||'#c98a63',hair:(av&&av.hair)||'#24170f',
-        hairStyle:hairStyles[Math.max(0,Math.min(6,Math.round((av&&av.style)||0)))],
-        pants:0x17243a,shoes:0x17191d,shorts:true,longSleeves:false,
-        height:(av&&av.h)||1,build:(av&&av.b)||1});
-    }
-    player.position.set(0,0,55);player.visible=true;scene.add(player);
-    applyFaceEditor(player); // دفاعي: وجه المستخدم من محرّر الوجه إن وُجد
-    camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.08,240);
-    camera.position.set(0,5,64);camera.rotation.order='YXZ';
-    scene.add(camera); // ضروري حتى تُرسم يدا المنظور الأول (أطفال الكاميرا)
-    firstPerson=false;fpHands=null;fpColorKey='';hideHands();fp.cur=Object.assign({},FP_POSES.idle);
-    const viewBtn=$('el6View');if(viewBtn)viewBtn.textContent='👁 منظور أول';
-    clock=new THREE.Clock();
+    player=lifeAssets.player||makePerson(0x172d52);
+    if(!lifeAssets.player)player.scale.set(1.08,1.08,1.08);
+    player.position.set(0,0,55);scene.add(player);
+    camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.08,240);camera.position.set(0,5,64);camera.rotation.order='YXZ';clock=new THREE.Clock();
     missions.forEach(m=>{if(state.done.includes(m.id))return;const p=new THREE.Group();const ring=new THREE.Mesh(new THREE.TorusGeometry(1.25,.13,8,24),mat(m.color,.4,.2));ring.rotation.x=Math.PI/2;ring.position.y=.16;p.add(ring);const beam=new THREE.Mesh(new THREE.CylinderGeometry(.05,.18,2.6,10),new THREE.MeshBasicMaterial({color:m.color,transparent:true,opacity:.42}));beam.position.y=1.4;p.add(beam);p.position.set(m.x,0,m.z);scene.add(p);m.marker=p});
   }
   function buildPlayerHome(){
@@ -864,12 +438,12 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
   }
   async function start(){
     if(active)return;active=true;root.classList.add('open');launch.style.display='none';
-    try{renderer=new THREE.WebGLRenderer({canvas,antialias:innerWidth>700,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;await loadLifeAssets();buildWorld();resize();drawMissions();$('el6Mission').style.display='block';if(grantDailyBonus())showToast('🎁 مكافأة دخول اليوم: +40 عملة و+20 XP');loop()}
+    try{renderer=new THREE.WebGLRenderer({canvas,antialias:innerWidth>700,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;await loadLifeAssets();buildWorld();resize();drawMissions();$('el6Mission').style.display='block';if(grantDailyBonus())showToast('🎁 مكافأة دخول اليوم: +40 عملة و+20 XP');loop()}
     catch(e){active=false;root.classList.remove('open');launch.style.display='';showToast('تعذر تشغيل عالم 3D على هذا الجهاز');console.error(e)}
   }
-  function stop(){active=false;homeInside=false;hideHands();fp.near=false;root.classList.remove('open');launch.style.display='';cancelAnimationFrame(raf);keys.forward=keys.back=keys.left=keys.right=keys.sprint=false;sprintHeld=false;lookPointer=null;if(renderer){renderer.dispose();renderer=null}}
+  function stop(){active=false;homeInside=false;root.classList.remove('open');launch.style.display='';cancelAnimationFrame(raf);keys.forward=keys.back=keys.left=keys.right=keys.sprint=false;sprintHeld=false;lookPointer=null;if(renderer){renderer.dispose();renderer=null}}
   function openFanPhoto(){
-    if(photoBusy)return;photoBusy=true;showHands('phone',{hold:true});
+    if(photoBusy)return;photoBusy=true;
     if(phoneHand){
       phoneProp=new THREE.Group();
       const body=new THREE.Mesh(new THREE.BoxGeometry(.105,.19,.012),new THREE.MeshStandardMaterial({color:0x101820,metalness:.55,roughness:.28}));
@@ -884,10 +458,10 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     root.appendChild(panel);
     const take=panel.querySelector('#el6TakePhoto'),back=panel.querySelector('#el6ReturnPhone'),anim=panel.querySelector('#el6PhoneAnim');
     take.onclick=()=>{take.disabled=true;anim.textContent='📱 🤳 📸';anim.animate([{transform:'translateY(0)'},{transform:'translateY(-18px) rotate(-12deg)'},{transform:'translateY(0)'}],{duration:850,easing:'ease-in-out'});back.disabled=false;showToast('اتصورت مع المشجع!')};
-    back.onclick=()=>{photoCount++;state.xp+=35;state.cash+=20;state.popularity=Math.min(1000,state.popularity+25);save();if(phoneProp&&phoneHand)phoneHand.remove(phoneProp);phoneProp=null;if(phoneArm&&armRest)phoneArm.quaternion.copy(armRest);armRest=null;panel.remove();photoBusy=false;showHands('phone',{dur:1500});showToast('رجّعت الموبايل للمشجع • +35 XP • +25 شهرة • الصور: '+photoCount)};
+    back.onclick=()=>{photoCount++;state.xp+=35;state.cash+=20;state.popularity=Math.min(1000,state.popularity+25);save();if(phoneProp&&phoneHand)phoneHand.remove(phoneProp);phoneProp=null;if(phoneArm&&armRest)phoneArm.quaternion.copy(armRest);armRest=null;panel.remove();photoBusy=false;showToast('رجّعت الموبايل للمشجع • +35 XP • +25 شهرة • الصور: '+photoCount)};
   }
   function openFanChat(npc){
-    if(!npc||photoBusy)return;photoBusy=true;showHands('gesture',{dur:2600});
+    if(!npc||photoBusy)return;photoBusy=true;
     const id=npc.userData.fanId||'fan-unknown',known=state.talked.includes(id);
     const lines=['شوفت ماتشكم الأخير؟ لعبك كان ممتاز!','إيه أخبار النادي؟ الجمهور مستني بطولة السنة دي.','بالتوفيق في المباراة الجاية، إحنا وراك!','خليك مركز في التمرين، الموسم لسه طويل.'];
     const line=lines[Math.abs(id.split('').reduce((a,ch)=>a+ch.charCodeAt(0),0))%lines.length];
@@ -903,35 +477,35 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
       const bedDistance=Math.hypot(player.position.x-homeBed.x,player.position.z-homeBed.z);
       const tableDistance=Math.hypot(player.position.x-homeTable.x,player.position.z-homeTable.z);
       if(player.position.z>58.7&&Math.abs(player.position.x-homeDoor.x)<2.2){
-        showHands('door');homeInside=false;player.position.set(homeDoor.x,0,63.1);vel.set(0,0,0);showToast('🚪 خرجت من بيتك إلى الشارع');return;
+        homeInside=false;player.position.set(homeDoor.x,0,63.1);vel.set(0,0,0);showToast('🚪 خرجت من بيتك إلى الشارع');return;
       }
       if(bedDistance<3.1){
-        showHands('reach');stamina=100;state.homeRested++;state.xp+=15;state.level=Math.max(state.level,Math.floor(state.xp/250)+1);save();
+        stamina=100;state.homeRested++;state.xp+=15;state.level=Math.max(state.level,Math.floor(state.xp/250)+1);save();
         showToast('🛏️ استعدت طاقتك بالكامل • +15 XP');return;
       }
       if(tableDistance<2.6){
         if(state.cash<25){showToast('💰 رصيدك لا يكفي لشراء وجبة (25 عملة)');return}
-        showHands('hold');state.cash-=25;state.homeMeals++;stamina=Math.min(100,stamina+38);state.xp+=8;save();
+        state.cash-=25;state.homeMeals++;stamina=Math.min(100,stamina+38);state.xp+=8;save();
         showToast('🍲 تناولت وجبة واستعدت بعض الطاقة');return;
       }
       showToast('اقترب من السرير للراحة أو من المطبخ لتناول وجبة');return;
     }
     const doorDistance=Math.hypot(player.position.x-homeDoor.x,player.position.z-homeDoor.z);
     if(doorDistance<4.2){
-      showHands('door');homeInside=true;player.position.set(-36,0,56.8);vel.set(0,0,0);showToast('🏠 دخلت بيتك • اقترب من السرير أو المطبخ');return;
+      homeInside=true;player.position.set(-36,0,56.8);vel.set(0,0,0);showToast('🏠 دخلت بيتك • اقترب من السرير أو المطبخ');return;
     }
     const clubPoint=nearestClubPoint();
-    if(clubPoint){ensureClubFacilities(true);showHands(clubPoint.id==='tunnel'?'wave':'grab');useClubPoint(clubPoint);return}
+    if(clubPoint){ensureClubFacilities(true);useClubPoint(clubPoint);return}
     const fan=window.__el6NearestFan;
-    if(fan&&fan.distance<5){showHands('gesture');openFanChat(fan.npc);return}
+    if(fan&&fan.distance<5){openFanChat(fan.npc);return}
     if(practiceBall&&Math.hypot(player.position.x-practiceBall.position.x,player.position.z-practiceBall.position.z)<3.6&&performance.now()-lastShotAt>2200){
-      hideHands();lastShotAt=performance.now();const offsets={left:-2.25,center:0,right:2.25},targetX=31+offsets[state.target||'center'];
+      lastShotAt=performance.now();const offsets={left:-2.25,center:0,right:2.25},targetX=31+offsets[state.target||'center'];
       ballFlight={start:practiceBall.position.clone(),end:new THREE.Vector3(targetX,.38,-7.05),t:0,resolved:false};
       state.trainingShots++;stamina=Math.max(0,stamina-5);save();showToast('⚽ تسديدة ناحية '+({left:'القائم الأيسر',center:'منتصف المرمى',right:'القائم الأيمن'}[state.target||'center']));return;
     }
     if(!near){showToast('اقترب من الكرة للتسديد، أو من مشجع/علامة مهمة للتفاعل');return}
     if(state.done.includes(near.id)){showToast('أنجزت هذه المهمة بالفعل');return}
-    showHands(near.id==='coach'?'sign':near.id==='cafe'?'hold':near.id==='park'?'wave':'grab');state.done.push(near.id);state.xp+=near.reward;state.cash+=Math.round(near.reward/8);state.popularity=Math.min(1000,state.popularity+(near.fame||5));
+    state.done.push(near.id);state.xp+=near.reward;state.cash+=Math.round(near.reward/8);state.popularity=Math.min(1000,state.popularity+(near.fame||5));
     const next=Math.floor(state.xp/250)+1;if(next>state.level){state.level=next;showToast('🎉 مستوى جديد! وصلت للمستوى '+next)}else showToast('تمت المهمة: '+near.name+' • +'+near.reward+' XP');
     save();if(near.marker){scene.remove(near.marker);near.marker=null}near=null;
   }
@@ -962,56 +536,24 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
       });
       if(playerActions[target])playerActions[target].timeScale=target==='Run'?1.12:target==='Walk'?.82:.7;
       playerMixer.update(dt);
-    }else if(player.userData.parts){
-      const spd=Math.hypot(vel.x,vel.z);
-      player.userData.walkPhase=(player.userData.walkPhase||0)+dt*(2.2+spd*1.55)*Math.min(1,spd);
-      animatePerson(player,'walk',player.userData.walkPhase,performance.now()/1000,{speed:spd});
-    }
-    const nowS=performance.now()/1000;
+    }else if(player.userData.limbs)player.userData.limbs.forEach((limb,i)=>{limb.rotation.x=moving?Math.sin(performance.now()*.009+i*Math.PI)*.65:0});
     npcAgents.forEach(n=>{
-      const distP=n.mesh.position.distanceTo(player.position);
-      const nearPlayer=distP<4.2;
-      if(n.mode==='sit'){
-        // جالس: يلوّح إن اقترب اللاعب، وإلا هاتف/استرخاء مع تأرجح ساق
-        n.mesh.rotation.y=nearPlayer?Math.atan2(player.position.x-n.mesh.position.x,player.position.z-n.mesh.position.z):n.faceYaw;
-        animatePerson(n.mesh,'sit',0,nowS+n.phase,{phone:n.phone&&!nearPlayer,wave:nearPlayer&&!n.phone});
-        return;
-      }
-      if(nearPlayer){
-        // يتوقف ويلتفت للاعب ويلوّح — بلا انزلاق أو سقوط
-        const targetYaw=Math.atan2(player.position.x-n.mesh.position.x,player.position.z-n.mesh.position.z);
-        let dy=targetYaw-n.mesh.rotation.y;while(dy>Math.PI)dy-=Math.PI*2;while(dy<-Math.PI)dy+=Math.PI*2;
-        n.mesh.rotation.y+=dy*Math.min(1,dt*6);
-        animatePerson(n.mesh,'walk',n.phase,nowS+n.phase,{speed:0,wave:distP<3.9});
-        n.mesh.position.y=n.baseY;
-        return;
-      }
       const p=n.points[n.index],dx=p[0]-n.mesh.position.x,dz=p[1]-n.mesh.position.z,d=Math.hypot(dx,dz);
       if(d<.22)n.index=(n.index+1)%n.points.length;
-      else{
-        n.mesh.position.x+=(dx/d)*n.speed*dt;n.mesh.position.z+=(dz/d)*n.speed*dt;
-        const targetYaw=Math.atan2(dx,dz);
-        let dy=targetYaw-n.mesh.rotation.y;while(dy>Math.PI)dy-=Math.PI*2;while(dy<-Math.PI)dy+=Math.PI*2;
-        n.mesh.rotation.y+=dy*Math.min(1,dt*5);
-        n.phase+=dt*(2.2+n.speed*2.6);
-      }
-      n.mesh.position.y=n.baseY; // القدم على الأرض دائمًا؛ الارتداد داخل الجذع فقط
-      animatePerson(n.mesh,'walk',n.phase,nowS+n.phase,{speed:n.speed});
+      else{n.mesh.position.x+=(dx/d)*n.speed*dt;n.mesh.position.z+=(dz/d)*n.speed*dt;n.mesh.rotation.y=Math.atan2(dx,dz)}
+      n.mesh.position.y=n.baseY+Math.abs(Math.sin(performance.now()*.006+n.phase))*.025;
     });
     traffic.forEach(car=>{car.group.position.z+=car.speed*dt;if(car.speed>0&&car.group.position.z>76)car.group.position.z=-76;if(car.speed<0&&car.group.position.z< -76)car.group.position.z=76;});
-    if(practiceKeeper){practiceKeeper.position.x=31+Math.sin(performance.now()*.00072)*1.65;
-      animatePerson(practiceKeeper,'walk',performance.now()*.004,nowS,{speed:.35});
-      const kp=practiceKeeper.userData.parts;
-      if(kp){kp.arms[0].rotation.z=.55+Math.sin(nowS*3)*.08;kp.arms[1].rotation.z=-.55-Math.cos(nowS*3)*.08;
-        kp.arms[0].rotation.x=kp.arms[1].rotation.x=-.35;kp.elbows[0].rotation.x=kp.elbows[1].rotation.x=-.25}}
+    if(practiceKeeper){practiceKeeper.position.x=31+Math.sin(performance.now()*.00072)*1.65;practiceKeeper.userData.limbs?.forEach((limb,i)=>{limb.rotation.z=Math.sin(performance.now()*.004+i)*.12})}
     if(ballFlight&&practiceBall){ballFlight.t=Math.min(1,ballFlight.t+dt*1.05);const t=ballFlight.t;practiceBall.position.lerpVectors(ballFlight.start,ballFlight.end,t);practiceBall.position.y=.36+Math.sin(t*Math.PI)*2.05;practiceBall.rotation.x+=dt*8;practiceBall.rotation.z+=dt*5;if(t>=1&&!ballFlight.resolved){ballFlight.resolved=true;const savedShot=practiceKeeper&&Math.abs(practiceKeeper.position.x-ballFlight.end.x)<1.05; if(savedShot){state.trainingStreak=0;showToast('🧤 الحارس تصدى للتسديدة!')}else{state.trainingGoals++;state.trainingStreak++;state.xp+=35;state.cash+=12;state.level=Math.max(state.level,Math.floor(state.xp/250)+1);showToast('🥅 جوووول! +35 XP • '+state.trainingGoals+' أهداف');}save();ballFlight=null;setTimeout(()=>{if(practiceBall&&!ballFlight)practiceBall.position.set(31,.36,13)},900)}}
     dayClock=(dayClock+dt/210)%1;const daylight=THREE.MathUtils.clamp(.5+.5*Math.sin(dayClock*Math.PI*2),0,1);
     if(sunLight){sunLight.intensity=.3+1.95*daylight;sunLight.color.setRGB(1,.72+.17*daylight,.52+.38*daylight)}
-    if(hemiLight)hemiLight.intensity=.78+1.25*daylight; // قاعدة أعلى: بشرة مقروءة ليلًا أيضًا
+    if(hemiLight)hemiLight.intensity=.55+1.35*daylight;
     if(scene.background){scene.background.setRGB(.035+.53*daylight,.065+.62*daylight,.13+.68*daylight);scene.fog.color.copy(scene.background)}
     if(firstPerson){
       camera.position.set(player.position.x,1.64,player.position.z);
       camera.rotation.set(viewPitch,viewYaw,0,'YXZ');
+      if(fpHands){const bob=Math.sin(performance.now()*.009)*Math.min(1,Math.hypot(vel.x,vel.z)/4)*.025;fpHands.children.forEach(a=>{a.position.y=a.userData.baseY+bob;a.rotation.x=Math.sin(performance.now()*.009+a.userData.side)*.025})}
     }else{const target=new THREE.Vector3(player.position.x,1.65,player.position.z);const horizontal=Math.cos(cameraPitch)*9.2;const desired=new THREE.Vector3(player.position.x+Math.sin(cameraYaw)*horizontal,1.65+Math.sin(cameraPitch)*9.2,player.position.z+Math.cos(cameraYaw)*horizontal);camera.position.lerp(desired,1-Math.exp(-5.5*dt));camera.lookAt(target);}
     near=null;let best=1e9;for(const m of missions){if(state.done.includes(m.id))continue;const d=Math.hypot(player.position.x-m.x,player.position.z-m.z);if(d<best){best=d;near=m}}
     let fan=null,fd=1e9;npcAgents.forEach(n=>{const d=n.mesh.position.distanceTo(player.position);if(d<fd){fd=d;fan=n.mesh}});
@@ -1023,9 +565,6 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     const doorDistance=Math.hypot(player.position.x-homeDoor.x,player.position.z-homeDoor.z);
     const bedDistance=Math.hypot(player.position.x-homeBed.x,player.position.z-homeBed.z);
     const tableDistance=Math.hypot(player.position.x-homeTable.x,player.position.z-homeTable.z);
-    fp.near=!!(nearClub||fd<4.2||(near&&best<4.5)||atBall||
-      doorDistance<4.2||(homeInside&&(bedDistance<3.1||tableDistance<2.6)));
-    if(firstPerson){ensureFpHands();updateFpHands(dt)}
     if(homeInside)$('el6Action').textContent=player.position.z>58.7?'🚪 اخرج':bedDistance<3.1?'🛏️ استرح':tableDistance<2.6?'🍲 تناول وجبة':'تفاعل';
     else $('el6Action').textContent=doorDistance<4.2?'🏠 ادخل بيتك':nearClub?nearClub.action:fd<5?'💬 تحدث مع المشجع':atBall?'⚽ سدد الكرة':near&&best<4.5?'ابدأ المهمة':'تفاعل';
     missions.forEach(m=>{if(m.marker){m.marker.rotation.y+=dt*.65;const pulse=1+Math.sin(performance.now()*.003+m.x)*.055;m.marker.scale.setScalar(pulse)}});
@@ -1052,48 +591,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     pos:()=>player?[player.position.x,player.position.z]:null,
     interact,
     points:clubPoints.map(p=>({id:p.id,name:p.name,x:p.x,z:p.z})),
-    career:()=>{try{const cs=(typeof S!=='undefined')?S:null;return cs?{energy:cs.energy,morale:cs.morale}:null}catch(_){return null}},
-    // تشخيص المنظور الأول/الشخصيات (لقطات واختبارات)
-    setView:(v={})=>{try{
-      if(typeof v.fp==='boolean')setPerspective(v.fp);
-      if(Number.isFinite(v.yaw)){viewYaw=v.yaw;cameraYaw=v.yaw}
-      if(Number.isFinite(v.pitch))viewPitch=v.pitch;
-      if(Number.isFinite(v.cameraPitch))cameraPitch=v.cameraPitch;
-      return {firstPerson,viewYaw,viewPitch,cameraYaw,cameraPitch};
-    }catch(_){return null}},
-    snapHands:()=>{fp.cur=Object.assign({},FP_POSES[fp.action]||FP_POSES.idle);if(fpHands)updateFpHands(.016);return fp.cur.raise},
-    hands:()=>({action:fp.action,raise:+fp.cur.raise.toFixed(3),near:fp.near,
-      visible:!!(fpHands&&fpHands.visible),firstPerson}),
-    npcs:()=>npcAgents.map(n=>({id:n.mesh.userData.fanId,mode:n.mode,
-      x:+n.mesh.position.x.toFixed(2),z:+n.mesh.position.z.toFixed(2),
-      skin:n.profile&&n.profile.skin,hairStyle:n.profile&&n.profile.hairStyle,
-      shirt:n.profile&&n.profile.shirt,height:n.profile&&+n.profile.height.toFixed(2),
-      build:n.profile&&+n.profile.build.toFixed(2)}))
-  };
-  /* ===== واجهة عامل المناطق (life-areas.js) — يدا المنظور الأول =====
-     LIFE_FP.showHands(action, opts?)  action: 'reach'|'grab'|'hold'|'phone'|'door'|'sign'|'wave'|'gesture'
-        opts: {dur:ms قبل الانخفاض (افتراضي 2200), hold:true للإبقاء حتى hideHands()}
-        مثال توقيع عقد: LIFE_FP.setFirstPerson(true); LIFE_FP.showHands('sign',{dur:3200});
-        مثال هاتف المنزل: LIFE_FP.showHands('phone',{hold:true}); ... LIFE_FP.hideHands();
-        يعيد false خارج المنظور الأول/الحياة (ويُحفظ الطلب 5 ثوانٍ عند التبديل للمنظور الأول).
-     LIFE_FP.hideHands()               إنزال اليدين بهدوء
-     LIFE_FP.setFirstPerson(on?)       تبديل/ضبط المنظور، يعيد الحالة الحالية
-     LIFE_FP.isFirstPerson()           هل نحن في المنظور الأول؟
-     LIFE_FP.state()                   {active, firstPerson, action, raise, nearInteractable}
-     LIFE_FP.actions / .skins / .npcProfile(i)   بيانات للمناطق والاختبارات
-     LIFE_FP.applyFace()               إعادة تطبيق FACE_EDITOR على شخصية المستخدم دفاعيًا
-     كل الدوال دفاعية: لا ترمي أبدًا، وفعل مجهول يتحول إلى 'reach'. */
-  window.LIFE_FP={
-    version:'el6-life-fp-1',
-    actions:FP_ACTIONS.slice(),
-    skins:LIFE_SKIN.slice(),
-    npcProfile:i=>{try{return npcProfile(i)}catch(_){return null}},
-    showHands:(action,opts)=>showHands(action,opts),
-    hideHands:()=>hideHands(),
-    setFirstPerson:on=>{try{return active?setPerspective(on):firstPerson}catch(_){return firstPerson}},
-    isFirstPerson:()=>!!firstPerson,
-    state:()=>({active,firstPerson,action:fp.action,raise:+fp.cur.raise.toFixed(3),nearInteractable:fp.near}),
-    applyFace:()=>applyFaceEditor(player)
+    career:()=>{try{const cs=(typeof S!=='undefined')?S:null;return cs?{energy:cs.energy,morale:cs.morale}:null}catch(_){return null}}
   };
   drawMissions();
 })();
