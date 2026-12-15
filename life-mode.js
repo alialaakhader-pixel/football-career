@@ -121,7 +121,16 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
       while(window.G3D&&!window.G3D.ready&&!window.G3D.failed&&performance.now()<waitUntil){
         await new Promise(resolve=>setTimeout(resolve,80));
       }
-      const rp=window.G3D&&window.G3D.rp;
+      let rp=window.G3D&&window.G3D.rp;
+      if((!rp||!rp.scene)){
+        // The world usually opens before any match has run, so the game engine never loaded its
+        // rig. Load a real animated character here instead of leaving the boxy placeholder.
+        try{
+          const cg=await load('assets/Casual_Male.glb');
+          const clips={};(cg.animations||[]).forEach(c=>{clips[c.name]=c});
+          rp={scene:cg.scene,clips};
+        }catch(e){console.warn('life fallback rig',e)}
+      }
       if(rp&&rp.scene){
         const model=SkeletonUtils.clone(rp.scene);
         const av=window.AVATAR&&window.AVATAR.on?window.AVATAR:(()=>{try{return JSON.parse(localStorage.getItem(window.AVK||'legend_av')||'null')}catch(_){return null}})();
