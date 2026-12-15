@@ -490,7 +490,11 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
       }
       if(bedDistance<3.1){
         stamina=100;state.homeRested++;state.xp+=15;state.level=Math.max(state.level,Math.floor(state.xp/250)+1);save();
-        showToast('🛏️ استعدت طاقتك بالكامل • +15 XP');return;
+        // قرار المستخدم: النوم يقدّم تاريخ المسيرة يومًا واحدًا فقط — لا جولة ولا أسبوع.
+        let dayTxt='';
+        try{const cs=window.EL6Career&&window.EL6Career.get&&window.EL6Career.get();
+          if(cs&&typeof cs==='object'&&typeof cs.week==='number'&&'name' in cs){cs.lifeDay=(cs.lifeDay||0)+1;dayTxt=' • 📅 يوم المسيرة '+cs.lifeDay;try{window.EL6Career.save()}catch(_){}}}catch(e){}
+        showToast('🛏️ استعدت طاقتك بالكامل • +15 XP'+dayTxt);return;
       }
       if(tableDistance<2.6){
         if(state.cash<25){showToast('💰 رصيدك لا يكفي لشراء وجبة (25 عملة)');return}
