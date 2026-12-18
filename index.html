@@ -1801,6 +1801,19 @@ function skillMove(c,mode,ci,sprinting){const M=LM,B=M.ball;
  /* FC-Mobile style: tap = contextual skill, flick/hold = chosen skill.
     Only with the ball, with a cooldown so it cannot be spammed. */
  if(!B||B.own!==c||(c.skCd>0&&!(mode==='roulette'&&c.skT>0)))return false; /* double-tap chains into roulette */
+ /* ===== brief 1.5: every skill has a 1-99 level and a success chance =====
+    chance = level*.7 + sharpness*.2 + form*.1 - fatigue*.15 (rate()), minus the move's
+    own difficulty. A failed move does not beat anyone and can cough the ball up. */
+ const SKD={push:0,back:10,sl:45,sr:45,roulette:55,rainbow:75,elastico:70,heel:65,stepover:40,feint:35};
+ const skDiff=SKD[mode]==null?45:SKD[mode];
+ const skBase=rate(c,'drib');
+ const skCh=Math.max(.05,Math.min(.97,skBase-(skDiff-45)/300));
+ const skOK=Math.random()<skCh;
+ const isUserCarrier=!!(c.user||c.t===0);
+ /* skills grow with real use in matches (brief 1.5), on top of training */
+ if(isUserCarrier&&mode&&mode!=='push'&&typeof S!=='undefined'&&S&&S.a){
+  S.a.drib=Math.min(99,(S.a.drib==null?50:S.a.drib)+(skOK?.08:.02));try{save()}catch(e){}
+ }
  const fx=c.fx||0,fy=(c.fy===undefined?-1:c.fy),rx=-fy,ry=fx;
  let dx=ci?ci.x:0,dy=ci?ci.y:0;const dl=Math.hypot(dx,dy),hasDir=dl>.35;
  if(hasDir){dx/=dl;dy/=dl}
@@ -1831,10 +1844,24 @@ function skillMove(c,mode,ci,sprinting){const M=LM,B=M.ball;
  if(c.stamina!==undefined)c.stamina=Math.max(0,c.stamina-2.5);
  /* only defenders actually in front of the move are beaten; the old 52u AoE
     froze everyone around, even players behind the carrier */
- let beat=0;M.P.forEach(q=>{if(q.t!==c.t&&!q.gk){const d=dist(q,c);
-   if(d<50&&d>.01&&((q.x-c.x)*fx+(q.y-c.y)*fy)/d>.2){q.tcd=Math.max(q.tcd,.8);q.vx*=.45;q.vy*=.45;beat++}}});
- if(c.t===0){flash(beat?'✨ '+name+'! تخطّيت '+beat:'✨ '+name+'!');beep(700,.08)}
- if(c.user||c.t===0)M.stats.sk=(M.stats.sk||0)+beat;
+ let beat=0;
+ if(skOK){M.P.forEach(q=>{if(q.t!==c.t&&!q.gk){const d=dist(q,c);
+   if(d<50&&d>.01&&((q.x-c.x)*fx+(q.y-c.y)*fy)/d>.2){q.tcd=Math.max(q.tcd,.8);q.vx*=.45;q.vy*=.45;beat++}}})}
+ else{
+  /* failed move: the carrier checks up, and a defender right on top can poke it away */
+  c.vx*=.38;c.vy*=.38;
+  let near=null,nd=999;
+  M.P.forEach(q=>{if(q.t!==c.t&&!q.gk){const d=dist(q,c);if(d<44&&((q.x-c.x)*fx+(q.y-c.y)*fy)/d>-.2&&d<nd){nd=d;near=q}}});
+  if(near&&Math.random()<.5){B.own=near;near.vx=fx*38;near.vy=fy*38;beat=-1}
+ }
+ if(c.t===0){
+  const pct=Math.round(skCh*100);
+  if(beat<0)flash('⚠️ '+name+' فشلت ('+pct+'%) — الكورة ضاعت');
+  else if(beat>0)flash('✨ '+name+'! تخطّيت '+beat+' ('+pct+'%)');
+  else flash('✨ '+name+' ('+pct+'%)');
+  beep(skOK?700:240,.08);
+ }
+ if(c.user||c.t===0)M.stats.sk=(M.stats.sk||0)+Math.max(0,beat);
  return true}
 function doShoot(p,mode,aimX){const M=LM,B=M.ball,s=skill(p);const dir=p.t===0?-1:1;B.cv=null;B.chip=false;B.fin=false;B.recv=null;
  if(mode==='feint'){let n=0;M.P.forEach(q=>{if(q.t!==p.t&&!q.gk&&dist(q,p)<80){q.tcd=Math.max(q.tcd,.9);q.vx*=.15;q.vy*=.15;n++}});p.kk=.3;p.kd=1;M.fl=n?'🎭 تمويه! خدعت '+n:'🎭 تمويه!';M.flT=.9;return}
@@ -2826,7 +2853,7 @@ body.matchOn #el6Build{bottom:118px;left:8px;opacity:.9}
 #mh0,#mh1,#mh2{text-shadow:0 2px 8px #000c}
 #mo .mbtn, #mo button{backdrop-filter:blur(4px)}
 </style>
-<div id="el6Build">EL6 AAA • v2026.12.14-6</div>
+<div id="el6Build">EL6 AAA • v2026.12.18-1</div>
 <script>window.EL6_BUILD='2026.12.13-6';</script>
 <script src="audit-core.js?v=aaa-20261213-6"></script>
 <script src="audit-theme.js?v=aaa-20261213-6"></script>
