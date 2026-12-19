@@ -37,7 +37,7 @@ const css=document.createElement('style');css.textContent=`
 `;document.head.appendChild(css);
 const SKIN=[['#ffffff','طبيعي'],['#f3dcc6','فاتح'],['#e5bd97','قمحي'],['#cf9a68','زيتوني'],['#ad7245','أسمر'],['#82502e','داكن']];
 const HAIR=[['#ffffff','طبيعي'],['#d8b073','أشقر'],['#9a6437','بني'],['#3a2a1c','أسود'],['#8a8a8a','رمادي']];
-const TR=[['conf','واثق','بتتكلم بثقة وبتثبت نفسك'],['hum','متواضع','بتنسب النجاح للفريق'],['hot','حاد المزاج','بتنفعل بسرعة وبترد بصراحة'],['lead','قيادي','بتاخد المسؤولية وبتوجّه زمايلك'],['media','إعلامي','بتحب الأضواء والكاميرا'],['calm','هادي','بتفكر قبل ما ترد'],['amb','طموح','بتطلب دايمًا أكتر']];
+const TR=[['conf','واثق','بتتكلم بثقة وبتثبت نفسك'],['hum','متواضع','بتنسب النجاح للفريق'],['hot','حاد المزاج','بتنفعل بسرعة وبترد بصراحة'],['lead','قيادي','بتاخد المسؤولية وبتوجّه زمايلك'],['media','إعلامي','بتحب الأضواء والكاميرا'],['calm','هادي','بتفكر قبل ما ترد'],['amb','طموح','بتطلب دايمًا أكتر'],['cont','مثير للجدل','بتقول اللي في دماغك وبتقسم الآراء حواليك']];
 const STY=[['speed','سريع','بتسبق الدفاع بالكرة ومن غيرها وبتهرب في المساحات'],
 ['trick','مهاراتي','بتعدّي بالمراوغة والأشطة وتخلق فرصة من لا شيء'],
 ['finish','هدّاف المنطقة','بتخلص الفرص بأقل لمسة وقليل ما بتضيّع'],
@@ -328,6 +328,22 @@ function hairSlider(){
  el.oninput=e=>{try{const a=window.AVATAR;a.hl=+e.target.value;localStorage.setItem(window.AVK||'legend_av',JSON.stringify(a))}catch(_){};const l=document.getElementById('ckhlv');if(l)l.textContent=Math.round((+e.target.value)*100)+'%';tint()};
 }
 
+/* beard toggle: the rig reads av.beard when it builds the hair mesh */
+function beardRow(){
+ if(document.getElementById('ckbd'))return;
+ const ckb=document.getElementById('ckb');if(!ckb)return;
+ const A=av();const on=!!A.beard;
+ ckb.insertAdjacentHTML('afterend','<label>لحية <b id="ckbdv" style="color:#7de5ff">'+(on?'لحية كاملة':'حليق')+'</b></label><div class="chips" id="ckbd"><div class="chip'+(on?' on':'')+'" data-bd="1">لحية</div><div class="chip'+(on?'':' on')+'" data-bd="0">حليق</div></div>');
+ const box=document.getElementById('ckbd');
+ box.addEventListener('click',e=>{const c=e.target.closest('[data-bd]');if(!c)return;
+  const v=c.dataset.bd==='1';
+  try{const a=window.AVATAR;a.beard=v;localStorage.setItem(window.AVK||'legend_av',JSON.stringify(a))}catch(_){}
+  box.querySelectorAll('[data-bd]').forEach(x=>x.classList.toggle('on',(x.dataset.bd==='1')===v));
+  const l=document.getElementById('ckbdv');if(l)l.textContent=v?'لحية كاملة':'حليق';
+  try{tint()}catch(_){}
+  try{if(window.__cp8Rebuild)window.__cp8Rebuild()}catch(_){}
+ });
+}
 /* ---------- summary before confirming ---------- */
 let sumOK=false;
 function posNameOf(k){const p=POSL.find(x=>x[0]===k);return p?p[1]:k}
@@ -404,7 +420,7 @@ function applyToSave(){
 }
 setInterval(()=>{try{
  const onForm=!!document.getElementById('nm');
- if(onForm){stage();extra();idBox();hairSlider()}
+ if(onForm){stage();extra();idBox();hairSlider();beardRow()}
  else if(document.getElementById('cp8stage')){if(raf)cancelAnimationFrame(raf);raf=null;R=null}
  applyToSave();
 }catch(e){}},900);
