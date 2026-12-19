@@ -1203,8 +1203,8 @@ const BP={
  G:127.5,     /* 9.81 m/s^2 in u/s^2 */
  DRAG:.0006,  /* quadratic drag: a = DRAG*v^2, ~3 m/s^2 at a 22 m/s shot */
  BOUNCE:.75,  /* ground restitution: a 2 m drop rebounds ~0.55 of its height, like a real match ball */
- DECEL:65,    /* rolling friction on grass: 5 m/s^2 in u/s^2 — measured ~5x a real pitch;
-                 lowering it needs pass-speed retuning and a completion test, so it stays for now */
+ DECEL:40,    /* rolling friction on grass: 3.1 m/s^2 in u/s^2 (real grass ~0.8–1.5; a game needs more
+                 so passes settle, but 5 m/s^2 made an 8 m/s ball stop after 6 m) */
  REST:.55,    /* post / crossbar restitution */
  MAXV:330,    /* speed cap, u/s (~25 m/s) */
  STOP:5,      /* a grounded ball below this stops */
@@ -1594,6 +1594,8 @@ function take(p){const M=LM,B=M.ball;const prev=B.own;if(M.setPiece&&M.setPiece.
  if(B.last&&B.last.t===p.t&&B.last!==p&&M.t-B.lastT<6){p.passer=B.last;p.pgot=M.t}else p.passer=null;
  B.own=p;B.last=p;if(p.gk)p.dec=Math.max(p.dec||0,1.05);else p._grace=Math.max(p._grace||0,.38);if(Math.hypot(B.x-p.x,B.y-p.y)>34){B.x=p.x+p.fx*13;B.y=p.y+p.fy*13}B.vx=p.vx;B.vy=p.vy;
  if(p.user){M.stats.touch++;if(p.passer&&p.passer.t===0)M.stats.pc++}
+ /* pass accuracy for the home side: a team-0 player receiving a team-0 pass counts as completed */
+ if(p.t===0&&B.last&&B.last.t===0&&B.last!==p&&M.t-B.lastT<6)M.stats.pcAll=(M.stats.pcAll||0)+1;
  if(p.t===0&&!M.cfg.career&&!p.gk)M.ctrl=p.i;
  if(prev&&prev.t!==p.t&&prev.user)M.stats.lost++}
 function release(p){const B=LM.ball;if(LM.setPiece&&LM.setPiece.taker===p){LM.setPiece=null;LM.P.forEach(q=>q._sp=null)}B.own=null;B.prev=p;B.pt=LM.t;B.last=p;B.lastT=LM.t;B.recv=null}
@@ -1932,9 +1934,13 @@ function doPass(p,ix,iy,auto,lob,mode){const M=LM,B=M.ball,s=skill(p);
  if(best.gkPunt)B.offF=null;else markOff(p,best);
  const d=dist(p,best),pd=PSD[PID[mode]||'ground'];
  /* snappy FC-style pass speed: the old drag-paid speed took ~2s to arrive */
- const spdBase=mode==='short'?125:lob?165:150;
- const spdCap=mode==='short'?225:mode==='thr'?262:mode==='drv'?278:lob?242:248;
- const estSP=cl((spdBase+Math.max(30,d)*.5)*(lob?1:pd.spd),130,spdCap);
+ /* pass pace is solved from physics instead of a linear ramp with a cap:
+    the ball leaves the foot fast enough to still be rolling at a comfortable
+    first-touch speed when it arrives, at every distance. v = sqrt(vArr^2 + 2*a*d). */
+ const aM=BP.DECEL/BP.U;                       // rolling deceleration, m/s^2
+ const vArr=(mode==='short'?4.6:mode==='drv'?9.5:mode==='thr'?7.4:6.4);   // m/s wanted at the receiver
+ const groundSP=dM=>Math.min(21,Math.sqrt(vArr*vArr+2*aM*Math.max(1,dM)))*(mode==='drv'?1.1:1)*BP.U;
+ const estSP=lob?cl(165*1.0,130,242):cl(groundSP(d/BP.U),110,300);
  const lead=d/estSP*(mode==='thr'?.82:lob?.68:.52);
  let tx=best.x+(best.vx||0)*lead,ty=best.y+(best.vy||0)*lead;
  if(mode==='thr'){ty+=dir*(30+d*.07);tx+=best.x<PW/2?-8:8}
@@ -1944,13 +1950,14 @@ function doPass(p,ix,iy,auto,lob,mode){const M=LM,B=M.ball,s=skill(p);
  const err=(1-s.pa)*(26+d*.05)*(pressure<55?1.35:1)*(1-.3*((typeof ST!=='undefined'&&ST.assist)||0))*(mode==='short'?.4:mode==='drv'?1.2:mode==='thr'?1.1:1)*(1+(100-(p.stamina==null?100:p.stamina))/100*.3)*(p.t===1&&M.cfg.diffP?M.cfg.diffP.err:1);
  tx+=(Math.random()-.5)*err;ty+=(Math.random()-.5)*err;
  const dd=Math.hypot(tx-p.x,ty-p.y)||1;
- const SP=cl((spdBase+dd*.5)*(lob?1:pd.spd),130,spdCap);
+ const SP=lob?cl(165*pd.spd,130,242):cl(groundSP(dd/BP.U),110,300);
  p.fx=(tx-p.x)/dd;p.fy=(ty-p.y)/dd;
  p.kk=.3;p.kd=2;release(p);B.recv=best.gkPunt?null:best;B.chip=false;B.fin=false;B.cv=null;
  B.x=p.x+p.fx*14;B.y=p.y+p.fy*14;B.vx=(tx-B.x)/dd*SP;B.vy=(ty-B.y)/dd*SP;
  const T=Math.max(.15,dd/SP);
  B.h=lob?1.2:0;B.vh=lob?cl(.5*BP.G*T*(mode==='hlob'?1.16:1),18,120):(mode==='thr'&&dd>190?7:0);
  if(mode==='cross'){B.lobTot=B.lob=Math.min(1.3,T*.85);flash('🎯 عرضية!')}else if(lob){B.lobTot=B.lob=Math.min(1.3,T*.85);flash(mode==='hlob'?'🚀 لوب قوي!':'🚀 لوب!')}else if(mode==='thr')flash('🎯 تمريرة بينية!');else if(mode==='drv')flash('🔥 تمريرة قوية!');else if(mode==='short')flash('➜ تمريرة قصيرة');
+ if(p.t===0)LM.stats.paAll=(LM.stats.paAll||0)+1;
  if(p.user||p.t===0&&p===LM.P[LM.ctrl]){LM.stats.pa++;
   /* brief 1.5: passing grows with real use, on top of training */
   if(typeof S!=='undefined'&&S&&S.a)S.a.pass=Math.min(99,(S.a.pass==null?50:S.a.pass)+.04);}
@@ -2866,7 +2873,7 @@ body.matchOn #el6Build{bottom:118px;left:8px;opacity:.9}
 #mh0,#mh1,#mh2{text-shadow:0 2px 8px #000c}
 #mo .mbtn, #mo button{backdrop-filter:blur(4px)}
 </style>
-<div id="el6Build">EL6 AAA • v2026.12.19-2</div>
+<div id="el6Build">EL6 AAA • v2026.12.19-3</div>
 <script>window.EL6_BUILD='2026.12.13-6';</script>
 <script src="audit-core.js?v=aaa-20261213-6"></script>
 <script src="audit-theme.js?v=aaa-20261213-6"></script>
