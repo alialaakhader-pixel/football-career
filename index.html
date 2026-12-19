@@ -1202,8 +1202,9 @@ const BP={
  R:1.6,       /* ball radius, u (0.12 m) */
  G:127.5,     /* 9.81 m/s^2 in u/s^2 */
  DRAG:.0006,  /* quadratic drag: a = DRAG*v^2, ~3 m/s^2 at a 22 m/s shot */
- BOUNCE:.62,  /* ground restitution */
- DECEL:65,    /* rolling friction on grass: 5 m/s^2 in u/s^2 */
+ BOUNCE:.75,  /* ground restitution: a 2 m drop rebounds ~0.55 of its height, like a real match ball */
+ DECEL:65,    /* rolling friction on grass: 5 m/s^2 in u/s^2 — measured ~5x a real pitch;
+                 lowering it needs pass-speed retuning and a completion test, so it stays for now */
  REST:.55,    /* post / crossbar restitution */
  MAXV:330,    /* speed cap, u/s (~25 m/s) */
  STOP:5,      /* a grounded ball below this stops */
@@ -1267,7 +1268,7 @@ const PSD={
  driven:{name:'تمريرة قوية',spd:1.4,lift:.05},
  cross:{name:'عرضية',spd:1.1,lift:1.1}
 };
-const PID={lob:'lob',hlob:'lob',thr:'through',drv:'driven',short:'ground'};
+const PID={lob:'lob',hlob:'lob',thr:'through',drv:'driven',short:'ground',cross:'cross'};
 try{window.__types={SHT,PSD}}catch(e){}
 try{window.__shoot=(p,m)=>doShoot(p,m);window.__pass=(p,ix,iy,auto,lob,mode)=>doPass(p,ix,iy,auto,lob,mode);window.__M=()=>LM}catch(e){}
 
@@ -1894,7 +1895,9 @@ function doShoot(p,mode,aimX){const M=LM,B=M.ball,s=skill(p);const dir=p.t===0?-
   B.lobTot=B.lob=Math.min(1.1,T);M.fl='🥄 كورة مرفوعة!';M.flT=1}
  if(mode==='drv'){M.fl='🔥 تسديدة أرضية!';M.flT=1}
  if(mode==='pow'){M.fl='💥 باور شوت!';M.flT=1.0;shake(300)}
- if(p.user||p.t===0&&p===M.P[M.ctrl])M.stats.sh++;beep(330,.12,'square');if(M.cfg.drill&&window.DRL)DRL.onShot(M,p);return true}
+ if(p.user||p.t===0&&p===M.P[M.ctrl]){M.stats.sh++;
+  if(typeof S!=='undefined'&&S&&S.a)S.a.shoot=Math.min(99,(S.a.shoot==null?50:S.a.shoot)+.06);}
+ beep(330,.12,'square');if(M.cfg.drill&&window.DRL)DRL.onShot(M,p);return true}
 function doPass(p,ix,iy,auto,lob,mode){const M=LM,B=M.ball,s=skill(p);
  const mates=M.P.filter(q=>q.t===p.t&&q!==p&&!q.gk);
  const opps=M.P.filter(o=>o.t!==p.t&&!o.gk);
@@ -1903,6 +1906,13 @@ function doPass(p,ix,iy,auto,lob,mode){const M=LM,B=M.ball,s=skill(p);
  const pressure=opps.reduce((m,o)=>Math.min(m,dist(o,p)),999);
  let line=null;
  if(typeof ST!=='undefined'&&ST.offside){const opp=M.P.filter(o=>o.t!==p.t).map(o=>p.t===0?PH-o.y:o.y).sort((a,b)=>b-a);line=opp[1]||0}
+ /* brief 1.4: العرضية — a wide carrier with a mate in the box crosses instead of
+    rolling it short. Same table entry as the brief (speed 1.1, lift 1.1). */
+ if(!mode||mode==='ground'||mode==='short'){
+  const wide=p.x<PW*.2||p.x>PW*.8;
+  const boxMate=mates.some(q=>Math.abs(q.x-PW/2)<PW*.24&&(p.t===0?q.y<150:q.y>PH-150));
+  if(wide&&boxMate){mode='cross';lob=true}
+ }
  let best=null,bs=-1e9;
  mates.forEach(q=>{const dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy);
   if(d<(mode==='short'?14:26))return;/* short passes to a close mate are allowed now */
@@ -1940,8 +1950,11 @@ function doPass(p,ix,iy,auto,lob,mode){const M=LM,B=M.ball,s=skill(p);
  B.x=p.x+p.fx*14;B.y=p.y+p.fy*14;B.vx=(tx-B.x)/dd*SP;B.vy=(ty-B.y)/dd*SP;
  const T=Math.max(.15,dd/SP);
  B.h=lob?1.2:0;B.vh=lob?cl(.5*BP.G*T*(mode==='hlob'?1.16:1),18,120):(mode==='thr'&&dd>190?7:0);
- if(lob){B.lobTot=B.lob=Math.min(1.3,T*.85);flash(mode==='hlob'?'🚀 لوب قوي!':'🚀 لوب!')}else if(mode==='thr')flash('🎯 تمريرة بينية!');else if(mode==='drv')flash('🔥 تمريرة قوية!');else if(mode==='short')flash('➜ تمريرة قصيرة');
- if(p.user||p.t===0&&p===LM.P[LM.ctrl])LM.stats.pa++;beep(520,.06);if(LM.cfg.drill&&window.DRL)DRL.onPass(LM,p);return true}
+ if(mode==='cross'){B.lobTot=B.lob=Math.min(1.3,T*.85);flash('🎯 عرضية!')}else if(lob){B.lobTot=B.lob=Math.min(1.3,T*.85);flash(mode==='hlob'?'🚀 لوب قوي!':'🚀 لوب!')}else if(mode==='thr')flash('🎯 تمريرة بينية!');else if(mode==='drv')flash('🔥 تمريرة قوية!');else if(mode==='short')flash('➜ تمريرة قصيرة');
+ if(p.user||p.t===0&&p===LM.P[LM.ctrl]){LM.stats.pa++;
+  /* brief 1.5: passing grows with real use, on top of training */
+  if(typeof S!=='undefined'&&S&&S.a)S.a.pass=Math.min(99,(S.a.pass==null?50:S.a.pass)+.04);}
+ beep(520,.06);if(LM.cfg.drill&&window.DRL)DRL.onPass(LM,p);return true}
 function ai(p){
  const M=LM,B=M.ball,dir=p.t===0?-1:1,own=B.own,teamBall=!!(own&&own.t===p.t);
  const goalY=p.t===0?0:PH,myGoalY=p.t===0?PH:0;
@@ -2853,7 +2866,7 @@ body.matchOn #el6Build{bottom:118px;left:8px;opacity:.9}
 #mh0,#mh1,#mh2{text-shadow:0 2px 8px #000c}
 #mo .mbtn, #mo button{backdrop-filter:blur(4px)}
 </style>
-<div id="el6Build">EL6 AAA • v2026.12.18-2</div>
+<div id="el6Build">EL6 AAA • v2026.12.19-1</div>
 <script>window.EL6_BUILD='2026.12.13-6';</script>
 <script src="audit-core.js?v=aaa-20261213-6"></script>
 <script src="audit-theme.js?v=aaa-20261213-6"></script>
