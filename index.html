@@ -1203,6 +1203,8 @@ const BP={
  G:127.5,     /* 9.81 m/s^2 in u/s^2 */
  DRAG:.0006,  /* quadratic drag: a = DRAG*v^2, ~3 m/s^2 at a 22 m/s shot */
  BOUNCE:.75,  /* ground restitution: a 2 m drop rebounds ~0.55 of its height, like a real match ball */
+ WET:.0,      /* 0 = dry pitch, 1 = soaked: a wet pitch cuts rolling friction by up to half
+                 and takes ~30% off the bounce, so the ball skids and keeps its pace */
  DECEL:40,    /* rolling friction on grass: 3.1 m/s^2 in u/s^2 (real grass ~0.8–1.5; a game needs more
                  so passes settle, but 5 m/s^2 made an 8 m/s ball stop after 6 m) */
  REST:.55,    /* post / crossbar restitution */
@@ -1215,14 +1217,15 @@ const BP={
    B.vx-=B.vx*k*dt;B.vy-=B.vy*k*dt;B.vh-=B.vh*k*dt;B.vh-=BP.G*dt;
   }else{
    const sp2=Math.hypot(B.vx,B.vy);
-   if(sp2>0){const dd=Math.min(sp2,BP.DECEL*dt);B.vx-=B.vx/sp2*dd;B.vy-=B.vy/sp2*dd}
+   const wf=1-.5*(BP.WET||0);
+   if(sp2>0){const dd=Math.min(sp2,BP.DECEL*wf*dt);B.vx-=B.vx/sp2*dd;B.vy-=B.vy/sp2*dd}
    B.vh=0;
   }
   const v=Math.hypot(B.vx,B.vy,B.vh);if(v>BP.MAXV){const sc=BP.MAXV/v;B.vx*=sc;B.vy*=sc;B.vh*=sc}
   if(B.cv&&B.cv.t>0){const w=B.cv.w*dt,cc=Math.cos(w),sn=Math.sin(w),vx=B.vx;B.vx=vx*cc-B.vy*sn;B.vy=vx*sn+B.vy*cc;B.cv.t-=dt;if(B.cv.t<=0)B.cv=null}
   B.x+=B.vx*dt;B.y+=B.vy*dt;B.h+=B.vh*dt;
   if(B.h<=0){B.h=0;
-   if(B.vh<-8){B.vh=-B.vh*BP.BOUNCE;B.vx*=.92;B.vy*=.92;B.bnc=(B.bnc||0)+1}else B.vh=0;
+   if(B.vh<-8){B.vh=-B.vh*BP.BOUNCE*(1-.3*(BP.WET||0));B.vx*=.92;B.vy*=.92;B.bnc=(B.bnc||0)+1}else B.vh=0;
    if(Math.hypot(B.vx,B.vy)<BP.STOP){B.vx=0;B.vy=0}
   }
  },
@@ -2814,7 +2817,7 @@ applySet();
 <script src="save-io.js?v=1"></script>
 <script src="commentary.js?v=aaa-20261213-6"></script>
 <script defer src="events.js?v=2"></script>
-<script type="module" src="g3d.js?v=aaa-20261220-4"></script>
+<script type="module" src="g3d.js?v=aaa-20261220-5"></script>
 <script src="prematch.js?v=aaa-20261213-6"></script>
 <script type="module" src="locker.js?v=1"></script>
 <script type="module" src="vip.js?v=1"></script>
@@ -2881,7 +2884,7 @@ body.matchOn #el6Build{bottom:118px;left:8px;opacity:.9}
 #mh0,#mh1,#mh2{text-shadow:0 2px 8px #000c}
 #mo .mbtn, #mo button{backdrop-filter:blur(4px)}
 </style>
-<div id="el6Build">EL6 AAA • v2026.12.20-4</div>
+<div id="el6Build">EL6 AAA • v2026.12.20-5</div>
 <script>window.EL6_BUILD='2026.12.13-6';</script>
 <script src="audit-core.js?v=aaa-20261213-6"></script>
 <script src="audit-theme.js?v=aaa-20261213-6"></script>
