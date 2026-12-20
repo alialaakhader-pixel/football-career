@@ -2071,13 +2071,6 @@ function ai(p){
    beep(760,.05)}}
  if(!own){
   const recv=B.recv===p;
-  /* collective pressing: the second man covers the lane to our goal instead of
-     doubling up on the ball, so the block stays compact behind the presser.
-     window.__pressOff disables it for A/B measurement. */
-  if(!window.__pressOff&&B.own&&B.own.t!==p.t&&rank===1&&!recv&&dist(p,B)<220){
-   const gy2=p.t===0?0:PH,gx2=PW/2;
-   const cx=B.x+(gx2-B.x)*.34,cy=B.y+(gy2-B.y)*.34;
-   setAiv(cx,cy,false);return}
   const chase=recv||(p._pressUntil&&M.t<p._pressUntil)||(rank===0&&(!B.recv||B.recv.t===p.t||dist(p,B)<175))||(rank===1&&dist(p,B)<135&&Math.hypot(B.vx,B.vy)<85&&(!B.last||B.last.t!==p.t));
   if(chase){const sp=Math.hypot(B.vx,B.vy),lead=GP.clamp(dist(p,B)/Math.max(120,sp+140),0,.34);
    setAiv(B.x+B.vx*lead*(recv?.9:1),B.y+B.vy*lead*(recv?.9:1),dist(p,B)>60);return}
@@ -2888,7 +2881,7 @@ body.matchOn #el6Build{bottom:118px;left:8px;opacity:.9}
 #mh0,#mh1,#mh2{text-shadow:0 2px 8px #000c}
 #mo .mbtn, #mo button{backdrop-filter:blur(4px)}
 </style>
-<div id="el6Build">EL6 AAA • v2026.12.20-1</div>
+<div id="el6Build">EL6 AAA • v2026.12.20-2</div>
 <script>window.EL6_BUILD='2026.12.13-6';</script>
 <script src="audit-core.js?v=aaa-20261213-6"></script>
 <script src="audit-theme.js?v=aaa-20261213-6"></script>
