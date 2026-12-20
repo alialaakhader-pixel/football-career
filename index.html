@@ -1249,7 +1249,7 @@ const BP={
   return {travel:+Math.hypot(B.x-x,B.y-y).toFixed(1),travelM:+(Math.hypot(B.x-x,B.y-y)/BP.U).toFixed(1),apexM:+(maxH/BP.U).toFixed(2),bounces:B.bnc,firstBounceS:+firstBn.toFixed(2),endSpeed:+Math.hypot(B.vx,B.vy,B.vh).toFixed(1),t:+t.toFixed(2)}
  }
 };
-try{window.__bp=BP}catch(e){}
+try{BP.WET=(+(localStorage.getItem('legend_st')||0)===1)?1:0;window.__bp=BP}catch(e){}
 /* ============ SHOT AND PASS TYPES (brief 1.4) ============
    These are the types from his brief, and the engine reads them now:
    powerMul scales the foot speed, lift scales the launch angle, curve scales the spin.
