@@ -413,8 +413,8 @@ function makeChar(hex,av,num){
  const run=mixer.clipAction(gltf.animations.find(a=>a.name==='Run'));const walk=mixer.clipAction(gltf.animations.find(a=>a.name==='Walk'));
  run.play();walk.play();run.setEffectiveWeight(0);walk.setEffectiveWeight(1);
  let rleg=null,la=null,ra=null;o.traverse(n=>{if(n.isBone&&n.name==='RightUpLeg')rleg=n;if(n.isBone&&n.name==='LeftArm')la=n;if(n.isBone&&n.name==='RightArm')ra=n});
- const sh=new THREE.Mesh(new THREE.CircleGeometry(1.5,16),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.35,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.03;g.add(sh);
- return{g,mixer,run,walk,rleg,la,ra,rotq:rleg?rleg.quaternion.clone():null,hex,ang:0}}
+ const sh=blobShadow(0.95,.6);sh.position.y=.03;g.add(sh);
+ return{g,mixer,run,walk,rleg,la,ra,sh,rotq:rleg?rleg.quaternion.clone():null,hex,ang:0}}
 let idleT=0;
 function calcIdle(){
  try{const o=SU.clone(gltf.scene);const m=new THREE.AnimationMixer(o);const a=m.clipAction(gltf.animations.find(x=>x.name==='Walk'));a.play();
@@ -838,7 +838,7 @@ G.init=async function(cb){
   if(!(await buildReal()))buildStadium();
   scene.add(goalMesh(0,-1));scene.add(goalMesh(PH*SC,1));G.realGoal=true;
   ballM=new THREE.Mesh(new THREE.SphereGeometry(.155*FIELD_UNITS_PER_METER,24,18),new THREE.MeshStandardMaterial({map:ballTex(),roughness:.45,metalness:.02}));scene.add(ballM);new THREE.TextureLoader().load('assets/ball_alrihla.jpg',t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;ballM.material.map=t;ballM.material.needsUpdate=true},undefined,()=>{});G.trail=[];G.th=[];for(let i=0;i<20;i++){const m=new THREE.Mesh(new THREE.SphereGeometry((.26-i*.008)*FIELD_UNITS_PER_METER,8,6),new THREE.MeshBasicMaterial({color:0xeaffff,transparent:true,opacity:.9-i*.03,depthWrite:false,blending:THREE.AdditiveBlending}));m.visible=false;scene.add(m);G.trail.push(m)}
-  G._ball=ballM;ballShadow=new THREE.Mesh(new THREE.CircleGeometry(.19*FIELD_UNITS_PER_METER,12),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.4,depthWrite:false}));ballShadow.rotation.x=-Math.PI/2;ballShadow.position.y=.04;scene.add(ballShadow);
+  G._ball=ballM;ballShadow=blobShadow(.19*FIELD_UNITS_PER_METER,.5);ballShadow.position.y=.04;scene.add(ballShadow);
   markerM=new THREE.Mesh(new THREE.ConeGeometry(.34,.8,4),new THREE.MeshBasicMaterial({color:0xffe84a}));markerM.rotation.x=Math.PI;scene.add(markerM);
   {const rg=new THREE.Mesh(new THREE.RingGeometry(1.5,1.95,40),new THREE.MeshBasicMaterial({color:0xffe84a,transparent:true,opacity:.95,depthWrite:false,side:THREE.DoubleSide}));rg.rotation.x=-Math.PI/2;rg.renderOrder=3;scene.add(rg);G._ctrlRing=rg;}
   P(.5,'تحميل اللاعبين');gltf=await withTimeout(new Promise((res,rej)=>new GLTFLoader().load('assets/player.glb',res,undefined,rej)),25000,'player.glb');
@@ -982,7 +982,8 @@ function renderCore(M){
   const ts=sp>12?cl2(sp/24,.45,3.2):0;c.mixer.timeScale=ts;if(sp<=12){c.walk.time=idleT;c.run.time=0}c.mixer.update(dt);if(sp<=12)c.walk.time=idleT;c._af=((c._af||0)+1)%3;if(c._af===0)fixArms(c);
   // Only explicit slide actions may lower the fallback rig; routine AI tackles must not tip the whole player over.
   if(p.lunge>0&&p.slide){c.g.rotation.x=Math.max(c.g.rotation.x,-.28);c.g.position.y=-.04}}
-  if(p.cel>0){const t=2-p.cel;c.g.position.y=Math.abs(Math.sin(t*6))*(c.q?.28:.5);if(!c.q){c.g.rotation.y=c.ang+t*5;if(c.la){c.la.rotation.z=2.4;c.ra.rotation.z=-2.4}}}
+  if(c.sh){const gh=Math.max(0,c.g.position.y);c.sh.position.y=.035-gh;const gk=1+gh*.22;c.sh.scale.set(gk,gk,1);c.sh.material.opacity=Math.max(.16,.6/(1+gh*1.6))}
+ if(p.cel>0){const t=2-p.cel;c.g.position.y=Math.abs(Math.sin(t*6))*(c.q?.28:.5);if(!c.q){c.g.rotation.y=c.ang+t*5;if(c.la){c.la.rotation.z=2.4;c.ra.rotation.z=-2.4}}}
   if(p.kk>0){p.kk-=dt;if(c.rleg&&!c.q){const k=Math.sin((1-p.kk/.3)*Math.PI);c.rleg.rotateX(-k*1.3)}}
  });
  {const B0=M.ball;G.th.unshift([B0.x*SC,.3+(B0.h||0)*SC,B0.y*SC]);if(G.th.length>60)G.th.pop();/* the trail belongs to a curling shot: it runs while the spin is live, newest point at the ball */const cvOn=!!(M.ball.cv&&M.ball.cv.t>0);G.trail.forEach((m,i)=>{const h=G.th[i*3];m.visible=!!(h&&cvOn&&G.fx!==false);if(m.visible)m.position.set(h[0],h[1],h[2])})}
