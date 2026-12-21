@@ -360,6 +360,21 @@ function pitchTex(detail,snow){
  
  if(!snow)for(const gy of [0,1000]){const gg=x.createRadialGradient(320,gy,5,320,gy,150);gg.addColorStop(0,'rgba(120,95,50,.07)');gg.addColorStop(1,'rgba(120,95,50,0)');x.fillStyle=gg;x.fillRect(120,gy-150,400,300)}
  x.globalAlpha=snow?.07:.09;for(let i=0;i<9000;i++){x.fillStyle=snow?(Math.random()<.5?'#c9d8ea':'#ffffff'):(Math.random()<.5?'#000':'#cfe');x.fillRect(Math.random()*640,Math.random()*1000,2,2)}x.globalAlpha=1;
+ /* snow relief: the flat white needs form, so bake soft drifts, wind ripples and trodden patches into the same canvas */
+ if(snow){let sd=7;const R=()=>((sd=(sd*1103515245+12345)&0x7fffffff)/0x7fffffff);
+  for(let i=0;i<26;i++){const cx=R()*680-20,cy=R()*1040-20,rx=45+R()*115,ry=28+R()*75,low=R()<.58;
+   const g=x.createRadialGradient(0,0,0,0,0,1);
+   g.addColorStop(0,low?'rgba(118,143,180,.26)':'rgba(255,255,255,.16)');
+   g.addColorStop(.6,low?'rgba(126,150,186,.10)':'rgba(255,255,255,.06)');
+   g.addColorStop(1,'rgba(0,0,0,0)');
+   x.save();x.translate(cx,cy);x.scale(rx,ry);x.fillStyle=g;x.beginPath();x.arc(0,0,1,0,7);x.fill();x.restore()}
+  for(let i=0;i<80;i++){const y=R()*1040-20,w2=70+R()*270,x0=R()*700-40;
+   const g=x.createLinearGradient(x0,y,x0+w2,y);
+   g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.5,'rgba(255,255,255,.11)');g.addColorStop(1,'rgba(255,255,255,0)');
+   x.fillStyle=g;x.fillRect(x0,y,w2,1.5+R()*2.5)}
+  [[320,70,200],[320,930,200],[320,500,130]].forEach(([cx,cy,rr])=>{const g=x.createRadialGradient(cx,cy,rr*.2,cx,cy,rr);
+   g.addColorStop(0,'rgba(132,152,182,.16)');g.addColorStop(1,'rgba(132,152,182,0)');x.fillStyle=g;x.fillRect(cx-rr,cy-rr,rr*2,rr*2)});
+  for(let i=0;i<15000;i++){x.globalAlpha=.05+R()*.10;x.fillStyle=R()<.5?'#b3c4da':'#ffffff';x.fillRect(R()*640,R()*1000,1.5+R()*2,1.5+R()*2)}x.globalAlpha=1}
  if(detail&&detail.image&&!snow){x.save();x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='soft-light';x.globalAlpha=.85;const im=detail.image;for(let ty=0;ty<4;ty++)for(let tx=0;tx<3;tx++)x.drawImage(im,tx*400,ty*420,400,420);x.restore();x.save();x.setTransform(1,0,0,1,0,0);x.globalAlpha=.35;x.globalCompositeOperation='multiply';x.fillStyle='#fff';x.restore();x.scale(1.6,1.6)}
  x.strokeStyle=snow?'#7d93adcc':'#ffffffcc';x.lineWidth=snow?5:4;x.strokeRect(4,4,632,992);x.beginPath();x.moveTo(0,500);x.lineTo(640,500);x.stroke();x.beginPath();x.arc(320,500,87,0,7);x.stroke();
  /* real proportions at 9.53 units/m: 18-yard box 40.32x16.5 m, 6-yard box 18.32x5.5 m */
