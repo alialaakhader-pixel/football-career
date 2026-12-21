@@ -1217,7 +1217,7 @@ const BP={
    B.vx-=B.vx*k*dt;B.vy-=B.vy*k*dt;B.vh-=B.vh*k*dt;B.vh-=BP.G*dt;
   }else{
    const sp2=Math.hypot(B.vx,B.vy);
-   const wf=1-.5*(BP.WET||0);
+   const wf=(1-.5*(BP.WET||0))*(1+.55*(BP.SNOW||0));
    if(sp2>0){const dd=Math.min(sp2,BP.DECEL*wf*dt);B.vx-=B.vx/sp2*dd;B.vy-=B.vy/sp2*dd}
    B.vh=0;
   }
@@ -1225,7 +1225,7 @@ const BP={
   if(B.cv&&B.cv.t>0){const w=B.cv.w*dt,cc=Math.cos(w),sn=Math.sin(w),vx=B.vx;B.vx=vx*cc-B.vy*sn;B.vy=vx*sn+B.vy*cc;B.cv.t-=dt;if(B.cv.t<=0)B.cv=null}
   B.x+=B.vx*dt;B.y+=B.vy*dt;B.h+=B.vh*dt;
   if(B.h<=0){B.h=0;
-   if(B.vh<-8){B.vh=-B.vh*BP.BOUNCE*(1-.3*(BP.WET||0));B.vx*=.92;B.vy*=.92;B.bnc=(B.bnc||0)+1}else B.vh=0;
+   if(B.vh<-8){B.vh=-B.vh*BP.BOUNCE*(1-.3*(BP.WET||0))*(1-.35*(BP.SNOW||0));B.vx*=.92;B.vy*=.92;B.bnc=(B.bnc||0)+1}else B.vh=0;
    if(Math.hypot(B.vx,B.vy)<BP.STOP){B.vx=0;B.vy=0}
   }
  },
@@ -1249,7 +1249,7 @@ const BP={
   return {travel:+Math.hypot(B.x-x,B.y-y).toFixed(1),travelM:+(Math.hypot(B.x-x,B.y-y)/BP.U).toFixed(1),apexM:+(maxH/BP.U).toFixed(2),bounces:B.bnc,firstBounceS:+firstBn.toFixed(2),endSpeed:+Math.hypot(B.vx,B.vy,B.vh).toFixed(1),t:+t.toFixed(2)}
  }
 };
-try{BP.WET=(+(localStorage.getItem('legend_st')||0)===1)?1:0;window.__bp=BP}catch(e){}
+try{const _st=+(localStorage.getItem('legend_st')||0);BP.WET=_st===1?1:0;BP.SNOW=_st===3?1:0;window.__bp=BP}catch(e){}
 /* ============ SHOT AND PASS TYPES (brief 1.4) ============
    These are the types from his brief, and the engine reads them now:
    powerMul scales the foot speed, lift scales the launch angle, curve scales the spin.
@@ -2446,7 +2446,7 @@ function xpFor(l){return 100+l*60}
 function addXP(n){U.xp+=n;while(U.xp>=xpFor(U.lvl)){U.xp-=xpFor(U.lvl);U.lvl++;U.coins+=500;toast('🆙 مستوى '+U.lvl+'  +500 عملة')}}
 function resetObj(){U.obj={d:new Date().toDateString(),list:[{id:'play',t:'العب 3 مباريات',n:3,p:0,r:600},{id:'win',t:'افز في مباراة واحدة',n:1,p:0,r:800},{id:'goal',t:'سجّل 3 أهداف',n:3,p:0,r:700},{id:'pack',t:'افتح باكاً واحداً',n:1,p:0,r:500}],done:{}}}
 function objAdd(id,n){if(new Date().toDateString()!==U.obj.d)resetObj();const o=U.obj.list.find(x=>x.id===id);if(o)o.p=Math.min(o.n,o.p+n)}
-const STN=[['🌙','ملعب الأضواء الليلي'],['🌧️','ملعب إنجليزي ممطر'],['☀️','ملعب صحراوي نهاري']];
+const STN=[['🌙','ملعب الأضواء الليلي'],['🌧️','ملعب إنجليزي ممطر'],['☀️','ملعب صحراوي نهاري'],['❄️','ملعب الشتاء الثلجي']];
 const LKITS=[['#26c06a','أخضر'],['#d33','أحمر'],['#27c','أزرق'],['#fc2','أصفر'],['#eee','أبيض'],['#222','أسود'],['#a3d','بنفسجي'],['#d9c3a0','بيج 68']];
 function lookCard(){const st=+(localStorage.getItem('legend_st')||0),hk=localStorage.getItem('legend_hk')||'#26c06a';
  return `<div class="card" id="lkc"><h3>🏟️ الملعب والمظهر</h3><label>الملعب</label><div class="chips" id="stp">${STN.map((n,i)=>`<div class="chip ${i===st?'on':''}" data-k="${i}">${n[0]} ${n[1]}</div>`).join('')}</div><label>حجم الملعب</label><div class="chips" id="psz">${[[1,'عادي'],[1.25,'كبير'],[1.5,'ضخم']].map(([v,n])=>`<div class="chip ${v===+(localStorage.getItem('legend_ps')||1)?'on':''}" data-k="${v}">${n}</div>`).join('')}</div><label>طقم فريقك</label><div class="chips" id="kp">${LKITS.map(k=>`<div class="chip ${k[0]===hk?'on':''}" data-k="${k[0]}"><i style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${k[0]};vertical-align:middle;margin-left:4px;border:1px solid #fff6"></i>${k[1]}</div>`).join('')}</div><label>تصميم القميص</label><div class="chips" id="kpt">${['سادة','خطوط طولية','خطوط عرضية','وشاح'].map((n,i)=>`<div class="chip ${i===+(localStorage.getItem('legend_kp')||0)?'on':''}" data-k="${i}">${n}</div>`).join('')}</div><button class="btn alt" id="kidl" style="margin-top:8px">👦 مظهر الولد الصغير 68 (طقم بيج)</button></div>`}
@@ -2817,7 +2817,7 @@ applySet();
 <script src="save-io.js?v=1"></script>
 <script src="commentary.js?v=aaa-20261213-6"></script>
 <script defer src="events.js?v=2"></script>
-<script type="module" src="g3d.js?v=aaa-20261220-5"></script>
+<script type="module" src="g3d.js?v=aaa-20261220-6"></script>
 <script src="prematch.js?v=aaa-20261213-6"></script>
 <script type="module" src="locker.js?v=1"></script>
 <script type="module" src="vip.js?v=1"></script>
@@ -2884,7 +2884,7 @@ body.matchOn #el6Build{bottom:118px;left:8px;opacity:.9}
 #mh0,#mh1,#mh2{text-shadow:0 2px 8px #000c}
 #mo .mbtn, #mo button{backdrop-filter:blur(4px)}
 </style>
-<div id="el6Build">EL6 AAA • v2026.12.20-5</div>
+<div id="el6Build">EL6 AAA • v2026.12.20-6</div>
 <script>window.EL6_BUILD='2026.12.13-6';</script>
 <script src="audit-core.js?v=aaa-20261213-6"></script>
 <script src="audit-theme.js?v=aaa-20261213-6"></script>
