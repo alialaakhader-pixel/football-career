@@ -264,13 +264,86 @@ function fixArms(c){
  }catch(e){}
 }
 
+
+/* per-player faces: repaint the head area of the shared body map so each player
+   has his own skin tone, brow shape, eye colour and stubble */
+const _faceC={};
+const _hsh=(x,y)=>{const v=Math.sin(x*12.9898+y*78.233)*43758.5453;return v-Math.floor(v)};
+function faceTex(base,seed,skinHex,hairHex,beard){
+ const key=seed+'|'+skinHex+'|'+hairHex+'|'+(beard?1:0);
+ if(_faceC[key])return _faceC[key];
+ const W=base.width||512,H=base.height||512,S=W/512;
+ const c=document.createElement('canvas');c.width=W;c.height=H;
+ const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(base,0,0,W,H);
+ const X0=Math.round(298*S),X1=Math.round(502*S),Y0=Math.round(18*S),Y1=Math.round(152*S);
+ const bw=X1-X0,bh=Y1-Y0;
+ const img=x.getImageData(X0,Y0,bw,bh),d=img.data;
+ const tr=parseInt(skinHex.slice(1,3),16),tg=parseInt(skinHex.slice(3,5),16),tb=parseInt(skinHex.slice(5,7),16);
+ let sum=0,n=0;
+ for(let i=0;i<d.length;i+=4){const r=d[i],g=d[i+1],b=d[i+2];if(r>g&&g>=b-6&&r>90){sum+=r*.3+g*.59+b*.11;n++}}
+ const ref=n?sum/n:180;
+ const hr2=parseInt(hairHex.slice(1,3),16),hg2=parseInt(hairHex.slice(3,5),16),hb2=parseInt(hairHex.slice(5,7),16);
+ const stubR=60,stubY=120;
+ for(let y=0;y<bh;y++)for(let xx=0;xx<bw;xx++){
+  const i=(y*bw+xx)*4,r=d[i],g=d[i+1],b=d[i+2];
+  if(!(r>g&&g>=b-6&&r>80))continue;
+  const lum=r*.3+g*.59+b*.11;
+  let f=lum/ref;if(f<.68)f=.68;if(f>1.18)f=1.18;
+  if(beard){
+   const sx=(xx/S)+298,sy=(y/S)+18;
+   const dx=(sx-384)/stubR,dy=(sy-stubY)/27,rr=dx*dx+dy*dy;
+   if(rr<1&&!(sy>94&&sy<110&&Math.abs(sx-384)<16)){
+    const mx=Math.max(r,g,b),mn=Math.min(r,g,b);
+    if(mx-mn>16){
+     const hh=_hsh(xx,y);
+     if(hh<(1-rr)*0.30){const a=.12+((hh*991)%1)*.10;
+      d[i]=Math.round(r*(1-a)+hr2*a);d[i+1]=Math.round(g*(1-a)+hg2*a);d[i+2]=Math.round(b*(1-a)+hb2*a)}
+    }
+   }
+  }
+ }
+ x.putImageData(img,X0,Y0);
+ const cx2=W/2, sc=S;
+ const hr=parseInt(hairHex.slice(1,3),16),hg=parseInt(hairHex.slice(3,5),16),hb=parseInt(hairHex.slice(5,7),16);
+ const br=Math.round(hr*.55+18),bgc=Math.round(hg*.55+14),bb=Math.round(hb*.55+12);
+ const IR=['#4a3a2a','#5a4a34','#3a4a2e','#2e3a4a','#4a4a52','#5c4630','#3a2e26','#2a3a3a'];
+ const iris=IR[seed%IR.length];
+ const pt=(px,py)=>[(px-298)*sc+X0,(py-18)*sc+Y0];
+ x.save();
+ /* brows */
+ for(const bx of [366,402]){
+  for(let dx=-11;dx<=11;dx++){
+   const t=Math.abs(dx)/11,h=1.7*(1-0.5*t*t),cy=57-1.6*(1-t*t),a=Math.round(165*(1-0.30*t*t));
+   const [cx0,cy0]=pt(bx+dx,cy);
+   x.fillStyle='rgba('+br+','+bgc+','+bb+','+(a/255).toFixed(3)+')';
+   x.beginPath();x.ellipse(cx0,cy0,1.05*sc,h*sc,0,0,6.2832);x.fill();
+  }
+ }
+ /* eyes */
+ for(const ex of [366,402]){
+  const [ax,ay]=pt(ex,68);
+  x.fillStyle=iris;x.beginPath();x.ellipse(ax,ay,3.4*sc,3.4*sc,0,0,6.2832);x.fill();
+  x.fillStyle='#120e0a';x.beginPath();x.ellipse(ax,ay,1.6*sc,1.6*sc,0,0,6.2832);x.fill();
+  x.fillStyle='rgba(255,255,255,.22)';x.beginPath();x.ellipse(ax-1.0*sc,ay-1.4*sc,1.0*sc,1.0*sc,0,0,6.2832);x.fill();
+ }
+ /* mouth */
+ for(let dx=-9;dx<=9;dx++){
+  const cy=100+0.028*dx*dx;const [mx,my]=pt(384+dx,cy);
+  x.fillStyle='rgba(112,60,54,.72)';x.beginPath();x.ellipse(mx,my,0.75*sc,0.75*sc,0,0,6.2832);x.fill();
+ }
+ x.restore();
+ const tx=new THREE.CanvasTexture(c);
+ tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=8;tx.needsUpdate=true;
+ _faceC[key]=tx;return tx;
+}
+
 function makeR(hex,av,num){
  const o=SU.clone(G.rp.scene);const kit=new THREE.Color(hex);const L=kit.r*.3+kit.g*.59+kit.b*.11;
  const kN=(G._n=(G._n||0)+1);const boot=['#151515','#f2f2f2','#ff5a1f','#19c3ff','#c6ff3d','#ff2e88','#ffd21a','#7a2bff'][(kN*3)%8];
  const flat=(c,r)=>new THREE.MeshStandardMaterial({color:c,roughness:r||.8,metalness:0});
  const SKIN=['#f7dcc1','#f0cfae','#e8c09a','#dcaa80','#cd9670','#bb8058','#a86b45','#8f5734','#774527','#5e3a22'];
  const HAIRC=['#100c0a','#1b1512','#2e2118','#100c0a','#4a3423','#7a5230','#2e2118','#a83c1e','#b98b4e','#4a3423','#e3d3a8','#8a8a8a','#1b1512','#7a5230','#2456c8','#c82e7a'];
- const tone=new THREE.Color(av&&av.skin?av.skin:SKIN[(kN*7+((kN>>3)*3))%SKIN.length]);
+ const skinHex=(av&&av.skin)?av.skin:SKIN[(kN*7+((kN>>3)*3))%SKIN.length];const tone=new THREE.Color(skinHex);
  const hcol=(av&&av.hair)?av.hair:HAIRC[(kN*7+5)%HAIRC.length];
  // per-player body proportions: not every player has the same limb lengths
  const LEGL=0.94+((kN*7)%11)/11*0.11, ARML=0.95+((kN*13)%7)/7*0.10, TORL=0.97+((kN*5)%7)/7*0.06;
@@ -287,7 +360,7 @@ function makeR(hex,av,num){
  const beard=av?!!av.beard:(kN*7)%5<2;let hairMesh=null;
  o.traverse(n=>{if(!n.isMesh)return;n.frustumCulled=false;n.castShadow=QL>=1;const RN={Object_8:'Body',Object_10:'Lash',Object_12:'Hair',Object_14:'Shirt',Object_16:'Shoes',Object_18:'Shorts',Object_20:'Socks'};const own=RN[n.name]||n.name;
   if(/Shirt/.test(own)){n.material=flat(0xffffff,.72);n.material.map=kitTexture(hex)}else if(/Shorts/.test(own))n.material=flat(L>.4?'#16203a':'#f4f4f4',.85);else if(/Socks/.test(own)){n.material=flat(hex,.85)}else if(/Shoes/.test(own)){n.material=flat(boot,.28);n.material.emissive=new THREE.Color(boot).multiplyScalar(.34)}
-  else{n.material=n.material.clone();if(/Body/.test(own)){n.material.color.copy(tone).lerp(new THREE.Color(1,1,1),.10);n.material.roughness=.58}if(/Lash/.test(own)){n.material.color.set(hcol).multiplyScalar(.45)}if(/Hair/.test(own)){hairMesh=n;n.material.color.set(hcol);n.material.roughness=.92;n.visible=hst<2;if(hst<2)styleHairMesh(n,hst)}}});
+  else{n.material=n.material.clone();if(/Body/.test(own)){n.material.color.copy(tone).lerp(new THREE.Color(1,1,1),.10);n.material.roughness=.58;try{const om=n.material.map,bm=om&&om.image;if(bm&&bm.width&&bm.width>8){const ft=faceTex(bm,(kN*37+(num||0)*11)%997,skinHex,hcol,beard);ft.flipY=om.flipY;ft.wrapS=om.wrapS;ft.wrapT=om.wrapT;ft.offset.copy(om.offset);ft.repeat.copy(om.repeat);n.material.map=ft;n.material.needsUpdate=true}}catch(e){console.warn('face',e)}}if(/Lash/.test(own)){n.material.color.set(hcol).multiplyScalar(.45)}if(/Hair/.test(own)){hairMesh=n;n.material.color.set(hcol);n.material.roughness=.92;n.visible=hst<2;if(hst<2)styleHairMesh(n,hst)}}});
  if(G.rpFoot===undefined){const tm=new THREE.AnimationMixer(o);const R=tm.clipAction(G.rp.clips.Run);R.play();o.position.set(0,0,0);o.scale.set(1,1,1);o.updateMatrixWorld(true);const v=new THREE.Vector3();let sum=0,cnt=0,lo=1e9,ksum=0;const sk=[];const fb=[];o.traverse(n=>{if(n.isBone&&/(Left|Right)(Foot|ToeBase)_/.test(n.name))fb.push(n)});o.traverse(n=>{if(n.isSkinnedMesh&&n.name==='Object_16')sk.push(n)});
   const d=G.rp.clips.Run.duration;for(let i=0;i<8;i++){tm.setTime(d*i/8);o.updateMatrixWorld(true);let mn=1e9;sk.forEach(n=>{n.skeleton.update();const pa=n.geometry.attributes.position;for(let k=0;k<pa.count;k+=2){n.getVertexPosition(k,v);v.applyMatrix4(n.matrixWorld);if(v.y<mn)mn=v.y}});let by=1e9;fb.forEach(b=>{b.getWorldPosition(v);by=Math.min(by,v.y)});if(mn<1e8){ksum+=mn-by;sum+=mn;cnt++;lo=Math.min(lo,mn);G._fr=(G._fr||[]);G._fr.push(+mn.toFixed(3))}}
   G.rpFoot=cnt?lo:-1.04;G.rpK=cnt?ksum/cnt:-.05;tm.stopAllAction();tm.uncacheRoot(o);}
@@ -307,7 +380,7 @@ function makeR(hex,av,num){
    fm.scale.set(.3/Math.abs(ws.x),.3/Math.abs(ws.y),1/Math.abs(ws.z));
    fm.quaternion.copy(bq.invert());
    fm.position.copy(sp.worldToLocal(wp2));fm.castShadow=false;fm.renderOrder=2;sp.add(fm)}}catch(e){console.warn('shirt number',e)}
- try{attachHair(o,hst,beard,hcol,hairMesh)}catch(e){console.warn('hair',e)}
+ try{attachHair(o,hst,false,hcol,hairMesh)}catch(e){console.warn('hair',e)}
  const g=new THREE.Group();g.add(o);
  const mixer=new THREE.AnimationMixer(o);const A={};
  for(const k in G.rp.clips){const a=mixer.clipAction(G.rp.clips[k]);a.play();a.setEffectiveWeight(k==='Idle'?1:0);if(/^(Idle|Victory|Defeat)$/.test(k))a.setLoop(THREE.LoopPingPong,Infinity);if(/^(Idle|Walk|Jog|Run|Defeat|RecieveHit)$/.test(k)){const d=G.rp.clips[k].duration||1;a.time=Math.random()*d}A[k]=a}
