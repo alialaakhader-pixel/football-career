@@ -156,14 +156,25 @@ function frameOf(M){if(!M||!M.ball)return null;
   ps:(M.P||[]).map(p=>({x:p.x,y:p.y,t:p.t,gk:!!p.gk}))};}
 function goalScored(prev,sc){if(!prev||!sc)return -1;
  if(sc[0]>prev[0])return 0;if(sc[1]>prev[1])return 1;return -1;}
-/* broadcast camera: lead the ball by its velocity, damped (no jitter) */
-function camLead(cam,ball,dt,PW,PH){
+/* broadcast camera: lead the ball by its velocity, damped (no jitter).
+   v12: blend in the controlled player so he is never left out of frame,
+   cap the lead, and clamp the target inside the pitch. */
+function camLead(cam,ball,dt,PW,PH,ctrl){
  if(!cam||!ball)return cam;
  PW=PW||760;PH=PH||1140;/* v8: real pitch dims (was stale 648x1000 clamps) */
- const tx=clamp(ball.x+(ball.vx||0)*.55,60,PW-60);
- const ty=clamp(ball.y+(ball.vy||0)*.55,60,PH-60);
+ let lx=ball.x+(ball.own?0:(ball.vx||0)*.34),ly=ball.y+(ball.own?0:(ball.vy||0)*.34);
+ const ld=Math.hypot(lx-ball.x,ly-ball.y);
+ if(ld>95){lx=ball.x+(lx-ball.x)*95/ld;ly=ball.y+(ly-ball.y)*95/ld}
+ const d=ctrl?Math.hypot(ball.x-ctrl.x,ball.y-ctrl.y):0;
+ const w=!ctrl?1:d<120?.58:d<260?.68:.78;
+ const tx=clamp(w*lx+(1-w)*(ctrl?ctrl.x:lx),35,PW-35);
+ const ty=clamp(w*ly+(1-w)*(ctrl?ctrl.y:ly),35,PH-35);
  const k=clamp((dt||.033)*3.2,0,1);
  cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*k;return cam;}
+/* v12 replay card: small corner card, hard duration cap. The old card was
+   a full-screen overlay with a 324x300 minimap in the centre and could
+   still be up after kickoff, covering live play while the clock ran. */
+const REPLAY_MAX_MS=3600,REPLAY_CARD_W=168,REPLAY_CARD_H=196;
 /* shot feedback: speed + how far from keeper (placement quality) */
 function shotReport(ball,gk){
  const sp=Math.hypot(ball.vx||0,ball.vy||0);
@@ -173,7 +184,7 @@ function shotReport(ball,gk){
   place=d>90?'زاوية بعيدة 🎯':d>45?'بعيدة عن الحارس':'قريبة من الحارس';}
  return{kmh,place,label:'⚽ '+kmh+' كم/س — '+place};}
 
-const api={SHOTS,applyShot,isUserShot,rolePose,rotate,clamp,WEATHER,weatherMods,applyWeatherBall,makeReplay,frameOf,goalScored,camLead,shotReport};
+const api={SHOTS,applyShot,isUserShot,rolePose,rotate,clamp,WEATHER,weatherMods,applyWeatherBall,makeReplay,frameOf,goalScored,camLead,shotReport,REPLAY_MAX_MS,REPLAY_CARD_W,REPLAY_CARD_H};
 if(typeof document==='undefined')return api;
 /* ---------------- browser layer ---------------- */
 let sel=0;try{sel=parseInt(localStorage.getItem('el6_shot_style'),10)||0}catch(e){}
@@ -266,38 +277,52 @@ function ensureWeatherBtn(){
 function showReplay(team){
  const mo=document.getElementById('mo');const frames=replay.frames();
  if(!mo||!mo.classList.contains('show')||frames.length<8)return; /* v11: goal replay could pop over the post-match screens */
+ const M0=window.__M&&window.__M();
+ if(M0&&M0.state&&M0.state!=='goal')return; /* v12: never cover live play */
  let ov=document.getElementById('fplusReplay');
  if(ov)ov.remove();
  ov=document.createElement('div');ov.id='fplusReplay';
- ov.style.cssText='position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;'+
-  'align-items:center;justify-content:center;background:rgba(2,10,20,.55);cursor:pointer';
- ov.innerHTML='<div style="font:900 20px system-ui;color:#ffd23f;text-shadow:0 2px 10px #000">'+
+ ov.style.cssText='position:absolute;left:8px;top:48px;z-index:11;width:'+REPLAY_CARD_W+'px;'+
+  'display:flex;flex-direction:column;align-items:center;padding:8px;border-radius:14px;'+
+  'background:rgba(2,10,20,.78);border:1px solid #ffd23f66;box-shadow:0 6px 20px #000a';
+ ov.innerHTML='<div style="font:900 13px system-ui;color:#ffd23f;text-shadow:0 2px 8px #000">'+
   '📺 إعادة الهدف'+(team===0?' ⚽':'')+'</div>'+
-  '<canvas width="324" height="300" style="margin-top:8px;border-radius:14px;'+
-  'border:2px solid #ffd23f88;background:#0a5c2e"></canvas>'+
-  '<div style="font:700 12px system-ui;color:#cfe;margin-top:6px">دوس عشان تتخطى</div>';
+  '<canvas width="148" height="132" style="margin-top:6px;border-radius:10px;'+
+  'border:1px solid #ffd23f55;background:#0a5c2e"></canvas>'+
+  '<button type="button" id="fplusReplaySkip" aria-label="تخطي إعادة الهدف" '+
+  'style="margin-top:7px;width:100%;min-height:44px;border-radius:999px;border:2px solid #fff8;'+
+  'background:#e22;color:#fff;font:900 14px system-ui;cursor:pointer">⏭ تخطي الإعادة</button>';
  mo.appendChild(ov);
+ /* v12: hold match clock + stats (possession counters live in stats)
+    for the whole card; restored values are the goal-moment snapshot. */
+ const hold=M0?{t:M0.t,stats:M0.stats?Object.assign({},M0.stats):null}:null;
+ let done=false;
+ const finish=()=>{if(done)return;done=true;if(ov.parentNode)ov.remove()};
+ ov.querySelector('#fplusReplaySkip').onclick=finish;
  const cv=ov.querySelector('canvas'),c=cv.getContext('2d');
+ const W=148,H=132;
  let i=0;const t0=performance.now();
  const draw=()=>{
-  if(!document.body.contains(ov))return;
+  if(done||!document.body.contains(ov))return;
+  const M=window.__M&&window.__M();
+  if(M&&M.state&&M.state!=='goal'){finish();return} /* kickoff: card goes, clock runs again */
+  if(M&&hold){M.t=hold.t;if(M.stats&&hold.stats)Object.assign(M.stats,hold.stats)}
   const f=frames[Math.min(i,frames.length-1)];
-  c.fillStyle='#0a5c2e';c.fillRect(0,0,324,300);
-  c.strokeStyle='rgba(255,255,255,.7)';c.lineWidth=2;
-  c.strokeRect(14,14,296,272);c.beginPath();c.moveTo(14,150);c.lineTo(310,150);c.stroke();
-  c.beginPath();c.arc(162,150,34,0,7);c.stroke();
-  const _pt=(typeof window!=='undefined'&&window.__pitch)||{};const sx=x=>14+x/(_pt.PW||760)*296,sy=y=>14+y/(_pt.PH||1140)*272;/* v8: real pitch dims */
+  c.fillStyle='#0a5c2e';c.fillRect(0,0,W,H);
+  c.strokeStyle='rgba(255,255,255,.7)';c.lineWidth=1.5;
+  c.strokeRect(7,7,W-14,H-14);c.beginPath();c.moveTo(7,H/2);c.lineTo(W-7,H/2);c.stroke();
+  c.beginPath();c.arc(W/2,H/2,16,0,7);c.stroke();
+  const _pt=(typeof window!=='undefined'&&window.__pitch)||{};const sx=x=>7+x/(_pt.PW||760)*(W-14),sy=y=>7+y/(_pt.PH||1140)*(H-14);
   f.ps.forEach(pl=>{c.fillStyle=pl.gk?'#ffd23f':pl.t===0?'#3dd9ff':'#ff5a5a';
-   c.beginPath();c.arc(sx(pl.x),sy(pl.y),pl.gk?5:4,0,7);c.fill();});
+   c.beginPath();c.arc(sx(pl.x),sy(pl.y),pl.gk?3:2.4,0,7);c.fill();});
   c.fillStyle='#fff';c.beginPath();
-  c.arc(sx(f.bx),sy(f.by),4.5+(f.bh||0)*.12,0,7);c.fill();
+  c.arc(sx(f.bx),sy(f.by),2.8+(f.bh||0)*.08,0,7);c.fill();
   c.strokeStyle='#111';c.stroke();
-  i++;
-  if(i<frames.length&&performance.now()-t0<4200)requestAnimationFrame(draw);
-  else setTimeout(()=>{if(ov.parentNode)ov.remove()},700);};
+  i=Math.min(frames.length-1,i+Math.max(1,Math.round(frames.length/110))); /* ~1.8s playback */
+  if(performance.now()-t0<REPLAY_MAX_MS-500)requestAnimationFrame(draw);
+  else setTimeout(finish,500);};
  requestAnimationFrame(draw);
- ov.onclick=()=>ov.remove();
- setTimeout(()=>{if(ov.parentNode)ov.remove()},5200);}
+ setTimeout(finish,REPLAY_MAX_MS);}
 let lastOwn=null,lastShotAt=0,ballFixed=false;
 function fixBallLook(){
  try{
@@ -324,10 +349,10 @@ function tick(){
   if(now-lastFrameAt>90){lastFrameAt=now;const f=frameOf(M);if(f)replay.push(f);}
   if(prevSc===null&&M.sc)prevSc=M.sc.slice();
   const gt=goalScored(prevSc,M.sc);
-  if(gt>=0&&now-replayAt>3000){replayAt=now;setTimeout(()=>showReplay(gt),1400);}
+  if(gt>=0&&now-replayAt>3000){replayAt=now;setTimeout(()=>showReplay(gt),900);}/* v12: card ends inside the goal state, never over live play */
   if(M.sc)prevSc=M.sc.slice();
   const _pt=window.__pitch||{};const _dt=clamp((now-(tick._last||now))/1000,.008,.1);tick._last=now;
-  if(M.cam)camLead(M.cam,B,.033,_pt.PW||M.PW,_pt.PH||M.PH);
+  if(M.cam)camLead(M.cam,B,.033,_pt.PW||M.PW,_pt.PH||M.PH,M.P&&M.P[M.ctrl]);
   applyWeatherBall(B,weather,_dt);
   if(B.own){lastOwn=B.own;B._fpDone=false;}
   if(isUserShot(B,lastOwn,M.P&&M.P[M.ctrl])&&now-lastShotAt>700){

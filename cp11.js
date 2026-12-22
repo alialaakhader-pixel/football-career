@@ -13,7 +13,8 @@ const css=document.createElement('style');css.textContent=`
 #pc11 .o{background:#101c3a;border:1px solid #2c3d70;color:#fff;border-radius:12px;padding:9px 13px;font-size:13px;font-family:inherit;text-align:right;cursor:pointer}
 #pc11 .o b{color:#ffd23f}
 #pc11 .skip{background:#0006;border:1px solid #ffffff33;color:#fff;border-radius:10px;padding:6px 12px;font-size:12px;font-family:inherit;cursor:pointer}
-#pc11 .ld{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:15px;color:#9fe0b4;background:#05080f;z-index:4}
+#pc11 .ld{position:absolute;inset:0;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;font-size:15px;color:#9fe0b4;background:radial-gradient(120% 90% at 50% 0%,#16345e,#05080f 72%);z-index:4;padding:18px;text-align:center}
+#pc11 .ld svg{width:min(560px,92vw);height:auto}
 #pc11 .sum{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#000c;z-index:5;text-align:center;padding:18px}
 #pc11 .sum b{font-size:24px;color:#ffd23f}
 #pc11 .sum .row{font-size:14px;color:#cfe0f5}
@@ -110,13 +111,24 @@ function addRoomHair(THREE,head,look){
  if(style===5){add(sp,[0,.10,0],[.15,.08,.15]);add(sp,[-.105,-.015,0],[.052,.15,.07]);add(sp,[.105,-.015,0],[.052,.15,.07]);}
  if(style===6){add(sp,[0,.105,0],[.15,.09,.15]);for(let j=0;j<7;j++){const a=j*Math.PI*2/7;add(new THREE.SphereGeometry(.045,10,8),[Math.cos(a)*.115,.12,Math.sin(a)*.115],[1,1,1]);}}
 }
+/* v12: وشوش وميكروفونات مرسومة (SVG أصلي) تظهر أثناء التحميل ولو تعذّر الـ3D —
+   المؤتمر كان كارت نص على سواد حتى تصل الأصول. */
+function pressArt(){
+ const face=(x,skin,hair,shirt,mic)=>'<g transform="translate('+x+',118)"><path d="M-34 62 Q0 26 34 62 L38 92 L-38 92 Z" fill="'+shirt+'"/><circle cx="0" cy="0" r="27" fill="'+skin+'"/><path d="M-27 -6 A27 27 0 0 1 27 -6 L27 -14 A27 20 0 0 0 -27 -14 Z" fill="'+hair+'"/><circle cx="-9" cy="2" r="3" fill="#1c1410"/><circle cx="9" cy="2" r="3" fill="#1c1410"/><path d="M-7 14 Q0 19 7 14" stroke="#7a4a30" stroke-width="3" fill="none" stroke-linecap="round"/><g transform="rotate('+(x<300?-18:18)+' 30 40)"><rect x="26" y="34" width="7" height="52" rx="3" fill="#20242c"/><circle cx="29.5" cy="26" r="13" fill="#2c313a"/><rect x="15" y="44" width="29" height="24" rx="4" fill="'+mic+'"/><text x="29.5" y="61" text-anchor="middle" font-size="12" font-weight="900" fill="#fff">EL6</text></g></g>';
+ return '<svg viewBox="0 0 600 230" role="img" aria-label="صحفيون وميكروفونات" style="display:block;border-radius:12px;background:linear-gradient(180deg,#12325e,#081426)">'+
+  '<rect x="0" y="0" width="600" height="86" fill="#0d2a52"/>'+
+  [70,190,310,430,540].map(x=>'<text x="'+x+'" y="40" text-anchor="middle" font-size="21" font-weight="900" fill="#ffd23f" opacity=".85">EL6</text><text x="'+x+'" y="64" text-anchor="middle" font-size="11" fill="#bcd6f5">BE A LEGEND</text>').join('')+
+  face(105,'#c98a63','#24170f','#274b73','#c0392b')+face(245,'#a9714b','#100c08','#3d5a3a','#2471a3')+
+  face(385,'#e0b08a','#4a2f18','#5b3a5e','#b7950b')+face(505,'#8a5636','#1a120a','#6e2f2f','#1e8449')+
+  '<rect x="0" y="206" width="600" height="24" fill="#0a1424"/><rect x="0" y="206" width="600" height="4" fill="#ffd23f"/></svg>';
+}
 function start(opts){
  if(busy){try{opts&&opts.done&&opts.done()}catch(e){}return} /* v10: caller continuation must never hang */
  busy=true;
  const s=QS();
  const root=document.createElement('div');root.id='pc11';
  const _ltc=document.createElement('style');_ltc.id='pc11ltc';_ltc.textContent=".lt3{position:absolute;left:18px;bottom:74px;display:flex;align-items:center;gap:10px;z-index:3;pointer-events:none;background:linear-gradient(90deg,rgba(6,14,30,.92),rgba(6,14,30,.35));border-left:4px solid #ffd23f;border-radius:6px;padding:7px 14px 7px 10px;box-shadow:0 6px 20px #0008}\n.lt3 b{color:#fff;font-size:15px;letter-spacing:.2px}\n.lt3 i{color:#ffd23f;font-style:normal;font-size:12px;opacity:.95}\n@media (max-width:520px){.lt3{bottom:64px;left:10px;padding:5px 10px}.lt3 b{font-size:13px}.lt3 i{font-size:11px}}";document.head.appendChild(_ltc);
- root.innerHTML='<div class="bar"><div>مؤتمر صحفي — '+esc(clubName())+'</div><div><button class="skip" id="sk11">تخطي</button></div></div><div class="flash"></div><div class="dlg"></div><div class="lt3"><b id="lt3n"></b><i id="lt3c"></i></div><div class="ld">جاري تجهيز المؤتمر الصحفي...</div>';
+ root.innerHTML='<div class="bar"><div>مؤتمر صحفي — '+esc(clubName())+'</div><div><button class="skip" id="sk11">تخطي</button></div></div><div class="flash"></div><div class="dlg"></div><div class="lt3"><b id="lt3n"></b><i id="lt3c"></i></div><div class="ld">' + pressArt() + '<div>جاري تجهيز المؤتمر الصحفي...</div></div>';
  document.body.appendChild(root);
  try{const _n=root.querySelector('#lt3n'),_c=root.querySelector('#lt3c');const _nm=(opts&&opts.name)||(s&&s.name)||'';if(_n)_n.textContent=_nm;if(_c)_c.textContent=clubName();}catch(e){}
  let raf=0,renderer,scene,cam,shotT=0,shot=0,signCam=null,idx=0,closed=false,onResize=null;
@@ -165,10 +177,13 @@ function start(opts){
   if(closed){try{renderer.dispose();renderer.forceContextLoss()}catch(e){}return}
   const room=__assets.room;
   const ro=SU.clone(room.scene);const rb=new THREE.Box3().setFromObject(ro);ro.position.y-=rb.min.y;scene.add(ro);
-  ro.traverse(n=>{if(!n.isMesh)return;const nm=(n.name||'').toLowerCase();
-   if(/ceiling|light|lamp|wall|column|pillar/.test(nm)){n.material=n.material.clone();
-    if(n.material.color)n.material.color.multiplyScalar(nm.indexOf('light')>=0?0.5:0.22);
-    n.material.roughness=1;n.material.metalness=0}});
+  ro.traverse(n=>{if(!n.isMesh)return;const nm=String(n.name||'').toLowerCase(); /* v12: حراسة نوع قبل indexOf */
+   if(/ceiling|light|lamp|wall|column|pillar/.test(nm)){
+    const mats=Array.isArray(n.material)?n.material:[n.material];
+    n.material=Array.isArray(n.material)?mats.map(m=>m&&m.clone?m.clone():m):(n.material&&n.material.clone?n.material.clone():n.material);
+    (Array.isArray(n.material)?n.material:[n.material]).forEach(m=>{if(!m)return;
+     if(m.color&&m.color.multiplyScalar)m.color.multiplyScalar(nm.indexOf('light')>=0?0.5:0.22);
+     m.roughness=1;m.metalness=0})}});
   const size=rb.getSize(new THREE.Vector3());
   // EL 6 crest + wordmark (the game's own mark)
   const drawCrown=(g,cx,cy,sc)=>{g.save();g.translate(cx,cy);g.scale(sc,sc);g.fillStyle='#e8b94a';g.strokeStyle='#8a6414';g.lineWidth=2;
@@ -279,13 +294,18 @@ function start(opts){
   // mics + pads + cameras
   const micMat=new THREE.MeshStandardMaterial({color:0x1a1c22,roughness:.45,metalness:.55});
   const foam=new THREE.MeshStandardMaterial({color:0x2a2f38,roughness:.95});
+  const micFlags=[0xc0392b,0x2471a3,0xb7950b,0x1e8449,0x6c3483];let micI=0;
   const mkMic=(x,z,tilt)=>{
-   const base=new THREE.Mesh(new THREE.CylinderGeometry(.052,.060,.013,16),micMat);
-   base.position.set(x,.747,z);scene.add(base);
-   const stand=new THREE.Mesh(new THREE.CylinderGeometry(.008,.010,.24,10),micMat);
-   stand.position.set(x,.855,z);stand.rotation.x=tilt;scene.add(stand);
-   const head2=new THREE.Mesh(new THREE.SphereGeometry(.031,14,10),foam);
-   head2.position.set(x,.975,z+(tilt<0?.05:-.05));scene.add(head2);
+   const base=new THREE.Mesh(new THREE.CylinderGeometry(.07,.08,.016,16),micMat);
+   base.position.set(x,.748,z);scene.add(base);
+   const stand=new THREE.Mesh(new THREE.CylinderGeometry(.011,.013,.34,10),micMat);
+   stand.position.set(x,.905,z);stand.rotation.x=tilt;scene.add(stand);
+   const head2=new THREE.Mesh(new THREE.SphereGeometry(.047,16,12),foam);
+   head2.position.set(x,1.085,z+(tilt<0?.07:-.07));scene.add(head2);
+   /* v12: علبة قناة ملونة على كل ميكروفون — الميكروفونات كانت خيوطًا لا تُرى */
+   const flag=new THREE.Mesh(new THREE.BoxGeometry(.11,.09,.11),
+     new THREE.MeshStandardMaterial({color:micFlags[micI++%micFlags.length],roughness:.55}));
+   flag.position.set(x,1.0,z+(tilt<0?.055:-.055));flag.rotation.x=tilt;scene.add(flag);
   };
   [-0.85,0.00,0.70].forEach(x=>mkMic(x,0.40,-0.22));
   [-0.62,0.44].forEach(x=>mkMic(x,-0.58,0.20));
@@ -334,7 +354,8 @@ function start(opts){
   /* cinematic director: four press-room angles, auto-cutting, drag to look, press flashes */
   const VIEWS=[
    {p:[0.58,1.92,-1.38],l:[-0.10,1.46,0.70],fov:50},   // over the press row, table as a band
-   {p:[1.66,2.10,-1.80],l:[0.02,1.00,0.84],fov:54}    // higher, tighter over the press row
+   {p:[1.66,2.10,-1.80],l:[0.02,1.00,0.84],fov:54},   // higher, tighter over the press row
+   {p:[-0.25,1.78,0.30],l:[0.05,1.22,-1.18],fov:52}   // v12: وشوش الصحفيين والميكروفونات من فوق الترابيزة
   ];
   let viewI=0,viewT=0,auto=true,dragX=0,dragY=0,lookV=new THREE.Vector3(VIEWS[0].l[0],VIEWS[0].l[1],VIEWS[0].l[2]);
   try{cam.position.set(VIEWS[0].p[0],VIEWS[0].p[1],VIEWS[0].p[2]);cam.fov=VIEWS[0].fov;cam.updateProjectionMatrix();cam.lookAt(lookV)}catch(e){}

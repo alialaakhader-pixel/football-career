@@ -70,7 +70,7 @@
   const money = n => Math.round(n).toLocaleString('en-US');
 
   const style = document.createElement('style');
-  style.textContent = '#el6lpBtn{position:fixed;right:12px;bottom:214px;z-index:56;background:#14294a;color:#c9f6ff;border:1px solid #3b8db5;border-radius:13px;padding:10px;font-weight:900}#el6lp{display:none;position:fixed;inset:0;z-index:220;overflow:auto;direction:rtl;background:radial-gradient(circle at 80% 0,#243f70,#070c18 65%);color:#f3f7ff;font-family:system-ui,Tahoma}#el6lp.open{display:block}.lpw{max-width:850px;margin:auto;padding:12px}.lpc{background:linear-gradient(145deg,#192b4b,#0c1528);border:1px solid #30466e;border-radius:15px;padding:13px;margin:9px 0}.lpm{color:#9fb2d5;font-size:12px}.lpg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.lps{font-size:22px;color:#d8ff5c;font-weight:900}.lpbar{height:6px;background:#091326;border-radius:9px;overflow:hidden}.lpbar i{display:block;height:100%;background:linear-gradient(90deg,#19e3ff,#c6ff3d)}.lpt{display:flex;gap:6px;overflow:auto;margin:10px 0}.lpt button,.lpb{border:1px solid #355078;border-radius:10px;padding:9px 12px;background:#132440;color:#eef5ff;font-weight:800}.lpt .on,.lpb{background:#c6ff3d;color:#07101b;border:0}.lpa{display:flex;align-items:center;gap:9px;width:100%;text-align:right;margin:7px 0;padding:10px;background:#101e37;border:1px solid #30466e;border-radius:12px;color:white}.lpa small{display:block;color:#9fb2d5}.lpa:disabled{opacity:.45}.lpOffer{padding:10px;margin:8px 0;border:1px solid #a7c85d;border-radius:12px;background:#202f25}.lpWarn{border-color:#ff8a94!important;background:#2f2027!important}';
+  style.textContent = '#el6lpBtn{position:fixed;right:12px;bottom:214px;z-index:56;background:#14294a;color:#c9f6ff;border:1px solid #3b8db5;border-radius:13px;padding:10px;font-weight:900}#el6lp{display:none;position:fixed;inset:0;z-index:220;overflow:auto;direction:rtl;background:radial-gradient(circle at 80% 0,#243f70,#070c18 65%);color:#f3f7ff;font-family:system-ui,Tahoma}#el6lp.open{display:block}.lpw{max-width:min(1180px,97vw);margin:auto;padding:16px}.lpc{background:linear-gradient(145deg,#192b4b,#0c1528);border:1px solid #30466e;border-radius:15px;padding:13px;margin:9px 0}.lpm{color:#9fb2d5;font-size:12px}.lpg{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.lps{font-size:22px;color:#d8ff5c;font-weight:900;white-space:nowrap}.lpstat{background:#0d1a30;border:1px solid #263c61;border-radius:12px;padding:9px 11px}.lpstat .lprow{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}@media(min-width:900px){.lpc{padding:16px 18px}}.lpbar{height:6px;background:#091326;border-radius:9px;overflow:hidden}.lpbar i{display:block;height:100%;background:linear-gradient(90deg,#19e3ff,#c6ff3d)}.lpt{display:flex;gap:6px;overflow:auto;margin:10px 0}.lpt button,.lpb{border:1px solid #355078;border-radius:10px;padding:9px 12px;background:#132440;color:#eef5ff;font-weight:800}.lpt .on,.lpb{background:#c6ff3d;color:#07101b;border:0}.lpa{display:flex;align-items:center;gap:9px;width:100%;text-align:right;margin:7px 0;padding:10px;background:#101e37;border:1px solid #30466e;border-radius:12px;color:white}.lpa small{display:block;color:#9fb2d5}.lpa:disabled{opacity:.45}.lpOffer{padding:10px;margin:8px 0;border:1px solid #a7c85d;border-radius:12px;background:#202f25}.lpWarn{border-color:#ff8a94!important;background:#2f2027!important}';
   document.head.appendChild(style);
   const root = document.createElement('section'); root.id = 'el6lp'; document.body.appendChild(root);
   let tab = 'day';
@@ -150,7 +150,7 @@
   function doAct(k, rng) {
     rng = rng || Math.random;
     const a = acts.find(x => x[0] === k);
-    if (!a || s.done.includes(k) || s.hours < a[4] || s.money < a[5]) return { ok: false, reason: 'نشاط غير متاح' };
+    if (!a || !Array.isArray(s.done) || s.done.includes(k) || s.hours < a[4] || s.money < a[5]) return { ok: false, reason: 'نشاط غير متاح' };
     if (s.injuryDays > 0 && TRAINING.includes(k)) return { ok: false, reason: 'مصاب — التدريب ممنوع حتى التعافي' };
     if (k === 'gym') { s.skills.physical = C(s.skills.physical + 2, 0, 99); s.fitness = C(s.fitness + 2, 0, 100); s.energy -= 13 }
     else if (k === 'ball') { s.skills.pass = C(s.skills.pass + 1.5, 0, 99); s.skills.dribble = C(s.skills.dribble + 1.5, 0, 99); s.sharp = C(s.sharp + 9, 0, 100); s.energy -= 12 }
@@ -278,18 +278,50 @@
     return { ok: true, day: s.day, week: s.week, injuryDays: s.injuryDays };
   }
 
+
+  /* v12: مشهد مؤتمر مرسوم بالكامل (SVG أصلي، بلا أصول خارجية): وشوش صحفيين
+     وميكروفونات بعلب قنوات وكاميرا وفلاش — الكارت كان نصًا فقط. */
+  function pressScene() {
+    const face = (x, skin, hair, shirt, mic) =>
+      '<g transform="translate(' + x + ',118)">' +
+      '<path d="M-34 62 Q0 26 34 62 L38 92 L-38 92 Z" fill="' + shirt + '"/>' +
+      '<circle cx="0" cy="0" r="27" fill="' + skin + '"/>' +
+      '<path d="M-27 -6 A27 27 0 0 1 27 -6 L27 -14 A27 20 0 0 0 -27 -14 Z" fill="' + hair + '"/>' +
+      '<circle cx="-9" cy="2" r="3" fill="#1c1410"/><circle cx="9" cy="2" r="3" fill="#1c1410"/>' +
+      '<path d="M-7 14 Q0 19 7 14" stroke="#7a4a30" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+      '<g transform="rotate(' + (x < 300 ? -18 : 18) + ' 30 40)">' +
+      '<rect x="26" y="34" width="7" height="52" rx="3" fill="#20242c"/>' +
+      '<circle cx="29.5" cy="26" r="13" fill="#2c313a"/><circle cx="29.5" cy="26" r="13" fill="none" stroke="#454c59" stroke-width="2"/>' +
+      '<rect x="15" y="44" width="29" height="24" rx="4" fill="' + mic + '"/>' +
+      '<text x="29.5" y="61" text-anchor="middle" font-size="12" font-weight="900" fill="#fff">EL6</text></g></g>';
+    return '<svg viewBox="0 0 600 230" role="img" aria-label="صحفيون وميكروفونات في مؤتمر صحفي" ' +
+      'style="display:block;width:100%;height:auto;border-radius:12px;margin:8px 0;background:linear-gradient(180deg,#12325e,#081426)">' +
+      '<rect x="0" y="0" width="600" height="86" fill="#0d2a52"/>' +
+      [70, 190, 310, 430, 540].map(x => '<text x="' + x + '" y="40" text-anchor="middle" font-size="21" font-weight="900" fill="#ffd23f" opacity=".85">EL6</text>' +
+        '<text x="' + x + '" y="64" text-anchor="middle" font-size="11" fill="#bcd6f5">BE A LEGEND</text>').join('') +
+      '<g transform="translate(548,104)"><rect x="-26" y="-14" width="52" height="34" rx="6" fill="#171c24"/>' +
+      '<circle cx="0" cy="3" r="11" fill="#31465e"/><circle cx="0" cy="3" r="5" fill="#9fd4ff"/>' +
+      '<path d="M-14 20 L-22 74 M14 20 L22 74 M0 20 L0 74" stroke="#171c24" stroke-width="6" stroke-linecap="round"/>' +
+      '<path d="M30 -34 L38 -16 L52 -20 L40 -6 L48 8 L32 2 L24 16 L22 -2 L6 -4 L20 -14 Z" fill="#fff3b0"/></g>' +
+      face(105, '#c98a63', '#24170f', '#274b73', '#c0392b') +
+      face(245, '#a9714b', '#100c08', '#3d5a3a', '#2471a3') +
+      face(385, '#e0b08a', '#4a2f18', '#5b3a5e', '#b7950b') +
+      face(505, '#8a5636', '#1a120a', '#6e2f2f', '#1e8449') +
+      '<rect x="0" y="206" width="600" height="24" fill="#0a1424"/>' +
+      '<rect x="0" y="206" width="600" height="4" fill="#ffd23f"/></svg>';
+  }
   function day() {
     let h = '<div class="lpc"><div class="lpm">اليوم ' + s.day + ' • الأسبوع ' + s.week + ' • الموسم 1</div><h2>' +
       esc(careerName()) + '</h2><div class="lpm">حياة اللاعب خارج الملعب • ' + s.hours + ' ساعة متاحة • ' +
       money(s.money) + ' ج.م • ⭐ ' + Math.round(s.fame) + ' • 👥 ' + money(s.followers) + '</div><div class="lpg">';
     [['energy', 'الطاقة'], ['sharp', 'الحِدّة'], ['fitness', 'اللياقة'], ['morale', 'المعنويات']]
-      .forEach(x => h += '<div><span class="lpm">' + x[1] + '</span><b class="lps">' + Math.round(s[x[0]]) +
-        '%</b><div class="lpbar"><i style="width:' + C(s[x[0]], 0, 100) + '%"></i></div></div>');
+      .forEach(x => h += '<div class="lpstat"><div class="lprow"><span class="lpm">' + x[1] + '</span><b class="lps">' + Math.round(s[x[0]]) +
+        '%</b></div><div class="lpbar"><i style="width:' + C(s[x[0]], 0, 100) + '%"></i></div></div>');
     h += '</div></div>';
     if (s.injuryDays > 0)
       h += '<div class="lpc lpWarn"><h3>🤕 مصاب — متبقي ' + s.injuryDays + ' يوم</h3><p class="lpm">التدريب البدني ممنوع. العلاج الطبيعي والنوم يسرّعان العودة.</p></div>';
     if (s.pendingEvent)
-      h += '<div class="lpc" style="border-color:#ffd23f"><h3>🎙️ مؤتمر صحفي</h3><p>' + esc(s.pendingEvent.q) + '</p>' +
+      h += '<div class="lpc" style="border-color:#ffd23f"><h3>🎙️ مؤتمر صحفي</h3>' + pressScene() + '<p>' + esc(s.pendingEvent.q) + '</p>' +
         s.pendingEvent.a.map((a, i) => '<button class="lpa" data-event="' + i + '">' + esc(a[0]) + '</button>').join('') +
         '<p class="lpm">كل رد يغيّر ثقة الوكيل/المعنويات/الشهرة فعلياً.</p></div>';
     h += '<div class="lpc"><h3>🏅 أهداف الأسبوع</h3>' + s.goals.map(g =>
@@ -311,7 +343,7 @@
   function dev() {
     const n = { pace: 'السرعة', shoot: 'التسديد', pass: 'التمرير', dribble: 'المراوغة', defend: 'الدفاع', physical: 'القوة' };
     let h = '<div class="lpc"><h3>📈 تطوير اللاعب</h3><p class="lpm">نقاط التطوير: ' + s.points + '</p>';
-    Object.keys(n).forEach(k => h += '<div style="display:grid;grid-template-columns:70px 1fr 30px 36px;gap:7px;align-items:center;margin:12px 0"><b>' +
+    Object.keys(n).forEach(k => h += '<div style="display:grid;grid-template-columns:76px minmax(60px,1fr) 46px 40px;gap:7px;align-items:center;margin:12px 0"><b>' +
       n[k] + '</b><div class="lpbar"><i style="width:' + C(s.skills[k], 0, 100) + '%"></i></div>' +
       Math.round(s.skills[k]) + '<button class="lpb" data-up="' + k + '" ' + (!s.points || s.skills[k] >= 99 ? 'disabled' : '') + '>+</button></div>');
     h += '</div><div class="lpc"><h3>خطة الأسبوع</h3>';
