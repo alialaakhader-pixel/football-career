@@ -5,7 +5,7 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import * as SU from 'three/addons/utils/SkeletonUtils.js';
-const PS=+(localStorage.getItem('legend_ps')||1)||1;const PW=Math.round(648*PS),PH=Math.round(1000*PS),SC=.13/PS;
+const PS=+(localStorage.getItem('legend_ps')||1)||1;const PW=Math.round(760*PS),PH=Math.round(1140*PS),SC=.111/PS;
 const G={ready:false,failed:false};window.G3D=G;
 let hemi,sun,pitchMesh,composer,bloom,crowdTex=[],QL=1,fpsA=60,fpsN=0,renderer,scene,cam,gltf,baseMap,texCache={},pl=[],ballM,ballShadow,markerM,camPos=new THREE.Vector3(32,30,70),camLook=new THREE.Vector3(32,0,50),clock=new THREE.Clock(),rendered=false,curKey='';
 const cvs=document.getElementById('m3');
@@ -74,7 +74,7 @@ function makeQ(hex,av,num){
  const sh=new THREE.Mesh(new THREE.CircleGeometry(1.5,16),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.35,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.03;g.add(sh);
   return{g,mixer,A,q:true,rleg,hex,ang:0,run:A.Run,walk:A.Walk,la:null,ra:null,hairStyle:HAIR_STYLES[qStyle]}}
 const QV=new THREE.Vector3();const BAX=new THREE.Vector3(1,0,0);
-function qAnim(c,p,sp,dt){const A=c.A;let w={Idle:0,Walk:0,Jog:0,Run:0,Sprint:0,Victory:0,Roll:0,Defeat:0,RecieveHit:0,Kick:0,Pass:0,Skill:0,Tackle:0};
+function qAnim(c,p,sp,dt){const A=c.A;let w={Idle:0,Walk:0,Jog:0,Run:0,Sprint:0,Victory:0,Roll:0,Defeat:0,RecieveHit:0,Kick:0,Pass:0,Skill:0,Tackle:0,Header:0,Throw:0,Jump:0,Dance:0,Bicycle:0};
  const ov=(n,t0,ts,du)=>{const a=A[n];if(!a)return;c.ov=n;c.ovT=du;a.reset();a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;a.time=t0;a.timeScale=ts;a.play()};
  if(p.skT>0&&!c.skOn)ov('Skill',0,1.5,p.skDur||.55);c.skOn=p.skT>0;
  if(p.kk>.25&&!c.kkOn){if(p.kd===2)ov('Pass',0,1.45,.8);else ov('Kick',0,1.55,.85)}c.kkOn=p.kk>.05;
@@ -94,23 +94,26 @@ function qAnim(c,p,sp,dt){const A=c.A;let w={Idle:0,Walk:0,Jog:0,Run:0,Sprint:0,
  /* Gait clips are real Mixamo locomotion (walk 8da20730, jog 93bbfe34, run mocaprun01):
     chest up-vector stays within ~17deg of vertical for the whole clip. The old q*
     clips were all one tripping/falling take and must never be used for locomotion. */
- A.Idle&&(A.Idle.timeScale=.32);A.Defeat&&(A.Defeat.timeScale=.22);A.Walk&&(A.Walk.timeScale=cl2(sp/15,.8,1.55));A.Jog&&(A.Jog.timeScale=cl2(sp/31,.85,1.5));
+ A.Idle&&(A.Idle.timeScale=1);A.Defeat&&(A.Defeat.timeScale=.6);A.Walk&&(A.Walk.timeScale=cl2(sp/15,.8,1.55));A.Jog&&(A.Jog.timeScale=cl2(sp/31,.85,1.5));
  A.Run&&(A.Run.timeScale=cl2(sp/62,.8,1.35));A.Sprint&&(A.Sprint.timeScale=cl2(sp/62,.9,1.45));
  if(A.Roll)A.Roll.timeScale=1.45;
  c.mixer.update(dt);if(c.fbones&&c.fbones.length){c.g.updateMatrixWorld(true);let by=1e9;const v=QV;c.fbones.forEach(b=>{b.getWorldPosition(v);c.g.worldToLocal(v);if(v.y<by)by=v.y});const sole=by+G.rpK*c.sc;if(isFinite(sole)){const ty=cl2(c.o.position.y-sole,(c.baseY||0)-.3,(c.baseY||0)+.3);c.o.position.y+=(ty-c.o.position.y)*Math.min(1,dt*14)}}}
 
-const RMAP={Idle:'8da20730',Walk:'8da20730',Jog:'93bbfe34',Sprint:'93bbfe34',Run:'93bbfe34',Kick:'885b149d',Pass:'c573490f',Skill:'d8b03a7a',Victory:'b6d52770',Defeat:'8da20730',Roll:'qslide1',RecieveHit:'c40123a0'};
+/* v5 realistic legal moves: gf_* = GameplayFootball (Unlicense, via
+   soccerviewer MIT conversion), ua_* = Quaternius UAL (CC0), retargeted
+   onto this Mixamo skeleton into assets/p/clips.json. Old q* broken take removed. */
+const RMAP={Idle:'ua_idle',Walk:'ua_walk',Jog:'ua_jog',Sprint:'ua_sprint',Run:'mocaprun01'/* v6: use the real jog/sprint clips that were downloaded but never wired */,Kick:'gf_kick',Pass:'gf_pass',Skill:'gf_dribble',Victory:'gf_celebrate',Defeat:'gf_sad',Roll:'gf_slide',RecieveHit:'gf_trip',Header:'gf_header',Throw:'gf_throw',Jump:'ua_jump',Dance:'ua_dance',Bicycle:'gf_bicycle'};
 function rClip(c,bones,rest){const tr=c.tr.map(t=>{const k=t.n.split('.');const b=bones[k[0].replace('mixamorig','')];if(!b)return null;
   if(k[1]==='position'){const v=new Float32Array(t.v.length);for(let i=0;i<v.length;i+=3){v[i]=rest[0];v[i+1]=t.v[i+1]*.01;v[i+2]=rest[2]}return new THREE.VectorKeyframeTrack(b+'.position',t.t,v)}
   return new THREE.QuaternionKeyframeTrack(b+'.quaternion',t.t,Float32Array.from(t.v))}).filter(Boolean);return new THREE.AnimationClip(c.id,c.dur,tr)}
 const FIXROT={'mocaprun01':-1,'885b149d':-1};/* Roll is the only slide source we have, but the take carries on into a face-down fall:
    cut it at 0.62s so a sliding tackle reads as a committed lunge and never lands flat. */
-const TRIMT={RecieveHit:.34,Roll:.72};
+const TRIMT={};/* gf_* clips are already trimmed action takes */
 function withTimeout(p,ms,label){return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error(label+' timeout')),ms))])}
 async function loadReal(){
  const attempt=()=>Promise.all([
   withTimeout(new Promise((res,rej)=>new GLTFLoader().load('assets/p/player_lo.gltf',res,undefined,rej)),20000,'player model'),
-  withTimeout(fetch('assets/p/clips.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('clips '+r.status);return r.json()}),20000,'clips')]);
+  withTimeout(fetch('assets/p/clips.json?v=20261222-5').then(r=>{if(!r.ok)throw new Error('clips '+r.status);return r.json()}),20000,'clips')]);
  let gl,cj;try{[gl,cj]=await attempt()}catch(e){console.warn('loadReal retry',e);[gl,cj]=await attempt()}
  const bones={};let hips=null;gl.scene.traverse(n=>{if(n.isBone){const k=n.name.replace(/^mixamorig5/,'').replace(/_\d+$/,'');bones[k]=n.name;if(k==='Hips')hips=n}});
  const rest=hips.position.toArray();const clips={};
@@ -493,7 +496,7 @@ function pitchTex(detail,snow){
  x.beginPath();x.arc(320,500,4,0,7);x.fill();x.lineWidth=3;x.beginPath();x.arc(320,105,87,.41,Math.PI-.41);x.stroke();x.beginPath();x.arc(320,895,87,Math.PI+.41,2*Math.PI-.41);x.stroke();[[0,0,0],[640,0,.5],[640,1000,1],[0,1000,1.5]].forEach(([cx,cy,a])=>{x.beginPath();x.arc(cx,cy,14,a*Math.PI,(a+.5)*Math.PI);x.stroke()});x.beginPath();x.arc(320,105,3,0,7);x.fill();x.beginPath();x.arc(320,895,3,0,7);x.fill();
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
 function ballTex(){const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d');x.fillStyle='#f4f6f8';x.fillRect(0,0,256,128);const pent=(cx,cy,r,col)=>{x.fillStyle=col;x.beginPath();for(let k=0;k<5;k++){const a=-Math.PI/2+k*2*Math.PI/5;const px=cx+r*Math.cos(a),py=cy+r*Math.sin(a);k?x.lineTo(px,py):x.moveTo(px,py)}x.closePath();x.fill()};for(let i=0;i<6;i++){pent(22+i*44,32,15,'#14181f');pent(44+i*44,92,15,'#14181f');pent(22+i*44,32,6,'#e8b94a')}x.strokeStyle='rgba(20,24,31,.35)';for(let i=0;i<6;i++){x.beginPath();x.moveTo(22+i*44,32);x.lineTo(44+i*44,92);x.stroke()}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
-const GOAL_METERS={width:8.6,height:2.9,depth:2.6};
+const GOAL_METERS={width:7.32,height:2.44,depth:2.2};/* v6: visual goal = engine goal (was 8.6x2.9, shots passed through posts) */
 const FIELD_UNITS_PER_METER=(PW*SC)/68;
 let netTex=null;
 function getNetTex(){if(netTex)return netTex;const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');
@@ -873,7 +876,7 @@ G.init=async function(cb){
   const outM=new THREE.MeshStandardMaterial({color:0x1d4a2a,roughness:1});if(gd){const gt=gd.clone();gt.wrapS=gt.wrapT=THREE.RepeatWrapping;gt.repeat.set(56,56);gt.needsUpdate=true;outM.map=gt;outM.color.set(0x39543c)}const out=new THREE.Mesh(new THREE.PlaneGeometry(600,600),outM);out.rotation.x=-Math.PI/2;out.position.set(PW*SC/2,-.06,PH*SC/2);scene.add(out);
   if(!(await buildReal()))buildStadium();
   scene.add(goalMesh(0,-1));scene.add(goalMesh(PH*SC,1));G.realGoal=true;
-  ballM=new THREE.Mesh(new THREE.SphereGeometry(.155*FIELD_UNITS_PER_METER,24,18),new THREE.MeshStandardMaterial({map:ballTex(),roughness:.45,metalness:.02}));scene.add(ballM);new THREE.TextureLoader().load('assets/ball_alrihla.jpg',t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;ballM.material.map=t;ballM.material.needsUpdate=true},undefined,()=>{});G.trail=[];G.th=[];for(let i=0;i<20;i++){const m=new THREE.Mesh(new THREE.SphereGeometry((.26-i*.008)*FIELD_UNITS_PER_METER,8,6),new THREE.MeshBasicMaterial({color:0xeaffff,transparent:true,opacity:.9-i*.03,depthWrite:false,blending:THREE.AdditiveBlending}));m.visible=false;scene.add(m);G.trail.push(m)}
+  ballM=new THREE.Mesh(new THREE.SphereGeometry(.11*FIELD_UNITS_PER_METER,/* v6: real 22cm ball (was 31cm) */24,18),new THREE.MeshStandardMaterial({map:ballTex(),roughness:.45,metalness:.02}));scene.add(ballM);new THREE.TextureLoader().load('assets/ball_alrihla.jpg',t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;ballM.material.map=t;ballM.material.needsUpdate=true},undefined,()=>{});G.trail=[];G.th=[];for(let i=0;i<20;i++){const m=new THREE.Mesh(new THREE.SphereGeometry((.10-i*.003)*FIELD_UNITS_PER_METER,8,6)/* v6: trail thinner than the ball */,new THREE.MeshBasicMaterial({color:0xeaffff,transparent:true,opacity:.9-i*.03,depthWrite:false,blending:THREE.AdditiveBlending}));m.visible=false;scene.add(m);G.trail.push(m)}
   G._ball=ballM;ballShadow=blobShadow(.19*FIELD_UNITS_PER_METER,.5);ballShadow.position.y=.04;scene.add(ballShadow);
   markerM=new THREE.Mesh(new THREE.ConeGeometry(.34,.8,4),new THREE.MeshBasicMaterial({color:0xffe84a}));markerM.rotation.x=Math.PI;scene.add(markerM);
   {const rg=new THREE.Mesh(new THREE.RingGeometry(1.5,1.95,40),new THREE.MeshBasicMaterial({color:0xffe84a,transparent:true,opacity:.95,depthWrite:false,side:THREE.DoubleSide}));rg.rotation.x=-Math.PI/2;rg.renderOrder=3;scene.add(rg);G._ctrlRing=rg;}
@@ -1012,6 +1015,10 @@ function renderCore(M){
   c._leanX+=(leanX-c._leanX)*blend;c._leanZ+=(leanZ-c._leanZ)*blend;
   c._lvx=p.vx||0;c._lvy=p.vy||0;
   c.g.rotation.x=c._leanX;c.g.rotation.z=c._leanZ+(p.skty===10&&p.skT>0?Math.sin(skP*Math.PI)*.1*(p.sd||1):0);
+  if(p.gk){p.gkDiveT=Math.max(0,(p.gkDiveT||0)-dt);
+   if(p.gkDiveT>0){const dp=1-p.gkDiveT/.55,arc=Math.sin(Math.min(1,dp*1.12)*Math.PI);
+    c.g.rotation.z+=(p.sd||1)*1.12*arc;/* v6: committed keeper dive silhouette */
+    c.g.position.y=Math.max(c.g.position.y,arc*.42)}}
   if(p.skT>0)c.ang+=dt*0;c.g.rotation.order='YXZ';const rw=cl2((sp-42)/48,0,1),ww=sp>12?1-rw:0;
   if(c.q){qAnim(c,p,sp,dt)}else{
   c.run.setEffectiveWeight(rw);c.walk.setEffectiveWeight(sp>12?Math.max(ww,.001):1);
@@ -1023,7 +1030,7 @@ function renderCore(M){
   if(p.kk>0){p.kk-=dt;if(c.rleg&&!c.q){const k=Math.sin((1-p.kk/.3)*Math.PI);c.rleg.rotateX(-k*1.3)}}
  });
  {const B0=M.ball;G.th.unshift([B0.x*SC,.3+(B0.h||0)*SC,B0.y*SC]);if(G.th.length>60)G.th.pop();/* the trail belongs to a curling shot: it runs while the spin is live, newest point at the ball */const cvOn=!!(M.ball.cv&&M.ball.cv.t>0);G.trail.forEach((m,i)=>{const h=G.th[i*3];m.visible=!!(h&&cvOn&&G.fx!==false);if(m.visible)m.position.set(h[0],h[1],h[2])})}
- const B=M.ball;ballM.position.set(B.x*SC,.12*FIELD_UNITS_PER_METER+(B.h||0)*SC,B.y*SC);{const bs=Math.hypot(B.vx||0,B.vy||0);if(bs>1){BAX.set((B.vy||0)/bs,0,-(B.vx||0)/bs);ballM.rotateOnWorldAxis(BAX,bs*SC*dt/(.155*FIELD_UNITS_PER_METER)*((B.h||0)>2?.55:1))}if(B.cv&&B.cv.w)ballM.rotation.y+=B.cv.w*dt*2.2;}ballShadow.position.x=B.x*SC;ballShadow.position.z=B.y*SC;{const bh=B.h||0;ballShadow.scale.setScalar(1+bh/45);ballShadow.material.opacity=Math.max(.05,.4/(1+bh/28))}
+ const B=M.ball;ballM.position.set(B.x*SC,.11*FIELD_UNITS_PER_METER+(B.h||0)*SC,B.y*SC);{const bs=Math.hypot(B.vx||0,B.vy||0);if(bs>1){BAX.set((B.vy||0)/bs,0,-(B.vx||0)/bs);ballM.rotateOnWorldAxis(BAX,bs*SC*dt/(.11*FIELD_UNITS_PER_METER)*((B.h||0)>2?.55:1))}if(B.cv&&B.cv.w)ballM.rotation.y+=B.cv.w*dt*2.2;}ballShadow.position.x=B.x*SC;ballShadow.position.z=B.y*SC;{const bh=B.h||0;ballShadow.scale.setScalar(1+bh/45);ballShadow.material.opacity=Math.max(.05,.4/(1+bh/28))}
  const c=M.P[M.ctrl];if(c){markerM.position.set(c.x*SC,2.9+Math.sin(performance.now()/180)*.18,c.y*SC);markerM.visible=markerM.position.distanceTo(cam.position)>6;markerM.rotation.y+=.08;if(G._ctrlRing){G._ctrlRing.visible=true;G._ctrlRing.position.set(c.x*SC,.24,c.y*SC);const rs=1+.06*Math.sin(performance.now()/220);G._ctrlRing.scale.set(rs,rs,1)}}else if(G._ctrlRing)G._ctrlRing.visible=false;if(false){}
  const fx=B.own?B.own.x:B.x,fy=B.own?B.own.y:B.y;
  const tx=fx*SC*.85+PW*SC*.15,tz=fy*SC;
@@ -1077,7 +1084,7 @@ G.render=function(M){
   M.P.forEach((p,i)=>{const d=sv[i];p.x=d[0];p.y=d[1];p.fx=d[2];p.fy=d[3];p.vx=d[4];p.vy=d[5];p.skT=d[6];p.kk=d[7];p.cel=d[8];p.lunge=d[9]});
   M.ball.x=sb[0];M.ball.y=sb[1];M.ball.lob=sb[2];M.ball.lobTot=sb[3];M.ball.own=sb[4];G._lt=now;return}
  badge(false);G.camOv=null;G._lt=now;return renderCore(M)};
-G.dbg=()=>pl;G.T=THREE;G.info=()=>renderer?{calls:renderer.info.render.calls,tris:renderer.info.render.triangles,tex:renderer.info.memory.textures}:null;G.quality=()=>QL;const CAMS=[[19,31,0,7],[10,17,0,6],[34,42,0,2],[16,10,34,0],[15,25,0,6.5]];if(!localStorage.getItem('legend_cm_v4')){localStorage.setItem('legend_cm_v4','1');localStorage.setItem('legend_cm','0')}G.cm=+(localStorage.getItem('legend_cm')||0);if(!CAMS[G.cm])G.cm=4;G.setCam=n=>{G.cm=n;localStorage.setItem('legend_cm',n)};G.fp=0;G.setFP=v=>{G.fp=v?1:0;G._fvx=undefined;G._fvy=undefined;G._fax=undefined;G._fay=undefined;G._faz=undefined;if(!G.fp){cam.fov=46;cam.updateProjectionMatrix();try{const cc=M.P[M.ctrl];if(cc&&pl[cc.i])pl[cc.i].g.visible=true}catch(e){}}return G.fp};
+G.dbg=()=>pl;G.T=THREE;G.info=()=>renderer?{calls:renderer.info.render.calls,tris:renderer.info.render.triangles,tex:renderer.info.memory.textures}:null;G.quality=()=>QL;const CAMS=[[13.5,22,0,6],[10,17,0,6],[34,42,0,2],[16,10,34,0],[15,25,0,6.5]];/* v6: broadcast cam closer, players readable */if(!localStorage.getItem('legend_cm_v4')){localStorage.setItem('legend_cm_v4','1');localStorage.setItem('legend_cm','0')}G.cm=+(localStorage.getItem('legend_cm')||0);if(!CAMS[G.cm])G.cm=4;G.setCam=n=>{G.cm=n;localStorage.setItem('legend_cm',n)};G.fp=0;G.setFP=v=>{G.fp=v?1:0;G._fvx=undefined;G._fvy=undefined;G._fax=undefined;G._fay=undefined;G._faz=undefined;if(!G.fp){cam.fov=46;cam.updateProjectionMatrix();try{const cc=M.P[M.ctrl];if(cc&&pl[cc.i])pl[cc.i].g.visible=true}catch(e){}}return G.fp};
 const STD=[{bg:0x070d1c,fog:0x0a1226,fd:[90,260],hc:0xcfe0ff,hg:0x244a2a,hi:1.1,sc:0xfff4e0,si:2.2,ex:1,rain:0},
  {bg:0x6f7882,fog:0x77808a,fd:[45,170],hc:0xb8c2cc,hg:0x2c4a30,hi:1.25,sc:0xdfe6ee,si:1.1,ex:.95,rain:1},
  {bg:0x8fcdf2,fog:0xe8d3a8,fd:[120,330],hc:0xffffff,hg:0xc9a46a,hi:1.5,sc:0xfff0c8,si:3.2,ex:1.12,rain:0},

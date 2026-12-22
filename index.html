@@ -1189,8 +1189,8 @@ function mDefend(title,col,done){
  })}
 
 /* ============ REAL-TIME MATCH ENGINE ============ */
-const PS=+(localStorage.getItem('legend_ps')||1)||1;const PW=Math.round(648*PS),PH=Math.round(1000*PS),GW=70,GX0=(PW-GW)/2,GX1=(PW+GW)/2,ZOOM=.85;
-const BGR=93.5,BAR=23;/* ball gravity in engine units (player ~23.5u tall = 1.8m) and crossbar height */
+const PS=+(localStorage.getItem('legend_ps')||1)||1;const PW=Math.round(760*PS),PH=Math.round(1140*PS),GW=92,GX0=(PW-GW)/2,GX1=(PW+GW)/2,ZOOM=.85;
+const BGR=93.5,BAR=31;/* ball gravity in engine units (player ~23.5u tall = 1.8m) and crossbar height */
 /* ============ BALL PHYSICS (brief 1.2) ============
    Engine units: player is 23.5u tall = 1.8 m, so 1 m = 13.0 u.
    Gravity is the real 9.81 m/s^2 expressed in those units, air drag is
@@ -1201,16 +1201,16 @@ const BP={
  U:13.0,      /* engine units per metre */
  R:1.6,       /* ball radius, u (0.12 m) */
  G:127.5,     /* 9.81 m/s^2 in u/s^2 */
- DRAG:.0006,  /* quadratic drag: a = DRAG*v^2, ~3 m/s^2 at a 22 m/s shot */
+ DRAG:.00042,  /* quadratic drag: a = DRAG*v^2, ~3 m/s^2 at a 22 m/s shot */
  BOUNCE:.75,  /* ground restitution: a 2 m drop rebounds ~0.55 of its height, like a real match ball */
  WET:.0,      /* 0 = dry pitch, 1 = soaked: a wet pitch cuts rolling friction by up to half
                  and takes ~30% off the bounce, so the ball skids and keeps its pace */
- DECEL:40,    /* rolling friction on grass: 3.1 m/s^2 in u/s^2 (real grass ~0.8–1.5; a game needs more
+ DECEL:33,    /* rolling friction on grass: 3.1 m/s^2 in u/s^2 (real grass ~0.8–1.5; a game needs more
                  so passes settle, but 5 m/s^2 made an 8 m/s ball stop after 6 m) */
  REST:.55,    /* post / crossbar restitution */
- MAXV:330,    /* speed cap, u/s (~25 m/s) */
+ MAXV:395,    /* speed cap, u/s (~25 m/s) */
  STOP:5,      /* a grounded ball below this stops */
- KICK:1.45,   /* shot speed scale so a shot leaves the foot at ~20 m/s */
+ KICK:1.62,   /* shot speed scale so a shot leaves the foot at ~20 m/s */
  step(B,dt){
   if(B.h>0||B.vh>0){
    const v3=Math.hypot(B.vx,B.vy,B.vh),k=BP.DRAG*v3;
@@ -1242,7 +1242,7 @@ const BP={
   }
  },
  sim(x,y,h,vx,vy,vh,spin,secs,PW,PH){
-  PW=PW||648;PH=PH||1000;
+  PW=PW||760;PH=PH||1140;
   const B={x:x,y:y,h:h,vx:vx,vy:vy,vh:vh,cv:spin?{w:spin,t:secs}:null,bnc:0};
   const dt=1/60;let t=0,maxH=h,firstBn=-1;
   while(t<secs){const b0=B.bnc;BP.step(B,dt);t+=dt;if(B.h>maxH)maxH=B.h;if(firstBn<0&&B.bnc>b0)firstBn=t;if(B.x<0||B.x>PW||B.y<0||B.y>PH)break}
@@ -1303,10 +1303,10 @@ function openLive0(cfg,cb){
  const D={0:{},1:{}};
  const mk=(t,k)=>{const str=t?cfg.awayStr*cfg.diff*(window.AIM?AIM():1):cfg.homeStr;const arr=(t===0&&cfg.formH?cfg.formH.map(s=>[s[1],s[2],s[0]]):FORM).map((f,i)=>{
    const x=t?PW*(1-f[0]):PW*f[0],y=t?PH*(1-f[1]):PH*f[1];
-   return{t,i,gk:i===0,role:f[2],bx:f[0],by:f[1],x,y,vx:0,vy:0,fx:0,fy:t?1:-1,sp:62+str*.14,stamina:100,str,nm:'',cd:0,tcd:0,dec:R(0,.5),lunge:0,user:false}});return arr};
+   return{t,i,gk:i===0,role:f[2],bx:f[0],by:f[1],x,y,vx:0,vy:0,fx:0,fy:t?1:-1,sp:74+str*.16,stamina:100,str,nm:'',cd:0,tcd:0,dec:R(0,.5),lunge:0,user:false}});return arr};
  const P=[...mk(0),...mk(1)];
- if(cfg.slots){cfg.slots.forEach((s,i)=>{const p=P[i];p.str=s.ovr;p.sp=72+(s.ovr-70)*.18;p.nm=s.name;if(s.a&&i===cfg.formH.findIndex(f=>f[0]==='FW')){p.at=s.a;p.sp=72+(s.a.pace-70)*.18}})}
- if(cfg.career){const u=P[cfg.userSlot];u.user=true;u.sp=72+(cfg.attrs.pace-70)*.18;u.str=(cfg.attrs.shoot+cfg.attrs.pass+cfg.attrs.drib)/3;u.at=cfg.attrs}
+ if(cfg.slots){cfg.slots.forEach((s,i)=>{const p=P[i];p.str=s.ovr;p.sp=85+(s.ovr-70)*.22;p.nm=s.name;if(s.a&&i===cfg.formH.findIndex(f=>f[0]==='FW')){p.at=s.a;p.sp=85+(s.a.pace-70)*.22}})}
+ if(cfg.career){const u=P[cfg.userSlot];u.user=true;u.sp=85+(cfg.attrs.pace-70)*.22;u.str=(cfg.attrs.shoot+cfg.attrs.pass+cfg.attrs.drib)/3;u.at=cfg.attrs}
  LM={cfg,P,ball:{x:PW/2,y:PH/2,vx:0,vy:0,own:null,last:null,lastT:-9,prev:null,pt:0,pv:null},sc:[0,0],t:0,half:1,
    dur:(ST.half?ST.half*120:cfg.dur),state:'kick',st:1.2,ctrl:cfg.career?cfg.userSlot:(cfg.formH?cfg.formH.findIndex(f=>f[0]==='FW'):4),cam:{x:PW/2,y:PH/2},cb,over:false,
    stats:{g:0,a:0,sh:0,pa:0,pc:0,tk:0,lost:0,touch:0},fl:'',flT:0,swT:0,kick:0,pws:[...new Set([...(cfg.slots||[]).map(x=>x.pw).filter(Boolean),...(cfg.pwsExtra||[])])],pwCd:{ss:0,tb:0,mg:0},pwOn:{ss:0,tb:0,mg:0}};
@@ -1411,13 +1411,13 @@ function liveStep0(dt){
    if(p.lunge>0&&B.own!==p){const lx=B.x-p.x,ly=B.y-p.y,ll=Math.hypot(lx,ly)||1;const lf=p._tk==='slide'?1.55:.85;tx=lx/ll*lf;ty=ly/ll*lf}
   } else ai(p);
   if(p.aiv){tx=p.aiv.x;ty=p.aiv.y;sprint=p.aiv.s;p.aiv=null}
-  const sprinting=!!sprint&&p.stamina>2;p.stamina=GP.fatigue({stamina:p.stamina,effort:Math.hypot(tx,ty)*(sprint?1.38:1),gk:p.gk,dt});const staminaFactor=.78+.22*p.stamina/100;if(p.t===0&&p.i===M.ctrl){const sf=document.getElementById('staminaFill');if(sf){sf.style.width=p.stamina+'%';sf.style.background=p.stamina<22?'#ff6464':p.stamina<48?'#ffd45a':'#9cff57'}}const sp=p.sp*staminaFactor*(sprinting?1.38:1)*(IN.jockey&&p.i===M.ctrl&&p.t===0&&B.own!==p?.55:1)*(B.own===p?.93:1)*(p.skT>0?1.35:1)*(p===M.P[M.ctrl]&&p.t===0&&M.pwOn&&M.pwOn.tb>0?1.4:1);
+  const sprinting=!!sprint&&p.stamina>2;p.stamina=GP.fatigue({stamina:p.stamina,effort:Math.hypot(tx,ty)*(sprint?1.38:1),gk:p.gk,dt});const staminaFactor=.78+.22*p.stamina/100;if(p.t===0&&p.i===M.ctrl){const sf=document.getElementById('staminaFill');if(sf){sf.style.width=p.stamina+'%';sf.style.background=p.stamina<22?'#ff6464':p.stamina<48?'#ffd45a':'#9cff57'}}const sp=p.sp*staminaFactor*(sprinting?1.42:1)*(IN.jockey&&p.i===M.ctrl&&p.t===0&&B.own!==p?.55:1)*(B.own===p?.93:1)*(p.skT>0?1.35:1)*(p===M.P[M.ctrl]&&p.t===0&&M.pwOn&&M.pwOn.tb>0?1.4:1);
   const ax=tx*sp,ay=ty*sp;const mine=p.t===0&&p.i===M.ctrl;
   const curS=Math.hypot(p.vx,p.vy),tgtL=Math.hypot(ax,ay);
   if(tgtL>1&&curS>18){
    // momentum turn: keep the run going and rotate it toward the new direction at a
    // limited rate instead of letting the velocity fall through zero and reverse.
-   const turnRate=(mine?6.4:5.4)*cl(40/Math.max(curS,40),.42,1);
+   const turnRate=(mine?7.4:6.2)*cl(40/Math.max(curS,40),.42,1);
    const curA=Math.atan2(p.vx,p.vy),tgtA=Math.atan2(ax,ay);
    let dA=tgtA-curA;while(dA>Math.PI)dA-=2*Math.PI;while(dA<-Math.PI)dA+=2*Math.PI;
    const step=cl(Math.abs(dA),0,turnRate*dt)*Math.sign(dA);
@@ -1428,7 +1428,7 @@ function liveStep0(dt){
    const ns=curS+(want-curS)*Math.min(1,dt*5);
    p.vx=Math.sin(na)*ns;p.vy=Math.cos(na)*ns;
   }else{
-   const k=Math.min(1,dt*((tgtL>1?(mine?8.5:6):(mine?6.0:4.2))));
+   const k=Math.min(1,dt*((tgtL>1?(mine?10.5:7.4):(mine?7.6:5.2))));
    p.vx+=(ax-p.vx)*k;p.vy+=(ay-p.vy)*k;
   }
   if(Math.hypot(p.vx,p.vy)>12){p.fx=p.vx;p.fy=p.vy;const l=Math.hypot(p.fx,p.fy);p.fx/=l;p.fy/=l}
@@ -1501,7 +1501,7 @@ function liveStep0(dt){
  if(B.lob>0)B.lob-=dt;
  if(IN.pass){IN.pass=false;if(B.own===c)doPass(c,CI.x,CI.y);else if(!M.cfg.career){const mine=M.P.filter(p=>p.t===0&&!p.gk&&p!==c).sort((a,b)=>dist(a,B)-dist(b,B))[0];if(mine)M.ctrl=mine.i}}
  // ball
- if(B.own){const o=B.own;const pace=Math.hypot(o.vx,o.vy);o._touchPh=(o._touchPh||0)+dt*(4.5+pace*.035);const cadence=pace>12?o._touchPh+o.i*.9:0;const stride=8+Math.min(9,pace*.09)+(o.skT>0?3:0)+(pace>12?Math.sin(cadence)*1.4:0),lateral=pace>12?Math.cos(cadence)*1.1:0;let skOx=0,skOy=0;
+ if(B.own){const o=B.own;const pace=Math.hypot(o.vx,o.vy);o._touchPh=(o._touchPh||0)+dt*(4.5+pace*.035);const cadence=pace>12?o._touchPh+o.i*.9:0;const stride=6+Math.min(5,pace*.045)+(o.skT>0?3:0)+(pace>12?Math.sin(cadence)*1.1:0),lateral=pace>12?Math.cos(cadence)*.7:0;/* v6: ball at the feet, not 1.3m ahead */let skOx=0,skOy=0;
   if(o.skT>0){const pr=cl(1-o.skT/(o.skDur||.55),0,1),arc=Math.sin(pr*Math.PI);
    if(o.skty===7){B.h=arc*(o.skBallH||19);skOx=o.fx*arc*11;skOy=o.fy*arc*11}
    else if(o.skty===9||o.skty===10||o.skty===1){skOx=-o.fy*(o.sd||1)*arc*7;skOy=o.fx*(o.sd||1)*arc*7;B.h=Math.max(0,(B.h||0)-dt*70)}
@@ -1551,18 +1551,18 @@ function liveStep0(dt){
   let best=null,bd=1e9;
   M.P.forEach(p=>{if(p===B.prev&&M.t-B.pt<.35)return;
    const d=dist(p,B),mine=B.last&&p.t===B.last.t;
-   const r=p.gk?20:(B.recv===p?22:mine?15:11);
+   const r=p.gk?26:(B.recv===p?22:mine?15:11);/* v6: keeper reach envelope, body-block inside 14 */
    if(!mine&&B.lob>0&&(B.h||0)>15)return;
    if(p.gk&&B.chip&&(B.h||0)>BAR-2)return;
    if(d<r&&sp<(p.gk?1150:460)&&d<bd){bd=d;best=p}});
   if(best){
-   if(best.gk&&B.last&&best.t!==B.last.t&&(sp>285||B.chip)){
-     const k=best.str/100,cn=Math.min(1,Math.abs(B.x-PW/2)/(GW/2));
-     const pc=GP.saveChance({k,corner:cn,speed:sp,height:B.h||0,fin:B.fin,chip:B.chip,tired:(100-(best.stamina==null?100:best.stamina))/100});
+   if(best.gk&&B.last&&best.t!==B.last.t&&(sp>170||B.chip)){
+     const k=best.str/100,cn=Math.min(1,Math.abs(B.x-best.x)/34);/* v6: gap to the keeper's hands, not to goal centre */
+     const pc=dist(best,B)<14?1:GP.saveChance({k,corner:cn,speed:sp,height:B.h||0,fin:B.fin,chip:B.chip,tired:(100-(best.stamina==null?100:best.stamina))/100});/* v6: a ball into his body never passes through him */
      const dx=B.x-best.x,dy=B.y-best.y,ll=Math.hypot(dx,dy)||1;
-     best.fx=dx/ll;best.fy=dy/ll;best.lunge=.52;best.slide=1;best.gkDiveT=.52;
+     best.fx=dx/ll;best.fy=dy/ll;best.gkDiveT=.55;best.sd=B.x>=best.x?1:-1;best._dive=null;/* v6: dive, not a slide/trip */
      if(Math.random()>pc){B.prev=best;B.pt=M.t}
-     else if(!B.chip&&Math.random()<cl(.30+k*.36-sp/1400,.12,.66)){take(best);flash('🧤 إمساك رائع من الحارس!')}
+     else if(!B.chip&&Math.random()<cl(.14+k*.30-sp/1050,.05,.48)){take(best);flash('🧤 إمساك رائع من الحارس!')}
      else{
        const pv=GP.parry({x:B.x,kx:best.x,team:best.t,PW,speed:sp});
        B.vx=pv.vx;B.vy=pv.vy;
@@ -1650,9 +1650,9 @@ const GP={
    -GP.clamp(((o.dist||14)-14)/(o.slide?55:90),0,o.slide?.14:.08)
    -(o.tired||0)*.10+(o.carrierTired||0)*.06;
   return GP.clamp(ch,.04,.56)},
- saveChance(o){let pc=.84+o.k*.12-o.corner*.50-GP.clamp((o.speed-430)/2600,0,.30)
+ saveChance(o){let pc=.60+o.k*.20-o.corner*.48-GP.clamp((o.speed-235)/850,0,.30)
    -GP.clamp(((o.height||0)-10)/160,0,.28)-(o.fin?.16:0)-(o.chip?.22:0)-(o.tired||0)*.08;
-  return GP.clamp(pc,.05,.93)},
+  return GP.clamp(pc,.04,.88)},
  shotError(o){let e=(1-o.skill)*38+o.dist*.035+(o.pressure<55?18:o.pressure<85?8:0)
    +GP.clamp(o.speed-60,0,60)*.22;
   return e*(o.mode==='pow'?1.7:o.mode==='crv'?.55:o.mode==='chip'?.8:1)*(1+(o.tired||0)*.35)},
@@ -1889,7 +1889,7 @@ function doShoot(p,mode,aimX){const M=LM,B=M.ball,s=skill(p);const dir=p.t===0?-
  let cvSide=0;if(mode==='crv'){cvSide=mine&&Math.abs(AX)>.25?Math.sign(AX):(p.x<PW/2?1:-1);gx=PW/2+cvSide*GW*.32+(Math.random()-.5)*10}
  const sd=SHT[SID[mode]||'normal'];
  /* power grows with distance: close shots are placed, long shots are struck */
- let sp=cl(148+d0*.13+s.sh*34,152,214)*sd.powerMul;
+ let sp=cl(162+d0*.14+s.sh*38,168,238)*sd.powerMul;
  if(p.t===0&&p===M.P[M.ctrl]&&M.pwOn.ss>0){M.pwOn.ss=0;sp=215;gx=PW/2+(Math.random()<.5?-1:1)*34;M.fl='⚡ تسديدة خارقة!';M.flT=1.2}
  const d=Math.hypot(gx-p.x,gy-p.y);
  {const l=Math.hypot(gx-p.x,gy-p.y)||1;p.fx=(gx-p.x)/l;p.fy=(gy-p.y)/l}
@@ -1990,11 +1990,26 @@ function ai(p){
     if(fw&&GP.open(fw,opps)>85&&dist(p,fw)<430&&Math.random()<.30)doPass(p,0,0,true,true,'hlob');
     else doPass(p,0,0,true)}
    return}
-  if(!own&&B.last&&B.last.t!==p.t&&Math.hypot(B.vx,B.vy)>55&&(p.t===0?B.vy>25:B.vy<-25)){
-   const eta=Math.abs((myGoalY-B.y)/(B.vy||1)),px=B.x+B.vx*eta;
-   const defD=mates.reduce((m,q)=>Math.min(m,dist(q,B)),999);
-   if(eta<1.5&&Math.abs(px-PW/2)<GW*.9&&dist(p,B)<defD+25){
-    setAiv(GP.clamp(px,GX0-14,GX1+14),myGoalY+(p.t===0?-26:26),true);return}}
+  if(!own&&B.last&&B.last.t!==p.t&&Math.hypot(B.vx,B.vy)>150&&(p.t===0?B.vy>60:B.vy<-60)){
+   /* v6: a keeper reads and commits, he does not teleport-read the exact
+      crossing point and sprint onto it (every shot ended in his hands and
+      the save was a dice roll through his body). Reaction delay, a read
+      error that grows with shot speed/curve, then a committed dive. */
+   if(!p._dive){const eta0=Math.abs((myGoalY-B.y)/(B.vy||1));
+    if(eta0<1.6&&Math.abs(B.x+B.vx*eta0-PW/2)<GW*.95)
+     p._dive={wait:.20+Math.random()*.12,tx:null,t:0}}
+   if(p._dive){p._dive.t+=1/60;
+    if(p._dive.wait>0){p._dive.wait-=1/60;p.aiv={x:0,y:0,s:false};return}
+    if(p._dive.tx===null){const eta1=Math.abs((myGoalY-B.y)/(B.vy||1));
+     const spd=Math.hypot(B.vx,B.vy);
+     const err=(Math.random()-.5)*(20+spd*.06+(B.cv?22:0))*GP.clamp(1.15-eta1*.35,.55,1);
+     p._dive.tx=GP.clamp(B.x+B.vx*eta1+err,GX0-16,GX1+16);
+     p.sd=p._dive.tx>=p.x?1:-1}
+    p.gkDiveT=Math.max(p.gkDiveT||0,.5);
+    const dx=p._dive.tx-p.x;
+    p.aiv={x:GP.clamp(dx/38,-1.25,1.25),y:0,s:false};
+    if(p._dive.t>1.1)p._dive=null;
+    return}}else if(p._dive&&Math.hypot(B.vx,B.vy)<120)p._dive=null;
   if(!own&&B.last&&B.last.t!==p.t){
    const bd=dist(p,B),defD=mates.reduce((m,q)=>Math.min(m,dist(q,B)),999),
          oppD=opps.reduce((m,q)=>Math.min(m,dist(q,B)),999);
@@ -2817,7 +2832,7 @@ applySet();
 <script src="save-io.js?v=1"></script>
 <script src="commentary.js?v=aaa-20261213-6"></script>
 <script defer src="events.js?v=2"></script>
-<script type="module" src="g3d.js?v=aaa-20261222-14"></script>
+<script type="module" src="g3d.js?v=20261222-6"></script>
 <script src="prematch.js?v=aaa-20261213-6"></script>
 <script type="module" src="locker.js?v=1"></script>
 <script type="module" src="vip.js?v=1"></script>
@@ -2888,5 +2903,6 @@ body.matchOn #el6Build{bottom:118px;left:8px;opacity:.9}
 <script>window.EL6_BUILD='2026.12.13-6';</script>
 <script src="audit-core.js?v=aaa-20261213-6"></script>
 <script src="audit-theme.js?v=aaa-20261213-6"></script>
+<script src="football-plus.js?v=20261222-6"></script>
 </body>
 </html>
