@@ -326,7 +326,7 @@ requestAnimationFrame(loop);
 function pressBadge(){
  try{
   let name='لاعبك';
-  try{const raw=localStorage.getItem('legend_career')||
+  try{const raw=localStorage.getItem('legend_career_v1')||
    localStorage.getItem('lc_save')||'';
    const o=raw?JSON.parse(raw):null;if(o&&o.name)name=o.name;}catch(e){}
   if(window.AVATAR&&window.AVATAR.name)name=window.AVATAR.name;

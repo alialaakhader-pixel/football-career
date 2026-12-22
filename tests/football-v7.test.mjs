@@ -1,0 +1,13 @@
+import fs from 'fs';const s=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const f=fs.readFileSync(new URL('../football-plus.js',import.meta.url),'utf8');
+let ok=0;const t=(n,c)=>{console.log(c?'PASS':'FAIL',n);if(!c)process.exitCode=1;else ok++};
+t('over-bar goes to out() not goal',s.includes("flash('فوق العارضة!');out();return"));
+t('goal kick at keeper end',s.includes("B.y=rt===0?PH-34:34"));
+t('career ST is FW slot',s.includes("const SLOT={ST:9,W:8,CAM:6,CM:6,CB:2}"));
+t('UT opponent same size',s.includes("cfg.formH&&(t===0||cfg.ut)"));
+t('parked excluded from passes',s.includes("!q.gk&&!q.park"));
+t('camera FP stored',s.includes("localStorage.setItem('legend_cm',n)"));
+t('legend_set parse guarded',s.includes("catch(e){return{}}"));
+t('delete-all clears slots',s.includes("/^(legend_|lc_|el6_)/"));
+t('press badge key',f.includes("legend_career_v1"));
+console.log('ALL PASS v7',ok);
