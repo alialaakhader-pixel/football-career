@@ -92,7 +92,7 @@
   }
 
   /* ------------------------------------------------------------------ *
-   * Skill catalogue. Units match index.html (pitch 648x1000, speeds u/s).
+   * Skill catalogue. Units match index.html (pitch 760x1140, goal 82u, speeds u/s).
    * range: [tooClose, idealLo, idealHi, whiffBeyond] defender distance.
    * cone: minimum dot(facing, toDefender) for the defender to be "in" the
    * move. resolveAt: fraction of dur when success/failure is decided and
@@ -264,7 +264,7 @@
   function context(p, M, id, opts) {
     opts = opts || {};
     const s = BY_ID[id]; if (!s || !p || !M) return null;
-    const PW = opts.PW || 648, PH = opts.PH || 1000;
+    const PW = opts.PW || 760, PH = opts.PH || 1140;
     const defs = defenders(p, M);
     /* scoop turn works vs a man on ANY side (behind is its best picture,
        dead ahead is a drag-back turn away): no cone test for it */
@@ -328,10 +328,11 @@
     /* pressure escape: a second man close or pinned to the touchline —
        sole-roll out sideways instead of running into the trap */
     const extraNear = defs.filter(d => d.d < 68 && d.q !== near.q).length;
-    const pinned = Math.abs(p.x - (opts.PW || 648) / 2) > (opts.PW || 648) * .36;
+    const pinned = Math.abs(p.x - (opts.PW || 760) / 2) > (opts.PW || 760) * .36;
     if (near.d < 44 && (extraNear >= 1 || pinned)) add('ballRoll', extraNear >= 1 ? 3.3 : 3.05);
     if (near.dot > .35 && near.d >= 28 && near.d <= 54 && speed > 40) add('stepOver', 2.75);
     if (near.dot > .3 && near.d >= 22 && near.d <= 46 && rating(p, 'drib') >= 76) add('elastico', 2.7);
+    if (now < st.chainUntil) add('doubleRoulette', 3.4); // v8: chained tap can pick it (was double-tap only, unannounced)
     if (!cands.length) return null;
     cands.sort((a, b) => b[1] - a[1]);
     return cands[0][0];
@@ -646,7 +647,7 @@
   /* is this the moment to jump? touchline trap, back to goal, heavy touch,
      tired carrier, or ball deep in their half with cover behind us */
   ai.pressTrigger = function (carrier, M, PW) {
-    PW = PW || 648;
+    PW = PW || 760;
     const atkDir = carrier.t === 0 ? -1 : 1;
     const facingAtk = (carrier.fy || 0) * atkDir;
     const B = M.ball;
@@ -662,7 +663,7 @@
 
   ai.decide = function (p, M, opts) {
     opts = opts || {};
-    const PW = opts.PW || 648, PH = opts.PH || 1000;
+    const PW = opts.PW || 760, PH = opts.PH || 1140;
     const B = M.ball, own = B.own;
     if (!p || p.park || (M.setPiece && p._sp)) return null;
     if (p.gk) return ai.gkDecide(p, M, opts);
@@ -840,7 +841,7 @@
   /* ---------------- keeper brain ---------------- */
   ai.gkSpot2 = function (gk, M, opts) {
     opts = opts || {};
-    const PW = opts.PW || 648, PH = opts.PH || 1000, GW = opts.GW || 70;
+    const PW = opts.PW || 760, PH = opts.PH || 1140, GW = opts.GW || 82;
     const GX0 = (PW - GW) / 2, GX1 = (PW + GW) / 2;
     const B = M.ball, team = gk.t, gy = team ? 0 : PH;
     const dx = B.x - PW / 2, dy = B.y - gy, bd = Math.hypot(dx, dy) || 1;
@@ -857,7 +858,7 @@
 
   ai.gkDecide = function (gk, M, opts) {
     opts = opts || {};
-    const PW = opts.PW || 648, PH = opts.PH || 1000;
+    const PW = opts.PW || 760, PH = opts.PH || 1140;
     const B = M.ball, own = B.own, myGoalY = gk.t === 0 ? PH : 0;
     if (own === gk) return Object.assign({ role: 'distribute' }, ai.distribution(gk, M, opts));
     const mates = matesOf(gk, M), opps = oppsOf(gk, M);
@@ -906,7 +907,7 @@
      Bounded like GP.saveChance so it can drop into the same call site. */
   ai.savePlan = function (gk, B, opts) {
     opts = opts || {};
-    const PW = opts.PW || 648, PH = opts.PH || 1000, GW = opts.GW || 70;
+    const PW = opts.PW || 760, PH = opts.PH || 1140, GW = opts.GW || 82;
     const myGoalY = gk.t === 0 ? PH : 0;
     const vy = B.vy || 0, sp = Math.max(60, len(B.vx || 0, vy));
     const eta = Math.abs(vy) > 8 ? Math.abs((myGoalY - B.y) / vy) : 1.2;
@@ -938,7 +939,7 @@
   /* parry: wide, away from goal, and away from the nearest rebound hunter */
   ai.parry = function (gk, B, M, opts) {
     opts = opts || {};
-    const PW = opts.PW || 648;
+    const PW = opts.PW || 760;
     const side = B.x >= PW / 2 ? 1 : -1;
     const hunters = M ? oppsOf(gk, M).filter(q => Math.abs(q.y - B.y) < 190) : [];
     let vx = side * (150 + Math.min(90, Math.abs(B.vx || 0) * .22));
@@ -965,7 +966,7 @@
   };
 
   return {
-    version: '17.0.0',
+    version: '17.1.0',
     SKILLS, byId: BY_ID, chance, timingQuality, context, pickContextual,
     trySkill, tick, gesture, cooldownLeft, isBusy, state, defenders, rating,
     ai, mulberry32, clamp,

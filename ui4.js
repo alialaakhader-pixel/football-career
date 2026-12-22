@@ -36,7 +36,7 @@ driven:[['قوية',ICO.driven,'#ffa13d'],['ضغط',ICO.press,'#ff7a1a']],
 short:[['قصيرة',ICO.short,'#8fd0ff'],['ضغط',ICO.press,'#ff7a1a']],
 slow:[['تبطيء',ICO.slow,'#58a9d6'],['تبطيء',ICO.slow,'#58a9d6']]};
 const ACT={};for(const k in CTX)ACT[k]=CTX[k][0];
-const DEF={joy:{s:1,x:0,y:-46,o:1,sens:1},b:{bShoot:{a:'shoot',s:1,x:0,y:0,o:1},bPass:{a:'pass',s:1,x:0,y:0,o:1},bSk1:{a:'skill',s:1,x:0,y:0,o:1},bSk2:{a:'lob',s:1,x:0,y:0,o:1,h:1},bRun:{a:'sprint',s:1,x:0,y:0,o:1},bPow:{a:'power',s:.9,x:0,y:0,o:1,h:1},bCur:{a:'curve',s:.9,x:0,y:0,o:1,h:1},bThr:{a:'through',s:.9,x:0,y:0,o:1,h:1},bThrough:{a:'through',s:1,x:0,y:0,o:1},bSwitch:{a:'switch',s:1,x:0,y:0,o:1},bSlow:{a:'slow',s:1,x:0,y:0,o:1}}};
+const DEF={joy:{s:1,x:0,y:-46,o:1,sens:1},b:{bShoot:{a:'shoot',s:1,x:0,y:0,o:1},bPass:{a:'pass',s:1,x:0,y:0,o:1},bSk1:{a:'skill',s:1,x:0,y:0,o:1},bSk2:{a:'lob',s:1,x:0,y:0,o:1,h:0},bRun:{a:'sprint',s:1,x:0,y:0,o:1},bPow:{a:'power',s:.9,x:0,y:0,o:1,h:1},bCur:{a:'curve',s:.9,x:0,y:0,o:1,h:1},bThr:{a:'through',s:.9,x:0,y:0,o:1,h:1},bThrough:{a:'through',s:1,x:0,y:0,o:1},bSwitch:{a:'switch',s:1,x:0,y:0,o:1},bSlow:{a:'slow',s:1,x:0,y:0,o:1}}};
 /* possession = the controlled player owns the ball (same test index.html uses);
    re-read on every tickCtx (60ms) so faces flip the moment possession changes */
 function ownBall(){try{return typeof LM!=='undefined'&&!!LM&&LM.ball.own===LM.P[LM.ctrl]}catch(e){return true}}

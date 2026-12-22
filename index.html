@@ -164,7 +164,7 @@ tr.me{background:#1d5a33;font-weight:800}
 #ctl{position:absolute;inset:0;width:auto;min-height:0;z-index:3;pointer-events:none}
 #ctl>*{pointer-events:auto}
 #joy{left:30px;bottom:24px}
-#bShoot{right:18px;bottom:16px;width:92px;height:92px}#bPass{right:122px;bottom:12px;width:72px;height:72px}#bThrough{right:204px;bottom:20px;width:62px;height:62px}#bTackle{display:none}#bSwitch{left:196px;bottom:18px;width:56px;height:56px}#bRun{right:104px;bottom:98px;width:60px;height:60px}#bSk1{right:26px;bottom:120px;width:66px;height:66px}#bSk2{display:none}#bSlow{right:178px;bottom:94px!important;width:52px!important;height:52px!important}
+#bShoot{right:18px;bottom:16px;width:92px;height:92px}#bPass{right:122px;bottom:12px;width:72px;height:72px}#bThrough{right:204px;bottom:20px;width:62px;height:62px}#bTackle{display:none}#bSwitch{left:196px;bottom:18px;width:56px;height:56px}#bRun{right:104px;bottom:98px;width:60px;height:60px}#bSk1{right:26px;bottom:120px;width:66px;height:66px}#bSk2{right:102px;bottom:188px;width:60px;height:60px;font-size:11px}/* v8: lob button visible in landscape too (was display:none) */#bSlow{right:178px;bottom:94px!important;width:52px!important;height:52px!important}
 .pwbtn{top:46px!important;bottom:auto!important;width:62px!important;height:62px!important;font-size:18px!important}
 #msg3{top:96px!important;font-size:19px!important;line-height:1.25}}
 .pwb{position:absolute;bottom:62px;left:0;right:0;font-size:11px;font-weight:900;background:#000a;color:#ffe36a;border-radius:6px;margin:0 8px;padding:1px 0}
@@ -1189,26 +1189,28 @@ function mDefend(title,col,done){
  })}
 
 /* ============ REAL-TIME MATCH ENGINE ============ */
-const PS=+(localStorage.getItem('legend_ps')||1)||1;const PW=Math.round(760*PS),PH=Math.round(1140*PS),GW=92,GX0=(PW-GW)/2,GX1=(PW+GW)/2,ZOOM=.85;
-const BGR=93.5,BAR=31;/* ball gravity in engine units (player ~23.5u tall = 1.8m) and crossbar height */
+try{localStorage.removeItem('legend_ps')}catch(e){}/* v8: pitch-size setting removed (normal only) — big/huge broke every scale; clear stale value so g3d agrees */
+const PS=1;const PW=760,PH=1140,GW=82,GX0=(PW-GW)/2,GX1=(PW+GW)/2,ZOOM=.85;/* v8: GW=82u=7.32m = drawn goal (was 92u=8.23m: goals counted 0.46m wide of the post) */
+const BGR=109.7,BAR=27;/* v8: BAR=27u=2.44m = drawn bar (was 31u=2.77m: balls over the bar counted); BGR mirrors BP.G */
 /* ============ BALL PHYSICS (brief 1.2) ============
-   Engine units: player is 23.5u tall = 1.8 m, so 1 m = 13.0 u.
+   Engine units: pitch is 760u = 68 m wide, so 1 m = 11.18 u (v8: was a
+   stale 13.0 from the old 648-wide pitch, which made gravity 11.4 m/s^2).
    Gravity is the real 9.81 m/s^2 expressed in those units, air drag is
    quadratic in speed, a grounded ball decelerates by rolling friction,
    the ground returns energy at 0.62, and the crossbar and posts bounce
    the ball instead of swallowing it. One place, one set of numbers. */
 const BP={
- U:13.0,      /* engine units per metre */
+ U:11.18,     /* engine units per metre (760u / 68m) */
  R:1.6,       /* ball radius, u (0.12 m) */
- G:127.5,     /* 9.81 m/s^2 in u/s^2 */
+ G:109.7,     /* 9.81 m/s^2 in u/s^2 at 11.18 u/m */
  DRAG:.00042,  /* quadratic drag: a = DRAG*v^2, ~3 m/s^2 at a 22 m/s shot */
  BOUNCE:.75,  /* ground restitution: a 2 m drop rebounds ~0.55 of its height, like a real match ball */
  WET:.0,      /* 0 = dry pitch, 1 = soaked: a wet pitch cuts rolling friction by up to half
                  and takes ~30% off the bounce, so the ball skids and keeps its pace */
- DECEL:33,    /* rolling friction on grass: 3.1 m/s^2 in u/s^2 (real grass ~0.8–1.5; a game needs more
+ DECEL:33,    /* rolling friction on grass: ~3.0 m/s^2 in u/s^2 (real grass ~0.8–1.5; a game needs more
                  so passes settle, but 5 m/s^2 made an 8 m/s ball stop after 6 m) */
  REST:.55,    /* post / crossbar restitution */
- MAXV:395,    /* speed cap, u/s (~25 m/s) */
+ MAXV:395,    /* speed cap, u/s (~35 m/s) */
  STOP:5,      /* a grounded ball below this stops */
  KICK:1.62,   /* shot speed scale so a shot leaves the foot at ~20 m/s */
  step(B,dt){
@@ -1249,7 +1251,7 @@ const BP={
   return {travel:+Math.hypot(B.x-x,B.y-y).toFixed(1),travelM:+(Math.hypot(B.x-x,B.y-y)/BP.U).toFixed(1),apexM:+(maxH/BP.U).toFixed(2),bounces:B.bnc,firstBounceS:+firstBn.toFixed(2),endSpeed:+Math.hypot(B.vx,B.vy,B.vh).toFixed(1),t:+t.toFixed(2)}
  }
 };
-try{const _st=+(localStorage.getItem('legend_st')||0);BP.WET=_st===1?1:0;BP.SNOW=_st===3?1:0;window.__bp=BP}catch(e){}
+try{const _st=+(localStorage.getItem('legend_st')||0);BP.WET=_st===1?1:0;BP.SNOW=_st===3?1:0;window.__bp=BP;window.__pitch={PW,PH,GW,BAR,U:BP.U}}catch(e){}
 /* ============ SHOT AND PASS TYPES (brief 1.4) ============
    These are the types from his brief, and the engine reads them now:
    powerMul scales the foot speed, lift scales the launch angle, curve scales the spin.
@@ -1307,7 +1309,7 @@ function openLive0(cfg,cb){
  const P=[...mk(0),...mk(1)];
  if(cfg.slots){cfg.slots.forEach((s,i)=>{const p=P[i];p.str=s.ovr;p.sp=85+(s.ovr-70)*.22;p.nm=s.name;if(s.a&&i===cfg.formH.findIndex(f=>f[0]==='FW')){p.at=s.a;p.sp=85+(s.a.pace-70)*.22}})}
  if(cfg.career){const u=P[cfg.userSlot];u.user=true;u.sp=85+(cfg.attrs.pace-70)*.22;u.str=(cfg.attrs.shoot+cfg.attrs.pass+cfg.attrs.drib)/3;u.at=cfg.attrs}
- LM={cfg,P,ball:{x:PW/2,y:PH/2,vx:0,vy:0,own:null,last:null,lastT:-9,prev:null,pt:0,pv:null},sc:[0,0],t:0,half:1,
+ LM={cfg,P,PW,PH,GW,BAR,ball:{x:PW/2,y:PH/2,vx:0,vy:0,own:null,last:null,lastT:-9,prev:null,pt:0,pv:null},sc:[0,0],t:0,half:1,
    dur:(ST.half?ST.half*120:cfg.dur),state:'kick',st:1.2,ctrl:cfg.career?cfg.userSlot:(cfg.formH?cfg.formH.findIndex(f=>f[0]==='FW'):4),cam:{x:PW/2,y:PH/2},cb,over:false,
    stats:{g:0,a:0,sh:0,pa:0,pc:0,tk:0,lost:0,touch:0},fl:'',flT:0,swT:0,kick:0,pws:[...new Set([...(cfg.slots||[]).map(x=>x.pw).filter(Boolean),...(cfg.pwsExtra||[])])],pwCd:{ss:0,tb:0,mg:0},pwOn:{ss:0,tb:0,mg:0}};
  cfg.diffP=GP.diffProfile(typeof ST!=='undefined'?ST.ai:1);
@@ -1337,7 +1339,7 @@ function openLive0(cfg,cb){
  cancelAnimationFrame(LRAF);LRAF=requestAnimationFrame(step)}
 function resetKick(team){
  const M=LM;M.setPiece=null;M.P.forEach(p=>{p._sp=null;if(p.park){p.x=p.t?PW-8:8;p.y=PH/2;p.vx=p.vy=0;return}p.x=p.t?PW*(1-p.bx):PW*p.bx;p.y=p.t?PH*(1-p.by):PH*p.by;p.vx=p.vy=0;
-  if(!p.gk){p.y=p.t?Math.min(p.y,PH/2-45):Math.max(p.y,PH/2+45)}});
+  if(!p.gk){/* v8: forwards on staggered depths 45/70/95, not one flat line */const _kd=p.role==='FW'?(Math.abs(p.bx-.5)<.1?45:p.bx<.5?70:95):45;p.y=p.t?Math.min(p.y,PH/2-_kd):Math.max(p.y,PH/2+_kd)}});
  // kicker
  const k=M.P.filter(p=>p.t===team&&!p.gk&&!p.park).sort((a,b)=>Math.abs(a.x-PW/2)+Math.abs(a.y-PH/2)-Math.abs(b.x-PW/2)-Math.abs(b.y-PH/2))[0];
  k.x=PW/2;k.y=PH/2+(team?-18:18);
@@ -1409,7 +1411,7 @@ function liveStep0(dt){
   if(p.i===M.ctrl&&p.t===0&&!p.gk){const l=Math.hypot(CI.x,CI.y);if(l>.15){tx=CI.x/Math.max(1,l);ty=CI.y/Math.max(1,l)};sprint=IN.sprint;
    /* facing is derived from velocity below: snapping it to the stick made the body spin before the feet moved */
    if(p.lunge>0&&B.own!==p){const lx=B.x-p.x,ly=B.y-p.y,ll=Math.hypot(lx,ly)||1;const lf=p._tk==='slide'?1.55:.85;tx=lx/ll*lf;ty=ly/ll*lf}
-  } else ai(p);
+  } else {ai(p);try{if(window.PSK&&PSK.ai&&PSK.ai.apply&&!p.gk)PSK.ai.apply(p,M,{PW,PH,GW,ctrl:M.ctrl})}catch(e){}}/* v8: pro AI brain over base ai (keeper excluded: v6 read/commit dive stays) */
   if(p.aiv){tx=p.aiv.x;ty=p.aiv.y;sprint=p.aiv.s;p.aiv=null}
   const sprinting=!!sprint&&p.stamina>2;p.stamina=GP.fatigue({stamina:p.stamina,effort:Math.hypot(tx,ty)*(sprint?1.38:1),gk:p.gk,dt});const staminaFactor=.78+.22*p.stamina/100;if(p.t===0&&p.i===M.ctrl){const sf=document.getElementById('staminaFill');if(sf){sf.style.width=p.stamina+'%';sf.style.background=p.stamina<22?'#ff6464':p.stamina<48?'#ffd45a':'#9cff57'}}const sp=p.sp*staminaFactor*(sprinting?1.42:1)*(IN.jockey&&p.i===M.ctrl&&p.t===0&&B.own!==p?.55:1)*(B.own===p?.93:1)*(p.skT>0?1.35:1)*(p===M.P[M.ctrl]&&p.t===0&&M.pwOn&&M.pwOn.tb>0?1.4:1);
   const ax=tx*sp,ay=ty*sp;const mine=p.t===0&&p.i===M.ctrl;
@@ -1490,18 +1492,19 @@ function liveStep0(dt){
   if(c&&B.own&&B.own.t===0&&B.own!==c)requestPass(c);
   else if((!B.own||B.own.t!==0)&&(M.pressCd||0)<=0){M.pressT=1.6;M.pressCd=4.5;flash(B.own?'🔥 ضغط جماعي!':'🔥 اضغطوا على الكرة!')}
   else if((M.pressCd||0)>0&&M.flT<=0)flash('🔥 الضغط بيتجهّز…')}
- if(IN.skill2){const m=IN.skill2;IN.skill2=null;if(B.own===c&&c.skCd<=0)skillMove(c,m,CI,IN.sprint)}
- if(IN.sk1){IN.sk1=false;if(B.own===c&&c.skCd<=0)skillMove(c,null,CI,IN.sprint)}
+ if(IN.proSkill){const _ps=IN.proSkill;IN.proSkill=null;if(B.own===c)proOrLegacy(c,typeof _ps==='string'?_ps:(_ps&&_ps.id)||'context',CI,null)}/* v8: ui4 gestures -> pro-skills, legacy fallback on no-context */
+ if(IN.skill2){const m=IN.skill2;IN.skill2=null;if(B.own===c){if(m==='roulette')proOrLegacy(c,'doubleRoulette',CI,'roulette');else if(c.skCd<=0)skillMove(c,m,CI,IN.sprint)}}
+ if(IN.sk1){IN.sk1=false;if(B.own===c)proOrLegacy(c,'context',CI,null)}
  /* touch skill button: tap = contextual, hold >=380ms = chosen skill, double tap = chained roulette.
     A hold that lands before the ball arrives keeps the request alive briefly instead of wasting it. */
  if(IN.skHold&&!IN.skFired&&performance.now()-(IN.skDown||0)>=380){IN.skFired=true;if(B.own===c&&c.skCd<=0)skillMove(c,skChoice(CI),CI,IN.sprint);else IN.skPend=.8}
  if(IN.skPend>0){IN.skPend-=dt;if(B.own===c&&c.skCd<=0){skillMove(c,skChoice(CI),CI,IN.sprint);IN.skPend=0}}
- if(IN.skTouch){const _sm=IN.skTouch;IN.skTouch=null;if(B.own===c&&c.skCd<=0)skillMove(c,_sm,CI,IN.sprint)}
+ if(IN.skTouch){const _sm=IN.skTouch;IN.skTouch=null;if(B.own===c)proOrLegacy(c,'doubleRoulette',CI,_sm)}
  if(IN.sk2){IN.sk2=false;if(B.own===c)doPass(c,CI.x,CI.y,false,true)}
  if(B.lob>0)B.lob-=dt;
  if(IN.pass){IN.pass=false;if(B.own===c)doPass(c,CI.x,CI.y);else if(!M.cfg.career){const mine=M.P.filter(p=>p.t===0&&!p.gk&&p!==c).sort((a,b)=>dist(a,B)-dist(b,B))[0];if(mine)M.ctrl=mine.i}}
  // ball
- if(B.own){const o=B.own;const pace=Math.hypot(o.vx,o.vy);o._touchPh=(o._touchPh||0)+dt*(4.5+pace*.035);const cadence=pace>12?o._touchPh+o.i*.9:0;const stride=6+Math.min(5,pace*.045)+(o.skT>0?3:0)+(pace>12?Math.sin(cadence)*1.1:0),lateral=pace>12?Math.cos(cadence)*.7:0;/* v6: ball at the feet, not 1.3m ahead */let skOx=0,skOy=0;
+ if(B.own){const o=B.own;const pace=Math.hypot(o.vx,o.vy);o._touchPh=(o._touchPh||0)+dt*(4.5+pace*.035);const cadence=pace>12?o._touchPh+o.i*.9:0;const stride=4+Math.min(3,pace*.028)+(o.skT>0?1.5:0)+(pace>12?Math.sin(cadence)*.7:0),lateral=pace>12?Math.cos(cadence)*.7:0;/* v8: stride 4..7.5u (0.36..0.67m) — ball at the boot, not floating ~1m ahead */let skOx=0,skOy=0;
   if(o.skT>0){const pr=cl(1-o.skT/(o.skDur||.55),0,1),arc=Math.sin(pr*Math.PI);
    if(o.skty===7){B.h=arc*(o.skBallH||19);skOx=o.fx*arc*11;skOy=o.fy*arc*11}
    else if(o.skty===9||o.skty===10||o.skty===1){skOx=-o.fy*(o.sd||1)*arc*7;skOy=o.fx*(o.sd||1)*arc*7;B.h=Math.max(0,(B.h||0)-dt*70)}
@@ -1551,7 +1554,7 @@ function liveStep0(dt){
   let best=null,bd=1e9;
   M.P.forEach(p=>{if(p===B.prev&&M.t-B.pt<.35)return;
    const d=dist(p,B),mine=B.last&&p.t===B.last.t;
-   const r=p.gk?26:(B.recv===p?22:mine?15:11);/* v6: keeper reach envelope, body-block inside 14 */
+   const r=p.gk?17:(B.recv===p?13:mine?9:8);/* v8: pickup radii gk 1.52m / receiver 1.16m / mate .81m / opponent .72m (was 2.33/1.97/1.34/.98m — ball teleported to feet) */
    if(!mine&&B.lob>0&&(B.h||0)>15)return;
    if(p.gk&&B.chip&&(B.h||0)>BAR-2)return;
    if(d<r&&sp<(p.gk?1150:460)&&d<bd){bd=d;best=p}});
@@ -1579,6 +1582,7 @@ function liveStep0(dt){
      B.prev=best;B.pt=M.t;B.recv=null;best.tcd=Math.max(best.tcd,.5);
    }else{B.prev=best;B.pt=M.t}}
  }
+ try{if(window.PSK&&PSK.tick)PSK.tick(M,dt,pskHooks())}catch(e){}/* v8: pro-skill ball paths run after ball-follow so they win the frame */
  // gk positioning handled in ai; goals/out
  if(!B.own){
   const inX=B.x>GX0&&B.x<GX1;
@@ -1598,7 +1602,7 @@ function pwTick(dt){const M=LM;if(!M)return;for(const k in M.pwCd){if(M.pwCd[k]>
  if(M.pwOn.mg>0){const c=M.P[M.ctrl],B=M.ball;if(c&&!c.gk&&!B.own&&Math.hypot(B.x-c.x,B.y-c.y)<70)take(c)}}
 function take(p){const M=LM,B=M.ball;const prev=B.own;if(M.setPiece&&M.setPiece.taker!==p){M.setPiece=null;M.P.forEach(q=>q._sp=null)}B.h=0;B.vh=0;B.chip=false;B.fin=false;B.cv=null;B.recv=null;if(B.offF&&B.offF.t!==p.t)B.offF=null;if(offsideCheck(p))return;
  if(B.last&&B.last.t===p.t&&B.last!==p&&M.t-B.lastT<6){p.passer=B.last;p.pgot=M.t}else p.passer=null;
- B.own=p;B.last=p;if(p.gk)p.dec=Math.max(p.dec||0,1.05);else p._grace=Math.max(p._grace||0,.38);if(Math.hypot(B.x-p.x,B.y-p.y)>34){B.x=p.x+p.fx*13;B.y=p.y+p.fy*13}B.vx=p.vx;B.vy=p.vy;
+ B.own=p;B.last=p;if(p.gk)p.dec=Math.max(p.dec||0,1.05);else p._grace=Math.max(p._grace||0,.38);if(Math.hypot(B.x-p.x,B.y-p.y)>26){B.x=p.x+p.fx*9;B.y=p.y+p.fy*9}B.vx=p.vx;B.vy=p.vy;
  if(p.user){M.stats.touch++;if(p.passer&&p.passer.t===0)M.stats.pc++}
  /* pass accuracy for the home side: a team-0 player receiving a team-0 pass counts as completed */
  if(p.t===0&&B.last&&B.last.t===0&&B.last!==p&&M.t-B.lastT<6)M.stats.pcAll=(M.stats.pcAll||0)+1;
@@ -1689,7 +1693,6 @@ const GP={
   fx=PW/2+(fx-PW/2)*width;
   fx+=(B.x-PW/2)*(tb?.16:.24);
   if(Math.abs(p.bx-.5)<.03)fx+=(p.i%2?-30:30)*(tb?1:.6);
-  if(tb&&p.role!=='DF'&&(p.bx<.26||p.bx>.74))fx=fx<PW/2?Math.min(fx,70):Math.max(fx,PW-70);
   fy+=(B.y-PH/2)*(p.role==='DF'?.32:p.role==='MF'?.42:.36);
   fy+=dir*(tb?(p.role==='FW'?105:p.role==='MF'?68:36):-(p.role==='FW'?48:p.role==='MF'?42:18));
   /* team shape: defenders hold a flat line and mark goal-side, midfielders sit in
@@ -1701,15 +1704,25 @@ const GP={
     if(!tb){
      if(p.role==='DF'){
       const lineY=B.y+(ownY-B.y)*.34;
-      let m=null,md=1e9;
-      for(const o of opps){if(o.gk)continue;const d=Math.abs(o.x-fx)*.55+Math.abs(o.y-lineY);if(d<md){md=d;m=o}}
+      /* v8: reserve attackers — DFs assign greedily in shirt order so two
+         centre-backs never mark (and stack on) the same man */
+      const dfs=(ctx.mates||[p]).filter(q=>q.role==='DF'&&!q.gk&&!q.park).sort((a,b)=>a.i-b.i);
+      const claimed=new Set();let m=null;
+      for(const df of dfs){
+       const dfx=df===p?fx:PW*(df.t?1-df.bx:df.bx);
+       let bm=null,bd=1e9;
+       for(const o of opps){if(o.gk||claimed.has(o))continue;const d=Math.abs(o.x-dfx)*.55+Math.abs(o.y-lineY);if(d<bd){bd=d;bm=o}}
+       if(bm)claimed.add(bm);
+       if(df===p){m=bm;break}}
       if(m){fx=PW/2+(m.x-PW/2)*.86;fy=lineY}
+      fx+=(p.i%2?-26:26);fy+=((p.i%3)-1)*14;/* stagger the line, never one point */
      }else if(p.role==='MF'){
       const xs=opps.filter(o=>!o.gk).map(o=>o.x).sort((a,b)=>a-b);
       let gapX=PW/2,best=-1;
       for(let i=0;i<xs.length-1;i++){const g=xs[i+1]-xs[i];if(g>best){best=g;gapX=(xs[i]+xs[i+1])/2}}
       if(best>55){fx=PW/2+(gapX-PW/2)*.88}
-      fy=B.y+(ownY-B.y)*.20;
+      /* v8: each MF owns a lane — the same gap target stacked all three */
+      fx+=((p.i%3)-1)*52;fy=B.y+(ownY-B.y)*.20+((p.i%3)-1)*20;
      }
     }else{
      if(p.role==='FW'){
@@ -1721,12 +1734,23 @@ const GP={
       fy=lastDef+dir*(ballNear?26:8);
       fx=PW/2+(p.x-PW/2)*.92;
      }else if(p.role==='MF'){
-      fx=GP.clamp(B.x+(p.i%2?92:-92),60,PW-60);
+      /* v8: three distinct support lanes (left / right / deep-central);
+         i%2 put two of the three MFs on the identical point */
+      const lane=[-118,118,0][p.i%3];
+      fx=GP.clamp(B.x+lane,60,PW-60);
       if((B.y-fy)*dir>130)fy=B.y+dir*95;
+      if(lane===0)fy-=dir*58;/* central MF drops behind the ball */
      }
     }
    }
   }catch(e){}
+  if(tb&&p.role==='FW'&&(p.bx<.26||p.bx>.74)){
+   /* v8: near winger holds the touchline; far winger tucks to PW*.32/.68
+      instead of both wings pinned by the line with an empty middle.
+      Applied last so the FW branch above cannot overwrite it. */
+   const nearSide=(fx<PW/2)===(B.x<PW/2);
+   if(nearSide)fx=fx<PW/2?Math.min(fx,70):Math.max(fx,PW-70);
+   else fx=fx<PW/2?Math.max(fx,PW*.32):Math.min(fx,PW*.68)}
   return{x:GP.clamp(fx,34,PW-34),y:GP.clamp(fy,58,PH-58)}},
  /* fatigue by effort, not just sprinting: walking/jogging recover, running
     drains slowly, sprinting drains fast; keepers barely tire. Same rates for
@@ -1775,7 +1799,7 @@ const GP={
   const danger=depth<190?1:0;
   best.speed=GP.clamp(215+best.dist*.13+danger*14,240,296);
   best.vh=GP.clamp(72+best.dist*.055+danger*6,80,98);
-  best.flight=2*best.vh/(o.grav||127.5);
+  best.flight=2*best.vh/(o.grav||109.7);
   return best},
  /* keeper parry goes wide toward the touchline and away from goal, never
     back into the middle where a rebound is a tap-in */
@@ -1800,6 +1824,38 @@ const GP={
 };
 try{window.__gp=GP}catch(e){}
 
+/* ============ PRO SKILLS WIRING (v8) ============
+   pro-skills.js (window.PSK) is loaded before ui4.js; ui4 emits
+   IN.proSkill for tap/flick/hold/double gestures. Feedback is immediate
+   and honest: name+chance at press, whiff announced as a whiff (nobody
+   beaten), fail/loose announced as failure at resolution. Legacy
+   skillMove stays as fallback when PSK has no contextual move. */
+let _pskHooks=null;
+function pskHooks(){if(_pskHooks)return _pskHooks;
+ _pskHooks={onEvent(ev){try{
+  if(!ev||!ev.player||ev.player.t!==0)return;
+  const pct=Math.round((ev.chance||0)*100),nm=ev.name||ev.skill;
+  if(ev.quality==='perfect'){flash('🌟 '+nm+' مثالية! تخطّيت '+ev.beat+' ('+pct+'%)');beep(880,.09)}
+  else if(ev.quality==='success'){flash('✨ '+nm+'! تخطّيت '+ev.beat+' ('+pct+'%)');beep(760,.08)}
+  else if(ev.quality==='loose'){flash('⚠️ '+nm+' فشلت ('+pct+'%) — الكورة ضاعت');beep(220,.12)}
+  else if(ev.quality==='fail'){flash('⚠️ '+nm+' فشلت ('+pct+'%) — الكورة لسه معاك');beep(220,.12)}
+  else if(ev.quality==='interrupted'){flash('✂️ '+nm+' اتقطعت قبل ما تكمل');beep(200,.08)}
+  /* whiff: already announced honestly at press time, no success replay */
+ }catch(e){}}};
+ return _pskHooks}
+function tryProSkill(c,id,ci){
+ if(!window.PSK||!PSK.trySkill)return null;
+ let r=null;try{r=PSK.trySkill(LM,c,id,{input:ci,sprinting:!!IN.sprint,PW,PH,hooks:pskHooks()})}catch(e){return null}
+ if(r&&r.ok&&c.t===0){const nm=(PSK.byId&&PSK.byId[r.skill]&&PSK.byId[r.skill].ar)||r.skill;
+  if(r.whiff){flash('💨 '+nm+' — مفيش مدافع قدامك، ما تخطّيتش حد');beep(330,.07)}
+  else{flash('✨ '+nm+'… ('+Math.round(r.chance*100)+'%)');beep(620,.06)}}
+ return r}
+function proOrLegacy(c,id,ci,legacyMode){
+ const r=tryProSkill(c,id,ci);
+ if(r&&r.ok)return true;
+ if(r&&(r.reason==='cooldown'||r.reason==='shared-cooldown'||r.reason==='busy')){
+  if(c.t===0){flash('⏳ المهارة لسه بتتجهّز…');beep(180,.06)}return false}
+ return skillMove(c,legacyMode,ci,IN.sprint)}
 /* which skill a press-and-hold asks for: the stick direction picks it */
 function skChoice(ci){const l=Math.hypot(ci?ci.x:0,ci?ci.y:0);if(!LM||!LM.P)return 'roulette';
  const c=LM.P[LM.ctrl]||{},fx=c.fx||0,fy=(c.fy===undefined?-1:c.fy),rx=-fy,ry=fx;
@@ -1867,8 +1923,9 @@ function skillMove(c,mode,ci,sprinting){const M=LM,B=M.ball;
   const pct=Math.round(skCh*100);
   if(beat<0)flash('⚠️ '+name+' فشلت ('+pct+'%) — الكورة ضاعت');
   else if(beat>0)flash('✨ '+name+'! تخطّيت '+beat+' ('+pct+'%)');
-  else flash('✨ '+name+' ('+pct+'%)');
-  beep(skOK?700:240,.08);
+  else if(!skOK)flash('⚠️ '+name+' فشلت ('+pct+'%) — الكورة لسه معاك');
+  else flash('💨 '+name+' — ما تخطّيتش حد ('+pct+'%)');/* v8: whiff is not a success */
+  beep(beat>0?700:skOK?330:240,.08);
  }
  if(c.user||c.t===0)M.stats.sk=(M.stats.sk||0)+Math.max(0,beat);
  return true}
@@ -2061,9 +2118,12 @@ function ai(p){
     else if(pressure<52&&Math.random()<.35)doPass(p,0,0,true,false,'drv');
     else doPass(p,0,0,true);
     return}
-   if(near&&pressure<58&&p.skCd<=0&&Math.random()<.30){
-    const side=p.x<PW/2?1:-1;
-    skillMove(p,Math.random()<.5?'roulette':null,{x:side*.55,y:dir*.85},pressure>42);return}}
+   if(near&&pressure<62&&p.skCd<=0){
+    const side=p.x<PW/2?1:-1,ci={x:side*.55,y:dir*.85};
+    if(window.PSK&&PSK.ai&&PSK.ai.carrierSkill){/* v8: AI carrier uses pro skills */
+     let _id=null;try{_id=PSK.ai.carrierSkill(p,M,{PW,PH,appetite:.34})}catch(e){}
+     if(_id){const _r=tryProSkill(p,_id,ci);if(_r&&_r.ok)return}}
+    if(pressure<58&&Math.random()<.30){skillMove(p,Math.random()<.5?'roulette':null,ci,pressure>42);return}}}
   /* dribble toward the most open lane, re-evaluated a few times a second so
      the carrier curves around pressure instead of jittering every frame */
   if(p._dx===undefined||M.t>(p._drvAt||0)){p._drvAt=M.t+.22;
@@ -2081,7 +2141,7 @@ function ai(p){
   p.aiv={x:p._dx*mag,y:p._dy*mag,s:sprint};return}
  if(p.i===M.ctrl&&p.t===0)return;
  const rank=mates.slice().sort((a,b)=>dist(a,B)-dist(b,B)).indexOf(p);
- const form=GP.form(p,B,teamBall,PW,PH,{opps});
+ const form=GP.form(p,B,teamBall,PW,PH,{opps,mates});
  if(teamBall&&p.t===0&&(M.callCd||0)<=0&&rank<4){
   const nopp=opps.reduce((m,o)=>Math.min(m,dist(o,p)),999);
   if(nopp>70&&(p.y-B.y)*dir>35&&dist(p,B)<330){M.callCd=9;
@@ -2464,9 +2524,9 @@ function objAdd(id,n){if(new Date().toDateString()!==U.obj.d)resetObj();const o=
 const STN=[['🌙','ملعب الأضواء الليلي'],['🌧️','ملعب إنجليزي ممطر'],['☀️','ملعب صحراوي نهاري'],['❄️','ملعب الشتاء الثلجي']];
 const LKITS=[['#26c06a','أخضر'],['#d33','أحمر'],['#27c','أزرق'],['#fc2','أصفر'],['#eee','أبيض'],['#222','أسود'],['#a3d','بنفسجي'],['#d9c3a0','بيج 68']];
 function lookCard(){const st=+(localStorage.getItem('legend_st')||0),hk=localStorage.getItem('legend_hk')||'#26c06a';
- return `<div class="card" id="lkc"><h3>🏟️ الملعب والمظهر</h3><label>الملعب</label><div class="chips" id="stp">${STN.map((n,i)=>`<div class="chip ${i===st?'on':''}" data-k="${i}">${n[0]} ${n[1]}</div>`).join('')}</div><label>حجم الملعب</label><div class="chips" id="psz">${[[1,'عادي'],[1.25,'كبير'],[1.5,'ضخم']].map(([v,n])=>`<div class="chip ${v===+(localStorage.getItem('legend_ps')||1)?'on':''}" data-k="${v}">${n}</div>`).join('')}</div><label>طقم فريقك</label><div class="chips" id="kp">${LKITS.map(k=>`<div class="chip ${k[0]===hk?'on':''}" data-k="${k[0]}"><i style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${k[0]};vertical-align:middle;margin-left:4px;border:1px solid #fff6"></i>${k[1]}</div>`).join('')}</div><label>تصميم القميص</label><div class="chips" id="kpt">${['سادة','خطوط طولية','خطوط عرضية','وشاح'].map((n,i)=>`<div class="chip ${i===+(localStorage.getItem('legend_kp')||0)?'on':''}" data-k="${i}">${n}</div>`).join('')}</div><button class="btn alt" id="kidl" style="margin-top:8px">👦 مظهر الولد الصغير 68 (طقم بيج)</button></div>`}
+ return `<div class="card" id="lkc"><h3>🏟️ الملعب والمظهر</h3><label>الملعب</label><div class="chips" id="stp">${STN.map((n,i)=>`<div class="chip ${i===st?'on':''}" data-k="${i}">${n[0]} ${n[1]}</div>`).join('')}</div><label>حجم الملعب</label><div class="chips" id="psz">${[[1,'عادي']].map(([v,n])=>`<div class="chip ${v===1?'on':''}" data-k="${v}">${n}</div>`).join('')}</div><label>طقم فريقك</label><div class="chips" id="kp">${LKITS.map(k=>`<div class="chip ${k[0]===hk?'on':''}" data-k="${k[0]}"><i style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${k[0]};vertical-align:middle;margin-left:4px;border:1px solid #fff6"></i>${k[1]}</div>`).join('')}</div><label>تصميم القميص</label><div class="chips" id="kpt">${['سادة','خطوط طولية','خطوط عرضية','وشاح'].map((n,i)=>`<div class="chip ${i===+(localStorage.getItem('legend_kp')||0)?'on':''}" data-k="${i}">${n}</div>`).join('')}</div><button class="btn alt" id="kidl" style="margin-top:8px">👦 مظهر الولد الصغير 68 (طقم بيج)</button></div>`}
 function bindLook(){const a=(id,fn)=>{const e=$(id);if(e)e.onclick=ev=>{const c=ev.target.closest('.chip');if(!c)return;e.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');fn(c.dataset.k)}};
- a('#stp',v=>{localStorage.setItem('legend_st',v);if(window.G3D&&G3D.setStadium&&G3D.ready)G3D.setStadium(v);toast('تم اختيار الملعب ✔')});a('#psz',v=>{localStorage.setItem('legend_ps',v);toast('تم، سيُطبّق بعد إعادة تحميل اللعبة');setTimeout(()=>location.reload(),1200)});a('#kpt',v=>{localStorage.setItem('legend_kp',v);toast('تم اختيار التصميم ✔')});a('#kp',v=>{localStorage.setItem('legend_hk',v);toast('تم اختيار الطقم ✔')});
+ a('#stp',v=>{localStorage.setItem('legend_st',v);if(window.G3D&&G3D.setStadium&&G3D.ready)G3D.setStadium(v);toast('تم اختيار الملعب ✔')});/* v8: no pitch-size choice anymore (normal only, real scales) */a('#kpt',v=>{localStorage.setItem('legend_kp',v);toast('تم اختيار التصميم ✔')});a('#kp',v=>{localStorage.setItem('legend_hk',v);toast('تم اختيار الطقم ✔')});
  const k=$('#kidl');if(k)k.onclick=()=>{Object.assign(window.AVATAR,{on:true,skin:'#e8c49a',hair:'#2a1a10',style:0,h:.9,b:.9,num:68,name:window.AVATAR.name||'68'});localStorage.setItem('legend_av_v1',JSON.stringify(window.AVATAR));localStorage.setItem('legend_hk','#d9c3a0');toast('تم تطبيق الولد 68 ✔');homeScreen()}}
 function bkCard(){return `<div class="card"><h3>💾 نسخة احتياطية</h3><div class="mut">احفظ تقدمك وانقله لأي جهاز أو بعد إعادة التثبيت</div><button class="btn dark" id="bkx">📤 تصدير التقدم (نسخ الكود)</button><textarea id="bkt" placeholder="الصق كود التقدم هنا ثم اضغط استيراد" style="width:100%;height:70px;border-radius:12px;background:#0a1226;color:#fff;border:1px solid var(--line);padding:8px;user-select:text;display:none"></textarea><button class="btn dark" id="bki">📥 استيراد التقدم</button></div>`}
 const GR={n:'',v:'saturate(1.25) contrast(1.06)',c:'saturate(1.1) contrast(1.15) brightness(.95) sepia(.12)'};
@@ -2817,7 +2877,8 @@ applySet();
 <script src="ui2.js?v=aaa-20261213-6"></script>
 <script src="match-sound.js?v=aaa-20261213-6"></script>
 <script src="ui3.js?v=13"></script>
-<script src="ui4.js?v=aaa-20261213-6"></script>
+<script src="pro-skills.js?v=20261222-8"></script>
+<script src="ui4.js?v=20261222-8"></script>
 <script src="ui5.js?v=1"></script>
 <script src="ui6.js?v=1"></script>
 <script src="ui7.js?v=22"></script>
@@ -2832,13 +2893,13 @@ applySet();
 <script src="save-io.js?v=1"></script>
 <script src="commentary.js?v=aaa-20261213-6"></script>
 <script defer src="events.js?v=2"></script>
-<script type="module" src="g3d.js?v=20261222-6"></script>
+<script type="module" src="g3d.js?v=20261222-8"></script>
 <script src="prematch.js?v=aaa-20261213-6"></script>
 <script type="module" src="locker.js?v=1"></script>
 <script type="module" src="vip.js?v=1"></script>
 <script src="life.js?v=1"></script>
 <script src="life-ui.js?v=2"></script>
-<script type="module" src="life-mode.js?v=el6-life-10"></script>
+<script type="module" src="life-mode.js?v=20261222-8"></script>
 <script defer src="career-life-plus.js?v=1"></script>
 <style>
 #lifeOpen{position:fixed;left:10px;bottom:12px;z-index:60;background:rgba(11,18,32,.9);color:#f5c34d;border:1px solid rgba(245,195,77,.55);
@@ -2903,6 +2964,6 @@ body.matchOn #el6Build{bottom:118px;left:8px;opacity:.9}
 <script>window.EL6_BUILD='2026.12.13-6';</script>
 <script src="audit-core.js?v=aaa-20261213-6"></script>
 <script src="audit-theme.js?v=aaa-20261213-6"></script>
-<script src="football-plus.js?v=20261222-7"></script>
+<script src="football-plus.js?v=20261222-8"></script>
 </body>
 </html>

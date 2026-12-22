@@ -30,9 +30,9 @@
 (typeof window!=='undefined'?window:(typeof globalThis!=='undefined'?globalThis:null),function(){
 'use strict';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const G=127.5, MAXV=380;
+const G=109.7, MAXV=380, U=11.18;/* v8: gravity/unit match engine BP (11.18 u/m) */
 /* family: [name, power, aimHeightAtGoal, curveAngleRad] */
-const FAM=[['مقوسة',0.94,20,0.40,74],['قوية',1.14,12,0.03,58],['لوب',0.80,24,0.06,96],
+const FAM=[['مقوسة',0.94,20,0.40,74],['قوية',1.14,12,0.03,58],['لوب',0.80,21,0.06,96]/* v8: lob aim height under the real bar (27u) across all steps */,
 ['أرضية',1.06,3,0.10,20],['خارجية',0.96,17,-0.38,70],['دقيقة',0.90,19,0.26,68]];/* v6: real target heights, top corner exists (was all 0.16-0.76m) */
 const NAMES=['مقوسة R2','مقوسة بعيدة','مقوسة قريبة','مقوسة علوية','مقوسة أرضية','مقوسة مزدوجة',
 'صاروخية','قوية علوية','قوية أرضية','قوية مباشرة','قوية بالرأس','قوية جانبية',
@@ -42,9 +42,11 @@ const NAMES=['مقوسة R2','مقوسة بعيدة','مقوسة قريبة','م
 'دقيقة زاوية','دقيقة بعيدة','دقيقة قريبة','دقيقة علوية','دقيقة أرضية','دقيقة هادئة'];
 const SHOTS=NAMES.map((name,i)=>{const f=FAM[Math.floor(i/6)],k=i%6;
  return{id:'shot'+i,name,family:f[0],
-  power:+(f[1]*(0.97+k*0.012)).toFixed(3),
-  aimH:+(f[2]*(0.9+k*0.04)).toFixed(2),
-  curve:+(f[3]*(0.82+k*0.07)).toFixed(3),
+  /* v8: perceptible steps (power ~3.8%/step, aimH 7%, curve 12%;
+     was 1.2%/4%/7% — six near-identical degrees per family) */
+  power:+(f[1]*(0.91+k*0.038)).toFixed(3),
+  aimH:+Math.min(24.5,f[2]*(0.82+k*0.07)).toFixed(2),
+  curve:+(f[3]*(0.70+k*0.12)).toFixed(3),
   pose:[1,7,9,10,1,9][Math.floor(i/6)],vhCap:f[4]};});
 function rotate(vx,vy,a){const c=Math.cos(a),s=Math.sin(a);
  return{vx:vx*c-vy*s,vy:vx*s+vy*c};}
@@ -52,6 +54,7 @@ function rotate(vx,vy,a){const c=Math.cos(a),s=Math.sin(a);
    ctx: {PW,PH} pitch size. Returns true if applied. */
 function applyShot(ball,style,ctx){
  if(!ball||!style)return false;
+ if(ball.chip||ball.fin)return false;/* v8: never overwrite a native chip/finesse */
  const PW=(ctx&&ctx.PW)||760,PH=(ctx&&ctx.PH)||1140;
  let sp=Math.hypot(ball.vx||0,ball.vy||0);
  if(sp<150)return false;
@@ -72,7 +75,7 @@ function applyShot(ball,style,ctx){
  if(gk&&style.family!=='لوب'){
   const goalY2=ball.vy<0?0:PH;
   const side=gk.x>=PW/2?-1:1;
-  const tx=PW/2+side*40; /* inside the post (half-goal = 46) */
+  const tx=PW/2+side*36; /* v8: inside the real post (half-goal = 41) */
   const dx=tx-ball.x,dy=goalY2-ball.y,dl=Math.hypot(dx,dy)||1;
   const cur=Math.atan2(ball.vy,ball.vx),want=Math.atan2(dy,dx);
   let da=want-cur;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;
@@ -126,16 +129,21 @@ function rolePose(p,ball){
  return{pose:'sprint',skty:0};}
 
 /* ---- v4 original equivalents: weather, replay, broadcast cam, shot report ---- */
-const WEATHER={flood:{id:'flood',label:'💡 كشافات',ballSkid:1,slideMul:1,holdMul:1},
- evening:{id:'evening',label:'🌇 غروب',ballSkid:1.01,slideMul:1.05,holdMul:.98},
- rain:{id:'rain',label:'🌧️ مطر',ballSkid:1.06,slideMul:1.35,holdMul:.82}};
+const WEATHER={flood:{id:'flood',label:'💡 كشافات',frictionCut:0},
+ evening:{id:'evening',label:'🌇 غروب',frictionCut:.06},
+ rain:{id:'rain',label:'🌧️ مطر',frictionCut:.35}};/* v8: frictionCut = share of rolling friction removed; slide/hold claims dropped (were never wired) */
 function weatherMods(id){return WEATHER[id]||WEATHER.flood;}
-/* rain: loose ball skids on (less friction), capped so it never rockets */
-function applyWeatherBall(ball,mode){
+/* v8 rain: grounded loose ball keeps more pace because rolling friction
+   is cut by frictionCut — a per-second effect (dt-scaled), NOT x1.06 every
+   tick (that rocketed a 100 u/s ball to the 320 cap in ~2s). The ball
+   still slows down, it just skids longer. Engine DECEL = 33 u/s^2. */
+function applyWeatherBall(ball,mode,dt){
  if(!ball||ball.own)return false;const m=weatherMods(mode);
+ if(!m.frictionCut||(ball.h||0)>2)return false;
  const sp=Math.hypot(ball.vx||0,ball.vy||0);
- if(sp<40||sp>320)return false;
- const k=Math.min(m.ballSkid,320/sp);ball.vx*=k;ball.vy*=k;return k>1;}
+ if(sp<40||sp>=320)return false;
+ const add=33*m.frictionCut*clamp(dt||1/30,.004,.1);
+ const k=Math.min((sp+add)/sp,320/sp);ball.vx*=k;ball.vy*=k;return k>1;}
 /* ring buffer of match frames for goal replay (positions only) */
 function makeReplay(cap){const frames=[];cap=cap||70;
  return{push(f){frames.push(f);while(frames.length>cap)frames.shift();},
@@ -146,16 +154,17 @@ function frameOf(M){if(!M||!M.ball)return null;
 function goalScored(prev,sc){if(!prev||!sc)return -1;
  if(sc[0]>prev[0])return 0;if(sc[1]>prev[1])return 1;return -1;}
 /* broadcast camera: lead the ball by its velocity, damped (no jitter) */
-function camLead(cam,ball,dt){
+function camLead(cam,ball,dt,PW,PH){
  if(!cam||!ball)return cam;
- const tx=clamp(ball.x+(ball.vx||0)*.55,60,588);
- const ty=clamp(ball.y+(ball.vy||0)*.55,60,940);
+ PW=PW||760;PH=PH||1140;/* v8: real pitch dims (was stale 648x1000 clamps) */
+ const tx=clamp(ball.x+(ball.vx||0)*.55,60,PW-60);
+ const ty=clamp(ball.y+(ball.vy||0)*.55,60,PH-60);
  const k=clamp((dt||.033)*3.2,0,1);
  cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*k;return cam;}
 /* shot feedback: speed + how far from keeper (placement quality) */
 function shotReport(ball,gk){
  const sp=Math.hypot(ball.vx||0,ball.vy||0);
- const kmh=Math.round(sp*.36);
+ const kmh=Math.round(sp/U*3.6);/* v8: u/s -> m/s at 11.18 u/m -> km/h (was sp*.36, ~12% high) */
  let place='في النص';
  if(gk){const d=Math.abs(ball.x-gk.x);
   place=d>90?'زاوية بعيدة 🎯':d>45?'بعيدة عن الحارس':'قريبة من الحارس';}
@@ -240,7 +249,7 @@ function ensureWeatherBtn(){
    weather=order[(order.indexOf(weather)+1)%3];
    try{localStorage.setItem('el6_weather',weather)}catch(e){}
    applyWeatherLook();
-   toast2(weather==='rain'?'🌧️ مطر: الكورة بتتزحلق والانزلاق أطول والإمساك أصعب':
+   toast2(weather==='rain'?'🌧️ مطر: الكورة بتتزحلق أطول على الأرض':
     weather==='evening'?'🌇 ماتش غروب':'💡 تحت الكشافات');};
   mo.appendChild(b);}
  applyWeatherLook();}
@@ -267,7 +276,7 @@ function showReplay(team){
   c.strokeStyle='rgba(255,255,255,.7)';c.lineWidth=2;
   c.strokeRect(14,14,296,272);c.beginPath();c.moveTo(14,150);c.lineTo(310,150);c.stroke();
   c.beginPath();c.arc(162,150,34,0,7);c.stroke();
-  const sx=x=>14+x/648*296,sy=y=>14+y/1000*272;
+  const _pt=(typeof window!=='undefined'&&window.__pitch)||{};const sx=x=>14+x/(_pt.PW||760)*296,sy=y=>14+y/(_pt.PH||1140)*272;/* v8: real pitch dims */
   f.ps.forEach(pl=>{c.fillStyle=pl.gk?'#ffd23f':pl.t===0?'#3dd9ff':'#ff5a5a';
    c.beginPath();c.arc(sx(pl.x),sy(pl.y),pl.gk?5:4,0,7);c.fill();});
   c.fillStyle='#fff';c.beginPath();
@@ -300,15 +309,20 @@ function tick(){
   const gt=goalScored(prevSc,M.sc);
   if(gt>=0&&now-replayAt>3000){replayAt=now;setTimeout(()=>showReplay(gt),1400);}
   if(M.sc)prevSc=M.sc.slice();
-  if(M.cam)camLead(M.cam,B,.033);
-  applyWeatherBall(B,weather);
+  const _pt=window.__pitch||{};const _dt=clamp((now-(tick._last||now))/1000,.008,.1);tick._last=now;
+  if(M.cam)camLead(M.cam,B,.033,_pt.PW||M.PW,_pt.PH||M.PH);
+  applyWeatherBall(B,weather,_dt);
   if(B.own){lastOwn=B.own;B._fpDone=false;}
   if(isUserShot(B,lastOwn)&&now-lastShotAt>700){
-   if(applyShot(B,SHOTS[sel],{gk:(M.P||[]).find(q=>q.gk&&lastOwn&&q.t!==lastOwn.t)})){
+   const _gk=(M.P||[]).find(q=>q.gk&&lastOwn&&q.t!==lastOwn.t);
+   if(B.chip||B.fin){/* v8: native chip/finesse keeps its flight — name+report only */
+    B._fpDone=true;lastShotAt=now;
+    toast2('🌀 '+SHOTS[sel].name+' · '+shotReport(B,_gk).label);}
+   else if(applyShot(B,SHOTS[sel],{gk:_gk,PW:_pt.PW||M.PW,PH:_pt.PH||M.PH})){
     B._fpDone=true;lastShotAt=now;
     if(lastOwn.skT<=0){lastOwn.skty=SHOTS[sel].pose;
      lastOwn.skT=.5;lastOwn.skDur=.5;}
-    toast2('🌀 '+SHOTS[sel].name+' · '+shotReport(B,(M.P||[]).find(q=>q.gk&&lastOwn&&q.t!==lastOwn.t)).label);}}
+    toast2('🌀 '+SHOTS[sel].name+' · '+shotReport(B,_gk).label);}}
   (M.P||[]).forEach(p=>{const r=rolePose(p,B);if(!r)return;p._pose=r.pose;
    if(r.pose==='keeper-dive'&&!p._fpDive){
     p._fpDive=true;p.sd=r.dir;p.gkDiveT=Math.max(p.gkDiveT||0,.5);/* v6: dive pose, no trip/slide */

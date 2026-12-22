@@ -8,10 +8,10 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
   const saved=(()=>{try{return JSON.parse(localStorage.getItem(STORE))||{}}catch(_){return {}}})();
   const state={xp:Math.max(0,saved.xp||0),level:Math.max(1,saved.level||1),done:saved.done||[],cash:saved.cash||250,popularity:Math.max(0,Math.min(1000,saved.popularity||0)),talked:saved.talked||[],lastBonus:saved.lastBonus||'',trainingShots:Math.max(0,saved.trainingShots||0),trainingGoals:Math.max(0,saved.trainingGoals||0),trainingStreak:Math.max(0,saved.trainingStreak||0),target:['left','center','right'].includes(saved.target)?saved.target:'center',homeRested:Math.max(0,saved.homeRested||0),homeMeals:Math.max(0,saved.homeMeals||0),fitness:Number.isFinite(saved.fitness)?Math.max(0,Math.min(100,saved.fitness)):50,morale:Number.isFinite(saved.morale)?Math.max(0,Math.min(100,saved.morale)):60,club:(saved.club&&typeof saved.club==='object'&&!Array.isArray(saved.club))?saved.club:{}};
   const missions=[
-    {id:'park',name:'زيارة الحديقة',desc:'امشِ إلى الحديقة العامة وخذ استراحة',reward:120,x:0,z:-34,color:0x63e68c,icon:'🌳',fame:5},
+    {id:'park',name:'زيارة الحديقة',desc:'امشِ إلى الحديقة العامة وخذ استراحة',reward:120,x:-30,z:-34,color:0x63e68c,icon:'🌳',fame:5},
     {id:'pitch',name:'تدريب إضافي',desc:'اذهب إلى ملعب التدريب',reward:180,x:31,z:8,color:0xffd35b,icon:'⚽',fame:12},
-    {id:'cafe',name:'استراحة اللاعب',desc:'قابل صديقك عند المقهى',reward:100,x:-31,z:9,color:0xff9b58,icon:'☕',fame:8},
-    {id:'coach',name:'موعد مع المدرب',desc:'قابل المدرب بجوار النادي',reward:220,x:0,z:42,color:0x67c9ff,icon:'🧢',fame:18}
+    {id:'cafe',name:'استراحة اللاعب',desc:'قابل صديقك عند المقهى',reward:100,x:-11.5,z:9,color:0xff9b58,icon:'☕',fame:8},
+    {id:'coach',name:'موعد مع المدرب',desc:'قابل المدرب بجوار النادي',reward:220,x:14.8,z:42,color:0x67c9ff,icon:'🧢',fame:18}
   ];
   const style=document.createElement('style');
   style.textContent=`
@@ -72,18 +72,27 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
   function tree(x,z){
     const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.25,2,8),mat(0x705036));trunk.position.set(x,1,z);scene.add(trunk);
     const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.25,1),mat(0x28774d));crown.position.set(x,2.7,z);crown.castShadow=true;scene.add(crown);
+    obstacles.push({minX:x-.24,maxX:x+.24,minZ:z-.24,maxZ:z+.24});
   }
   function lamp(x,z){
     box(scene,x,2.4,z,.12,4.8,.12,mat(0x202b39,.5,.65));
     const bulb=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),new THREE.MeshBasicMaterial({color:0xffe5a3}));bulb.position.set(x,4.9,z);scene.add(bulb);
+    obstacles.push({minX:x-.16,maxX:x+.16,minZ:z-.16,maxZ:z+.16});
   }
-  function makePerson(color=0x2867a8){
-    const g=new THREE.Group(),shirt=mat(color),skin=mat(0xc88f68),pants=mat(0x202c3d),shoe=mat(0x10151c);
-    const torso=box(g,0,1.45,0,.62,.82,.34,shirt),head=new THREE.Mesh(new THREE.SphereGeometry(.23,16,12),skin);head.position.y=2.12;g.add(head);
+  function bench(x,z){
+    box(scene,x,.62,z,2.1,.12,.55,mat(0x684c32));box(scene,x,.98,z-.3,2.1,.55,.09,mat(0x684c32));
+    for(const dx of [-.85,.85])box(scene,x+dx,.32,z,.12,.6,.45,mat(0x30363a));
+    obstacles.push({minX:x-1.05,maxX:x+1.05,minZ:z-.38,maxZ:z+.32});
+  }
+  /* شخصية إجرائية بطول واقعي ~1.75م (كانت 2.35م) — بديل people.gltf غير المرئية */
+  function makePerson(color=0x2867a8,skinTone=0xc88f68){
+    const g=new THREE.Group(),shirt=mat(color),skin=mat(skinTone),pants=mat(0x202c3d),shoe=mat(0x10151c);
+    const torso=box(g,0,1.12,0,.46,.62,.26,shirt),head=new THREE.Mesh(new THREE.SphereGeometry(.145,16,12),skin);head.position.y=1.6;head.castShadow=true;g.add(head);
+    const hair=new THREE.Mesh(new THREE.SphereGeometry(.152,16,8,0,Math.PI*2,0,Math.PI/2),mat(0x24170f));hair.position.y=1.62;g.add(hair);
     const limbs=[];
-    for(const x of [-.19,.19]){
-      const leg=box(g,x,.65,0,.2,.7,.22,pants);const arm=box(g,x*2,1.48,0,.16,.66,.16,skin);limbs.push(leg,arm);
-      box(g,x,.22,.04,.24,.18,.42,shoe);
+    for(const x of [-.11,.11]){
+      const leg=box(g,x,.42,0,.15,.84,.17,pants);const arm=box(g,x*2.7,1.08,0,.11,.62,.12,skin);limbs.push(leg,arm);
+      box(g,x,.05,.05,.16,.1,.3,shoe);
     }
     g.userData.limbs=limbs;g.userData.torso=torso;return g;
   }
@@ -110,10 +119,8 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
   async function loadLifeAssets(){
     const loader=new GLTFLoader();
     const load=url=>new Promise((resolve,reject)=>loader.load(url,resolve,undefined,reject));
-    await Promise.all([
-      load('assets/models/life/city.gltf').then(g=>lifeAssets.city=g).catch(e=>console.warn('city asset',e)),
-      load('assets/models/life/people.gltf').then(g=>lifeAssets.people=g).catch(e=>console.warn('people asset',e))
-    ]);
+    /* v8: لا city.gltf (مدينة مسطحة مفرودة 125م بارتفاع 3.5م) ولا people.gltf
+       (شخصيات 1.7سم بلا أنيميشن) — مبانٍ وشخصيات إجرائية بمقاييس حقيقية بدلًا منهما. */
     try{
       // G3D is a module that finishes loading asynchronously. Wait for its real player rig
       // before creating the life-mode avatar, otherwise the scene silently falls back to a boxy placeholder.
@@ -166,22 +173,17 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     // Zebra crossing, manholes, benches and street bins.
     for(let i=0;i<7;i++)box(scene,-3+i, .085,-23, .72,.035,3.4,mat(0xe8e6db));
     const manhole=new THREE.Mesh(new THREE.CylinderGeometry(.65,.65,.035,24),mat(0x555b5e,.8,.5));manhole.rotation.x=Math.PI/2;manhole.position.set(4,.09,15);scene.add(manhole);
-    for(const [x,z] of [[-13,-8],[13,23],[-13,43]]){
-      box(scene,x,.65,z,2.1,.14,.55,mat(0x684c32));for(const dx of [-.8,.8])box(scene,x+dx,.35,z,.12,.65,.12,mat(0x30363a));
+    for(const [x,z] of [[-13.6,-8],[13.6,23],[-13.6,43]]){
+      bench(x,z);
       const bin= new THREE.Mesh(new THREE.CylinderGeometry(.32,.38,.9,12),mat(0x315b55));bin.position.set(x+(x<0?1:-1),.55,z+1.2);scene.add(bin);
+      obstacles.push({minX:x+(x<0?1:-1)-.36,maxX:x+(x<0?1:-1)+.36,minZ:z+.84,maxZ:z+1.56});
     }
     // Distant skyline gives the street a believable city edge without expensive geometry.
-    for(let i=0;i<14;i++){const x=(i%2?1:-1)*(34+(i%3)*7),z=-62+Math.floor(i/2)*19,h=12+(i%4)*5;building(x,z,9,11,h,[0x9c9b91,0xb6a78f,0x8f9da0][i%3],i%4===0)}
-  }
-  function collectPeople(){
-    const root=lifeAssets.people&&lifeAssets.people.scene;if(!root)return [];
-    const found=[],seen=new Set();
-    root.traverse(o=>{
-      if(!o.isGroup||!/^\d{2}_person(?:\.\d+)?$/.test(o.name))return;
-      const id=o.name.slice(0,2);if(seen.has(id))return;
-      seen.add(id);found.push(o);
-    });
-    return found.slice(0,6);
+    // v8: لا مبنى أفق داخل ملعب التدريب/النادي/الحديقة/البيت.
+    const keepOut=[[19,43,-9,25],[21,34,30,50],[-42,-18,-46,-22],[-42,-30,49,61]];
+    for(let i=0;i<14;i++){const x=(i%2?1:-1)*(34+(i%3)*7),z=-62+Math.floor(i/2)*19,h=12+(i%4)*5;
+      if(keepOut.some(([a,b,c,d])=>x+4.5>a&&x-4.5<b&&z+5.5>c&&z-5.5<d))continue;
+      building(x,z,9,11,h,[0x9c9b91,0xb6a78f,0x8f9da0][i%3],i%4===0)}
   }
   function addTrafficCar(x,z,color,speed){
     const g=new THREE.Group();
@@ -227,42 +229,64 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     const ground=box(scene,0,-.4,0,150,.7,150,mat(0x9b9b83));ground.receiveShadow=true;
     box(scene,0,-.02,0,13,.08,150,mat(0x303a43));box(scene,0,.03,0,.22,.02,150,mat(0xe7d28d));
     box(scene,-12,.02,0,10,.12,150,mat(0xc0b7a2));box(scene,12,.02,0,10,.12,150,mat(0xc0b7a2));
-    if(lifeAssets.city){
-      const city=SkeletonUtils.clone(lifeAssets.city.scene),cb=new THREE.Box3().setFromObject(city),cs=cb.getSize(new THREE.Vector3());
-      const scale=125/Math.max(cs.x,cs.z,1);city.scale.setScalar(scale);city.position.set(0,-cb.min.y*scale,0);
-      city.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true}});scene.add(city);
-    }else{
-      for(let z=-65;z<=65;z+=20){building(-27,z,15,16,9+(z%3)*.4,0xc6bba5,z%40===0);building(27,z,15,16,11,0x9daec0,z%40!==0)}
-    }
+    /* v8: مبانٍ إجرائية بارتفاعات حقيقية في قطع فارغة فقط — لا تزاحم الحديقة
+       (غربًا z-45..-23) ولا ملعب التدريب/النادي (شرقًا) ولا البيت. */
+    for(const [x,z,w,d,h,c,shop] of [[-29,-58,16,14,10,0xc6bba5,false],[29,-58,16,14,12,0x9daec0,false],
+      [30,-38,17,18,11,0xb7a98f,true],[30,-20,16,12,9,0xa5b5c4,false],[-31,9,15,14,7,0xc9b08a,true],
+      [-30,28,16,16,9,0xa8b6a4,false],[42,58,15,14,12,0xa5b5c4,false]])building(x,z,w,d,h,c,shop);
     for(let z=-65;z<=65;z+=20){tree(-15,z+6);tree(15,z-6);lamp(-8,z);lamp(8,z+9)}
-    building(-42,-34,14,18,8,0xc9b08a,true);building(42,37,17,18,13,0xa5b5c4,false);
-    // small training pitch and neighborhood park
-    box(scene,31,.12,8,23,.2,32,mat(0x28794a));for(let z=-6;z<23;z+=3)box(scene,31,.23,z,22,.025,.035,mat(0xe8f1d9));
-    // Playable training pitch with a goal frame, net and a physical football.
-    for(const x of [19.8,42.2])box(scene,x,.25,8,.055,.08,32,mat(0xf4f0dc));
-    for(const z of [-7.8,23.8])box(scene,31,.25,z,22,.08,.055,mat(0xf4f0dc));
+    building(42,37,17,18,13,0xa5b5c4,false);
+    /* ملعب تدريب 23×32م: مرمى 5×2م متناسب (كان 7.3×2.45) وكورة r=.11م
+       (قطر .22م الحقيقي، كانت .68م) وخطوط ملعب حقيقية بدل شرائط السلّم. */
+    box(scene,31,.12,8,23,.2,32,mat(0x28794a));
+    const lineMat=mat(0xe8f1d9);
+    for(const x of [19.8,42.2])box(scene,x,.24,8,.08,.03,31.6,lineMat);
+    for(const z of [-7.8,23.8,8])box(scene,31,.24,z,22.4,.03,.08,lineMat);
+    const circle=new THREE.Mesh(new THREE.TorusGeometry(3,.045,6,40),lineMat);circle.rotation.x=Math.PI/2;circle.position.set(31,.25,8);scene.add(circle);
+    box(scene,31,.24,-1.8,13,.03,.08,lineMat);for(const x of [24.5,37.5])box(scene,x,.24,-4.8,.08,.03,6,lineMat);
     const goal=new THREE.Group(),goalMat=mat(0xf4f4ed,.35,.12);
-    for(const x of [-3.65,3.65]){const post=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,2.45,12),goalMat);post.position.set(x,1.22,0);goal.add(post)}
-    const bar=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,7.3,12),goalMat);bar.rotation.z=Math.PI/2;bar.position.y=2.42;goal.add(bar);
-    for(let x=-3.5;x<=3.5;x+=.7){const net=new THREE.Mesh(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x,0,.2),new THREE.Vector3(x,2.3,2.2)]),new THREE.LineBasicMaterial({color:0xdde5e8,transparent:true,opacity:.55}));goal.add(net)}
-    goal.position.set(31,0,-7.5);scene.add(goal);practiceGoals.push(goal);
-    practiceKeeper=makePerson(0xd46b34);practiceKeeper.scale.setScalar(.92);practiceKeeper.position.set(31,0,-6.35);scene.add(practiceKeeper);
-    practiceBall=new THREE.Mesh(new THREE.SphereGeometry(.34,24,18),new THREE.MeshStandardMaterial({color:0xf7f7f2,roughness:.52}));practiceBall.position.set(31,.36,13);practiceBall.castShadow=true;scene.add(practiceBall);ballFlight=null;
-    box(scene,0,.12,-34,28,.2,22,mat(0x477b50));for(let i=0;i<7;i++)tree(-11+i*3.6,-40+(i%2)*9);
-    const people=collectPeople();
-    const npcSpawns=[[-9,-12],[-4,-15],[3,-11],[9,-17],[-12,19],[12,26],[-6,38],[7,43]];
+    for(const x of [-2.5,2.5]){const post=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,2,12),goalMat);post.position.set(x,1,0);goal.add(post)}
+    const bar=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,5.12,12),goalMat);bar.rotation.z=Math.PI/2;bar.position.y=2;goal.add(bar);
+    for(let x=-2.4;x<=2.41;x+=.6){const net=new THREE.Mesh(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x,0,.2),new THREE.Vector3(x,1.85,1.6)]),new THREE.LineBasicMaterial({color:0xdde5e8,transparent:true,opacity:.55}));goal.add(net)}
+    goal.position.set(31,.22,-7.5);scene.add(goal);practiceGoals.push(goal);
+    obstacles.push({minX:28.32,maxX:28.68,minZ:-7.68,maxZ:-7.32},{minX:33.32,maxX:33.68,minZ:-7.68,maxZ:-7.32},
+      {minX:28.5,maxX:33.5,minZ:-7.72,maxZ:-7.42});
+    practiceKeeper=makePerson(0xd46b34);practiceKeeper.scale.setScalar(1.02);practiceKeeper.position.set(31,.22,-6.35);scene.add(practiceKeeper);
+    practiceBall=new THREE.Mesh(new THREE.SphereGeometry(.11,24,18),new THREE.MeshStandardMaterial({color:0xf7f7f2,roughness:.52}));
+    const seam=new THREE.Mesh(new THREE.TorusGeometry(.11,.012,6,28),mat(0x222222,.6));practiceBall.add(seam);
+    practiceBall.position.set(31,.33,13);practiceBall.castShadow=true;scene.add(practiceBall);ballFlight=null;
+    /* حديقة غرب الطريق بالكامل (كانت 28×22 فوق الأسفلت عند x=0): عشب وممرات وأشجار ومقاعد */
+    box(scene,-30,.12,-34,22,.2,22,mat(0x477b50));
+    box(scene,-30,.23,-34,2,.03,21.6,mat(0xcbbfa3));box(scene,-30,.23,-34,21.6,.03,2,mat(0xcbbfa3));
+    for(const [x,z] of [[-38,-42],[-23,-42],[-38,-26],[-23,-26],[-35,-37],[-25,-31]])tree(x,z);
+    bench(-32.8,-30.5);bench(-27.2,-37.5);bench(-33,-39.5);
+    /* مشاة إجرائيون مرئيون (~1.75م) يمشون على الرصيف بطول الشارع بسرعة مشي واقعية،
+       بأرجل وأذرع متأرجحة في loop — بدل شخصيات people.gltf بطول 1.7سم. */
+    const npcSpawns=[[-11,-48],[-12.2,-20],[11,-28],[12.2,2],[-11,18],[11,30],[-12.2,48],[12.2,-52]];
+    const npcColors=[0x2867a8,0x9a4a42,0x5b6b37,0x6d54a2,0xb8862e,0x2e7d7b,0x8a3b5e,0x44546e];
+    const npcSkins=[0xc88f68,0xa06a42,0xe0b08a,0x8a5636];
     for(let i=0;i<npcSpawns.length;i++){
-      let npc;
-      if(people.length){
-        npc=SkeletonUtils.clone(people[i%people.length]);
-        const bb=new THREE.Box3().setFromObject(npc),ss=bb.getSize(new THREE.Vector3()),sc=1.72/Math.max(ss.y,.01);
-        npc.scale.setScalar(sc);npc.position.y=-bb.min.y*sc;
-      }else npc=makePerson([0x2867a8,0x9a4a42,0x5b6b37,0x6d54a2][i%4]);
-      const [sx,sz]=npcSpawns[i];npc.position.set(sx,npc.position.y,sz);scene.add(npc);
+      const npc=makePerson(npcColors[i],npcSkins[i%4]);
+      const [sx,sz]=npcSpawns[i],dir=i%2?-1:1;
+      npc.scale.setScalar(.96+(i%4)*.03);npc.position.set(sx,.14,sz);npc.rotation.y=dir>0?0:Math.PI;scene.add(npc);
       npc.userData.npc=true;npc.userData.fan=true;npc.userData.fanId='fan-'+i;
-      const lane=i%2===0?1:-1;
-      npcAgents.push({mesh:npc,phase:i*.8,speed:.42+(i%3)*.13,points:[[sx,sz],[sx+lane*(1.8+i%2),sz+2.8],[sx-lane*1.1,sz+5.2]],index:1,baseY:npc.position.y});
+      const z1=THREE.MathUtils.clamp(sz+dir*26,-58,58),z2=THREE.MathUtils.clamp(sz-dir*14,-58,58);
+      npcAgents.push({mesh:npc,phase:i*.8,speed:1.1+(i%3)*.15,points:[[sx,sz],[sx,z1],[sx,z2]],index:1,baseY:.14});
     }
+    /* مقهى فعلي على الرصيف الغربي: ترابيزات وكراسٍ ولافتة صغيرة وصديق يلوّح،
+       ومدرب واقف بجوار النادي يلوّح — علامتا المهمتين لم تعودا في نص الطريق. */
+    for(const tz of [6.8,11.2]){
+      const top=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.06,16),mat(0xe7dfcf));top.position.set(-13.8,.87,tz);top.castShadow=true;scene.add(top);
+      const leg=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.7,8),mat(0x30363a));leg.position.set(-13.8,.52,tz);scene.add(leg);
+      for(const cx of [-14.55,-13.05])box(scene,cx,.42,tz,.42,.5,.42,mat(0x684c32));
+      obstacles.push({minX:-14.85,maxX:-12.75,minZ:tz-.55,maxZ:tz+.55});
+    }
+    const cafeSign=textSprite('☕ مقهى');cafeSign.position.set(-13.8,2.7,9);scene.add(cafeSign);
+    const friend=makePerson(0x2e7d7b,0xa06a42);friend.position.set(-12.2,.14,9);friend.rotation.y=-Math.PI/2;scene.add(friend);
+    npcAgents.push({mesh:friend,phase:1.3,speed:0,idle:true,points:[[-12.2,9],[-12.2,9]],index:1,baseY:.14});
+    const coach=makePerson(0x1d4e89,0xe0b08a);coach.scale.setScalar(1.03);coach.position.set(16.4,.14,42);coach.rotation.y=-Math.PI/2;
+    box(coach,0,1.72,.02,.3,.07,.3,mat(0xffd35b));box(coach,0,1.68,.22,.26,.04,.18,mat(0xffd35b));scene.add(coach);
+    npcAgents.push({mesh:coach,phase:2.6,speed:0,idle:true,points:[[16.4,42],[16.4,42]],index:1,baseY:.14});
     // parked cars
     for(const [x,z,c] of [[-6,-19,0x315f91],[6,29,0x9e3434],[-7,48,0xd7d9dc]]){
       const car=new THREE.Group();box(car,0,.7,0,2.1,.8,4,mat(c,.4,.2));box(car,0,1.25,-.25,1.65,.55,1.8,mat(0x8fb9ca,.2,.2));
@@ -274,17 +298,17 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     buildPlayerHome();
     // علامة إرشادية رخيصة لمرافق النادي فقط — المبنى نفسه يُبنى كسولًا عند أول اقتراب (ensureClubFacilities)
     clubBeacon=new THREE.Group();
-    const beaconRing=new THREE.Mesh(new THREE.TorusGeometry(1.5,.13,8,28),new THREE.MeshBasicMaterial({color:0x35c4ff}));
+    const beaconRing=new THREE.Mesh(new THREE.TorusGeometry(1.1,.1,8,28),new THREE.MeshBasicMaterial({color:0x35c4ff}));
     beaconRing.rotation.x=Math.PI/2;beaconRing.position.y=.18;clubBeacon.add(beaconRing);
-    const beaconBeam=new THREE.Mesh(new THREE.CylinderGeometry(.06,.2,3.2,10),new THREE.MeshBasicMaterial({color:0x35c4ff,transparent:true,opacity:.4}));
-    beaconBeam.position.y=1.7;clubBeacon.add(beaconBeam);
+    const beaconBeam=new THREE.Mesh(new THREE.CylinderGeometry(.05,.15,2.4,10),new THREE.MeshBasicMaterial({color:0x35c4ff,transparent:true,opacity:.4}));
+    beaconBeam.position.y=1.3;clubBeacon.add(beaconBeam);
     clubBeacon.position.set(20.3,0,40);scene.add(clubBeacon);
     addTrafficCar(-3.2,-58,0x285b88,5.2);addTrafficCar(3.2,22,0x9c3932,-4.4);
     player=lifeAssets.player||makePerson(0x172d52);
-    if(!lifeAssets.player)player.scale.set(1.08,1.08,1.08);
-    player.position.set(0,0,55);scene.add(player);
-    camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.08,240);camera.position.set(0,5,64);camera.rotation.order='YXZ';clock=new THREE.Clock();
-    missions.forEach(m=>{if(state.done.includes(m.id))return;const p=new THREE.Group();const ring=new THREE.Mesh(new THREE.TorusGeometry(1.25,.13,8,24),mat(m.color,.4,.2));ring.rotation.x=Math.PI/2;ring.position.y=.16;p.add(ring);const beam=new THREE.Mesh(new THREE.CylinderGeometry(.05,.18,2.6,10),new THREE.MeshBasicMaterial({color:m.color,transparent:true,opacity:.42}));beam.position.y=1.4;p.add(beam);p.position.set(m.x,0,m.z);scene.add(p);m.marker=p});
+    if(!lifeAssets.player)player.scale.setScalar(1.05);
+    player.position.set(-36,0,65.8);scene.add(player); // البداية قدام البيت، برّه الطريق
+    camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.08,240);camera.position.set(-36,5.4,74.2);camera.rotation.order='YXZ';clock=new THREE.Clock();
+    missions.forEach(m=>{if(state.done.includes(m.id))return;const p=new THREE.Group();const ring=new THREE.Mesh(new THREE.TorusGeometry(.9,.1,8,24),mat(m.color,.4,.2));ring.rotation.x=Math.PI/2;ring.position.y=.16;p.add(ring);const beam=new THREE.Mesh(new THREE.CylinderGeometry(.04,.13,1.9,10),new THREE.MeshBasicMaterial({color:m.color,transparent:true,opacity:.42}));beam.position.y=1.05;p.add(beam);p.position.set(m.x,0,m.z);scene.add(p);m.marker=p});
   }
   function buildPlayerHome(){
     const wall=mat(0xd6c7ad),wood=mat(0x65452f),darkWood=mat(0x342a25),glass=mat(0x7bb3c9,.22,.12);
@@ -312,10 +336,16 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
       {minX:-31.35,maxX:-30.65,minZ:49.8,maxZ:60.2},
       {minX:-41.2,maxX:-30.8,minZ:49.72,maxZ:50.42},
       {minX:-41.2,maxX:-37.55,minZ:59.7,maxZ:60.35},
-      {minX:-34.45,maxX:-30.8,minZ:59.7,maxZ:60.35}
+      {minX:-34.45,maxX:-30.8,minZ:59.7,maxZ:60.35},
+      // أثاث البيت: سرير / كنبة / ترابيزة قهوة / ترابيزة أكل / كاونتر مطبخ
+      {minX:-39.9,maxX:-36.6,minZ:51.2,maxZ:54},
+      {minX:-34.9,maxX:-31.8,minZ:51.8,maxZ:53.3},
+      {minX:-34.4,maxX:-32.3,minZ:53.7,maxZ:54.8},
+      {minX:-36.7,maxX:-35.3,minZ:56.3,maxZ:57.3},
+      {minX:-34.95,maxX:-31.75,minZ:57.05,maxZ:57.95}
     );
-    box(scene,-36,.12,63,4,.16,4,mat(0xb8a68b));box(scene,-36,3.3,60.55,3.1,.5,.18,mat(0x203d59));box(scene,-36,3.3,60.42,2.65,.25,.035,mat(0xd7ad55));
-    homeMarker=new THREE.Mesh(new THREE.TorusGeometry(1.25,.13,8,28),mat(0xffd36b,.35,.2));homeMarker.rotation.x=Math.PI/2;homeMarker.position.set(-36,.2,62.7);scene.add(homeMarker);
+    box(scene,-36,.12,63,4,.16,4,mat(0xb8a68b));box(scene,-36,3.3,60.55,2.3,.38,.18,mat(0x203d59));box(scene,-36,3.3,60.42,1.9,.18,.035,mat(0xd7ad55));
+    homeMarker=new THREE.Mesh(new THREE.TorusGeometry(.95,.1,8,28),mat(0xffd36b,.35,.2));homeMarker.rotation.x=Math.PI/2;homeMarker.position.set(-36,.2,62.7);scene.add(homeMarker);
   }
   /* ===== مرافق نادي EL6 — تحميل كسول (lazy) =====
      المبنى ونقاط التفاعل لا تُبنى عند بدء العالم؛ تُبنى مرة واحدة فقط عند أول اقتراب
@@ -335,7 +365,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     g.fillText(text,256,66);
     const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
     const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
-    sp.scale.set(4.6,1.15,1);return sp;
+    sp.scale.set(2.4,.6,1);return sp;
   }
   function clubSign(){
     // لافتة هوية EL6 مولّدة بالكانفس — بلا أي textures خارجية
@@ -348,7 +378,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     g.shadowBlur=0;g.fillStyle='#9fdcff';g.font='800 52px system-ui,Tahoma,sans-serif';
     g.fillText('مرافق النادي • غرفة ملابس • جيم • نفق الملعب',700,196);
     const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
-    const m=new THREE.Mesh(new THREE.PlaneGeometry(14.5,2.5),new THREE.MeshBasicMaterial({map:tex}));
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(10,1.72),new THREE.MeshBasicMaterial({map:tex}));
     m.position.set(21.88,7.55,40);m.rotation.y=-Math.PI/2;return m;
   }
   function ensureClubFacilities(force=false){
@@ -380,7 +410,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
       ring.rotation.x=Math.PI/2;ring.position.set(p.x,.2,p.z);g.add(ring);clubMarkers.push(ring);
       const beam=new THREE.Mesh(new THREE.CylinderGeometry(.05,.16,2.7,10),new THREE.MeshBasicMaterial({color:p.color,transparent:true,opacity:.4}));
       beam.position.set(p.x,1.5,p.z);g.add(beam);
-      const label=textSprite(p.icon+' '+p.name);label.position.set(20.7,4.35,p.z);g.add(label);
+      const label=textSprite(p.icon+' '+p.name);label.position.set(20.7,3.9,p.z);g.add(label);
     }
     // غرفة الملابس: خزائن + مقعد خشبي
     for(const z of [31.45,32.05]){box(g,21.55,1.15,z,.55,2.3,.55,panel);box(g,21.24,1.2,z,.06,.5,.08,gold)}
@@ -396,6 +426,10 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     box(g,21.35,.2,46,1.9,.07,2.3,green);
     for(const z of [32.2,47.8]){box(g,19.15,2.2,z,.13,4.4,.13,dark);const bulb=new THREE.Mesh(new THREE.SphereGeometry(.24,12,10),new THREE.MeshBasicMaterial({color:0xd8f4ff}));bulb.position.set(19.15,4.55,z);g.add(bulb)}
     const glow=new THREE.PointLight(0x2f9bff,20,27);glow.position.set(19.4,5.2,40);g.add(glow);
+    // تصادم أثاث النادي: خزائن / مقعد / رف أثقال / جهاز مشي / أعمدة كشافات
+    obstacles.push({minX:21.25,maxX:21.85,minZ:31.1,maxZ:32.4},{minX:20.55,maxX:21.15,minZ:35.1,maxZ:37.6},
+      {minX:21.05,maxX:21.65,minZ:36.6,maxZ:38.6},{minX:20.7,maxX:21.7,minZ:41.6,maxZ:43.8},
+      {minX:18.97,maxX:19.33,minZ:32.02,maxZ:32.38},{minX:18.97,maxX:19.33,minZ:47.62,maxZ:47.98});
     if(clubBeacon){scene.remove(clubBeacon);clubBeacon=null}
     return true;
   }
@@ -505,15 +539,15 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     }
     const doorDistance=Math.hypot(player.position.x-homeDoor.x,player.position.z-homeDoor.z);
     if(doorDistance<4.2){
-      homeInside=true;player.position.set(-36,0,56.8);vel.set(0,0,0);showToast('🏠 دخلت بيتك • اقترب من السرير أو المطبخ');return;
+      homeInside=true;player.position.set(-36,0,58.5);vel.set(0,0,0);showToast('🏠 دخلت بيتك • اقترب من السرير أو المطبخ');return;
     }
     const clubPoint=nearestClubPoint();
     if(clubPoint){ensureClubFacilities(true);useClubPoint(clubPoint);return}
     const fan=window.__el6NearestFan;
     if(fan&&fan.distance<5){openFanChat(fan.npc);return}
     if(practiceBall&&Math.hypot(player.position.x-practiceBall.position.x,player.position.z-practiceBall.position.z)<3.6&&performance.now()-lastShotAt>2200){
-      lastShotAt=performance.now();const offsets={left:-2.25,center:0,right:2.25},targetX=31+offsets[state.target||'center'];
-      ballFlight={start:practiceBall.position.clone(),end:new THREE.Vector3(targetX,.38,-7.05),t:0,resolved:false};
+      lastShotAt=performance.now();const offsets={left:-1.7,center:0,right:1.7},targetX=31+offsets[state.target||'center'];
+      ballFlight={start:practiceBall.position.clone(),end:new THREE.Vector3(targetX,.33,-7.6),t:0,resolved:false};
       state.trainingShots++;stamina=Math.max(0,stamina-5);save();showToast('⚽ تسديدة ناحية '+({left:'القائم الأيسر',center:'منتصف المرمى',right:'القائم الأيمن'}[state.target||'center']));return;
     }
     if(!near){showToast('اقترب من الكرة للتسديد، أو من مشجع/علامة مهمة للتفاعل');return}
@@ -527,8 +561,8 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     let dx=(keys.right?1:0)-(keys.left?1:0),dz=(keys.back?1:0)-(keys.forward?1:0);if(firstPerson){const lx=dx,lz=dz;dx=lx*Math.cos(viewYaw)+lz*Math.sin(viewYaw);dz=-lx*Math.sin(viewYaw)+lz*Math.cos(viewYaw)}const moving=!!(dx||dz);
     if(moving){const l=Math.hypot(dx,dz);dx/=l;dz/=l}
     const wantsSprint=(keys.sprint||sprintHeld)&&moving&&stamina>1;
-    stamina=THREE.MathUtils.clamp(stamina+(wantsSprint?-25:13)*dt,0,100);
-    const topSpeed=wantsSprint?8.8:4.8;
+    stamina=THREE.MathUtils.clamp(stamina+(wantsSprint?-16:13)*dt,0,100);
+    const topSpeed=wantsSprint?5.5:2.2; // مشي/سبرنت واقعيان بالمتر/ث
     const moveYaw=firstPerson?viewYaw:cameraYaw,lx=dx,lz=dz;
     dx=lx*Math.cos(moveYaw)+lz*Math.sin(moveYaw);dz=-lx*Math.sin(moveYaw)+lz*Math.cos(moveYaw);
     vel.x=THREE.MathUtils.damp(vel.x,dx*topSpeed,moving?7:10,dt);
@@ -541,24 +575,31 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     $('el6StaminaFill').style.width=stamina.toFixed(0)+'%';$('el6EnergyLabel').textContent='الطاقة '+Math.round(stamina)+'%';
     if(Math.hypot(vel.x,vel.z)>.15)player.rotation.y=Math.atan2(vel.x,vel.z);
     if(playerMixer){
-      const actualSpeed=Math.hypot(vel.x,vel.z);const target=actualSpeed<.35?'Idle':actualSpeed>6?'Run':'Walk';
+      const actualSpeed=Math.hypot(vel.x,vel.z);const target=actualSpeed<.35?'Idle':actualSpeed>3.2?'Run':'Walk';
       // Cross-fade instead of switching clips abruptly; keeps the rig grounded while accelerating.
       Object.keys(playerActions).forEach(k=>{
         const a=playerActions[k],w=a.getEffectiveWeight(),want=k===target?1:0;
         a.setEffectiveWeight(w+(want-w)*Math.min(1,dt*7));
       });
-      if(playerActions[target])playerActions[target].timeScale=target==='Run'?1.12:target==='Walk'?.82:.7;
+      if(playerActions[target])playerActions[target].timeScale=target==='Run'?THREE.MathUtils.clamp(actualSpeed/5,.8,1.25):target==='Walk'?THREE.MathUtils.clamp(actualSpeed/2.2,.55,1.1):.7;
       playerMixer.update(dt);
     }else if(player.userData.limbs)player.userData.limbs.forEach((limb,i)=>{limb.rotation.x=moving?Math.sin(performance.now()*.009+i*Math.PI)*.65:0});
     npcAgents.forEach(n=>{
+      const limbs=n.mesh.userData.limbs;
+      if(n.idle){ // واقف يلوّح (صديق المقهى / المدرب)
+        if(limbs&&limbs[3])limbs[3].rotation.z=-2.3+Math.sin(performance.now()*.006+n.phase)*.45;
+        n.mesh.position.y=n.baseY;return;
+      }
       const p=n.points[n.index],dx=p[0]-n.mesh.position.x,dz=p[1]-n.mesh.position.z,d=Math.hypot(dx,dz);
       if(d<.22)n.index=(n.index+1)%n.points.length;
       else{n.mesh.position.x+=(dx/d)*n.speed*dt;n.mesh.position.z+=(dz/d)*n.speed*dt;n.mesh.rotation.y=Math.atan2(dx,dz)}
-      n.mesh.position.y=n.baseY+Math.abs(Math.sin(performance.now()*.006+n.phase))*.025;
+      const swing=Math.sin(performance.now()*.0075*(n.speed/1.2)+n.phase)*.55;
+      if(limbs)limbs.forEach((limb,i)=>{limb.rotation.x=swing*((i===0||i===3)?1:-1)});
+      n.mesh.position.y=n.baseY+Math.abs(Math.sin(performance.now()*.0075*(n.speed/1.2)+n.phase))*.02;
     });
     traffic.forEach(car=>{car.group.position.z+=car.speed*dt;if(car.speed>0&&car.group.position.z>76)car.group.position.z=-76;if(car.speed<0&&car.group.position.z< -76)car.group.position.z=76;});
-    if(practiceKeeper){practiceKeeper.position.x=31+Math.sin(performance.now()*.00072)*1.65;practiceKeeper.userData.limbs?.forEach((limb,i)=>{limb.rotation.z=Math.sin(performance.now()*.004+i)*.12})}
-    if(ballFlight&&practiceBall){ballFlight.t=Math.min(1,ballFlight.t+dt*1.05);const t=ballFlight.t;practiceBall.position.lerpVectors(ballFlight.start,ballFlight.end,t);practiceBall.position.y=.36+Math.sin(t*Math.PI)*2.05;practiceBall.rotation.x+=dt*8;practiceBall.rotation.z+=dt*5;if(t>=1&&!ballFlight.resolved){ballFlight.resolved=true;const savedShot=practiceKeeper&&Math.abs(practiceKeeper.position.x-ballFlight.end.x)<1.05; if(savedShot){state.trainingStreak=0;showToast('🧤 الحارس تصدى للتسديدة!')}else{state.trainingGoals++;state.trainingStreak++;state.xp+=35;state.cash+=12;state.level=Math.max(state.level,Math.floor(state.xp/250)+1);showToast('🥅 جوووول! +35 XP • '+state.trainingGoals+' أهداف');}save();ballFlight=null;setTimeout(()=>{if(practiceBall&&!ballFlight)practiceBall.position.set(31,.36,13)},900)}}
+    if(practiceKeeper){practiceKeeper.position.x=31+Math.sin(performance.now()*.00072)*1.1;practiceKeeper.userData.limbs?.forEach((limb,i)=>{limb.rotation.x=Math.sin(performance.now()*.008+[0,1,1,0][i]*Math.PI)*.38})}
+    if(ballFlight&&practiceBall){ballFlight.t=Math.min(1,ballFlight.t+dt*1.05);const t=ballFlight.t;practiceBall.position.lerpVectors(ballFlight.start,ballFlight.end,t);practiceBall.position.y=.33+Math.sin(t*Math.PI)*1.15;practiceBall.rotation.x+=dt*8;practiceBall.rotation.z+=dt*5;if(t>=1&&!ballFlight.resolved){ballFlight.resolved=true;const savedShot=practiceKeeper&&Math.abs(practiceKeeper.position.x-ballFlight.end.x)<.85; if(savedShot){state.trainingStreak=0;showToast('🧤 الحارس تصدى للتسديدة!')}else{state.trainingGoals++;state.trainingStreak++;state.xp+=35;state.cash+=12;state.level=Math.max(state.level,Math.floor(state.xp/250)+1);showToast('🥅 جوووول! +35 XP • '+state.trainingGoals+' أهداف');}save();ballFlight=null;setTimeout(()=>{if(practiceBall&&!ballFlight)practiceBall.position.set(31,.33,13)},900)}}
     dayClock=(dayClock+dt/210)%1;const daylight=THREE.MathUtils.clamp(.5+.5*Math.sin(dayClock*Math.PI*2),0,1);
     if(sunLight){sunLight.intensity=.3+1.95*daylight;sunLight.color.setRGB(1,.72+.17*daylight,.52+.38*daylight)}
     if(hemiLight)hemiLight.intensity=.55+1.35*daylight;
@@ -569,7 +610,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
       if(fpHands){const bob=Math.sin(performance.now()*.009)*Math.min(1,Math.hypot(vel.x,vel.z)/4)*.025;fpHands.children.forEach(a=>{a.position.y=a.userData.baseY+bob;a.rotation.x=Math.sin(performance.now()*.009+a.userData.side)*.025})}
     }else{const target=new THREE.Vector3(player.position.x,1.65,player.position.z);const horizontal=Math.cos(cameraPitch)*9.2;const desired=new THREE.Vector3(player.position.x+Math.sin(cameraYaw)*horizontal,1.65+Math.sin(cameraPitch)*9.2,player.position.z+Math.cos(cameraYaw)*horizontal);camera.position.lerp(desired,1-Math.exp(-5.5*dt));camera.lookAt(target);}
     near=null;let best=1e9;for(const m of missions){if(state.done.includes(m.id))continue;const d=Math.hypot(player.position.x-m.x,player.position.z-m.z);if(d<best){best=d;near=m}}
-    let fan=null,fd=1e9;npcAgents.forEach(n=>{const d=n.mesh.position.distanceTo(player.position);if(d<fd){fd=d;fan=n.mesh}});
+    let fan=null,fd=1e9;npcAgents.forEach(n=>{if(n.idle)return;const d=n.mesh.position.distanceTo(player.position);if(d<fd){fd=d;fan=n.mesh}});
     window.__el6NearestFan=fan?{npc:fan,distance:fd}:null;
     ensureClubFacilities(); // بناء كسول: لا يفعل شيئًا إلا عند أول اقتراب من منطقة النادي
     nearClub=nearestClubPoint();
