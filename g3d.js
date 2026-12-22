@@ -5,7 +5,7 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import * as SU from 'three/addons/utils/SkeletonUtils.js';
-const PS=+(localStorage.getItem('legend_ps')||1)||1;const PW=Math.round(760*PS),PH=Math.round(1140*PS),SC=.111/PS;
+const PS=+(localStorage.getItem('legend_ps')||1)||1;const PW=Math.round(648*PS),PH=Math.round(1000*PS),SC=.13/PS;
 const G={ready:false,failed:false};window.G3D=G;
 let hemi,sun,pitchMesh,composer,bloom,crowdTex=[],QL=1,fpsA=60,fpsN=0,renderer,scene,cam,gltf,baseMap,texCache={},pl=[],ballM,ballShadow,markerM,camPos=new THREE.Vector3(32,30,70),camLook=new THREE.Vector3(32,0,50),clock=new THREE.Clock(),rendered=false,curKey='';
 const cvs=document.getElementById('m3');
@@ -74,7 +74,7 @@ function makeQ(hex,av,num){
  const sh=new THREE.Mesh(new THREE.CircleGeometry(1.5,16),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.35,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.03;g.add(sh);
   return{g,mixer,A,q:true,rleg,hex,ang:0,run:A.Run,walk:A.Walk,la:null,ra:null,hairStyle:HAIR_STYLES[qStyle]}}
 const QV=new THREE.Vector3();const BAX=new THREE.Vector3(1,0,0);
-function qAnim(c,p,sp,dt){const A=c.A;let w={Idle:0,Walk:0,Jog:0,Run:0,Sprint:0,Victory:0,Roll:0,Defeat:0,RecieveHit:0,Kick:0,Pass:0,Skill:0,Tackle:0,Header:0,Throw:0,Jump:0,Dance:0,Bicycle:0};
+function qAnim(c,p,sp,dt){const A=c.A;let w={Idle:0,Walk:0,Jog:0,Run:0,Sprint:0,Victory:0,Roll:0,Defeat:0,RecieveHit:0,Kick:0,Pass:0,Skill:0,Tackle:0};
  const ov=(n,t0,ts,du)=>{const a=A[n];if(!a)return;c.ov=n;c.ovT=du;a.reset();a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;a.time=t0;a.timeScale=ts;a.play()};
  if(p.skT>0&&!c.skOn)ov('Skill',0,1.5,p.skDur||.55);c.skOn=p.skT>0;
  if(p.kk>.25&&!c.kkOn){if(p.kd===2)ov('Pass',0,1.45,.8);else ov('Kick',0,1.55,.85)}c.kkOn=p.kk>.05;
@@ -94,26 +94,23 @@ function qAnim(c,p,sp,dt){const A=c.A;let w={Idle:0,Walk:0,Jog:0,Run:0,Sprint:0,
  /* Gait clips are real Mixamo locomotion (walk 8da20730, jog 93bbfe34, run mocaprun01):
     chest up-vector stays within ~17deg of vertical for the whole clip. The old q*
     clips were all one tripping/falling take and must never be used for locomotion. */
- A.Idle&&(A.Idle.timeScale=1);A.Defeat&&(A.Defeat.timeScale=.6);A.Walk&&(A.Walk.timeScale=cl2(sp/15,.8,1.55));A.Jog&&(A.Jog.timeScale=cl2(sp/31,.85,1.5));
+ A.Idle&&(A.Idle.timeScale=.32);A.Defeat&&(A.Defeat.timeScale=.22);A.Walk&&(A.Walk.timeScale=cl2(sp/15,.8,1.55));A.Jog&&(A.Jog.timeScale=cl2(sp/31,.85,1.5));
  A.Run&&(A.Run.timeScale=cl2(sp/62,.8,1.35));A.Sprint&&(A.Sprint.timeScale=cl2(sp/62,.9,1.45));
  if(A.Roll)A.Roll.timeScale=1.45;
  c.mixer.update(dt);if(c.fbones&&c.fbones.length){c.g.updateMatrixWorld(true);let by=1e9;const v=QV;c.fbones.forEach(b=>{b.getWorldPosition(v);c.g.worldToLocal(v);if(v.y<by)by=v.y});const sole=by+G.rpK*c.sc;if(isFinite(sole)){const ty=cl2(c.o.position.y-sole,(c.baseY||0)-.3,(c.baseY||0)+.3);c.o.position.y+=(ty-c.o.position.y)*Math.min(1,dt*14)}}}
 
-/* v5 realistic legal moves: gf_* = GameplayFootball (Unlicense, via
-   soccerviewer MIT conversion), ua_* = Quaternius UAL (CC0), retargeted
-   onto this Mixamo skeleton into assets/p/clips.json. Old q* broken take removed. */
-const RMAP={Idle:'ua_idle',Walk:'ua_walk',Jog:'93bbfe34',Sprint:'mocaprun01',Run:'mocaprun01',Kick:'gf_kick',Pass:'gf_pass',Skill:'gf_dribble',Victory:'gf_celebrate',Defeat:'gf_sad',Roll:'gf_slide',RecieveHit:'gf_trip',Header:'gf_header',Throw:'gf_throw',Jump:'ua_jump',Dance:'ua_dance',Bicycle:'gf_bicycle'};
+const RMAP={Idle:'8da20730',Walk:'8da20730',Jog:'93bbfe34',Sprint:'93bbfe34',Run:'93bbfe34',Kick:'885b149d',Pass:'c573490f',Skill:'d8b03a7a',Victory:'b6d52770',Defeat:'8da20730',Roll:'qslide1',RecieveHit:'c40123a0'};
 function rClip(c,bones,rest){const tr=c.tr.map(t=>{const k=t.n.split('.');const b=bones[k[0].replace('mixamorig','')];if(!b)return null;
   if(k[1]==='position'){const v=new Float32Array(t.v.length);for(let i=0;i<v.length;i+=3){v[i]=rest[0];v[i+1]=t.v[i+1]*.01;v[i+2]=rest[2]}return new THREE.VectorKeyframeTrack(b+'.position',t.t,v)}
   return new THREE.QuaternionKeyframeTrack(b+'.quaternion',t.t,Float32Array.from(t.v))}).filter(Boolean);return new THREE.AnimationClip(c.id,c.dur,tr)}
 const FIXROT={'mocaprun01':-1,'885b149d':-1};/* Roll is the only slide source we have, but the take carries on into a face-down fall:
    cut it at 0.62s so a sliding tackle reads as a committed lunge and never lands flat. */
-const TRIMT={};/* gf_* clips are already trimmed action takes */
+const TRIMT={RecieveHit:.34,Roll:.72};
 function withTimeout(p,ms,label){return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error(label+' timeout')),ms))])}
 async function loadReal(){
  const attempt=()=>Promise.all([
   withTimeout(new Promise((res,rej)=>new GLTFLoader().load('assets/p/player_lo.gltf',res,undefined,rej)),20000,'player model'),
-  withTimeout(fetch('assets/p/clips.json?v=20261222-5').then(r=>{if(!r.ok)throw new Error('clips '+r.status);return r.json()}),20000,'clips')]);
+  withTimeout(fetch('assets/p/clips.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('clips '+r.status);return r.json()}),20000,'clips')]);
  let gl,cj;try{[gl,cj]=await attempt()}catch(e){console.warn('loadReal retry',e);[gl,cj]=await attempt()}
  const bones={};let hips=null;gl.scene.traverse(n=>{if(n.isBone){const k=n.name.replace(/^mixamorig5/,'').replace(/_\d+$/,'');bones[k]=n.name;if(k==='Hips')hips=n}});
  const rest=hips.position.toArray();const clips={};
@@ -324,26 +321,35 @@ function faceTex(base,seed,skinHex,hairHex,beard){
  const IR=['#4a3a2a','#5a4a34','#3a4a2e','#2e3a4a','#4a4a52','#5c4630','#3a2e26','#2a3a3a'];
  const iris=IR[seed%IR.length];
  const pt=(px,py)=>[(px-298)*sc+X0,(py-18)*sc+Y0];
+ /* per-player facial features: eye size and spacing, brow weight and height, mouth width and curve,
+    nose shadow. Seeded from the player seed so a player keeps the same face every match. */
+ let _sd=((seed||1)*2654435761)%2147483647;const frnd=()=>{_sd=(_sd*1103515245+12345)&0x7fffffff;return _sd/0x7fffffff};
+ const eyeS=2.75+frnd()*1.0, eyeDX=2.4+frnd()*1.5, eyeY=67.5+(frnd()-.5)*3;
+ const browT=.8+frnd()*.55, browY=56+(frnd()-.5)*4;
+ const mouthW=7+frnd()*4, mouthC=.016+frnd()*.028, mouthY=99+(frnd()-.5)*3.5;
+ const noseW=.9+frnd()*1.6, noseA=.06+frnd()*.10, noseSide=frnd()<.5?-1:1;
  x.save();
  /* brows */
- for(const bx of [366,402]){
+ for(const bx of [384-eyeDX,384+eyeDX]){
   for(let dx=-11;dx<=11;dx++){
-   const t=Math.abs(dx)/11,h=1.7*(1-0.5*t*t),cy=57-1.6*(1-t*t),a=Math.round(165*(1-0.30*t*t));
+   const t=Math.abs(dx)/11,h=1.7*browT*(1-0.5*t*t),cy=browY-1.6*(1-t*t),a=Math.round(165*(1-0.30*t*t));
    const [cx0,cy0]=pt(bx+dx,cy);
    x.fillStyle='rgba('+br+','+bgc+','+bb+','+(a/255).toFixed(3)+')';
    x.beginPath();x.ellipse(cx0,cy0,1.05*sc,h*sc,0,0,6.2832);x.fill();
   }
  }
+ /* nose ridge shadow */
+ {const nx=384+noseSide*1.2;const [na,nb]=pt(nx,66),[nc,nd]=pt(nx+0.6,91);x.strokeStyle='rgba(28,12,8,'+noseA.toFixed(3)+')';x.lineWidth=noseW*sc;x.lineCap='round';x.beginPath();x.moveTo(na,nb);x.lineTo(nc,nd);x.stroke()}
  /* eyes */
- for(const ex of [366,402]){
-  const [ax,ay]=pt(ex,68);
-  x.fillStyle=iris;x.beginPath();x.ellipse(ax,ay,3.4*sc,3.4*sc,0,0,6.2832);x.fill();
-  x.fillStyle='#120e0a';x.beginPath();x.ellipse(ax,ay,1.6*sc,1.6*sc,0,0,6.2832);x.fill();
-  x.fillStyle='rgba(255,255,255,.22)';x.beginPath();x.ellipse(ax-1.0*sc,ay-1.4*sc,1.0*sc,1.0*sc,0,0,6.2832);x.fill();
+ for(const ex of [384-eyeDX,384+eyeDX]){
+  const [ax,ay]=pt(ex,eyeY);
+  x.fillStyle=iris;x.beginPath();x.ellipse(ax,ay,eyeS*sc,eyeS*sc,0,0,6.2832);x.fill();
+  x.fillStyle='#120e0a';x.beginPath();x.ellipse(ax,ay,eyeS*0.47*sc,eyeS*0.47*sc,0,0,6.2832);x.fill();
+  x.fillStyle='rgba(255,255,255,.22)';x.beginPath();x.ellipse(ax-eyeS*0.3*sc,ay-eyeS*0.42*sc,eyeS*0.3*sc,eyeS*0.3*sc,0,0,6.2832);x.fill();
  }
  /* mouth */
- for(let dx=-9;dx<=9;dx++){
-  const cy=100+0.028*dx*dx;const [mx,my]=pt(384+dx,cy);
+ for(let dx=-mouthW;dx<=mouthW;dx+=0.6){
+  const cy=mouthY+mouthC*dx*dx;const [mx,my]=pt(384+dx,cy);
   x.fillStyle='rgba(112,60,54,.72)';x.beginPath();x.ellipse(mx,my,0.75*sc,0.75*sc,0,0,6.2832);x.fill();
  }
  x.restore();
@@ -357,7 +363,7 @@ function makeR(hex,av,num){
  const kN=(G._n=(G._n||0)+1);const boot=['#151515','#f2f2f2','#ff5a1f','#19c3ff','#c6ff3d','#ff2e88','#ffd21a','#7a2bff'][(kN*3)%8];
  const flat=(c,r)=>new THREE.MeshStandardMaterial({color:c,roughness:r||.8,metalness:0});
  const SKIN=['#f7dcc1','#f0cfae','#e8c09a','#dcaa80','#cd9670','#bb8058','#a86b45','#8f5734','#774527','#5e3a22'];
- const HAIRC=['#100c0a','#1b1512','#2e2118','#100c0a','#4a3423','#7a5230','#2e2118','#a83c1e','#b98b4e','#4a3423','#e3d3a8','#8a8a8a','#1b1512','#7a5230','#2456c8','#c82e7a'];
+ const HAIRC=['#100c0a','#1b1512','#2e2118','#100c0a','#4a3423','#7a5230','#2e2118','#a83c1e','#b98b4e','#4a3423','#e3d3a8','#8a8a8a','#1b1512','#7a5230','#2b2018','#5a3a22'];
  const skinHex=(av&&av.skin)?av.skin:SKIN[(kN*7+((kN>>3)*3))%SKIN.length];const tone=new THREE.Color(skinHex);
  const hcol=(av&&av.hair)?av.hair:HAIRC[(kN*7+5)%HAIRC.length];
  // per-player body proportions: not every player has the same limb lengths
@@ -375,17 +381,19 @@ function makeR(hex,av,num){
  const beard=av?!!av.beard:(kN*7)%5<2;let hairMesh=null;
  o.traverse(n=>{if(!n.isMesh)return;n.frustumCulled=false;n.castShadow=QL>=1;const RN={Object_8:'Body',Object_10:'Lash',Object_12:'Hair',Object_14:'Shirt',Object_16:'Shoes',Object_18:'Shorts',Object_20:'Socks'};const own=RN[n.name]||n.name;
   if(/Shirt/.test(own)){n.material=flat(0xffffff,.72);n.material.map=kitTexture(hex,n.geometry);
-   /* collar: a thin ring sitting on the shirt's own neck opening, parented to Spine2 so it moves with the torso */
-   try{const pa=n.geometry.attributes.position;let maxY=-9;for(let i=0;i<pa.count;i++){const y=pa.getY(i);if(y>maxY)maxY=y}
-    let cx=0,cz=0,cn=0;for(let i=0;i<pa.count;i++){if(pa.getY(i)<maxY-.055)continue;cx+=pa.getX(i);cz+=pa.getZ(i);cn++}
-    if(cn){cx/=cn;cz/=cn;o.updateMatrixWorld(true);const wp=new THREE.Vector3(cx,maxY-.03,cz);n.localToWorld(wp);
-     let sp=null;o.traverse(b=>{if(b.isBone&&/Spine2_/.test(b.name))sp=b});
-     if(sp){const ws=new THREE.Vector3();sp.getWorldScale(ws);const R=.115;
-      const cm=new THREE.Mesh(new THREE.TorusGeometry(1,.17,6,20),new THREE.MeshStandardMaterial({color:L>.62?'#16203a':'#101728',roughness:.75}));
-      cm.scale.set(R/Math.abs(ws.x),R/Math.abs(ws.y),R/Math.abs(ws.z));
-      const bq=new THREE.Quaternion();sp.getWorldQuaternion(bq);
-      cm.quaternion.copy(bq.clone().invert()).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI/2,0,0)));
-      cm.position.copy(sp.worldToLocal(wp.clone()));cm.castShadow=false;sp.add(cm)}}
+   /* collar: a ring built from the shirt's own neck opening, in the model's local space
+      so it sits exactly on the neckline and turns with the body */
+   try{const pa=n.geometry.attributes.position;let maxY=-9;
+    for(let i=0;i<pa.count;i++){const y=pa.getY(i);if(y>maxY)maxY=y}
+    let cx=0,cz=0,cn=0;
+    for(let i=0;i<pa.count;i++){if(pa.getY(i)<maxY-.055)continue;cx+=pa.getX(i);cz+=pa.getZ(i);cn++}
+    if(cn){cx/=cn;cz/=cn;let rr=0;
+     for(let i=0;i<pa.count;i++){if(pa.getY(i)<maxY-.055)continue;const d=Math.hypot(pa.getX(i)-cx,pa.getZ(i)-cz);if(d>rr)rr=d}
+     const vC=new THREE.Vector3(cx,maxY,cz),vE=new THREE.Vector3(cx+rr,maxY,cz);
+     n.localToWorld(vC);n.localToWorld(vE);const Rw=vC.distanceTo(vE);o.worldToLocal(vC);
+     const R=Math.max(.072,Rw*1.02),H=.06;
+     const cm=new THREE.Mesh(new THREE.CylinderGeometry(R,R*1.05,H,26,1,true),new THREE.MeshStandardMaterial({color:L>.62?'#16203a':'#e8b94a',roughness:.7,side:THREE.DoubleSide}));
+     cm.position.set(vC.x,vC.y+H*.35,vC.z);cm.castShadow=false;o.add(cm)}
    }catch(e){}
   }else if(/Shorts/.test(own))n.material=flat(L>.62?'#16203a':new THREE.Color(hex).multiplyScalar(.78).getHex(),.85);else if(/Socks/.test(own)){n.material=flat(hex,.85)}else if(/Shoes/.test(own)){n.material=flat(boot,.28);n.material.emissive=new THREE.Color(boot).multiplyScalar(.34)}
   else{n.material=n.material.clone();if(/Body/.test(own)){n.material.color.copy(tone).lerp(new THREE.Color(1,1,1),.10);n.material.roughness=.58;try{const om=n.material.map,bm=om&&om.image;if(bm&&bm.width&&bm.width>8){const ft=faceTex(bm,(kN*37+(num||0)*11)%997,skinHex,hcol,beard);ft.flipY=om.flipY;ft.wrapS=om.wrapS;ft.wrapT=om.wrapT;ft.offset.copy(om.offset);ft.repeat.copy(om.repeat);n.material.map=ft;n.material.needsUpdate=true}}catch(e){console.warn('face',e)}}if(/Lash/.test(own)){n.material.color.set(hcol).multiplyScalar(.45)}if(/Hair/.test(own)){hairMesh=n;n.material.color.set(hcol);n.material.roughness=.92;n.visible=hst<2;if(hst<2)styleHairMesh(n,hst)}}});
