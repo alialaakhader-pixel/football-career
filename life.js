@@ -116,12 +116,29 @@
     state.postsToday = clamp(s.postsToday || 0, 0, 99);
     state.lastAdWeek = clamp(s.lastAdWeek != null ? s.lastAdWeek : -1, -1, 999);
     state.missionsWeek = clamp(s.missionsWeek || 0, 0, 999);
-    state.money = Math.max(0, +(s.money || 0));
-    state.xp = Math.max(0, +(s.xp || 0));
-    state.followers = Math.max(0, +(s.followers || 1200));
-    state.log = Array.isArray(s.log) ? s.log.slice(-40) : [];
-    state.posts = Array.isArray(s.posts) ? s.posts.slice(-30) : [];
-    state.missions = Array.isArray(s.missions) ? s.missions : [];
+    /* v11: a corrupt/imported save ("money":"abc") made money/xp/followers NaN,
+       which then poisoned every check (a.money > NaN is false = free activities)
+       and every later save. Finite-or-default, like the stats above. */
+    var num = function (v, d) { v = +v; return isFinite(v) ? Math.max(0, v) : d; };
+    state.money = num(s.money, 25000);
+    state.xp = num(s.xp, 0);
+    state.followers = num(s.followers, 1200);
+    state.log = Array.isArray(s.log) ? s.log.filter(function (x) { return x && typeof x === 'object'; }).slice(-40) : [];
+    state.posts = Array.isArray(s.posts) ? s.posts.filter(function (x) { return x && typeof x === 'object'; }).slice(-30) : [];
+    /* v11: missions were trusted blindly — one entry without need/reward crashed
+       missionTick/claim and the missions tab. Keep only well-formed entries and
+       normalise done/ready so progress can never be NaN. */
+    state.missions = (Array.isArray(s.missions) ? s.missions : []).filter(function (m) {
+      return m && typeof m === 'object' && m.need && typeof m.need === 'object' &&
+        m.reward && typeof m.reward === 'object' && typeof m.text === 'string';
+    }).map(function (m) {
+      var times = Math.max(1, Math.floor(+m.need.times) || 1);
+      m.need.times = times;
+      m.done = Math.max(0, Math.min(times, Math.floor(+m.done) || 0));
+      m.claimed = !!m.claimed;
+      m.ready = !m.claimed && m.done >= times;
+      return m;
+    });
   })();
 
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
@@ -149,6 +166,7 @@
     apply(a.eff);
     state.xp += a.xp || 0;
     state.log.push({ d: state.day, id: id });
+    if (state.log.length > 40) state.log = state.log.slice(-40); /* v11: was trimmed only on load — a long session bloated the save */
     missionTick('act', id);
     save();
     return { ok: true, activity: a, stats: state.stats };
@@ -170,6 +188,7 @@
     apply(t.eff);
     state.followers += Math.round(reach * 0.05);
     state.posts.push({ type: t.id, text: String(text || '').slice(0, 140), reach: reach, replies: replies, week: state.week });
+    if (state.posts.length > 30) state.posts = state.posts.slice(-30); /* v11: same unbounded growth as log */
     missionTick('post', t.tone);
     save();
     return { ok: true, reach: reach, replies: replies, stats: state.stats };
@@ -190,7 +209,7 @@
 
   function missionTick(kind, value) {
     (state.missions || []).forEach(function (m) {
-      if (m.claimed) return;
+      if (!m || !m.need || m.claimed) return; /* v11: state() hands out the live object; never trust its shape here */
       if (m.need.act && kind === 'act' && m.need.act === value) m.done = Math.min(m.need.times, m.done + 1);
       if (m.need.post && kind === 'post' && m.need.post === value) m.done = Math.min(m.need.times, m.done + 1);
       if (m.done >= (m.need.times || 1)) m.ready = true;
@@ -218,6 +237,14 @@
     STATS: STATS, ACTIVITIES: ACTIVITIES, MISSION_POOL: MISSION_POOL, POST_TYPES: POST_TYPES,
     state: function () { return state; },
     act: act, post: post, claim: claim, rollMissions: rollMissions, nextDay: nextDay,
-    reset: function () { try { localStorage.removeItem(KEY); } catch (e) {} }
+    /* v11: reset only deleted the key — the in-memory state survived and the
+       next act/post/save() wrote the "reset" career straight back. */
+    reset: function () {
+      try { localStorage.removeItem(KEY); } catch (e) {}
+      state.day = 1; state.week = 1; state.hoursLeft = 10; state.postsToday = 0;
+      state.lastAdWeek = -1; state.missionsWeek = 0; state.money = 25000; state.xp = 0;
+      state.followers = 1200; state.log = []; state.missions = []; state.posts = [];
+      state.stats = { fitness: 78, sharpness: 70, fatigue: 20, morale: 68, popularity: 12, fanRel: 45, mediaRel: 50 };
+    }
   };
 })();

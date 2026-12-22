@@ -115,7 +115,7 @@ function start(opts){
  busy=true;
  const s=QS();
  const root=document.createElement('div');root.id='pc11';
- const _ltc=document.createElement('style');_ltc.textContent=".lt3{position:absolute;left:18px;bottom:74px;display:flex;align-items:center;gap:10px;z-index:3;pointer-events:none;background:linear-gradient(90deg,rgba(6,14,30,.92),rgba(6,14,30,.35));border-left:4px solid #ffd23f;border-radius:6px;padding:7px 14px 7px 10px;box-shadow:0 6px 20px #0008}\n.lt3 b{color:#fff;font-size:15px;letter-spacing:.2px}\n.lt3 i{color:#ffd23f;font-style:normal;font-size:12px;opacity:.95}\n@media (max-width:520px){.lt3{bottom:64px;left:10px;padding:5px 10px}.lt3 b{font-size:13px}.lt3 i{font-size:11px}}";document.head.appendChild(_ltc);
+ const _ltc=document.createElement('style');_ltc.id='pc11ltc';_ltc.textContent=".lt3{position:absolute;left:18px;bottom:74px;display:flex;align-items:center;gap:10px;z-index:3;pointer-events:none;background:linear-gradient(90deg,rgba(6,14,30,.92),rgba(6,14,30,.35));border-left:4px solid #ffd23f;border-radius:6px;padding:7px 14px 7px 10px;box-shadow:0 6px 20px #0008}\n.lt3 b{color:#fff;font-size:15px;letter-spacing:.2px}\n.lt3 i{color:#ffd23f;font-style:normal;font-size:12px;opacity:.95}\n@media (max-width:520px){.lt3{bottom:64px;left:10px;padding:5px 10px}.lt3 b{font-size:13px}.lt3 i{font-size:11px}}";document.head.appendChild(_ltc);
  root.innerHTML='<div class="bar"><div>مؤتمر صحفي — '+esc(clubName())+'</div><div><button class="skip" id="sk11">تخطي</button></div></div><div class="flash"></div><div class="dlg"></div><div class="lt3"><b id="lt3n"></b><i id="lt3c"></i></div><div class="ld">جاري تجهيز المؤتمر الصحفي...</div>';
  document.body.appendChild(root);
  try{const _n=root.querySelector('#lt3n'),_c=root.querySelector('#lt3c');const _nm=(opts&&opts.name)||(s&&s.name)||'';if(_n)_n.textContent=_nm;if(_c)_c.textContent=clubName();}catch(e){}
@@ -133,6 +133,7 @@ function start(opts){
   /* v10: debug hooks retained the whole scene/renderer after close */
   ['__pcNear','__pcHandAxes','__pcTryArms','__pcHands','__pcSetRaw','__pcSuit','__pcDiag','__pcHeads','__pcSnap','__pcSetView','__pcAuto','__pcView','__pcCam','__pcIdle','__pcJ','__pc11Shots','__pcShotN','__pc11Suit'].forEach(k=>{try{delete window[k]}catch(e){window[k]=null}});
   try{if(renderer){renderer.dispose();renderer.forceContextLoss();renderer=null}}catch(e){}
+  try{const _s=document.getElementById('pc11ltc');if(_s)_s.remove()}catch(e){} /* v11: name-bar style was appended per conference and never removed */
   root.remove();busy=false;then&&then()};
  root.querySelector('#sk11').onclick=()=>close(opts&&opts.done);
  Promise.all([import('three'),import('three/addons/loaders/GLTFLoader.js'),import('three/addons/libs/meshopt_decoder.module.js'),import('three/addons/loaders/KTX2Loader.js'),import('three/addons/utils/SkeletonUtils.js')]).then(async([T,G,MK,KX,SU])=>{
@@ -374,12 +375,14 @@ function start(opts){
   jHeads.forEach((h,i)=>{shots.push({p:[h.x+(i%2?-0.35:0.35),h.y+.06,-0.25],l:[h.x,h.y,h.z],fov:32})});
   window.__pc11Shots=shots;
   let last=performance.now();
+  /* v11: reusable temps — the loop allocated ~30 Vector3/Quaternion/Euler per frame (GC hitches on tablet) */
+  const _Y=new THREE.Vector3(0,1,0),_XA=new THREE.Vector3(1,0,0),_q=new THREE.Quaternion(),_e=new THREE.Euler(),_tp=new THREE.Vector3(),_tl=new THREE.Vector3();
   function loop(){
    raf=requestAnimationFrame(loop);const now=performance.now();const dt=Math.min(.05,(now-last)/1000);last=now;shotT+=dt;
    const tI=now/1000;
    if(window.__pcIdle){const I=window.__pcIdle,B=I.B,bse=I.base;
-    const rot=(k,ax,an)=>{const b=B[k];if(!b||!bse[k])return;b.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(ax,an))};
-    const Y=new THREE.Vector3(0,1,0),XA=new THREE.Vector3(1,0,0);
+    const rot=(k,ax,an)=>{const b=B[k];if(!b||!bse[k])return;b.quaternion.multiply(_q.setFromAxisAngle(ax,an))};
+    const Y=_Y,XA=_XA;
     ['Head','Neck','Spine','Spine1','Spine2','LeftArm','RightArm','LeftForeArm','RightForeArm'].forEach(k=>{if(B[k]&&bse[k])B[k].quaternion.copy(bse[k])});
     rot('Head',Y,0.085*Math.sin(tI*0.52)+0.030*Math.sin(tI*1.73));
     rot('Head',XA,0.040*Math.sin(tI*0.77+1.2));
@@ -392,13 +395,14 @@ function start(opts){
     rot('RightForeArm',XA,0.030*Math.sin(tI*0.63+2.6));
    }
    for(const p of ppl){const t=now/1000;
-    for(const sv of p.sway){const e=new THREE.Euler(.016*Math.sin(t*.8),0,.010*Math.sin(t*.5),'XYZ');sv.b.quaternion.copy(sv.q).multiply(new THREE.Quaternion().setFromEuler(e))}}
+    _e.set(.016*Math.sin(t*.8),0,.010*Math.sin(t*.5));_q.setFromEuler(_e);
+    for(const sv of p.sway){sv.b.quaternion.copy(sv.q).multiply(_q)}}
    if(auto){viewT+=dt;if(viewT>5.5){viewT=0;viewI=(viewI+1)%VIEWS.length}}
    const vv=VIEWS[viewI];
    if(vv.fov&&Math.abs(cam.fov-vv.fov)>0.01){cam.fov+=(vv.fov-cam.fov)*Math.min(1,dt*3);cam.updateProjectionMatrix()}
-   const tp=new THREE.Vector3(vv.p[0]+Math.sin(tI/2.5)*0.10,vv.p[1],vv.p[2]);
+   const tp=_tp.set(vv.p[0]+Math.sin(tI/2.5)*0.10,vv.p[1],vv.p[2]);
    cam.position.lerp(tp,1-Math.exp(-dt*1.5));
-   const tl=new THREE.Vector3(vv.l[0]+dragX,vv.l[1]+dragY,vv.l[2]);
+   const tl=_tl.set(vv.l[0]+dragX,vv.l[1]+dragY,vv.l[2]);
    lookV.lerp(tl,1-Math.exp(-dt*3));
    cam.lookAt(lookV);
    flashL.intensity*=Math.pow(0.001,dt*3);
@@ -412,8 +416,11 @@ function start(opts){
   const ld=root.querySelector('.ld');if(ld)ld.remove();
   ask();
  }).catch(e=>{window.__pc11Err=String(e&&e.message||e);const d=root.querySelector('.ld');if(d)d.textContent='تعذّر تحميل المؤتمر';setTimeout(()=>close(opts&&opts.done),1500)});
+ const _qs=(opts&&Array.isArray(opts.questions)&&opts.questions.length&&
+   opts.questions.every(q=>q&&typeof q.q==='string'&&Array.isArray(q.a)&&q.a.length&&
+     q.a.every(a=>Array.isArray(a)&&typeof a[0]==='string')))?opts.questions:QS_TXT;
  function ask(){
-  const q=(opts&&Array.isArray(opts.questions)&&opts.questions.length?opts.questions:QS_TXT)[idx];if(!q){summary();return}
+  const q=_qs[idx];if(!q){summary();return} /* v11: one malformed question used to throw inside the click handler and wedge the conference */
   shot=idx===0?0:1+((idx-1)%Math.max(1,(window.__pcShotN||4)-1));shotT=0;
   const NM={lead:'قيادي',hot:'حاد المزاج',calm:'هادي',conf:'واثق',amb:'طموح',hum:'متواضع'};
   const dlg=root.querySelector('.dlg');
@@ -427,16 +434,21 @@ function start(opts){
    idx++;shot++;shotT=0;ask();
   });
  }
+ let _summarized=false;
  function summary(){
+  if(_summarized)return;_summarized=true; /* v11: a second summary() re-applied xp/fame/board */
   shot=1;shotT=0;
   const s=QS();
   try{
    if(s){
-    s.xp=(s.xp||0)+tot.xp;
-    s.fame=Math.max(0,(s.fame||0)+Math.max(-3,Math.min(4,Math.round((tot.media+tot.fans)/2))));
-    s.morale=Math.max(0,Math.min(100,(s.morale==null?50:s.morale)+tot.morale));
-    if(s.media==null)s.media=50;s.media=Math.max(0,Math.min(100,s.media+tot.media));
-    if(s.board==null)s.board=50;s.board=Math.max(0,Math.min(100,s.board+tot.board));
+    /* v11: NaN in the save (xp/morale/media/board) propagated forever through
+       Math.max/min. Finite-or-default for every field touched here. */
+    const _n=(v,d)=>{v=+v;return Number.isFinite(v)?v:d};
+    s.xp=_n(s.xp,0)+tot.xp;
+    s.fame=Math.max(0,_n(s.fame,0)+Math.max(-3,Math.min(4,Math.round((tot.media+tot.fans)/2))));
+    s.morale=Math.max(0,Math.min(100,_n(s.morale,50)+tot.morale));
+    s.media=Math.max(0,Math.min(100,_n(s.media,50)+tot.media));
+    s.board=Math.max(0,Math.min(100,_n(s.board,50)+tot.board));
     if(typeof save==='function')save();
    }
   }catch(e){}

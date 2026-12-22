@@ -218,6 +218,7 @@ function ensureUI(){
 let weather='flood';try{weather=localStorage.getItem('el6_weather')||'flood'}catch(e){}
 if(!WEATHER[weather])weather='flood';
 const replay=makeReplay(70);let prevSc=null,replayAt=0,lastFrameAt=0;
+let _wxKey='';
 function applyWeatherLook(){
  const mo=document.getElementById('mo');if(!mo)return;
  let ov=document.getElementById('fplusWeather');
@@ -225,7 +226,13 @@ function applyWeatherLook(){
   ov.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4';
   mo.appendChild(ov);}
  const W=mo.clientWidth||800,H=mo.clientHeight||450;
- if(ov.width!==W){ov.width=W;ov.height=H;}
+ /* v11: this ran every 33ms tick — full-canvas clear + gradient/110 rain
+    strokes even for static weather and in menus. Redraw only on change;
+    rain animates at ~15fps, which reads the same. */
+ const _k=weather+'|'+W+'x'+H+'|'+(weather==='rain'&&!reduced?Math.floor(performance.now()/66):0);
+ if(_k===_wxKey&&ov.width===W&&ov.height===H)return;
+ _wxKey=_k;
+ if(ov.width!==W||ov.height!==H){ov.width=W;ov.height=H;}
  const c=ov.getContext('2d');c.clearRect(0,0,W,H);
  if(weather==='evening'){const g=c.createLinearGradient(0,0,0,H);
   g.addColorStop(0,'rgba(255,140,60,.20)');g.addColorStop(.6,'rgba(255,90,40,.05)');
@@ -258,7 +265,7 @@ function ensureWeatherBtn(){
  applyWeatherLook();}
 function showReplay(team){
  const mo=document.getElementById('mo');const frames=replay.frames();
- if(!mo||frames.length<8)return;
+ if(!mo||!mo.classList.contains('show')||frames.length<8)return; /* v11: goal replay could pop over the post-match screens */
  let ov=document.getElementById('fplusReplay');
  if(ov)ov.remove();
  ov=document.createElement('div');ov.id='fplusReplay';
@@ -304,6 +311,13 @@ function fixBallLook(){
 }
 function tick(){
  try{
+  /* v11: no match on screen = no work. The loop used to build UI, redraw
+     weather and scan players behind every menu at 30fps. */
+  const _mo=document.getElementById('mo');
+  if(!_mo||!_mo.classList.contains('show')){
+   if(tick._was){tick._was=false;replay.clear();prevSc=null;lastOwn=null;_wxKey='';} /* v11: no stale replay frames/score leaking into the next match */
+   return;}
+  tick._was=true;
   ensureUI();ensureWeatherBtn();fixBallLook();
   const M=window.__M&&window.__M();if(!M||!M.ball)return;
   const B=M.ball,now=performance.now();
@@ -340,14 +354,19 @@ function loop(t){requestAnimationFrame(loop);
  if(t-lastT<33)return;lastT=t;tick();}
 requestAnimationFrame(loop);
 /* press conference: your player front and centre, camera flashes */
+let _pbRaw=null,_pbName='لاعبك';
 function pressBadge(){
  try{
+  if(document.hidden)return;
+  const els=document.querySelectorAll('.pp-wall,.pp-bar,[class*="press"]');
+  if(!els.length)return; /* v11: was JSON-parsing the whole career save every 900ms forever, press screen or not */
   let name='لاعبك';
   try{const raw=localStorage.getItem('legend_career_v1')||
    localStorage.getItem('lc_save')||'';
-   const o=raw?JSON.parse(raw):null;if(o&&o.name)name=o.name;}catch(e){}
+   if(raw===_pbRaw)name=_pbName;
+   else{_pbRaw=raw;const o=raw?JSON.parse(raw):null;name=(o&&o.name)||'لاعبك';_pbName=name;}}catch(e){}
   if(window.AVATAR&&window.AVATAR.name)name=window.AVATAR.name;
-  document.querySelectorAll('.pp-wall,.pp-bar,[class*="press"]').forEach(el=>{
+  els.forEach(el=>{
    if(el.querySelector&&!el.querySelector('.fplus-press')){
     const d=document.createElement('div');d.className='fplus-press';
     d.style.cssText='position:absolute;left:50%;top:12px;transform:translateX(-50%);'+

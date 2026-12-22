@@ -7,7 +7,9 @@
    back to the pre-import snapshot instead of leaving a half-written save. */
 (function(){
 const BAK='legend_bak_prev';
-const OWN=/^(legend_|el6_|lc_)/;
+/* v11: life.html stores its world under el6life_v1 (no underscore after el6),
+   so the old regex silently dropped that whole world from every export/import. */
+const OWN=/^(legend_|el6_|el6life_v1$|lc_)/;
 const own=k=>!!k&&OWN.test(k)&&k!==BAK;
 function snap(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(own(k))o[k]=localStorage.getItem(k)}return o}
 function pack(){return JSON.stringify({app:'masirat-najm',fmt:2,ts:Date.now(),ver:window.__V||'',data:snap()})}
@@ -41,7 +43,11 @@ function apply(txt){let j;try{j=JSON.parse(txt)}catch(e){return msg('الملف 
  try{localStorage.setItem(BAK,JSON.stringify(prev))}catch(e){return msg('لا توجد مساحة كافية لنسخة التراجع — الاستيراد ملغي')}
  if(!replaceAll(data,prev))return msg('تعذّر الاستيراد (مساحة التخزين) — تقدمك الحالي كما هو');
  msg('تم الاستيراد ✔ جارٍ إعادة التشغيل');setTimeout(()=>location.reload(),900)}
-function file(inp){const f=inp.files&&inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>apply(String(r.result));r.readAsText(f);inp.value=''}
+function file(inp){const f=inp.files&&inp.files[0];if(!f)return;
+ /* v11: no size gate — picking a huge file froze the tab reading it as text,
+    and a read error was silent. Save files are capped at 4MB in apply(). */
+ if(f.size>5*1024*1024){inp.value='';return msg('ملف الحفظ كبير بشكل غير طبيعي')}
+ const r=new FileReader();r.onload=()=>apply(String(r.result));r.onerror=()=>msg('تعذّرت قراءة الملف');r.readAsText(f);inp.value=''}
 function paste(){const t=document.getElementById('sioTxt');if(t&&t.value.trim())apply(t.value.trim());else msg('الصق نص الحفظ أولاً')}
 function undo(){const b=localStorage.getItem(BAK);if(!b)return msg('لا توجد نسخة سابقة');if(!confirm('التراجع إلى التقدم قبل آخر استيراد؟'))return;
  let o;try{o=JSON.parse(b)}catch(e){return msg('تعذر التراجع')}

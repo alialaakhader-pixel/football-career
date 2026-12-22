@@ -59,3 +59,59 @@ goal Kinoton #348978, cheer FoolBoyMedia #397434, groan ShangusBurger #763880,
 ooh noah0189 #264499, applause cognito perceptu #57587, whistle_long
 SpliceSound #218318, whistle_short Rosa-Orenes256 #538422, kick1 musita182
 #261267, kick2 bittermelonheart #555042.
+v11 faces/hair — third-party assets (append to stage CREDITS.txt on merge)
+
+READY-MADE HAIR + BEARD (baked into g3d.js as BAKED_HAIR, ~94KB base64):
+  Hair_Buzzed, Hair_SimpleParted, Hair_Long, Hair_Buns, Hair_Beard
+  Author: Quaternius — Universal Base Characters [Standard] pack
+  Licence: CC0 1.0 Universal (public domain dedication),
+           https://creativecommons.org/publicdomain/zero/1.0/
+  Pack page: https://quaternius.com/packs/universalbasecharacters.html
+             (free Standard tier via https://quaternius.itch.io/universal-base-characters)
+  File actually downloaded 2026-12-22: hair.glb (590,688 bytes,
+  sha256 fe4d3609a52e157ce821c82f45f87d0128edcee520e56618d66831c8c6348283)
+  from Open Clutch XI, which redistributes the same CC0 pack content:
+  https://raw.githubusercontent.com/chrisguindon/open-clutch-xi/main/public/assets/hair.glb
+  Licence record downloaded with it:
+  https://raw.githubusercontent.com/chrisguindon/open-clutch-xi/main/docs/governance/third-party-assets.md
+  (kept in v11-faces/licenses/; it lists hair.glb/player.glb/player_f.glb
+  as Quaternius CC0 1.0). No Open Clutch code was used (its code is
+  EPL-2.0; only the CC0 asset files were taken).
+  Processing (tools/bake-hair.mjs): meshopt decode, decimation
+  830-3284 -> 750-1300 triangles, alignment to our head frame,
+  int16/int8 quantization. Geometry only; hair colour is ours per player.
+
+READY-MADE FACE DETAIL (baked into g3d.js as FACE_PATCH_B64, 15KB atlas):
+  8 MakeHuman Community male skin faces, face-cropped and warped onto
+  our body map's face island (tools/bake-face-patches.py):
+  Young/Middleage/Old Caucasian Male, Young Asian Male,
+  Young/Middleage African Male (wolgade); Light Skin Male Freckles
+  (MargaretToigo); Old Eurasian Male (OnlyTheGhosts).
+  Licence: CC0 1.0 per each asset's record in the community asset index
+  (https://files.makehumancommunity.org/sites/default/files/assets.json,
+  downloaded 2026-12-22; selected records kept in
+  licenses/makehuman-selected-assets.json, .mhmat descriptors alongside,
+  none carries a contrary licence line). Pack page:
+  https://static.makehumancommunity.org/assets/assetpacks/skins02.html
+  Only face crops are kept/shipped; full-body source textures were
+  downloaded to a scratch folder and not retained. Aksel skin (Mindfront,
+  CC0) was downloaded and rejected for an eye artefact; the Slavic beard
+  skin has no diffuse file in the index. The 76MB skins02 zip was not
+  needed once individual files were fetched from the index.
+
+EVALUATED, DOWNLOADED, NOT SHIPPED:
+  player.glb / player_f.glb (same Quaternius CC0 pack via Open Clutch,
+  sha256 678bb353... / 0644bac5...): bodies on a 65-joint UE-style rig,
+  not our Mixamo rig, and a single stylized painted face texture —
+  weaker than our photographic body map. Kept in downloads/ for
+  reference; no part of them is in g3d.js.
+  Kenney (CC0): character packs are blocky/stylized, incompatible with
+  the realistic player; download page also unreachable from here.
+  Poly Haven (CC0): checked the model catalogue API 2026-12-22 —
+  no human head/face/hair model (only marble_bust_01, a statue).
+  MakeHuman hair01/system packs (228MB/281MB) not downloaded:
+  too heavy for the value; Quaternius hair already covers the styles.
+
+NOT USED: any EA/FC extracted asset, any commercial-game asset, any
+real player's likeness. Faces are procedural variation over the game's
+existing body map plus the CC0 hair/beard geometry above.

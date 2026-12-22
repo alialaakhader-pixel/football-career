@@ -230,7 +230,16 @@
       if (!LIFE_UI_ON) return;
       var app = document.getElementById('app');
       if (!app) return;
-      if (document.getElementById('hyEntry') || document.getElementById('hyPanel')) return;
+      /* v11: the entry card was created once and never refreshed — after a life
+         session it kept showing the old hours/fatigue until the hub re-rendered. */
+      var ex = document.getElementById('hyEntry') || document.getElementById('hyPanel');
+      if (ex) {
+        var hrs2 = st.hoursLeft, fat2 = Math.round(st.stats.fatigue);
+        var hm = ex.querySelector('.hm') || ex.querySelector('.ob span');
+        if (hm) hm.textContent = 'يومك خارج الملعب • الوقت المتاح اليوم ' + hrs2 + ' ساعات' + (fat2 >= 60 ? ' • إرهاق مرتفع ' + fat2 : '');
+        var pr = ex.querySelector('.pr i'); if (pr) pr.style.width = fat2 + '%';
+        return;
+      }
       if (!(document.getElementById('slots2') || app.querySelector('.fxs'))) return;   /* hub only */
       var hero = app.querySelector('.card.hero');
       if (hero && hero.parentNode === app) { app.insertBefore(entryCard(), hero.nextSibling); return; }

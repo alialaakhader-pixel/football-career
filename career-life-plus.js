@@ -19,16 +19,49 @@
   try {
     s = Object.assign({}, base, JSON.parse(localStorage.getItem(K) || '{}'));
     s.skills = Object.assign({}, base.skills, s.skills || {});
-    s.done = Array.isArray(s.done) ? s.done : []; s.log = Array.isArray(s.log) ? s.log : [];
-    s.offers = Array.isArray(s.offers) ? s.offers.filter(o => o && typeof o === 'object') : [];
-    s.goals = Array.isArray(s.goals) ? s.goals.filter(g => g && g.id && g.target) : [];
+    s.done = Array.isArray(s.done) ? s.done.filter(x => typeof x === 'string') : [];
+    s.log = Array.isArray(s.log) ? s.log.filter(x => typeof x === 'string').slice(0, 35) : [];
+    /* v11: offers/goals/sponsor/pendingEvent were only shape-checked at the top
+       level — a corrupt or shared save (salary:"x", goal without cur/reward,
+       pendingEvent without a[]) turned money NaN, made goals claimable for free,
+       or crashed render() on open. Normalise every field the code arithmeticises. */
+    const num = (v, d) => { v = +v; return Number.isFinite(v) ? v : d; };
+    s.offers = (Array.isArray(s.offers) ? s.offers : [])
+      .filter(o => o && typeof o === 'object' && typeof o.club === 'string')
+      .map(o => ({ club: o.club.slice(0, 60), salary: Math.max(0, num(o.salary, 0)),
+        bonus: Math.max(0, num(o.bonus, 0)),
+        expiresWeek: o.expiresWeek == null ? null : Math.max(0, Math.floor(num(o.expiresWeek, 0))),
+        countered: !!o.countered })).slice(-4);
+    s.goals = (Array.isArray(s.goals) ? s.goals : [])
+      .filter(g => g && typeof g === 'object' && g.id && typeof g.t === 'string')
+      .map(g => { const target = Math.max(1, Math.floor(num(g.target, 1)));
+        return { id: String(g.id), kind: String(g.kind || ''), t: g.t.slice(0, 120), target,
+          cur: C(Math.floor(num(g.cur, 0)), 0, target), reward: Math.max(0, num(g.reward, 0)),
+          claimed: !!g.claimed }; });
+    s.sponsor = (s.sponsor && typeof s.sponsor === 'object' && typeof s.sponsor.name === 'string')
+      ? { name: s.sponsor.name.slice(0, 60), pay: Math.max(0, num(s.sponsor.pay, 0)) } : null;
+    s.pendingEvent = (s.pendingEvent && typeof s.pendingEvent.q === 'string' && Array.isArray(s.pendingEvent.a))
+      ? { q: s.pendingEvent.q.slice(0, 200),
+          a: s.pendingEvent.a.filter(x => Array.isArray(x) && typeof x[0] === 'string' && x[1] && typeof x[1] === 'object')
+            .map(x => [x[0].slice(0, 120), { trust: num(x[1].trust, 0), morale: num(x[1].morale, 0),
+              fame: num(x[1].fame, 0), followers: num(x[1].followers, 0) }]) } : null;
+    if (s.pendingEvent && !s.pendingEvent.a.length) s.pendingEvent = null;
     s.injuryDays = Math.max(0, s.injuryDays | 0);
     ['energy','sharp','fitness','morale','fame','trust'].forEach(k => s[k] = C(+s[k] || 0, 0, 100));
     s.money = Math.max(0, +s.money || 0); s.hours = C(+s.hours || 0, 0, 24);
     s.day = C(Math.floor(s.day) || 1, 1, 7); s.week = Math.max(1, Math.floor(s.week) || 1);
     s.followers = Math.max(0, +s.followers || 0); s.points = Math.max(0, +s.points || 0);
-    s.salary = Math.max(0, +s.salary || 0); s.lastTransferWeek = +s.lastTransferWeek || -99;
-    Object.keys(s.skills).forEach(k => s.skills[k] = C(+s.skills[k] || 0, 0, 99));
+    s.salary = Math.max(0, +s.salary || 0); s.lastTransferWeek = num(s.lastTransferWeek, -99);
+    s.contract = Math.max(0, Math.floor(num(s.contract, 24)));
+    s.training = Math.max(0, Math.floor(num(s.training, 0)));
+    s.goalsDone = Math.max(0, Math.floor(num(s.goalsDone, 0)));
+    s.lastEventDay = num(s.lastEventDay, -99);
+    s.sponsorMediaWeek = num(s.sponsorMediaWeek, -99);
+    s.lastNegotiateWeek = num(s.lastNegotiateWeek, -99);
+    if (!['balanced','attack','technical','recovery'].includes(s.plan)) s.plan = 'balanced';
+    if (typeof s.club !== 'string') s.club = null;
+    Object.keys(base.skills).forEach(k => s.skills[k] = C(+s.skills[k] || 0, 0, 99));
+    Object.keys(s.skills).forEach(k => { if (!(k in base.skills)) delete s.skills[k]; });
   } catch (e) {
     s = { ...base, skills: { ...base.skills }, done: [], log: [], offers: [], goals: [] };
   }
@@ -167,6 +200,9 @@
     rng = rng || Math.random;
     const o = s.offers[i];
     if (!o) return { ok: false, reason: 'عرض غير موجود' };
+    /* v11: expiry was only swept in sleep(); an expired offer stayed acceptable
+       (and counterable) until the next week rollover. */
+    if (o.expiresWeek != null && o.expiresWeek < s.week) { s.offers.splice(i, 1); save(); render(); return { ok: false, reason: 'انتهت صلاحية هذا العرض' }; }
     if (o.countered) return { ok: false, reason: 'تفاوضت على هذا العرض من قبل' };
     o.countered = true;
     if (rng() < 0.55) {
@@ -183,6 +219,7 @@
   }
   function acceptOffer(i) {
     const o = s.offers[i]; if (!o) return { ok: false, reason: 'عرض غير موجود' };
+    if (o.expiresWeek != null && o.expiresWeek < s.week) { s.offers.splice(i, 1); save(); render(); return { ok: false, reason: 'انتهت صلاحية هذا العرض' }; }
     if (s.week - s.lastTransferWeek < 4) return { ok: false, reason: 'لسه منتقل قريب — استنى ' + (4 - (s.week - s.lastTransferWeek)) + ' أسابيع' };
     s.lastTransferWeek = s.week; s.club = o.club; s.salary = o.salary;
     s.money += o.bonus; s.contract = 36; s.trust = C(s.trust + 8, 0, 100);
@@ -213,8 +250,11 @@
     }
     s.day++; s.hours = 16; s.done = [];
     if (s.day > 7) {
-      s.day = 1; s.week++; s.contract = Math.max(0, s.contract - 1);
+      s.day = 1; s.week++;
+      /* v11: contract was decremented before the pay check, so the final week
+         of every contract was never paid (36-week deal paid 35 salaries). */
       if (s.salary > 0 && s.contract > 0) { s.money += s.salary; log('راتب ' + (s.club || 'النادي') + ' الأسبوعي: +' + money(s.salary) + ' ج.م') }
+      s.contract = Math.max(0, s.contract - 1);
       if (s.sponsor) {
         const full = s.sponsorMediaWeek === s.week - 1;
         const pay = Math.round(s.sponsor.pay * (full ? 1 : 0.5));
@@ -249,11 +289,11 @@
     if (s.injuryDays > 0)
       h += '<div class="lpc lpWarn"><h3>🤕 مصاب — متبقي ' + s.injuryDays + ' يوم</h3><p class="lpm">التدريب البدني ممنوع. العلاج الطبيعي والنوم يسرّعان العودة.</p></div>';
     if (s.pendingEvent)
-      h += '<div class="lpc" style="border-color:#ffd23f"><h3>🎙️ مؤتمر صحفي</h3><p>' + s.pendingEvent.q + '</p>' +
-        s.pendingEvent.a.map((a, i) => '<button class="lpa" data-event="' + i + '">' + a[0] + '</button>').join('') +
+      h += '<div class="lpc" style="border-color:#ffd23f"><h3>🎙️ مؤتمر صحفي</h3><p>' + esc(s.pendingEvent.q) + '</p>' +
+        s.pendingEvent.a.map((a, i) => '<button class="lpa" data-event="' + i + '">' + esc(a[0]) + '</button>').join('') +
         '<p class="lpm">كل رد يغيّر ثقة الوكيل/المعنويات/الشهرة فعلياً.</p></div>';
     h += '<div class="lpc"><h3>🏅 أهداف الأسبوع</h3>' + s.goals.map(g =>
-      '<div class="lpa" style="cursor:default"><span style="flex:1"><b>' + (g.claimed ? '✅ ' : '') + g.t + '</b>' +
+      '<div class="lpa" style="cursor:default"><span style="flex:1"><b>' + (g.claimed ? '✅ ' : '') + esc(g.t) + '</b>' +
       '<small>التقدم ' + g.cur + '/' + g.target + ' • المكافأة ' + money(g.reward) + ' ج.م + نقطة تطوير</small></span>' +
       (g.claimed ? '✔' : '<button class="lpb" data-claim="' + g.id + '" ' + (g.cur >= g.target ? '' : 'disabled') + '>مطالبة</button>') +
       '</div>').join('') + '</div>';
@@ -286,12 +326,12 @@
       (s.lastNegotiateWeek === s.week ? '<p class="lpm">طلبت عروضاً هذا الأسبوع — التالي الأسبوع القادم.</p>' : '') + '</div>' +
       '<div class="lpc"><h3>💼 العقد والحساب</h3><p>المدة المتبقية: ' + s.contract + ' أسبوع</p><b class="lps">' +
       money(s.money) + ' ج.م</b><p><button class="lpb" id="sponsor">البحث عن راعٍ</button></p>' +
-      (s.sponsor ? '<div class="lpOffer">الراعي: ' + s.sponsor.name + ' • ' + s.sponsor.pay +
+      (s.sponsor ? '<div class="lpOffer">الراعي: ' + esc(s.sponsor.name) + ' • ' + s.sponsor.pay +
         ' ج.م أسبوعياً<br><small>التزامك: ظهور إعلامي كل أسبوع' +
         (s.sponsorMediaWeek === s.week ? ' ✔ تم هذا الأسبوع' : ' — لم يتم بعد هذا الأسبوع') + '</small></div>' : '') +
       '</div><div class="lpc"><h3>📨 عروض الأندية</h3>';
     if (!s.offers.length) h += '<p class="lpm">لا توجد عروض بعد. اجتمع مع وكيلك لطلبها.</p>';
-    s.offers.forEach((o, i) => h += '<div class="lpOffer"><b>' + o.club + '</b><p class="lpm">راتب مقترح ' +
+    s.offers.forEach((o, i) => h += '<div class="lpOffer"><b>' + esc(o.club) + '</b><p class="lpm">راتب مقترح ' +
       money(o.salary) + ' • مكافأة ' + money(o.bonus) + ' ج.م' +
       (o.expiresWeek ? ' • ينتهي في الأسبوع ' + o.expiresWeek : '') + '</p>' +
       '<button class="lpb" data-accept="' + i + '">قبول</button> ' +
@@ -301,10 +341,13 @@
   }
   function history() {
     return '<div class="lpc"><h3>📓 يوميات المسيرة</h3>' +
-      (s.log.length ? s.log.map(x => '<p class="lpm">' + x + '</p>').join('')
+      (s.log.length ? s.log.map(x => '<p class="lpm">' + esc(x) + '</p>').join('')
                     : '<p class="lpm">قراراتك وأنشطتك هتظهر هنا.</p>') + '</div>';
   }
   function render() {
+    /* v11: every action rebuilt the whole hidden panel (innerHTML + rebind)
+       even when closed; open() renders fresh anyway. */
+    if (!root.classList.contains('open')) return;
     root.innerHTML = '<div class="lpw"><div class="lpc" style="display:flex;justify-content:space-between;align-items:center"><b>EL6 • حياة اللاعب 2.0</b><button id="close" class="lpt">✕ خروج</button></div><div class="lpt">' +
       [['day', 'اليوم'], ['dev', 'التطوير'], ['biz', 'العقود والوكيل'], ['hist', 'اليوميات']]
         .map(x => '<button data-tab="' + x[0] + '" class="' + (tab === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') +
@@ -340,6 +383,7 @@
   btn.id = 'el6lpBtn'; btn.textContent = '📅 حياة اللاعب 2.0'; btn.onclick = open;
   document.body.appendChild(btn);
   const mo = Q('#mo');
+  if (mo && mo.classList.contains('show')) btn.style.display = 'none'; /* v11: observer only fires on change; a match already running left the button over it */
   if (mo && typeof MutationObserver !== 'undefined')
     new MutationObserver(() => btn.style.display = mo.classList.contains('show') ? 'none' : '')
       .observe(mo, { attributes: true, attributeFilter: ['class'] });

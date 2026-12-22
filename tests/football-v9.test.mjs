@@ -75,8 +75,8 @@ assert.match(cp,/SU\.clone\(room\.scene\)/,'cp11 room cloned from template');
 assert.match(ui7,/SU\.clone\(room\.scene\)/,'ui7 room cloned from template');
 
 /* ---- cache bumps ---- */
-assert.match(idx,/life-mode\.js\?v=20261222-10/,'life-mode cache bump');
-assert.match(idx,/cp11\.js\?v=20261222-10/,'cp11 cache bump');
-assert.match(idx,/ui7\.js\?v=20261222-10/,'ui7 cache bump');
-assert.match(idx,/life\.html\?v=20261222-10/,'life.html cache bump');
+assert.match(idx,/life-mode\.js\?v=20261222-11/,'life-mode cache bump');
+assert.match(idx,/cp11\.js\?v=20261222-11/,'cp11 cache bump');
+assert.match(idx,/ui7\.js\?v=20261222-11/,'ui7 cache bump');
+assert.match(idx,/life\.html\?v=20261222-11/,'life.html cache bump');
 console.log('v9 ALL PASS');

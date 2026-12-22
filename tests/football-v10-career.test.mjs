@@ -69,11 +69,11 @@ ok((u7.match(/PlaneGeometry\(26,12\)/g)||[]).length===1,'ui7 duplicated backdrop
 ok(u7.includes('__negoSeason'),'ui7 one negotiation per season (wage farm closed)');
 ok(u7.includes('opts.done&&opts.done(baseWage)'),'ui7 skip-sign proceeds at base wage');
 ok(u7.includes('_signed'),'ui7 sign once');
-ok(u7.includes('__clipsJsonP'),'ui7 clips.json cached');
+ok(!u7.includes('__clipsJsonP'),'ui7 dead clips load removed v11');
 ok(u4.includes('if(!CTX[c.a])c.a=DEF.b[k].a'),'ui4 unknown saved action sanitized');
 ok(u4.includes('b.__ck!==bk'),'ui4 apply() caches style writes');
 ok(u4.includes("mo.classList.contains('show')"),'ui4 tick idle in menus');
 ok(ix.includes('career recovered from slot'),'index load recovers corrupt career from slot');
 ok(ix.includes('__saveWarn'),'index save quota warned, not silent');
-ok(ix.includes('save-io.js?v=20261222-10')&&ix.includes('cp11.js?v=20261222-10'),'changed scripts version-bumped');
+ok(ix.includes('save-io.js?v=20261222-11')&&ix.includes('cp11.js?v=20261222-11'),'changed scripts version-bumped');
 console.log(`\nALL PASS (${n})`);

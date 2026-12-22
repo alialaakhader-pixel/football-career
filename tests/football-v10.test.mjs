@@ -115,8 +115,8 @@ assert.match(idx,/dribbling the owned ball over the goal line is a goal/,'owned 
 
 /* ---- input: stale buffer, charge, screen aim, tablet ---- */
 assert.match(idx,/if\(M\.state!=='play'\)\{IN\.shoot=IN\.pass/,'buffered taps cleared outside play');
-assert.match(idx,/sp\*=0\.88\+0\.24\*cl\(IN\.chargeFrac,0,1\)/,'charge scales shot');
-assert.match(idx,/SP\*=0\.90\+0\.20\*cl\(IN\.chargeFrac,0,1\)/,'charge scales pass');
+assert.match(idx,/sp\*=0\.86\+0\.28\*cl\(IN\.chargeFrac,0,1\)/,'charge scales shot');
+assert.match(idx,/SP\*=0\.88\+0\.24\*cl\(IN\.chargeFrac,0,1\)/,'charge scales pass');
 assert.match(ui4,/IN\.chargeFrac=Math\.min\(1,dur\/380\)/,'ui4 sets chargeFrac');
 assert.match(idx,/const aimS=CI\.basis\?cl\(CI\.x\*CI\.basis\.rx\+CI\.y\*CI\.basis\.ry,-1,1\):CI\.x/,'screen-relative shot aim');
 assert.match(idx,/1-Math\.exp\(-10\*\(dt\|\|1\/60\)\)/,'camBasis frame-rate independent');
@@ -155,6 +155,6 @@ assert.match(psk,/dot > s\.cone\) \{/,'freeze only inside the move cone');
  assert.ok((p._grace||0)<=.12,'whiff grace capped')}
 
 /* ---- cache bumps ---- */
-for(const f of['pro-skills.js','ui4.js','g3d.js','football-plus.js'])
- assert.match(idx,new RegExp(f.replace('.','\\.')+'\\?v=20261222-10'),f+' cache bump');
+for(const [f,v] of[['pro-skills.js','10'],['ui4.js','11'],['g3d.js','11'],['football-plus.js','11']])
+ assert.match(idx,new RegExp(f.replace('.','\\.')+'\\?v=20261222-'+v),f+' cache bump');
 console.log('v10 ALL PASS');

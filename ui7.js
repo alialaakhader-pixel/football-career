@@ -82,26 +82,27 @@ function start(opts){
    try{if(typeof toast==='function')toast('تفاوضت على عقدك هذا الموسم بالفعل — العقد الجديد الموسم الجاي')}catch(e){}
    return}
  window.__ng7busy=true;
- const club=SIGN?opts.club:(typeof myClub==='function'?myClub().name:'النادي');
- const baseWage=SIGN?(opts.wage||200):(S.wage||500);
+ const club=(SIGN?opts.club:(typeof myClub==='function'?myClub().name:'النادي'))||'النادي';
+ /* v11: a corrupt wage ("abc") flowed into rounds() as NaN money and was saved back as NaN */
+ const _bw=+(SIGN?opts.wage:S.wage);const baseWage=Number.isFinite(_bw)&&_bw>0?_bw:(SIGN?200:500);
  const R=rounds(club,baseWage,SIGN);
  document.querySelectorAll('.scn,.ptScene,#pm5').forEach(e=>e.remove());
  const root=document.createElement('div');root.id='ng7';
  root.innerHTML='<div class="cv7"></div><div class="vig7"></div><div class="ov7"></div><div class="ld7" style="flex-direction:column;gap:14px">جاري تجهيز غرفة التفاوض...<button class="skip7" id="sk7ld">تخطي</button></div>';
  document.body.appendChild(root);
- let renderer,scene,cam,raf,shot=0,idx=0,signCam=null,onResize=null,closed=false;const heads=[];
+ let renderer,scene,cam,raf,shot=0,shotT=0,shots=null,idx=0,signCam=null,onResize=null,closed=false;const heads=[]; /* v11: shotT/shots hoisted — ui() read them out of scope (always threw, camera never synced to the round) */
  /* v9: release the WebGL context on every exit (skip / sign / done / error).
     The old exits only removed the DOM node, leaking a context per visit.
     Cached template assets are shared and not disposed; forceContextLoss
     frees this renderer's GPU side. */
  let _closedOnce=false;
  const closeScene=()=>{if(_closedOnce)return;_closedOnce=true;closed=true;window.__ng7busy=false;
-  ['__sigDbg','__sigFull','__ngSignBeat'].forEach(k=>{try{delete window[k]}catch(e){window[k]=null}});
+  ['__sigDbg','__sigFull','__ngSignBeat','__ngRoom','__ngPlayer','__signWide','__ng7Shot','__ngCam'].forEach(k=>{try{delete window[k]}catch(e){window[k]=null}}); /* v11: __ngPlayer retained the whole cloned rig after close */
   try{if(raf)cancelAnimationFrame(raf)}catch(e){}
   try{if(onResize)removeEventListener('resize',onResize)}catch(e){}
   try{if(renderer){renderer.dispose();renderer.forceContextLoss();renderer=null}}catch(e){}
   root.remove()};
- let sigTex=null,sigSrc=null,sigProg=0,sigOn=false;
+ let sigTex=null,sigSrc=null,sigProg=0,sigOn=false,sigCache=null;
  try{const _sk=root.querySelector('#sk7ld');if(_sk)_sk.onclick=()=>{closeScene();if(SIGN)try{opts.done&&opts.done(baseWage)}catch(e){}}}catch(e){}
  const total={wage:1,rel:0,xp:0,rep:0};
  Promise.all([
@@ -149,54 +150,15 @@ function start(opts){
   const bb=new THREE.Box3().setFromObject(ro);
   ro.position.y-=bb.min.y;scene.add(ro);
   const size=bb.getSize(new THREE.Vector3());
-  const mixers=[];const sitters=[];
+  const sitters=[];
   try{
-   const [pg,cj]=await Promise.all([
-     new Promise((res,rej)=>new G.GLTFLoader().load('assets/p/player_lo.gltf',res,undefined,rej)),
-     (window.__clipsJsonP||(window.__clipsJsonP=fetch('assets/p/clips.json').then(r=>{if(!r.ok)throw new Error('clips '+r.status);return r.json()}).catch(e=>{window.__clipsJsonP=null;throw e})))
-   ]);
-   const bones={};let hips=null;
-   pg.scene.traverse(n=>{if(n.isBone){const k=n.name.replace(/^mixamorig5/,'').replace(/_\d+$/,'');bones[k]=n.name;if(k==='Hips')hips=n}});
-   const rest=hips?hips.position.toArray():[0,0,0];
-   const RC=(id)=>{const c=cj.find(x=>x.id===id);if(!c)return null;
-     const tr=c.tr.map(t=>{const k=t.n.split('.');const b=bones[k[0].replace('mixamorig','')];if(!b)return null;
-       if(k[1]==='position'){const v=new Float32Array(t.v.length);for(let i=0;i<v.length;i+=3){v[i]=rest[0];v[i+1]=t.v[i+1]*.01;v[i+2]=rest[2]}return new THREE.VectorKeyframeTrack(b+'.position',t.t,v)}
-       return new THREE.QuaternionKeyframeTrack(b+'.quaternion',t.t,Float32Array.from(t.v))}).filter(Boolean);
-     return new THREE.AnimationClip(c.id,c.dur,tr)};
-   const idleClip=RC('c63fff66');
-   const pb=new THREE.Box3().setFromObject(pg.scene);const ph=pb.max.y-pb.min.y||1.8;
-   const base=1.78/ph;
-   const suitOf=(n)=>{const RN={Object_8:'Body',Object_10:'Lash',Object_12:'Hair',Object_14:'Shirt',Object_16:'Shoes',Object_18:'Shorts',Object_20:'Socks'};return RN[n.name]||n.name};
+   /* v11: removed a dead load — player_lo.gltf + clips.json were fetched and
+      parsed on every visit to build an idle clip that was never played on a
+      model that was never added to the scene; if either request failed, the
+      whole try{} aborted and the room opened with nobody in it. */
    const sg=__assets.suit;
    const sbox=new THREE.Box3().setFromObject(sg.scene);const sh0=sbox.max.y-sbox.min.y||1.8;const sBase=1.80/sh0;
    const SEAT=.455;
-   const V3=(x,y,z)=>new THREE.Vector3(x,y,z).normalize();
-   const makeRig=(root)=>{
-    const B={},AX={},QR={};
-    root.updateMatrixWorld(true);
-    root.traverse(n=>{if(n.isBone){B[n.name]=n;QR[n.name]=n.quaternion.clone()}});
-    for(const k in B){const b=B[k];const ch=b.children.filter(c=>c.isBone)[0];if(!ch)continue;
-     const wp=new THREE.Vector3(),cp=new THREE.Vector3();b.getWorldPosition(wp);ch.getWorldPosition(cp);
-     const dir=cp.sub(wp);if(dir.lengthSq()<1e-9)continue;
-     const Qp=new THREE.Quaternion();b.parent.getWorldQuaternion(Qp);
-     AX[k]=dir.normalize().applyQuaternion(Qp.clone().multiply(QR[k])).normalize();}
-    const aim=(name,dir)=>{
-     const b=B[name],ax=AX[name];if(!b||!ax)return;
-     b.parent.updateWorldMatrix(true,false);
-     const Qp=new THREE.Quaternion();b.parent.getWorldQuaternion(Qp);
-     const v=ax.clone().applyQuaternion(Qp.clone().multiply(QR[name])).normalize();
-     const R=new THREE.Quaternion().setFromUnitVectors(v,dir.clone().normalize());
-     b.quaternion.copy(Qp.clone().invert().multiply(R).multiply(Qp).multiply(QR[name]));
-     b.updateMatrixWorld(true)};
-    const twist=(name,ang)=>{
-     const b=B[name];if(!b)return;
-     b.parent.updateWorldMatrix(true,false);
-     const Qp=new THREE.Quaternion();b.parent.getWorldQuaternion(Qp);
-     const Qy=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),ang);
-     b.quaternion.copy(Qp.clone().invert().multiply(Qy).multiply(Qp).multiply(b.quaternion.clone()));
-     b.updateMatrixWorld(true)};
-    return {B,aim,twist};
-   };
    const poseSeat=(root,opt)=>{
     const B={};root.updateMatrixWorld(true);
     root.traverse(n=>{if(n.isBone)B[n.name]=n});
@@ -358,7 +320,7 @@ function start(opts){
    return{p:[c.x,c.y,c.z],l:[h.hv.x,h.hv.y+.01,h.hv.z]}});
   let signWide=null;
   if(SIGN){signWide={p:[2.00,1.02,-0.06],l:[-0.84,1.16,-0.06],fov:58};window.__signWide=signWide;}
-  const shots=[signWide||wide[0]];
+  shots=[signWide||wide[0]];
   for(let i=0;i<faces.length;i++){shots.push(faces[i]);if(wide[i+1])shots.push(wide[i+1])}
   if(shots.length<2)shots.push(...wide.slice(1));
   window.__ng7Shot=i=>{shot=i;shotT=0};
@@ -366,12 +328,12 @@ function start(opts){
   function place(){const s=shots[shot%shots.length];cam.position.set(s.p[0],s.p[1],s.p[2]);cam.lookAt(s.l[0],s.l[1],s.l[2]);if(s.fov&&cam.fov!==s.fov){cam.fov=s.fov;cam.updateProjectionMatrix()}}
   place();
   let last=performance.now();
-  let shotT=0;
+  const _e7=new THREE.Euler(),_q7=new THREE.Quaternion(); /* v11: reused temps, was Euler+Quaternion per sitter per frame */
   function loop(){raf=requestAnimationFrame(loop);const now=performance.now();const dt=Math.min(.05,(now-last)/1000);last=now;
-   mixers.forEach(m=>m.update(dt));shotT+=dt;
-   for(const st of sitters){const t=performance.now()/1000+st.ph;
-    for(const sv of st.sway){const e=new THREE.Euler(.018*Math.sin(t*.9)*st.lean,0,.012*Math.sin(t*.55),'XYZ');
-     sv.b.quaternion.copy(sv.q).multiply(new THREE.Quaternion().setFromEuler(e))}
+   shotT+=dt;
+   for(const st of sitters){const t=now/1000+st.ph;
+    _e7.set(.018*Math.sin(t*.9)*st.lean,0,.012*Math.sin(t*.55));_q7.setFromEuler(_e7);
+    for(const sv of st.sway){sv.b.quaternion.copy(sv.q).multiply(_q7)}
    }
    if(sigOn){sigProg=Math.min(1,sigProg+dt*0.62);sigPaint(sigProg);if(sigProg>=1)sigOn=false}
    if(signCam){
@@ -394,7 +356,7 @@ function start(opts){
    setTimeout(()=>{try{closeScene()}catch(x){}if(SIGN)try{opts.done&&opts.done(baseWage)}catch(x){}},1800)});
  function ui(){
   const r=R[idx];
-  try{shot=idx%shots.length;shotT=0}catch(e){}
+  if(shots&&shots.length){shot=idx%shots.length;shotT=0}
   const head='<div class="bar7"><div>غرفة التفاوض — '+esc(club)+'</div><div><button class="skip7" id="sk7">تخطي</button></div></div>';
   const NM={conf:'واثق',hum:'متواضع',calm:'هادي',lead:'قيادي',media:'إعلامي',amb:'طموح'};
   const opts=r.opts.map((o,i)=>'<button class="o7" data-i="'+i+'">'+esc(o.t)+' <b>'+(NM[o.k]||'')+'</b></button>').join('');
@@ -415,6 +377,14 @@ function start(opts){
   try{
    if(!sigSrc)return;
    const g=sigSrc.getContext('2d');const W=sigSrc.width,H=sigSrc.height;
+   /* v11: the full signature (text + strokes + getImageData) was repainted
+      every animation frame; paint it once, then each frame is drawImage+mask. */
+   if(sigCache&&p!=null){
+    g.clearRect(0,0,W,H);g.drawImage(sigCache,0,0);
+    if(p<1){const cw=Math.round(W*p);if(cw<W)g.clearRect(0,0,W-cw,H)}
+    if(sigTex)sigTex.needsUpdate=true;
+    return;
+   }
    g.clearRect(0,0,W,H);
    const nm=String((opts&&opts.name)||'').trim()||'اللاعب';
    let h=0;for(let i=0;i<nm.length;i++)h=(h*31+nm.charCodeAt(i))|0;
@@ -432,11 +402,10 @@ function start(opts){
    g.stroke();
    g.beginPath();g.lineWidth=3.5;g.moveTo(72,y0+4);g.quadraticCurveTo(46,y0-22,24,y0+6);g.stroke();
    g.beginPath();g.lineWidth=2.5;g.moveTo(560,y0-46);g.quadraticCurveTo(300,y0-64,60,y0-30);g.stroke();
+   if(!sigCache){sigCache=document.createElement('canvas');sigCache.width=W;sigCache.height=H;
+    sigCache.getContext('2d').drawImage(sigSrc,0,0)}
    if(p!=null&&p<1){ // مسح من اليمين للشمال: القلم بيكتب
     const cw=Math.round(W*p);
-    const img=g.getImageData(0,0,W,H);
-    g.clearRect(0,0,W,H);
-    g.putImageData(img,0,0);
     if(cw<W){g.clearRect(0,0,W-cw,H)}
    }
    if(sigTex)sigTex.needsUpdate=true;
@@ -463,15 +432,15 @@ window.__ngSignBeat=()=>{try{idx=R.length;sign();return 'ok'}catch(e){window.__s
    root.querySelector('#ok7').onclick=()=>{closeScene();try{opts.done&&opts.done(wageNow)}catch(e){}
     /* v10: xp/rep/rel were displayed but never applied in sign mode; done()
        creates S synchronously, so apply on top of the fresh career */
-    try{if(typeof S!=='undefined'&&S){S.xp=(S.xp||0)+total.xp;S.fame=Math.max(0,(S.fame||0)+total.rep);
-     S.board=Math.max(0,Math.min(100,(S.board==null?50:S.board)+total.rel));if(typeof save==='function')save()}}catch(e){}};
+    try{if(typeof S!=='undefined'&&S){const _n=(v,d)=>{v=+v;return Number.isFinite(v)?v:d};S.xp=_n(S.xp,0)+total.xp;S.fame=Math.max(0,_n(S.fame,0)+total.rep);
+     S.board=Math.max(0,Math.min(100,_n(S.board,50)+total.rel));if(typeof save==='function')save()}}catch(e){}};
    return;
   }
   root.querySelector('.ov7').innerHTML='<div class="fl7"></div><div class="bar7"><div>التوقيع — '+esc(club)+'</div></div>'+
-   '<div class="end7"><b>تم التوقيع</b><div>الراتب الجديد: '+((typeof fmtMoney==='function')?fmtMoney(Math.round((S.wage||500)*total.wage)):'$'+Math.round((S.wage||500)*total.wage).toLocaleString('en-US'))+' في الأسبوع</div>'+
+   '<div class="end7"><b>تم التوقيع</b><div>الراتب الجديد: '+((typeof fmtMoney==='function')?fmtMoney(Math.round(baseWage*total.wage)):'$'+Math.round(baseWage*total.wage).toLocaleString('en-US'))+' في الأسبوع</div>'+
    '<div style="font-size:13px;color:#9fe0b4">XP +'+total.xp+' • علاقة الإدارة '+(total.rel>=0?'+':'')+total.rel+' • سمعة +'+total.rep+'</div>'+
    '<button class="o7" id="ok7" style="margin-top:10px">تمام</button></div>';
-  try{S.wage=Math.round((S.wage||500)*total.wage);S.xp=(S.xp||0)+total.xp;S.fame=Math.max(0,(S.fame||0)+total.rep);S.board=Math.max(0,Math.min(100,(S.board==null?50:S.board)+total.rel));S.__negoSeason=S.season;if(typeof save==='function')save()}catch(e){}
+  try{const _n=(v,d)=>{v=+v;return Number.isFinite(v)?v:d};S.wage=Math.round(baseWage*total.wage);S.xp=_n(S.xp,0)+total.xp;S.fame=Math.max(0,_n(S.fame,0)+total.rep);S.board=Math.max(0,Math.min(100,_n(S.board,50)+total.rel));S.__negoSeason=S.season;if(typeof save==='function')save()}catch(e){}
   root.querySelector('#ok7').onclick=()=>{closeScene();try{if(S.tab==='hub')render()}catch(e){}};
  }
 }

@@ -74,7 +74,12 @@ const KEY='el6life_v1';
 function load(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return{}}}
 const S=Object.assign({energy:80,form:60,mood:60,fame:5,fans:20,money:500,day:1,slot:0,fansPhoto:0,meals:0,posts:0,weekStart:1,claimed:false,album:[]},load());
 S.slot=clamp(Math.floor(S.slot)||0,0,3);S.day=Math.max(1,Math.floor(S.day)||1);S.money=Math.max(0,+S.money||0);
-if(!Array.isArray(S.album))S.album=[];S.album=S.album.filter(a=>a&&typeof a.img==='string');
+/* v11: stats/counters were trusted blindly — a corrupt/imported save made
+   energy/fame NaN in the HUD forever, and weekStart garbage broke the weekly reset. */
+['energy','form','mood','fame','fans'].forEach(k=>{S[k]=clamp(Number.isFinite(+S[k])?+S[k]:50,0,100)});
+['fansPhoto','meals','posts'].forEach(k=>{S[k]=Math.max(0,Math.floor(+S[k])||0)});
+S.weekStart=Math.max(1,Math.min(S.day,Math.floor(+S.weekStart)||1));S.claimed=!!S.claimed;
+if(!Array.isArray(S.album))S.album=[];S.album=S.album.filter(a=>a&&typeof a.img==='string'&&a.img.length<400000).slice(0,8);
 function save(){try{S.album=S.album.slice(0,8);localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 try{window.__S=S;window.__save=save;window.__hud=hud}catch(e){}
 const SLOTS=['صباحاً','ظهراً','غروباً','ليلاً'];
@@ -1110,9 +1115,16 @@ init().catch(e=>{const b=$('err');b.style.display='block';b.textContent='Init er
  function go(){
  const S=window.__S; if(!S)return;
  const persist=()=>{try{window.__save&&window.__save();window.__hud&&window.__hud()}catch(e){}};
- const D=Object.assign({pos:{},prices:{},hist:[],likes:{}},S.phone||{});S.phone=D;
+ const D=Object.assign({pos:{},prices:{},hist:[],likes:{}},(S.phone&&typeof S.phone==='object'&&!Array.isArray(S.phone))?S.phone:{});S.phone=D;
  const STK=[['ASAT','أسطورة القابضة',126.4],['MLAB','ملاعب المدينة',58.7],['NJOM','نقل النجوم',214.5],['KORA','كورة تك',33.9],['AGHI','أغذية الملاعب',91.2]];
- STK.forEach(function(r){if(!D.prices[r[0]])D.prices[r[0]]=r[2]});
+ /* v11: phone state was trusted blindly — a string price crashed paintMarket
+    (p.toFixed), a negative/string position made holdings NaN or printable money. */
+ if(!D.pos||typeof D.pos!=='object'||Array.isArray(D.pos))D.pos={};
+ if(!D.prices||typeof D.prices!=='object'||Array.isArray(D.prices))D.prices={};
+ if(!D.likes||typeof D.likes!=='object'||Array.isArray(D.likes))D.likes={};
+ D.hist=Array.isArray(D.hist)?D.hist.filter(v=>Number.isFinite(+v)&&+v>0).map(Number).slice(-60):[];
+ STK.forEach(function(r){const p=+D.prices[r[0]];D.prices[r[0]]=(Number.isFinite(p)&&p>=5)?p:r[2];
+   D.pos[r[0]]=Math.max(0,Math.floor(+D.pos[r[0]])||0)});
  const num=function(v){return Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g,',')};
  const hold=function(){return STK.reduce(function(a,r){return a+(D.pos[r[0]]||0)*D.prices[r[0]]},0)};
  const total=function(){return S.money+hold()};

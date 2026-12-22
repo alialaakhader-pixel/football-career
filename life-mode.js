@@ -6,7 +6,29 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
   'use strict';
   const STORE='el6_life_v1';
   const saved=(()=>{try{return JSON.parse(localStorage.getItem(STORE))||{}}catch(_){return {}}})();
-  const state={xp:Math.max(0,saved.xp||0),level:Math.max(1,saved.level||1),done:Array.isArray(saved.done)?saved.done:[],cash:Number.isFinite(saved.cash)?Math.max(0,saved.cash):250,popularity:Math.max(0,Math.min(1000,saved.popularity||0)),talked:Array.isArray(saved.talked)?saved.talked:[],photoFans:(saved.photoFans&&typeof saved.photoFans==='object')?saved.photoFans:{},lastRest:saved.lastRest||0,lastMeal:saved.lastMeal||0,lastBonus:saved.lastBonus||'',trainingShots:Math.max(0,saved.trainingShots||0),trainingGoals:Math.max(0,saved.trainingGoals||0),trainingStreak:Math.max(0,saved.trainingStreak||0),target:['left','center','right'].includes(saved.target)?saved.target:'center',homeRested:Math.max(0,saved.homeRested||0),homeMeals:Math.max(0,saved.homeMeals||0),fitness:Number.isFinite(saved.fitness)?Math.max(0,Math.min(100,saved.fitness)):50,morale:Number.isFinite(saved.morale)?Math.max(0,Math.min(100,saved.morale)):60,club:(saved.club&&typeof saved.club==='object'&&!Array.isArray(saved.club))?saved.club:{}};
+  /* v11: numeric fields were only Math.max-guarded — a corrupt/imported save
+     ("xp":"abc") made xp/popularity NaN permanently and poisoned level/save.
+     Finite-or-default for everything, done[] deduped to real mission ids. */
+  const _num=(v,d)=>{v=+v;return Number.isFinite(v)?v:d};
+  const _sv=(saved&&typeof saved==='object'&&!Array.isArray(saved))?saved:{};
+  const state={xp:Math.max(0,_num(_sv.xp,0)),level:Math.max(1,Math.floor(_num(_sv.level,1))),
+    done:Array.isArray(_sv.done)?[...new Set(_sv.done.filter(x=>['park','pitch','cafe','coach'].includes(x)))]:[],
+    cash:Math.max(0,_num(_sv.cash,250)),popularity:Math.max(0,Math.min(1000,_num(_sv.popularity,0))),
+    talked:Array.isArray(_sv.talked)?_sv.talked.filter(x=>typeof x==='string').slice(-60):[],
+    photoFans:(_sv.photoFans&&typeof _sv.photoFans==='object'&&!Array.isArray(_sv.photoFans))
+      ?Object.fromEntries(Object.entries(_sv.photoFans).filter(([,v])=>Number.isFinite(+v)).slice(-60)):{},
+    lastRest:_num(_sv.lastRest,0),lastMeal:_num(_sv.lastMeal,0),
+    lastBonus:typeof _sv.lastBonus==='string'?_sv.lastBonus:'',
+    trainingShots:Math.max(0,Math.floor(_num(_sv.trainingShots,0))),
+    trainingGoals:Math.max(0,Math.floor(_num(_sv.trainingGoals,0))),
+    trainingStreak:Math.max(0,Math.floor(_num(_sv.trainingStreak,0))),
+    target:['left','center','right'].includes(_sv.target)?_sv.target:'center',
+    homeRested:Math.max(0,Math.floor(_num(_sv.homeRested,0))),
+    homeMeals:Math.max(0,Math.floor(_num(_sv.homeMeals,0))),
+    fitness:Math.max(0,Math.min(100,_num(_sv.fitness,50))),
+    morale:Math.max(0,Math.min(100,_num(_sv.morale,60))),
+    club:(_sv.club&&typeof _sv.club==='object'&&!Array.isArray(_sv.club))
+      ?Object.fromEntries(Object.entries(_sv.club).filter(([,v])=>Number.isFinite(+v))) :{}};
   const missions=[
     {id:'park',name:'زيارة الحديقة',desc:'امشِ إلى الحديقة العامة وخذ استراحة',reward:120,x:-30,z:-34,color:0x63e68c,icon:'🌳',fame:5},
     {id:'pitch',name:'تدريب إضافي',desc:'اذهب إلى ملعب التدريب',reward:180,x:31,z:8,color:0xffd35b,icon:'⚽',fame:12},
@@ -519,7 +541,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     const ts=$('el6TrainingStats');if(ts)ts.textContent='تدريبات التسديد: '+state.trainingShots+' • أهداف: '+state.trainingGoals+' • أفضل سلسلة: '+state.trainingStreak;
     $('el6Cash').textContent='💰 '+state.cash;
   }
-  function save(){localStorage.setItem(STORE,JSON.stringify(state));drawMissions()}
+  function save(){try{localStorage.setItem(STORE,JSON.stringify(state))}catch(_){}drawMissions()} /* v11: quota throw used to abort the interaction mid-way */
   function showToast(s){const t=$('el6Toast');t.textContent=s;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2400)}
   function resize(){if(!renderer||!camera)return;renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
   function grantDailyBonus(){
@@ -531,9 +553,13 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
   async function start(){
     if(active)return;active=true;const gen=++_startGen;root.classList.add('open');launch.style.display='none';
     try{renderer=new THREE.WebGLRenderer({canvas,antialias:innerWidth>700,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;await loadLifeAssets();if(gen!==_startGen||!active)return;buildWorld();resize();drawMissions();$('el6Mission').style.display='block';if(grantDailyBonus())showToast('🎁 مكافأة دخول اليوم: +40 عملة و+20 XP');loop()}
-    catch(e){active=false;root.classList.remove('open');launch.style.display='';showToast('تعذر تشغيل عالم 3D على هذا الجهاز');console.error(e)}
+    catch(e){console.error(e);stop();try{if(typeof toast==='function')toast('تعذر تشغيل عالم 3D على هذا الجهاز')}catch(_){}} /* v11: partial world/renderer leaked, and the error toast sat inside the closed root */
   }
   function stop(){_startGen++;active=false;homeInside=false;root.classList.remove('open');launch.style.display='';cancelAnimationFrame(raf);keys.forward=keys.back=keys.left=keys.right=keys.sprint=false;sprintHeld=false;lookPointer=null;
+    /* v11: an open fan chat/photo panel survived stop() — photoBusy stayed true
+       forever, so no fan could ever be talked to again on the next visit. */
+    photoBusy=false;root.querySelectorAll(':scope > div').forEach(d=>{if(d.id!=='el6Hud'&&d.id!=='el6Mission'&&d.id!=='el6Controls'&&d.id!=='el6Aim'&&d.id!=='el6Toast')d.remove()});
+    if(phoneProp&&phoneHand){try{phoneHand.remove(phoneProp)}catch(_){}}phoneProp=null;phoneHand=null;phoneArm=null;armRest=null;
     /* v9: free the world we built. Every reopen rebuilt hundreds of boxes
        with fresh geometry/materials and only renderer.dispose() ran, so GPU
        buffers accumulated per visit. The player subtree is skipped: its

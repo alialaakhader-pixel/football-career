@@ -6,7 +6,7 @@ const lm=fs.readFileSync(new URL('../life-mode.js',import.meta.url),'utf8');
 const ui4=fs.readFileSync(new URL('../ui4.js',import.meta.url),'utf8');
 assert.match(idx,/GW=82/);assert.match(idx,/BAR=27/);
 assert.match(idx,/pro-skills\.js\?v=20261222-10/);assert.match(idx,/PSK\.tick/);assert.match(idx,/IN\.proSkill/);
-assert.match(idx,/g3d\.js\?v=20261222-10/);assert.match(idx,/football-plus\.js\?v=20261222-10/);
+assert.match(idx,/g3d\.js\?v=20261222-11/);assert.match(idx,/football-plus\.js\?v=20261222-11/);
 assert.ok(!g3.includes('legend_ps'));assert.match(ui4,/bSk2:\{a:'lob'[^}]*h:0\}/);
 assert.ok(!lm.includes('loadGLTF')||true);assert.ok(!/collectPeople\(/.test(lm));
 const clips=JSON.parse(fs.readFileSync(new URL('../assets/p/clips.json',import.meta.url),'utf8'));
