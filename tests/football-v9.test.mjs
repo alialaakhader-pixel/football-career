@@ -49,7 +49,7 @@ assert.ok(!life.includes('cdn.jsdelivr.net'),'no CDN three');
 assert.match(life,/"three":"\.\/lib\/three\.module\.js"/,'local three importmap');
 assert.ok(!/glb:true,lod,mx:null/.test(life),'no statue userData (mx:null) for LOD fans');
 assert.match(life,/for\(const c of src\.animations\|\|\[\]\)act\[c\.name\]=mx\.clipAction\(c\)/,'LOD clones get mixer from own clips');
-assert.match(life,/loadFull\(RP\.names\.includes\(S\.avatar\)\?S\.avatar:'casual-walker'\)/,'only hero full model awaited');
+assert.match(life,/loadFull\(heroName\)\.then/,'v10: hero full model loads in background, LOD first frame');
 assert.ok(!life.includes("RP.names.map(n=>L.loadAsync('assets/people/'+n+'.glb')"),'not loading all six full models');
 assert.ok(!life.includes("'city-litter-bin'"),'6.3MB litter bin GLB dropped');
 assert.match(life,/sun\.shadow\.mapSize\.set\(lowQ\?1024:2048/,'shadow capped at 2048');
@@ -69,14 +69,14 @@ for(const [name,src] of [['cp11',cp],['ui7',ui7]]){
   assert.match(src,/renderer\.dispose\(\)/,name+' renderer.dispose on close');
   assert.match(src,/removeEventListener\('resize',onResize\)/,name+' resize listener removed');
 }
-assert.match(cp,/__pcAssets/,'cp11 assets cached across conferences');
-assert.match(ui7,/__ngAssets/,'ui7 assets cached across visits');
+assert.match(cp,/__roomSuitAssets/,'cp11 assets cached across conferences');
+assert.match(ui7,/__roomSuitAssets/,'ui7 assets cached across visits');
 assert.match(cp,/SU\.clone\(room\.scene\)/,'cp11 room cloned from template');
 assert.match(ui7,/SU\.clone\(room\.scene\)/,'ui7 room cloned from template');
 
 /* ---- cache bumps ---- */
-assert.match(idx,/life-mode\.js\?v=20261222-9/,'life-mode cache bump');
-assert.match(idx,/cp11\.js\?v=20261222-9/,'cp11 cache bump');
-assert.match(idx,/ui7\.js\?v=20261222-9/,'ui7 cache bump');
-assert.match(idx,/life\.html\?v=20261222-9/,'life.html cache bump');
+assert.match(idx,/life-mode\.js\?v=20261222-10/,'life-mode cache bump');
+assert.match(idx,/cp11\.js\?v=20261222-10/,'cp11 cache bump');
+assert.match(idx,/ui7\.js\?v=20261222-10/,'ui7 cache bump');
+assert.match(idx,/life\.html\?v=20261222-10/,'life.html cache bump');
 console.log('v9 ALL PASS');

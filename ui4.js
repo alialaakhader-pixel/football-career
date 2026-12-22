@@ -42,7 +42,15 @@ const DEF={joy:{s:1,x:0,y:-46,o:1,sens:1},b:{bShoot:{a:'shoot',s:1,x:0,y:0,o:1},
 function ownBall(){try{return typeof LM!=='undefined'&&!!LM&&LM.ball.own===LM.P[LM.ctrl]}catch(e){return true}}
 function ctxFace(a,own){const c=CTX[a];return c?c[own?0:1]:ACT[a]}
 let C;try{C=JSON.parse(localStorage.getItem(KEY));}catch(e){}
-if(!C||!C.b)C=JSON.parse(JSON.stringify(DEF));for(const k in DEF.b)C.b[k]=Object.assign({},DEF.b[k],C.b[k]);C.joy=Object.assign({},DEF.joy,C.joy);
+if(!C||typeof C!=='object'||!C.b||typeof C.b!=='object')C=JSON.parse(JSON.stringify(DEF));
+/* v10: a corrupt/imported config (unknown action, NaN, x=99999) used to throw
+   inside apply() every 60ms or park a button off-screen forever. Clamp all. */
+const _cl=(v,a,b,d)=>{v=+v;return Number.isFinite(v)?Math.max(a,Math.min(b,v)):d};
+for(const k in DEF.b){const c=Object.assign({},DEF.b[k],(C.b[k]&&typeof C.b[k]==='object')?C.b[k]:{});
+ if(!CTX[c.a])c.a=DEF.b[k].a;c.s=_cl(c.s,.6,1.8,1);c.o=_cl(c.o,.25,1,1);c.x=_cl(c.x,-220,220,0);c.y=_cl(c.y,-220,220,0);c.h=c.h?1:0;C.b[k]=c}
+for(const k in C.b)if(!DEF.b[k])delete C.b[k];
+C.joy=Object.assign({},DEF.joy,(C.joy&&typeof C.joy==='object')?C.joy:{});
+C.joy.s=_cl(C.joy.s,.6,1.8,1);C.joy.o=_cl(C.joy.o,.25,1,1);C.joy.x=_cl(C.joy.x,-220,220,0);C.joy.y=_cl(C.joy.y,-220,220,-46);C.joy.sens=_cl(C.joy.sens,.6,1.6,1);
 if(!C.jv){C.jv=1;if(!C.joy.y)C.joy.y=-46}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(C))}catch(e){}};
 const $=s=>document.querySelector(s);let edit=false;
@@ -50,10 +58,14 @@ let lastOwn=null;
 function apply(){
  const own=ownBall(),flip=lastOwn!==null&&own!==lastOwn;lastOwn=own;
  const btEl=document.getElementById('bTackle');if(btEl&&btEl.style.display!=='none')btEl.style.display='none'; /* افتكاك lives on the shoot button now */
- const j=$('#joy');if(j){j.style.transform=`translate(${C.joy.x}px,${C.joy.y}px) scale(${C.joy.s})`;j.style.transformOrigin='center';j.style.opacity=C.joy.o;j.style.outline=edit?'3px dashed #ffd24a':'';j.style.outlineOffset='4px';if(window.ST)ST.joy=C.joy.sens}
+ const j=$('#joy');if(j){const jk=[C.joy.x,C.joy.y,C.joy.s,C.joy.o,edit?1:0].join('|');
+  if(j.__ck!==jk){j.__ck=jk;j.style.transform=`translate(${C.joy.x}px,${C.joy.y}px) scale(${C.joy.s})`;j.style.transformOrigin='center';j.style.opacity=C.joy.o;j.style.outline=edit?'3px dashed #ffd24a':'';j.style.outlineOffset='4px'}
+  if(window.ST)ST.joy=C.joy.sens}
  for(const id in C.b){const b=document.getElementById(id),c=C.b[id];if(!b)continue;const A=ctxFace(c.a,own);
+  const bk=[c.a,own?1:0,edit?1:0,c.h,c.x,c.y,c.s,c.o].join('|');
+  if(b.__ck!==bk){b.__ck=bk;
   b.style.display=(c.h&&!edit)?'none':'';b.style.outline=edit?'2px dashed #ffffff99':'';b.style.transform=`translate(${c.x}px,${c.y}px) scale(${c.s})`;b.style.transformOrigin='center';b.style.opacity=c.o;
-  b.style.background=`radial-gradient(circle at 35% 28%,#ffffff66,${A[2]}d9 52%,${A[2]}a6)`;b.style.border='2px solid #ffffffc4';b.style.color=A[3]?'#18200a':'#fff';b.style.textShadow=A[3]?'none':'0 1px 3px #000a';b.style.backdropFilter='blur(3px)';b.style.boxShadow=`inset 0 2px 6px #ffffff55,inset 0 -8px 16px #0005,0 8px 22px #000a,0 0 20px ${A[2]}55`;
+  b.style.background=`radial-gradient(circle at 35% 28%,#ffffff66,${A[2]}d9 52%,${A[2]}a6)`;b.style.border='2px solid #ffffffc4';b.style.color=A[3]?'#18200a':'#fff';b.style.textShadow=A[3]?'none':'0 1px 3px #000a';b.style.backdropFilter='blur(3px)';b.style.boxShadow=`inset 0 2px 6px #ffffff55,inset 0 -8px 16px #0005,0 8px 22px #000a,0 0 20px ${A[2]}55`}
   b.dataset.ctx=own?'atk':'def';
   const hh=`<span class="ctxface"><span class="ctxico">${A[1]}</span><span class="ctxlbl">${A[0]}</span></span>`;
   if(b.__h!==hh){b.__h=hh;b.innerHTML=hh;b.setAttribute('aria-label',c.a==='switch'?'تبديل لاعب':A[0])}
@@ -122,7 +134,8 @@ function pressEnd(b,a,ok){
   if(now-(b.__lastTap||0)<340){IN.switch=true;b.__lastTap=0;return}
   b.__lastTap=now;return}
  if(!ok)return;
- if(dur>=380){try{navigator.vibrate&&navigator.vibrate(25)}catch(e){}fireHold(a);b.__lastTap=0;return}
+ IN.chargeFrac=Math.min(1,dur/380);/* v10: hold time charges the shot/pass (bar was decoration) */
+ if(dur>=380){IN.chargeFrac=1;try{navigator.vibrate&&navigator.vibrate(25)}catch(e){}fireHold(a);b.__lastTap=0;return}
  if(now-(b.__lastTap||0)<340){fireDouble(a);b.__lastTap=0;return}
  b.__lastTap=now;fire(a,true);
 }
@@ -137,7 +150,7 @@ function flDir(f,e){const dx=e.clientX-f.x0,dy=e.clientY-f.y0;if(Math.hypot(dx,d
 function showFl(f){if(f.el)return;const r=f.b.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,m=FLICK[f.act],R=r.width/2+22,S=40;const el=document.createElement('div');el.style.cssText='position:fixed;left:0;top:0;z-index:90;pointer-events:none;font-family:inherit';
  const rot={up:0,right:90,down:180,left:270},P={up:[0,-R],down:[0,R],left:[-R,0],right:[R,0]};const W=innerWidth,H=innerHeight;
  el.innerHTML=Object.keys(P).map(k=>{const x=Math.max(2,Math.min(W-S-2,cx+P[k][0]-S/2)),y=Math.max(2,Math.min(H-S-2,cy+P[k][1]-S/2));
- return `<div data-k="${k}" style="position:fixed;left:${x}px;top:${y}px;width:${S+14}px;height:${S+14}px;border-radius:50%;background:#0b1630d9;border:2px solid #ffffffcc;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 10px 26px #000b,0 0 18px #ffd24a33;backdrop-filter:blur(6px);transition:transform .12s ease,background .12s ease"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffd24a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" style="transform:rotate(${rot[k]}deg)"><path d="M12 20V5M5 11l7-7 7 7"/></svg><span style="font-size:9px;font-weight:800;line-height:1;margin-top:1px">${ownBall()?m[k][1]:(FLICK_DEF[f.act]||m[k][1])}</span></div>`}).join('');
+ return `<div data-k="${k}" style="position:fixed;left:${x}px;top:${y}px;width:${S+24}px;height:${S+24}px;padding:2px;box-sizing:border-box;text-align:center;border-radius:50%;background:#0b1630d9;border:2px solid #ffffffcc;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 10px 26px #000b,0 0 18px #ffd24a33;backdrop-filter:blur(6px);transition:transform .12s ease,background .12s ease"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffd24a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" style="transform:rotate(${rot[k]}deg)"><path d="M12 20V5M5 11l7-7 7 7"/></svg><span style="font-size:8.5px;font-weight:800;line-height:1.15;margin-top:1px">${ownBall()?m[k][1]:(FLICK_DEF[f.act]||m[k][1])}</span></div>`}).join('');
  document.body.appendChild(el);f.el=el}
 function hiFl(f,k){if(!f.el)return;f.el.querySelectorAll('[data-k]').forEach(d=>{const on=d.dataset.k===k;d.style.background=on?'#ffd24a':'#0b1630d9';d.style.color=on?'#000':'#fff';d.firstChild.style.stroke=on?'#000':'#ffd24a';d.style.transform=on?'scale(1.2)':''})}
 function startFlick(b,e){flk={b,act:b.__a,x0:e.clientX,y0:e.clientY,el:null,tm:0};b.__fl=flk;try{b.setPointerCapture(e.pointerId)}catch(_){}}
@@ -155,7 +168,10 @@ function endFlick(b,e,ok){const f=b.__fl;b.__fl=null;flk=null;if(!f)return;clear
  else IN.shot2=m}
 function wire(){
  for(const id in C.b){const b=document.getElementById(id);if(!b||b.__w)continue;b.__w=1;
-  const dn=e=>{e.stopImmediatePropagation();e.preventDefault();if(edit)return;b.classList.add('dn');b.style.filter='brightness(1.35)';b.__a=C.b[id].a;b.__downAt=performance.now();
+  const dn=e=>{e.stopImmediatePropagation();e.preventDefault();if(edit)return;
+   if(b.__pid!=null&&b.__pid!==e.pointerId)return;/* v10: second finger on the same button must not restart its tap/hold clock */
+   b.__pid=e.pointerId;try{b.setPointerCapture(e.pointerId)}catch(_){}/* v10: capture so sliding off never cancels or sticks */
+   b.classList.add('dn');b.style.filter='brightness(1.35)';b.__a=C.b[id].a;b.__downAt=performance.now();
    try{navigator.vibrate&&navigator.vibrate(10)}catch(_){}
    if(b.__a==='slow'){fire('slow',true);return}
    if(b.__a==='switch'){fire('switch',true);return}
@@ -166,7 +182,9 @@ function wire(){
    if(b.__a==='skill'&&!ownBall()){IN.jockey=true;return}
    if(ownBall()&&/^(shoot|pass|through|lob)$/.test(b.__a))IN.chargeAt=performance.now();
    if(FLICK[b.__a])startFlick(b,e)};
-  const up=e=>{e.stopImmediatePropagation();if(edit)return;b.classList.remove('dn');b.style.filter='';const a=b.__a;b.__a=null;
+  const up=e=>{e.stopImmediatePropagation();if(edit)return;
+   if(b.__pid!=null&&e.pointerId!==b.__pid)return;b.__pid=null;
+   b.classList.remove('dn');b.style.filter='';const a=b.__a;b.__a=null;
    if(b.__fl){endFlick(b,e,e.type==='pointerup');return}
    if(!a)return;
    if(a==='sprint'){clearTimeout(b.__holdTm);fire('sprint',false);return}
@@ -176,13 +194,15 @@ function wire(){
   b.addEventListener('pointermove',e=>{if(b.__fl)moveFlick(b,e)},true);
   /* drag in edit mode */
   b.addEventListener('pointerdown',e=>{if(!edit)return;sel=id;refreshPanel();let sx=e.clientX,sy=e.clientY,ox=C.b[id].x,oy=C.b[id].y;b.setPointerCapture(e.pointerId);
-   const mv=ev=>{C.b[id].x=Math.round(ox+ev.clientX-sx);C.b[id].y=Math.round(oy+ev.clientY-sy);apply()};const end=()=>{b.removeEventListener('pointermove',mv);b.removeEventListener('pointerup',end);save()};b.addEventListener('pointermove',mv);b.addEventListener('pointerup',end)},true);
+   const mv=ev=>{C.b[id].x=Math.max(-220,Math.min(220,Math.round(ox+ev.clientX-sx)));C.b[id].y=Math.max(-220,Math.min(220,Math.round(oy+ev.clientY-sy)));apply()};const end=()=>{b.removeEventListener('pointermove',mv);b.removeEventListener('pointerup',end);save()};b.addEventListener('pointermove',mv);b.addEventListener('pointerup',end)},true);
   b.addEventListener('pointerdown',dn,true);['pointerup','pointercancel'].forEach(t=>b.addEventListener(t,up,true));
   /* pointerleave must never cancel a touch: on touch screens the browser fires pointerleave on child
      elements before pointerup, which used to kill the flick so shoot/pass/skill did nothing */
-  b.addEventListener('pointerleave',e=>{if(edit||b.__fl)return;up(e)},true);}
+  /* v10: pointerleave really never cancels now (the comment above said so
+     while the code called up() for every non-flick button: sliding a thumb
+     off sprint/slow/power killed the press). Capture delivers the up. */}
  const j=$('#joy');if(j&&!j.__w){j.__w=1;j.addEventListener('pointerdown',e=>{if(!edit)return;e.stopImmediatePropagation();sel='joy';refreshPanel();let sx=e.clientX,sy=e.clientY,ox=C.joy.x,oy=C.joy.y;j.setPointerCapture(e.pointerId);
-  try{j.setPointerCapture(e.pointerId)}catch(_){}const mv=ev=>{ev.stopImmediatePropagation();C.joy.x=Math.round(ox+ev.clientX-sx);C.joy.y=Math.round(oy+ev.clientY-sy);apply()};const end=()=>{j.removeEventListener('pointermove',mv,true);j.removeEventListener('pointerup',end,true);j.removeEventListener('pointercancel',end,true);save()};j.addEventListener('pointermove',mv,true);j.addEventListener('pointerup',end,true);j.addEventListener('pointercancel',end,true)},true)}
+  try{j.setPointerCapture(e.pointerId)}catch(_){}const mv=ev=>{ev.stopImmediatePropagation();C.joy.x=Math.max(-220,Math.min(220,Math.round(ox+ev.clientX-sx)));C.joy.y=Math.max(-220,Math.min(220,Math.round(oy+ev.clientY-sy)));apply()};const end=()=>{j.removeEventListener('pointermove',mv,true);j.removeEventListener('pointerup',end,true);j.removeEventListener('pointercancel',end,true);save()};j.addEventListener('pointermove',mv,true);j.addEventListener('pointerup',end,true);j.addEventListener('pointercancel',end,true)},true)}
 }
 let sel='bShoot',panel=null;
 const NAMES={joy:'العصا',bShoot:'زر 1',bPass:'زر 2',bSk1:'زر 3',bSk2:'زر 4',bRun:'زر 5',bPow:'زر 6',bCur:'زر 7',bThr:'زر 8',bThrough:'زر 9',bSwitch:'زر 10',bSlow:'زر 11'};
@@ -202,18 +222,19 @@ function refreshPanel(){if(!panel)return;const isJ=sel==='joy',c=isJ?C.joy:C.b[s
  panel.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{sel=b.dataset.s;refreshPanel()});
  panel.querySelector('#cR').onclick=()=>{if(isJ)C.joy=Object.assign({},DEF.joy);else C.b[sel]=Object.assign({},DEF.b[sel]);apply();save();refreshPanel()};
  panel.querySelector('#cD').onclick=closeEdit}
-function openEdit(){if(edit)return;edit=true;window.__pause=true;panel=document.createElement('div');panel.style.cssText='position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:80;background:linear-gradient(165deg,#16286ae8,#0a1530f2);border:1px solid #ffffff44;border-radius:18px;padding:10px 14px;max-width:min(94vw,460px);color:#fff;font-family:inherit;backdrop-filter:blur(14px);box-shadow:0 24px 60px #000c,inset 0 1px 0 #ffffff2e';document.body.appendChild(panel);refreshPanel();wire();apply()}
-function closeEdit(){edit=false;window.__pause=false;apply();if(panel){panel.remove();panel=null}save()}
+let _prevPause=false;
+function openEdit(){if(edit)return;edit=true;_prevPause=!!window.__pause;window.__pause=true;panel=document.createElement('div');panel.style.cssText='position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:80;background:linear-gradient(165deg,#16286ae8,#0a1530f2);border:1px solid #ffffff44;border-radius:18px;padding:10px 14px;max-width:min(94vw,460px);color:#fff;font-family:inherit;backdrop-filter:blur(14px);box-shadow:0 24px 60px #000c,inset 0 1px 0 #ffffff2e';document.body.appendChild(panel);refreshPanel();wire();apply()}
+function closeEdit(){edit=false;window.__pause=_prevPause;apply();if(panel){panel.remove();panel=null}save()}
 window.openCtlEdit=openEdit;
 function mkBtn(){const mo=document.getElementById('mo');if(!mo)return;[['bPow','right:22px;bottom:128px'],['bCur','right:236px;bottom:76px'],['bThr','right:22px;bottom:200px']].forEach(([id,pos])=>{if(document.getElementById(id))return;const b=document.createElement('button');b.id=id;b.className='gb';b.style.cssText='position:absolute;width:60px;height:60px;border-radius:50%;'+pos;mo.appendChild(b)})}
 let chargeEl=null;
 function tickCtx(){
- const mo=document.getElementById('mo');if(!mo)return;
+ const mo=document.getElementById('mo');if(!mo||!mo.classList.contains('show'))return; /* v10: no 60ms work in menus */
  if(!chargeEl){chargeEl=document.createElement('div');chargeEl.id='chargeBar';
   chargeEl.style.cssText='position:absolute;right:22px;bottom:196px;width:96px;height:10px;border-radius:6px;background:#0009;border:1px solid #ffffff88;overflow:hidden;display:none;z-index:9;pointer-events:none';
   chargeEl.innerHTML='<i style="display:block;height:100%;width:0;background:linear-gradient(90deg,#3fd37a,#ffd23f,#ff5d3d)"></i>';mo.appendChild(chargeEl)}
  const ca=(typeof IN!=='undefined')&&IN.chargeAt; /* IN is a const, never on window: the bar was dead */
- if(ca){const f=Math.min(1,(performance.now()-ca)/600);chargeEl.style.display='block';chargeEl.firstChild.style.width=(f*100)+'%'}
+ if(ca){const f=Math.min(1,(performance.now()-ca)/380);/* v10: bar matches the 380ms hold threshold it charges toward */chargeEl.style.display='block';chargeEl.firstChild.style.width=(f*100)+'%'}
  else chargeEl.style.display='none';
  if(!edit)apply();
 }

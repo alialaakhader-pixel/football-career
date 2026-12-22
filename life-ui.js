@@ -100,6 +100,7 @@
     }
 
     var tab = 'acts', cat = 'all';
+    var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
     var $ = function (id) { return document.getElementById(id); };
 
     function toast(msg) {
@@ -159,7 +160,7 @@
       }).join('');
       var posts = (st.posts || []).slice(-6).reverse().map(function (p) {
         var em = (p.replies || []).map(function (r) { return r.emoji; }).join(' ');
-        return '<div class="post"><div class="e">' + em + '</div><div class="t">' + (p.text || '') +
+        return '<div class="post"><div class="e">' + em + '</div><div class="t">' + esc(p.text || '') +
           '<div class="r">وصل ' + p.reach + ' متابع</div></div></div>';
       }).join('');
       return '<div class="row2">' + types + '</div>' + (posts || '<div class="miss">لا منشورات بعد</div>');
@@ -169,21 +170,22 @@
       var cs = career() || {};
       var tabs = [['acts', 'الأنشطة'], ['miss', 'مهام الأسبوع'], ['feed', 'السوشيال']];
       $('hyWrap').innerHTML =
-        '<div class="top"><span>الموسم الأول • الأسبوع <b>' + st.week + '</b></span><span>الوقت المتاح اليوم <b>' + st.hoursLeft + '</b> ساعات</span></div>' +
-        '<div class="pcard"><div class="ava">' + ((cs.name || st.name || 'ك').trim().slice(0, 1)) + '</div><div class="who"><h2>' +
-        (cs.name || st.name || 'لاعب') + '</h2><span>' + (clubName() || '—') + ' • المستوى ' + Math.floor(st.xp / 250 + 1) + '</span></div>' +
+        '<div class="top"><span>الموسم الأول • الأسبوع <b>' + st.week + '</b> • اليوم <b>' + st.day + '</b></span><span>الوقت المتاح اليوم <b>' + st.hoursLeft + '</b> ساعات <button class="pbtn pri" id="hyNextDay">🌙 يوم جديد</button></span></div>' +
+        '<div class="pcard"><div class="ava">' + esc(String(cs.name || st.name || 'ك').trim().slice(0, 1)) + '</div><div class="who"><h2>' +
+        esc(cs.name || st.name || 'لاعب') + '</h2><span>' + esc(clubName() || '—') + ' • المستوى ' + Math.floor(st.xp / 250 + 1) + '</span></div>' +
         '<div class="money">💰 ' + st.money.toLocaleString('en-US') + '<br><span style="color:#8fa6bd">👥 ' +
         (st.followers >= 1000 ? (st.followers / 1000).toFixed(1) + 'K' : st.followers) + ' متابع</span></div></div>' +
         '<div class="stats">' + statBars() + '</div>' +
         '<div class="tabs">' + tabs.map(function (t) { return '<div class="tab' + (tab === t[0] ? ' on' : '') + '" data-tab="' + t[0] + '">' + t[1] + '</div>'; }).join('') + '</div>' +
         (tab === 'acts' ? actsHtml() : tab === 'miss' ? missionsHtml() : feedHtml());
 
+      var nd = $('hyNextDay'); if (nd) nd.onclick = function () { L.nextDay(); toast('يوم جديد 🌅'); render(); };
       root.querySelectorAll('[data-tab]').forEach(function (e) { e.onclick = function () { tab = e.dataset.tab; render(); }; });
       root.querySelectorAll('[data-cat]').forEach(function (e) { e.onclick = function () { cat = e.dataset.cat; render(); }; });
       root.querySelectorAll('[data-act]').forEach(function (e) {
         e.onclick = function () {
           var r = L.act(e.dataset.act);
-          toast(r.ok ? 'تم: ' + r.activity.name : (r.why === 'noHours' ? 'لا وقت كافٍ اليوم' : 'لا مال كافٍ'));
+          toast(r.ok ? 'تم: ' + r.activity.name : (r.why === 'noHours' ? 'لا وقت كافٍ اليوم — اضغط يوم جديد' : r.why === 'exhausted' ? 'مرهق جدًا — ارتاح الأول' : 'لا مال كافٍ'));
           render();
         };
       });
@@ -192,8 +194,8 @@
       });
       root.querySelectorAll('[data-post]').forEach(function (e) {
         e.onclick = function () {
-          var r = L.post(e.dataset.post, 'منشور من كريم');
-          toast(r.ok ? 'نُشر • وصل ' + r.reach + ' متابع' : 'تعذّر النشر'); render();
+          var cs2 = career() || {}; var r = L.post(e.dataset.post, 'منشور من ' + (cs2.name || st.name || 'اللاعب'));
+          toast(r.ok ? 'نُشر • وصل ' + r.reach + ' متابع' : (r.why === 'postLimit' ? 'منشورين في اليوم كفاية — بكرة تاني' : r.why === 'adLimit' ? 'إعلان واحد في الأسبوع' : 'تعذّر النشر')); render();
         };
       });
       var roll = $('hyRoll'); if (roll) roll.onclick = function () { L.rollMissions(); render(); };

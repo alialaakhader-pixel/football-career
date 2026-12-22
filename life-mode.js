@@ -6,7 +6,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
   'use strict';
   const STORE='el6_life_v1';
   const saved=(()=>{try{return JSON.parse(localStorage.getItem(STORE))||{}}catch(_){return {}}})();
-  const state={xp:Math.max(0,saved.xp||0),level:Math.max(1,saved.level||1),done:saved.done||[],cash:saved.cash||250,popularity:Math.max(0,Math.min(1000,saved.popularity||0)),talked:saved.talked||[],lastBonus:saved.lastBonus||'',trainingShots:Math.max(0,saved.trainingShots||0),trainingGoals:Math.max(0,saved.trainingGoals||0),trainingStreak:Math.max(0,saved.trainingStreak||0),target:['left','center','right'].includes(saved.target)?saved.target:'center',homeRested:Math.max(0,saved.homeRested||0),homeMeals:Math.max(0,saved.homeMeals||0),fitness:Number.isFinite(saved.fitness)?Math.max(0,Math.min(100,saved.fitness)):50,morale:Number.isFinite(saved.morale)?Math.max(0,Math.min(100,saved.morale)):60,club:(saved.club&&typeof saved.club==='object'&&!Array.isArray(saved.club))?saved.club:{}};
+  const state={xp:Math.max(0,saved.xp||0),level:Math.max(1,saved.level||1),done:Array.isArray(saved.done)?saved.done:[],cash:Number.isFinite(saved.cash)?Math.max(0,saved.cash):250,popularity:Math.max(0,Math.min(1000,saved.popularity||0)),talked:Array.isArray(saved.talked)?saved.talked:[],photoFans:(saved.photoFans&&typeof saved.photoFans==='object')?saved.photoFans:{},lastRest:saved.lastRest||0,lastMeal:saved.lastMeal||0,lastBonus:saved.lastBonus||'',trainingShots:Math.max(0,saved.trainingShots||0),trainingGoals:Math.max(0,saved.trainingGoals||0),trainingStreak:Math.max(0,saved.trainingStreak||0),target:['left','center','right'].includes(saved.target)?saved.target:'center',homeRested:Math.max(0,saved.homeRested||0),homeMeals:Math.max(0,saved.homeMeals||0),fitness:Number.isFinite(saved.fitness)?Math.max(0,Math.min(100,saved.fitness)):50,morale:Number.isFinite(saved.morale)?Math.max(0,Math.min(100,saved.morale)):60,club:(saved.club&&typeof saved.club==='object'&&!Array.isArray(saved.club))?saved.club:{}};
   const missions=[
     {id:'park',name:'زيارة الحديقة',desc:'امشِ إلى الحديقة العامة وخذ استراحة',reward:120,x:-30,z:-34,color:0x63e68c,icon:'🌳',fame:5},
     {id:'pitch',name:'تدريب إضافي',desc:'اذهب إلى ملعب التدريب',reward:180,x:31,z:8,color:0xffd35b,icon:'⚽',fame:12},
@@ -46,7 +46,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     <div id="el6Aim"><button data-target="left">◀ يسار</button><button data-target="center">وسط</button><button data-target="right">يمين ▶</button></div><button id="el6Action">تفاعل</button><div id="el6Toast"></div>`;
   document.body.appendChild(root);
   const $=id=>document.getElementById(id),canvas=$('el6World');
-  let renderer,scene,camera,player,clock,raf=0,active=false,near=null,toastTimer=0,lifeAssets={},playerMixer=null,playerActions={},photoBusy=false,photoCount=0,phoneProp=null,phoneHand=null,phoneArm=null,armRest=null,firstPerson=false,fpHands=null,viewYaw=0,viewPitch=0,cameraYaw=0,cameraPitch=.42,lookPointer=null,obstacles=[],npcAgents=[],traffic=[],stamina=100,dayClock=.28,sunLight=null,hemiLight=null,practiceBall=null,ballFlight=null,lastShotAt=0,practiceGoals=[],practiceKeeper=null,sprintHeld=false,homeInside=false,homeMarker=null,homeRoof=null;
+  let renderer,scene,camera,player,clock,raf=0,active=false,near=null,nearDist=1e9,toastTimer=0,lifeAssets={},playerMixer=null,playerActions={},photoBusy=false,photoCount=0,phoneProp=null,phoneHand=null,phoneArm=null,armRest=null,firstPerson=false,fpHands=null,viewYaw=0,viewPitch=0,cameraYaw=0,cameraPitch=.42,lookPointer=null,obstacles=[],npcAgents=[],traffic=[],stamina=100,dayClock=.28,sunLight=null,hemiLight=null,practiceBall=null,ballFlight=null,lastShotAt=0,practiceGoals=[],practiceKeeper=null,sprintHeld=false,homeInside=false,homeMarker=null,homeRoof=null;
   const homeDoor={x:-36,z:61.5},homeBed={x:-38.2,z:52.4},homeTable={x:-33.4,z:56.7};
   /* مرافق نادي EL6 شرق نقطة المدرب: ثلاث نقاط تفاعل أمام واجهة المبنى (x=22).
      cool = فترة الانتظار بالثواني قبل تكرار النشاط نفسه (تُحفظ في state.club). */
@@ -57,8 +57,20 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
   ];
   let clubBuilt=false,clubGroup=null,clubMarkers=[],clubBeacon=null,nearClub=null;
   const keys={forward:false,back:false,left:false,right:false,sprint:false},vel=new THREE.Vector3(),look=new THREE.Vector3();
-  const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
-  function box(parent,x,y,z,w,h,d,material){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+  const _matCache=new Map(),_geoCache=new Map();
+  const mat=(c,r=.8,m=0)=>{const k=c+'_'+r+'_'+m;if(!_matCache.has(k)){const mm=new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});mm.userData.shared=true;_matCache.set(k,mm)}return _matCache.get(k)};
+  /* ارتفاع سطح المشي الحقيقي: اللاعب كان y=0 دائمًا فقدماه مدفونتان .18-.22م
+     في الرصيف/الملعب/الحديقة/أرضية البيت. */
+  function groundY(x,z){
+    if(x>-41&&x<-31&&z>50&&z<60)return .24;            // أرضية البيت
+    if(x>-38&&x<-34&&z>=60&&z<65)return .2;             // مدخل البيت
+    if(x>19.5&&x<42.5&&z>-8&&z<24)return .22;           // ملعب التدريب
+    if(x>-41&&x<-19&&z>-45&&z<-23)return .22;           // الحديقة
+    if(Math.abs(x)>7.9&&Math.abs(x)<14.9)return .18;    // الرصيف
+    if(x>18.4&&x<22.2&&z>30&&z<50)return .18;           // ساحة النادي
+    return .06;                                          // الأسفلت/الأرض
+  }
+  function box(parent,x,y,z,w,h,d,material){const k=w+'_'+h+'_'+d;if(!_geoCache.has(k)){const gg=new THREE.BoxGeometry(w,h,d);gg.userData.shared=true;_geoCache.set(k,gg)}const o=new THREE.Mesh(_geoCache.get(k),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
   function building(x,z,w,d,h,color,shop=false){
     obstacles.push({minX:x-w/2-.65,maxX:x+w/2+.65,minZ:z-d/2-.65,maxZ:z+d/2+.65});
     box(scene,x,h/2,z,w,h,d,mat(color));
@@ -70,8 +82,8 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     if(shop){box(scene,x,1.45,z-d/2-.16,w*.58,1.6,.16,mat(0x172a3d));box(scene,x,2.45,z-d/2-.18,w*.78,.35,.2,mat(0xd3a74d));}
   }
   function tree(x,z){
-    const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.25,2,8),mat(0x705036));trunk.position.set(x,1,z);scene.add(trunk);
-    const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.25,1),mat(0x28774d));crown.position.set(x,2.7,z);crown.castShadow=true;scene.add(crown);
+    const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.25,2.6,8),mat(0x705036));trunk.position.set(x,1.3,z);trunk.castShadow=true;scene.add(trunk);
+    const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.25,1),mat(0x28774d));crown.position.set(x,3.35,z);crown.castShadow=true;scene.add(crown);
     obstacles.push({minX:x-.24,maxX:x+.24,minZ:z-.24,maxZ:z+.24});
   }
   function lamp(x,z){
@@ -80,7 +92,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     obstacles.push({minX:x-.16,maxX:x+.16,minZ:z-.16,maxZ:z+.16});
   }
   function bench(x,z){
-    box(scene,x,.62,z,2.1,.12,.55,mat(0x684c32));box(scene,x,.98,z-.3,2.1,.55,.09,mat(0x684c32));
+    box(scene,x,.45,z,2.1,.12,.55,mat(0x684c32));box(scene,x,.82,z-.3,2.1,.55,.09,mat(0x684c32));
     for(const dx of [-.85,.85])box(scene,x+dx,.32,z,.12,.6,.45,mat(0x30363a));
     obstacles.push({minX:x-1.05,maxX:x+1.05,minZ:z-.38,maxZ:z+.32});
   }
@@ -91,8 +103,11 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     const hair=new THREE.Mesh(new THREE.SphereGeometry(.152,16,8,0,Math.PI*2,0,Math.PI/2),mat(0x24170f));hair.position.y=1.62;g.add(hair);
     const limbs=[];
     for(const x of [-.11,.11]){
-      const leg=box(g,x,.42,0,.15,.84,.17,pants);const arm=box(g,x*2.7,1.08,0,.11,.62,.12,skin);limbs.push(leg,arm);
-      box(g,x,.05,.05,.16,.1,.3,shoe);
+      const leg=new THREE.Group();leg.position.set(x,.84,0);g.add(leg);
+      box(leg,0,-.42,0,.15,.84,.17,pants);box(leg,0,-.79,.05,.16,.1,.3,shoe);
+      const arm=new THREE.Group();arm.position.set(x*2.7,1.39,0);g.add(arm);
+      box(arm,0,-.31,0,.11,.62,.12,skin);
+      limbs.push(leg,arm);
     }
     g.userData.limbs=limbs;g.userData.torso=torso;return g;
   }
@@ -116,7 +131,9 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
       n.castShadow=true;n.receiveShadow=true;
     });
   }
-  async function loadLifeAssets(){
+  let _assetsPromise=null;
+  function loadLifeAssets(){if(!_assetsPromise)_assetsPromise=loadLifeAssetsOnce();return _assetsPromise}
+  async function loadLifeAssetsOnce(){
     const loader=new GLTFLoader();
     const load=url=>new Promise((resolve,reject)=>loader.load(url,resolve,undefined,reject));
     /* v8: لا city.gltf (مدينة مسطحة مفرودة 125م بارتفاع 3.5م) ولا people.gltf
@@ -142,7 +159,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
         const model=SkeletonUtils.clone(rp.scene);
         const av=window.AVATAR&&window.AVATAR.on?window.AVATAR:(()=>{try{return JSON.parse(localStorage.getItem(window.AVK||'legend_av')||'null')}catch(_){return null}})();
         styleLifePlayer(model,av);
-        const b=new THREE.Box3().setFromObject(model),sz=b.getSize(new THREE.Vector3()),s=2.05/Math.max(.001,sz.y);
+        const b=new THREE.Box3().setFromObject(model),sz=b.getSize(new THREE.Vector3()),s=1.78/Math.max(.001,sz.y);
         const bodyWidth=av&&av.b?av.b:1,bodyHeight=av&&av.h?av.h:1;
         model.scale.set(s*bodyWidth,s*bodyHeight,s*bodyWidth);model.position.y=-b.min.y*s*bodyHeight;
         model.traverse(n=>{if(n.isBone){if(/RightHand/i.test(n.name))phoneHand=n;if(/RightArm/i.test(n.name))phoneArm=n}});
@@ -172,7 +189,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     }
     // Zebra crossing, manholes, benches and street bins.
     for(let i=0;i<7;i++)box(scene,-3+i, .085,-23, .72,.035,3.4,mat(0xe8e6db));
-    const manhole=new THREE.Mesh(new THREE.CylinderGeometry(.65,.65,.035,24),mat(0x555b5e,.8,.5));manhole.rotation.x=Math.PI/2;manhole.position.set(4,.09,15);scene.add(manhole);
+    const manhole=new THREE.Mesh(new THREE.CylinderGeometry(.65,.65,.035,24),mat(0x555b5e,.8,.5));manhole.position.set(4,.075,15);scene.add(manhole);
     for(const [x,z] of [[-13.6,-8],[13.6,23],[-13.6,43]]){
       bench(x,z);
       const bin= new THREE.Mesh(new THREE.CylinderGeometry(.32,.38,.9,12),mat(0x315b55));bin.position.set(x+(x<0?1:-1),.55,z+1.2);scene.add(bin);
@@ -195,11 +212,11 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     }
     for(const wx of [-.68,.68]){
       const head=new THREE.Mesh(new THREE.BoxGeometry(.3,.14,.06),new THREE.MeshBasicMaterial({color:0xffe9a5}));
-      head.position.set(wx,.72,-1.88);g.add(head);
+      head.position.set(wx,.72,1.88);g.add(head);
       const tail=new THREE.Mesh(new THREE.BoxGeometry(.3,.14,.06),new THREE.MeshBasicMaterial({color:0xc52b2b}));
-      tail.position.set(wx,.72,1.88);g.add(tail);
+      tail.position.set(wx,.72,-1.88);g.add(tail);
     }
-    g.position.set(x,0,z);g.rotation.y=speed<0?Math.PI:0;scene.add(g);traffic.push({group:g,speed});
+    g.position.set(x,0,z);g.rotation.y=speed<0?Math.PI:0;scene.add(g);traffic.push({group:g,speed,wheels:g.children.filter(o=>o.geometry&&o.geometry.type==='CylinderGeometry')});
   }
   function makeFirstPersonHands(){
     const rig=new THREE.Group();
@@ -222,10 +239,10 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     else{cameraYaw=viewYaw;if(fpHands)fpHands.visible=false;camera.rotation.set(0,0,0);}
   }
   function buildWorld(){
-    obstacles=[];npcAgents=[];traffic=[];clubBuilt=false;clubGroup=null;clubMarkers=[];clubBeacon=null;nearClub=null;
+    obstacles=[];npcAgents=[];traffic=[];practiceGoals=[];clubBuilt=false;clubGroup=null;clubMarkers=[];clubBeacon=null;nearClub=null;
     scene=new THREE.Scene();scene.background=new THREE.Color(0x91b7cf);scene.fog=new THREE.Fog(0x91b7cf,45,155);
     hemiLight=new THREE.HemisphereLight(0xcde6ff,0x4b4939,2);scene.add(hemiLight);
-    sunLight=new THREE.DirectionalLight(0xffe0ad,2.1);sunLight.position.set(-35,65,-20);sunLight.castShadow=true;sunLight.shadow.mapSize.set(1024,1024);sunLight.shadow.camera.left=-70;sunLight.shadow.camera.right=70;sunLight.shadow.camera.top=70;sunLight.shadow.camera.bottom=-70;scene.add(sunLight);
+    sunLight=new THREE.DirectionalLight(0xffe0ad,2.1);sunLight.position.set(-35,65,-20);sunLight.castShadow=true;sunLight.shadow.mapSize.set(1024,1024);sunLight.shadow.camera.left=-34;sunLight.shadow.camera.right=34;sunLight.shadow.camera.top=34;sunLight.shadow.camera.bottom=-34;sunLight.shadow.bias=-.0004;sunLight.shadow.normalBias=.03;scene.add(sunLight.target);scene.add(sunLight);
     const ground=box(scene,0,-.4,0,150,.7,150,mat(0x9b9b83));ground.receiveShadow=true;
     box(scene,0,-.02,0,13,.08,150,mat(0x303a43));box(scene,0,.03,0,.22,.02,150,mat(0xe7d28d));
     box(scene,-12,.02,0,10,.12,150,mat(0xc0b7a2));box(scene,12,.02,0,10,.12,150,mat(0xc0b7a2));
@@ -268,27 +285,27 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     for(let i=0;i<npcSpawns.length;i++){
       const npc=makePerson(npcColors[i],npcSkins[i%4]);
       const [sx,sz]=npcSpawns[i],dir=i%2?-1:1;
-      npc.scale.setScalar(.96+(i%4)*.03);npc.position.set(sx,.14,sz);npc.rotation.y=dir>0?0:Math.PI;scene.add(npc);
+      npc.scale.setScalar(.96+(i%4)*.03);npc.position.set(sx,.18,sz);npc.rotation.y=dir>0?0:Math.PI;scene.add(npc);
       npc.userData.npc=true;npc.userData.fan=true;npc.userData.fanId='fan-'+i;
       const z1=THREE.MathUtils.clamp(sz+dir*26,-58,58),z2=THREE.MathUtils.clamp(sz-dir*14,-58,58);
-      npcAgents.push({mesh:npc,phase:i*.8,speed:1.1+(i%3)*.15,points:[[sx,sz],[sx,z1],[sx,z2]],index:1,baseY:.14});
+      npcAgents.push({mesh:npc,phase:i*.8,speed:1.1+(i%3)*.15,points:[[sx,sz],[sx,z1],[sx,z2]],index:1,baseY:.18});
     }
     /* مقهى فعلي على الرصيف الغربي: ترابيزات وكراسٍ ولافتة صغيرة وصديق يلوّح،
        ومدرب واقف بجوار النادي يلوّح — علامتا المهمتين لم تعودا في نص الطريق. */
     for(const tz of [6.8,11.2]){
-      const top=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.06,16),mat(0xe7dfcf));top.position.set(-13.8,.87,tz);top.castShadow=true;scene.add(top);
-      const leg=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.7,8),mat(0x30363a));leg.position.set(-13.8,.52,tz);scene.add(leg);
-      for(const cx of [-14.55,-13.05])box(scene,cx,.42,tz,.42,.5,.42,mat(0x684c32));
+      const top=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.06,16),mat(0xe7dfcf));top.position.set(-13.8,.75,tz);top.castShadow=true;scene.add(top);
+      const leg=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.7,8),mat(0x30363a));leg.position.set(-13.8,.45,tz);scene.add(leg);
+      for(const cx of [-14.55,-13.05]){box(scene,cx,.45,tz,.42,.06,.42,mat(0x684c32));box(scene,cx,.22,tz,.36,.44,.36,mat(0x543d28))}
       obstacles.push({minX:-14.85,maxX:-12.75,minZ:tz-.55,maxZ:tz+.55});
     }
     const cafeSign=textSprite('☕ مقهى');cafeSign.position.set(-13.8,2.7,9);scene.add(cafeSign);
-    const friend=makePerson(0x2e7d7b,0xa06a42);friend.position.set(-12.2,.14,9);friend.rotation.y=-Math.PI/2;scene.add(friend);
-    npcAgents.push({mesh:friend,phase:1.3,speed:0,idle:true,points:[[-12.2,9],[-12.2,9]],index:1,baseY:.14});
-    const coach=makePerson(0x1d4e89,0xe0b08a);coach.scale.setScalar(1.03);coach.position.set(16.4,.14,42);coach.rotation.y=-Math.PI/2;
+    const friend=makePerson(0x2e7d7b,0xa06a42);friend.position.set(-12.2,.18,9);friend.rotation.y=-Math.PI/2;scene.add(friend);
+    npcAgents.push({mesh:friend,phase:1.3,speed:0,idle:true,points:[[-12.2,9],[-12.2,9]],index:1,baseY:.18});
+    const coach=makePerson(0x1d4e89,0xe0b08a);coach.scale.setScalar(1.03);coach.position.set(16.4,.18,42);coach.rotation.y=-Math.PI/2;
     box(coach,0,1.72,.02,.3,.07,.3,mat(0xffd35b));box(coach,0,1.68,.22,.26,.04,.18,mat(0xffd35b));scene.add(coach);
-    npcAgents.push({mesh:coach,phase:2.6,speed:0,idle:true,points:[[16.4,42],[16.4,42]],index:1,baseY:.14});
+    npcAgents.push({mesh:coach,phase:2.6,speed:0,idle:true,points:[[16.4,42],[16.4,42]],index:1,baseY:.18});
     // parked cars
-    for(const [x,z,c] of [[-6,-19,0x315f91],[6,29,0x9e3434],[-7,48,0xd7d9dc]]){
+    for(const [x,z,c] of [[-5.8,-19,0x315f91],[5.8,29,0x9e3434],[-5.8,48,0xd7d9dc]]){
       const car=new THREE.Group();box(car,0,.7,0,2.1,.8,4,mat(c,.4,.2));box(car,0,1.25,-.25,1.65,.55,1.8,mat(0x8fb9ca,.2,.2));
       for(const wx of [-.9,.9])for(const wz of [-1.25,1.25]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.18,14),mat(0x11151a));wheel.rotation.z=Math.PI/2;wheel.position.set(wx,.35,wz);car.add(wheel)}
       car.position.set(x,0,z);scene.add(car);
@@ -303,10 +320,14 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     const beaconBeam=new THREE.Mesh(new THREE.CylinderGeometry(.05,.15,2.4,10),new THREE.MeshBasicMaterial({color:0x35c4ff,transparent:true,opacity:.4}));
     beaconBeam.position.y=1.3;clubBeacon.add(beaconBeam);
     clubBeacon.position.set(20.3,0,40);scene.add(clubBeacon);
-    addTrafficCar(-3.2,-58,0x285b88,5.2);addTrafficCar(3.2,22,0x9c3932,-4.4);
+    for(const bx of[-55,55]){box(scene,bx,.55,0,.8,1.1,134,mat(0x2e5b3a));obstacles.push({minX:bx-.5,maxX:bx+.5,minZ:-67,maxZ:67})}
+    for(const bz of[-67,67]){box(scene,-33,.55,bz,44,1.1,.8,mat(0x2e5b3a));box(scene,33,.55,bz,44,1.1,.8,mat(0x2e5b3a));
+      for(const cx of[-5.5,-2.8,0,2.8,5.5])box(scene,cx,.4,bz,.5,.8,.5,mat(0xd86a2a));
+      obstacles.push({minX:-55,maxX:55,minZ:bz-.5,maxZ:bz+.5})}
+    addTrafficCar(-3.2,-58,0x285b88,6.8);addTrafficCar(3.2,22,0x9c3932,-6.1);
     player=lifeAssets.player||makePerson(0x172d52);
     if(!lifeAssets.player)player.scale.setScalar(1.05);
-    player.position.set(-36,0,65.8);scene.add(player); // البداية قدام البيت، برّه الطريق
+    player.position.set(-36,.2,65.8);scene.add(player); // البداية قدام البيت، برّه الطريق
     camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.08,240);camera.position.set(-36,5.4,74.2);camera.rotation.order='YXZ';clock=new THREE.Clock();
     missions.forEach(m=>{if(state.done.includes(m.id))return;const p=new THREE.Group();const ring=new THREE.Mesh(new THREE.TorusGeometry(.9,.1,8,24),mat(m.color,.4,.2));ring.rotation.x=Math.PI/2;ring.position.y=.16;p.add(ring);const beam=new THREE.Mesh(new THREE.CylinderGeometry(.04,.13,1.9,10),new THREE.MeshBasicMaterial({color:m.color,transparent:true,opacity:.42}));beam.position.y=1.05;p.add(beam);p.position.set(m.x,0,m.z);scene.add(p);m.marker=p});
   }
@@ -319,8 +340,8 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
        from the street it reads as a real roof with eaves and a ridge. */
     box(scene,-36,1.95,50.08,10,3.9,.2,wall);
     box(scene,-41,1.95,55,.2,3.9,10,wall);box(scene,-31,1.95,55,.2,3.9,10,wall);
-    box(scene,-39.3,2.05,60,3.4,3.8,.25,wall);box(scene,-32.7,2.05,60,3.4,3.8,.25,wall);
-    box(scene,-37.6,2.05,60,.18,4,.3,wood);box(scene,-34.4,2.05,60,.18,4,.3,wood);box(scene,-36,4.02,60,3.4,.18,.3,wood);
+    box(scene,-38.78,2.05,60,4.45,3.8,.25,wall);box(scene,-33.22,2.05,60,4.45,3.8,.25,wall);box(scene,-36,3.05,60,1.1,1.8,.25,wall);
+    box(scene,-36.58,1.1,60,.16,2.2,.3,wood);box(scene,-35.42,1.1,60,.16,2.2,.3,wood);box(scene,-36,2.22,60,1.32,.16,.3,wood);
     {const roofMat=mat(0x8a4a38,.85),trimMat=mat(0x65452f,.8);
      homeRoof=new THREE.Group();
      for(const side of[-1,1]){
@@ -340,9 +361,9 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
      scene.add(homeRoof);
      /* open door leaf in the doorway instead of a bare 3.2m hole */
      const door=new THREE.Mesh(new THREE.BoxGeometry(1.05,2.15,.07),wood);
-     door.position.set(-37.15,1.1,60.45);door.rotation.y=-.85;door.castShadow=true;scene.add(door);
+     door.position.set(-36.95,1.32,59.72);door.castShadow=true;scene.add(door);
      const knob=new THREE.Mesh(new THREE.SphereGeometry(.05,10,8),mat(0xd7ad55,.35,.6));
-     knob.position.set(-36.75,1.05,60.85);scene.add(knob);
+     knob.position.set(-36.55,1.28,59.62);scene.add(knob);
     }
     box(scene,-40.84,2.1,53.2,.08,2.7,2.2,glass);box(scene,-31.16,2.1,53.2,.08,2.7,2.2,glass);
     box(scene,-38.25,.55,52.6,3.2,.42,2.7,mat(0xeee8db));box(scene,-38.25,.86,51.35,3.35,1.25,.22,wood);
@@ -362,8 +383,8 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
       {minX:-41.35,maxX:-40.65,minZ:49.8,maxZ:60.2},
       {minX:-31.35,maxX:-30.65,minZ:49.8,maxZ:60.2},
       {minX:-41.2,maxX:-30.8,minZ:49.72,maxZ:50.42},
-      {minX:-41.2,maxX:-37.55,minZ:59.7,maxZ:60.35},
-      {minX:-34.45,maxX:-30.8,minZ:59.7,maxZ:60.35},
+      {minX:-41.2,maxX:-36.55,minZ:59.7,maxZ:60.35},
+      {minX:-35.45,maxX:-30.8,minZ:59.7,maxZ:60.35},
       // أثاث البيت: سرير / كنبة / ترابيزة قهوة / ترابيزة أكل / كاونتر مطبخ
       {minX:-39.9,maxX:-36.6,minZ:51.2,maxZ:54},
       {minX:-34.9,maxX:-31.8,minZ:51.8,maxZ:53.3},
@@ -506,12 +527,13 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     if(state.lastBonus===today)return false;
     state.lastBonus=today;state.cash+=40;state.xp+=20;state.level=Math.max(state.level,Math.floor(state.xp/250)+1);save();return true;
   }
+  let _startGen=0;
   async function start(){
-    if(active)return;active=true;root.classList.add('open');launch.style.display='none';
-    try{renderer=new THREE.WebGLRenderer({canvas,antialias:innerWidth>700,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;await loadLifeAssets();buildWorld();resize();drawMissions();$('el6Mission').style.display='block';if(grantDailyBonus())showToast('🎁 مكافأة دخول اليوم: +40 عملة و+20 XP');loop()}
+    if(active)return;active=true;const gen=++_startGen;root.classList.add('open');launch.style.display='none';
+    try{renderer=new THREE.WebGLRenderer({canvas,antialias:innerWidth>700,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;await loadLifeAssets();if(gen!==_startGen||!active)return;buildWorld();resize();drawMissions();$('el6Mission').style.display='block';if(grantDailyBonus())showToast('🎁 مكافأة دخول اليوم: +40 عملة و+20 XP');loop()}
     catch(e){active=false;root.classList.remove('open');launch.style.display='';showToast('تعذر تشغيل عالم 3D على هذا الجهاز');console.error(e)}
   }
-  function stop(){active=false;homeInside=false;root.classList.remove('open');launch.style.display='';cancelAnimationFrame(raf);keys.forward=keys.back=keys.left=keys.right=keys.sprint=false;sprintHeld=false;lookPointer=null;
+  function stop(){_startGen++;active=false;homeInside=false;root.classList.remove('open');launch.style.display='';cancelAnimationFrame(raf);keys.forward=keys.back=keys.left=keys.right=keys.sprint=false;sprintHeld=false;lookPointer=null;
     /* v9: free the world we built. Every reopen rebuilt hundreds of boxes
        with fresh geometry/materials and only renderer.dispose() ran, so GPU
        buffers accumulated per visit. The player subtree is skipped: its
@@ -520,12 +542,12 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
       if(player&&o===player)return;
       let n=o,p=o.parent,inPlayer=false;while(p){if(p===player){inPlayer=true;break}p=p.parent}
       if(inPlayer)return;
-      if(o.geometry)o.geometry.dispose();
+      if(o.geometry&&!o.geometry.userData.shared)o.geometry.dispose();
       const ms=Array.isArray(o.material)?o.material:(o.material?[o.material]:[]);
-      for(const m of ms){if(m.map)m.map.dispose();m.dispose()}
+      for(const m of ms){if(m.userData.shared)continue;if(m.map)m.map.dispose();m.dispose()}
     });scene=null}
     if(renderer){renderer.dispose();renderer=null}}
-  function openFanPhoto(){
+  function openFanPhoto(fanId){
     if(photoBusy)return;photoBusy=true;
     if(phoneHand){
       phoneProp=new THREE.Group();
@@ -541,7 +563,8 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     root.appendChild(panel);
     const take=panel.querySelector('#el6TakePhoto'),back=panel.querySelector('#el6ReturnPhone'),anim=panel.querySelector('#el6PhoneAnim');
     take.onclick=()=>{take.disabled=true;anim.textContent='📱 🤳 📸';anim.animate([{transform:'translateY(0)'},{transform:'translateY(-18px) rotate(-12deg)'},{transform:'translateY(0)'}],{duration:850,easing:'ease-in-out'});back.disabled=false;showToast('اتصورت مع المشجع!')};
-    back.onclick=()=>{photoCount++;state.xp+=35;state.cash+=20;state.popularity=Math.min(1000,state.popularity+25);save();if(phoneProp&&phoneHand)phoneHand.remove(phoneProp);phoneProp=null;if(phoneArm&&armRest)phoneArm.quaternion.copy(armRest);armRest=null;panel.remove();photoBusy=false;showToast('رجّعت الموبايل للمشجع • +35 XP • +25 شهرة • الصور: '+photoCount)};
+    back.onclick=()=>{photoCount++;const now=Date.now(),last=state.photoFans[fanId||'fan']||0;
+      if(now-last>600000){state.photoFans[fanId||'fan']=now;state.xp+=35;state.cash+=20;state.popularity=Math.min(1000,state.popularity+25);save()}if(phoneProp&&phoneHand)phoneHand.remove(phoneProp);phoneProp=null;if(phoneArm&&armRest)phoneArm.quaternion.copy(armRest);armRest=null;panel.remove();photoBusy=false;showToast('رجّعت الموبايل للمشجع • +35 XP • +25 شهرة • الصور: '+photoCount)};
   }
   function openFanChat(npc){
     if(!npc||photoBusy)return;photoBusy=true;
@@ -552,7 +575,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     panel.innerHTML='<div style="width:min(430px,94vw);padding:20px;border:1px solid #d9b75f;border-radius:20px;background:linear-gradient(145deg,#172b40,#08121e);text-align:center"><div style="font-size:40px">🗣️</div><h3 style="color:#ffe08a">حديث مع مشجع</h3><p style="color:#d5e1ed;line-height:1.8">"'+line+'"</p><div style="color:#9eb4c8;font-size:13px;margin:8px">'+(known?'قابلت المشجع ده قبل كده':'أول مرة تتكلم معاه')+'</div><button id="el6FanReply" style="border:0;border-radius:12px;padding:12px 16px;background:#e8bd59;color:#211707;font-weight:900;margin:5px">🤝 رد عليه</button><button id="el6FanPhoto" style="border:1px solid #7890a8;border-radius:12px;padding:12px 16px;background:#13263a;color:white;font-weight:800;margin:5px">📸 صورة معاه</button><button id="el6FanClose" style="border:0;border-radius:12px;padding:10px 16px;background:#26384a;color:white;margin:5px">إنهاء الحديث</button></div>';
     root.appendChild(panel);
     panel.querySelector('#el6FanReply').onclick=()=>{if(!known){state.talked.push(id);state.popularity=Math.min(1000,state.popularity+5);state.xp+=10;state.level=Math.max(state.level,Math.floor(state.xp/250)+1);save();showToast('كسبت احترام مشجع جديد • +5 شهرة • +10 XP')}else showToast('سعيد إنك قابلت المشجع مرة تانية!');panel.remove();photoBusy=false};
-    panel.querySelector('#el6FanPhoto').onclick=()=>{panel.remove();photoBusy=false;openFanPhoto()};
+    panel.querySelector('#el6FanPhoto').onclick=()=>{panel.remove();photoBusy=false;openFanPhoto(id)};
     panel.querySelector('#el6FanClose').onclick=()=>{panel.remove();photoBusy=false};
   }
   function interact(){
@@ -560,9 +583,11 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
       const bedDistance=Math.hypot(player.position.x-homeBed.x,player.position.z-homeBed.z);
       const tableDistance=Math.hypot(player.position.x-homeTable.x,player.position.z-homeTable.z);
       if(player.position.z>58.7&&Math.abs(player.position.x-homeDoor.x)<2.2){
-        homeInside=false;player.position.set(homeDoor.x,0,63.1);vel.set(0,0,0);showToast('🚪 خرجت من بيتك إلى الشارع');return;
+        homeInside=false;player.position.set(homeDoor.x,.2,63.1);vel.set(0,0,0);showToast('🚪 خرجت من بيتك إلى الشارع');return;
       }
       if(bedDistance<3.1){
+        if(Date.now()-(state.lastRest||0)<600000){showToast('🛏️ لسه صاحي من النوم — ارجع بعد شوية');return}
+        state.lastRest=Date.now();
         stamina=100;state.homeRested++;state.xp+=15;state.level=Math.max(state.level,Math.floor(state.xp/250)+1);save();
         // قرار المستخدم: النوم يقدّم تاريخ المسيرة يومًا واحدًا فقط — لا جولة ولا أسبوع.
         let dayTxt='';
@@ -571,15 +596,16 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
         showToast('🛏️ استعدت طاقتك بالكامل • +15 XP'+dayTxt);return;
       }
       if(tableDistance<2.6){
+        if(Date.now()-(state.lastMeal||0)<180000){showToast('🍲 شبعان دلوقتي — استنى شوية قبل وجبة تانية');return}
         if(state.cash<25){showToast('💰 رصيدك لا يكفي لشراء وجبة (25 عملة)');return}
-        state.cash-=25;state.homeMeals++;stamina=Math.min(100,stamina+38);state.xp+=8;save();
+        state.lastMeal=Date.now();state.cash-=25;state.homeMeals++;stamina=Math.min(100,stamina+38);state.xp+=8;save();
         showToast('🍲 تناولت وجبة واستعدت بعض الطاقة');return;
       }
       showToast('اقترب من السرير للراحة أو من المطبخ لتناول وجبة');return;
     }
     const doorDistance=Math.hypot(player.position.x-homeDoor.x,player.position.z-homeDoor.z);
-    if(doorDistance<4.2){
-      homeInside=true;player.position.set(-36,0,58.5);vel.set(0,0,0);showToast('🏠 دخلت بيتك • اقترب من السرير أو المطبخ');return;
+    if(doorDistance<2.4){
+      homeInside=true;player.position.set(-36,.24,58.5);vel.set(0,0,0);showToast('🏠 دخلت بيتك • اقترب من السرير أو المطبخ');return;
     }
     const clubPoint=nearestClubPoint();
     if(clubPoint){ensureClubFacilities(true);useClubPoint(clubPoint);return}
@@ -590,7 +616,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
       ballFlight={start:practiceBall.position.clone(),end:new THREE.Vector3(targetX,.33,-7.6),t:0,resolved:false};
       state.trainingShots++;stamina=Math.max(0,stamina-5);save();showToast('⚽ تسديدة ناحية '+({left:'القائم الأيسر',center:'منتصف المرمى',right:'القائم الأيمن'}[state.target||'center']));return;
     }
-    if(!near){showToast('اقترب من الكرة للتسديد، أو من مشجع/علامة مهمة للتفاعل');return}
+    if(!near||nearDist>=4.5){showToast('اقترب من الكرة للتسديد، أو من مشجع/علامة مهمة للتفاعل');return}
     if(state.done.includes(near.id)){showToast('أنجزت هذه المهمة بالفعل');return}
     state.done.push(near.id);state.xp+=near.reward;state.cash+=Math.round(near.reward/8);state.popularity=Math.min(1000,state.popularity+(near.fame||5));
     const next=Math.floor(state.xp/250)+1;if(next>state.level){state.level=next;showToast('🎉 مستوى جديد! وصلت للمستوى '+next)}else showToast('تمت المهمة: '+near.name+' • +'+near.reward+' XP');
@@ -598,7 +624,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
   }
   function loop(){
     if(!active||!renderer)return;raf=requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.04),speed=keys.forward||keys.back||keys.left||keys.right?8:0;
-    let dx=(keys.right?1:0)-(keys.left?1:0),dz=(keys.back?1:0)-(keys.forward?1:0);if(firstPerson){const lx=dx,lz=dz;dx=lx*Math.cos(viewYaw)+lz*Math.sin(viewYaw);dz=-lx*Math.sin(viewYaw)+lz*Math.cos(viewYaw)}const moving=!!(dx||dz);
+    let dx=(keys.right?1:0)-(keys.left?1:0),dz=(keys.back?1:0)-(keys.forward?1:0);const moving=!!(dx||dz);
     if(moving){const l=Math.hypot(dx,dz);dx/=l;dz/=l}
     const wantsSprint=(keys.sprint||sprintHeld)&&moving&&stamina>1;
     stamina=THREE.MathUtils.clamp(stamina+(wantsSprint?-16:13)*dt,0,100);
@@ -612,7 +638,8 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     const blocked=(x,z)=>obstacles.some(o=>x>o.minX-.45&&x<o.maxX+.45&&z>o.minZ-.45&&z<o.maxZ+.45)||traffic.some(car=>Math.abs(x-car.group.position.x)<1.35&&Math.abs(z-car.group.position.z)<2.15);
     if(!blocked(nextX,player.position.z))player.position.x=nextX;else vel.x=0;
     if(!blocked(player.position.x,nextZ))player.position.z=nextZ;else vel.z=0;
-    $('el6StaminaFill').style.width=stamina.toFixed(0)+'%';$('el6EnergyLabel').textContent='الطاقة '+Math.round(stamina)+'%';
+    const _st=Math.round(stamina);if(loop._st!==_st){loop._st=_st;$('el6StaminaFill').style.width=_st+'%';$('el6EnergyLabel').textContent='الطاقة '+_st+'%'}
+    player.position.y+=(groundY(player.position.x,player.position.z)-player.position.y)*Math.min(1,dt*10);
     if(Math.hypot(vel.x,vel.z)>.15)player.rotation.y=Math.atan2(vel.x,vel.z);
     if(playerMixer){
       const actualSpeed=Math.hypot(vel.x,vel.z);const target=actualSpeed<.35?'Idle':actualSpeed>3.2?'Run':'Walk';
@@ -637,11 +664,22 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
       if(limbs)limbs.forEach((limb,i)=>{limb.rotation.x=swing*((i===0||i===3)?1:-1)});
       n.mesh.position.y=n.baseY+Math.abs(Math.sin(performance.now()*.0075*(n.speed/1.2)+n.phase))*.02;
     });
-    traffic.forEach(car=>{car.group.position.z+=car.speed*dt;if(car.speed>0&&car.group.position.z>76)car.group.position.z=-76;if(car.speed<0&&car.group.position.z< -76)car.group.position.z=76;});
-    if(practiceKeeper){practiceKeeper.position.x=31+Math.sin(performance.now()*.00072)*1.1;practiceKeeper.userData.limbs?.forEach((limb,i)=>{limb.rotation.x=Math.sin(performance.now()*.008+[0,1,1,0][i]*Math.PI)*.38})}
+    traffic.forEach(car=>{const dir=Math.sign(car.speed);
+      const ahead=o=>Math.abs(o.x-car.group.position.x)<1.5&&(o.z-car.group.position.z)*dir>0&&(o.z-car.group.position.z)*dir<6;
+      const blockedAhead=ahead(player.position)||npcAgents.some(n=>ahead(n.mesh.position));
+      const v=blockedAhead?0:car.speed;
+      car.group.position.z+=v*dt;car.wheels.forEach(w=>w.rotation.x+=v*dt/.31);
+      if(car.speed>0&&car.group.position.z>76)car.group.position.z=-76;if(car.speed<0&&car.group.position.z< -76)car.group.position.z=76;});
+    if(practiceKeeper){
+      if(ballFlight){const tx=ballFlight.end.x,dxk=tx-practiceKeeper.position.x;
+        practiceKeeper.position.x+=THREE.MathUtils.clamp(dxk,-dt*3.4,dt*3.4);
+        practiceKeeper.rotation.z=THREE.MathUtils.clamp(-dxk*.55,-1.05,1.05);}
+      else{practiceKeeper.position.x+=(31+Math.sin(performance.now()*.00072)*.55-practiceKeeper.position.x)*Math.min(1,dt*3);
+        practiceKeeper.rotation.z*=.88;}
+      practiceKeeper.userData.limbs?.forEach((limb,i)=>{limb.rotation.x=ballFlight?(i%2?-.9:.9):Math.sin(performance.now()*.008+[0,1,1,0][i]*Math.PI)*.25})}
     if(ballFlight&&practiceBall){ballFlight.t=Math.min(1,ballFlight.t+dt*1.05);const t=ballFlight.t;practiceBall.position.lerpVectors(ballFlight.start,ballFlight.end,t);practiceBall.position.y=.33+Math.sin(t*Math.PI)*1.15;practiceBall.rotation.x+=dt*8;practiceBall.rotation.z+=dt*5;if(t>=1&&!ballFlight.resolved){ballFlight.resolved=true;const savedShot=practiceKeeper&&Math.abs(practiceKeeper.position.x-ballFlight.end.x)<.85; if(savedShot){state.trainingStreak=0;showToast('🧤 الحارس تصدى للتسديدة!')}else{state.trainingGoals++;state.trainingStreak++;state.xp+=35;state.cash+=12;state.level=Math.max(state.level,Math.floor(state.xp/250)+1);showToast('🥅 جوووول! +35 XP • '+state.trainingGoals+' أهداف');}save();ballFlight=null;setTimeout(()=>{if(practiceBall&&!ballFlight)practiceBall.position.set(31,.33,13)},900)}}
-    dayClock=(dayClock+dt/210)%1;const daylight=THREE.MathUtils.clamp(.5+.5*Math.sin(dayClock*Math.PI*2),0,1);
-    if(sunLight){sunLight.intensity=.3+1.95*daylight;sunLight.color.setRGB(1,.72+.17*daylight,.52+.38*daylight)}
+    dayClock=(dayClock+dt/480)%1;const daylight=THREE.MathUtils.clamp(.5+.5*Math.sin(dayClock*Math.PI*2),0,1);
+    if(sunLight){const sa=dayClock*Math.PI*2;sunLight.position.set(player.position.x+Math.cos(sa)*55,18+52*daylight,player.position.z-28);sunLight.target.position.copy(player.position);sunLight.intensity=.3+1.95*daylight;sunLight.color.setRGB(1,.72+.17*daylight,.52+.38*daylight)}
     if(hemiLight)hemiLight.intensity=.55+1.35*daylight;
     if(scene.background){scene.background.setRGB(.035+.53*daylight,.065+.62*daylight,.13+.68*daylight);scene.fog.color.copy(scene.background)}
     if(firstPerson){
@@ -656,8 +694,12 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
       if(inHouse!==homeInside)homeInside=inHouse;
       if(homeRoof)homeRoof.visible=!homeInside;
       const camDist=homeInside?4.6:9.2;
-      const horizontal=Math.cos(cameraPitch)*camDist;const desired=new THREE.Vector3(player.position.x+Math.sin(cameraYaw)*horizontal,1.65+Math.sin(cameraPitch)*camDist,player.position.z+Math.cos(cameraYaw)*horizontal);camera.position.lerp(desired,1-Math.exp(-5.5*dt));camera.lookAt(target);}
-    near=null;let best=1e9;for(const m of missions){if(state.done.includes(m.id))continue;const d=Math.hypot(player.position.x-m.x,player.position.z-m.z);if(d<best){best=d;near=m}}
+      let dist=camDist;
+      for(let s=.12;s<=1.001;s+=.06){const cx=player.position.x+Math.sin(cameraYaw)*Math.cos(cameraPitch)*camDist*s,
+          cz=player.position.z+Math.cos(cameraYaw)*Math.cos(cameraPitch)*camDist*s;
+        if(obstacles.some(o=>cx>o.minX-.25&&cx<o.maxX+.25&&cz>o.minZ-.25&&cz<o.maxZ+.25)){dist=Math.max(1.3,camDist*(s-.09));break}}
+      const horizontal=Math.cos(cameraPitch)*dist;const desired=new THREE.Vector3(player.position.x+Math.sin(cameraYaw)*horizontal,1.65+Math.sin(cameraPitch)*dist,player.position.z+Math.cos(cameraYaw)*horizontal);camera.position.lerp(desired,1-Math.exp(-5.5*dt));camera.lookAt(target);}
+    near=null;let best=1e9;for(const m of missions){if(state.done.includes(m.id))continue;const d=Math.hypot(player.position.x-m.x,player.position.z-m.z);if(d<best){best=d;near=m}}nearDist=best;
     let fan=null,fd=1e9;npcAgents.forEach(n=>{if(n.idle)return;const d=n.mesh.position.distanceTo(player.position);if(d<fd){fd=d;fan=n.mesh}});
     window.__el6NearestFan=fan?{npc:fan,distance:fd}:null;
     ensureClubFacilities(); // بناء كسول: لا يفعل شيئًا إلا عند أول اقتراب من منطقة النادي
@@ -668,7 +710,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     const bedDistance=Math.hypot(player.position.x-homeBed.x,player.position.z-homeBed.z);
     const tableDistance=Math.hypot(player.position.x-homeTable.x,player.position.z-homeTable.z);
     if(homeInside)$('el6Action').textContent=player.position.z>58.7?'🚪 اخرج':bedDistance<3.1?'🛏️ استرح':tableDistance<2.6?'🍲 تناول وجبة':'تفاعل';
-    else $('el6Action').textContent=doorDistance<4.2?'🏠 ادخل بيتك':nearClub?nearClub.action:fd<5?'💬 تحدث مع المشجع':atBall?'⚽ سدد الكرة':near&&best<4.5?'ابدأ المهمة':'تفاعل';
+    else $('el6Action').textContent=doorDistance<2.4?'🏠 ادخل بيتك':nearClub?nearClub.action:fd<5?'💬 تحدث مع المشجع':atBall?'⚽ سدد الكرة':near&&best<4.5?'ابدأ المهمة':'تفاعل';
     missions.forEach(m=>{if(m.marker){m.marker.rotation.y+=dt*.65;const pulse=1+Math.sin(performance.now()*.003+m.x)*.055;m.marker.scale.setScalar(pulse)}});
     if(homeMarker){homeMarker.rotation.z+=dt*.55;homeMarker.scale.setScalar(1+Math.sin(performance.now()*.003)*.06)}
     clubMarkers.forEach((ring,i)=>{ring.rotation.z+=dt*.7;ring.scale.setScalar(1+Math.sin(performance.now()*.0035+i*2.1)*.07)});
@@ -693,7 +735,8 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     pos:()=>player?[player.position.x,player.position.z]:null,
     interact,
     points:clubPoints.map(p=>({id:p.id,name:p.name,x:p.x,z:p.z})),
-    career:()=>{try{const cs=(typeof S!=='undefined')?S:null;return cs?{energy:cs.energy,morale:cs.morale}:null}catch(_){return null}}
+    career:()=>{try{const cs=(typeof S!=='undefined')?S:null;return cs?{energy:cs.energy,morale:cs.morale}:null}catch(_){return null}},
+    groundY,nearDist:()=>nearDist,missions:missions.map(m=>({id:m.id,x:m.x,z:m.z}))
   };
   drawMissions();
 })();

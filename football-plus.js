@@ -68,7 +68,7 @@ function applyShot(ball,style,ctx){
  /* solve launch height so ball arrives near style.aimH at goal */
  ball.h=ball.h==null?1.5:ball.h;
  ball.vh=clamp((style.aimH-ball.h+0.5*G*T*T)/T,2,style.vhCap||88);
- if(style.family==='لوب')ball.chip=true;
+ if(style.family==='لوب'){ball.chip=true;ball.chipOver=false;ball.lob=0}/* v10: a style chip is a placed lob, not the native chip's random over-the-bar flag */
  /* placement: bend the aim toward the far corner from the keeper so a
     shot is not fired straight into his hands (stick aim alone centres it) */
  const gk=ctx&&ctx.gk;
@@ -79,7 +79,7 @@ function applyShot(ball,style,ctx){
   const dx=tx-ball.x,dy=goalY2-ball.y,dl=Math.hypot(dx,dy)||1;
   const cur=Math.atan2(ball.vy,ball.vx),want=Math.atan2(dy,dx);
   let da=want-cur;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;
-  const rot=rotate(ball.vx,ball.vy,da*.65);/* v6: assist toward far corner, never erase the player's aim/error */
+  const rot=rotate(ball.vx,ball.vy,da*.4);/* v10: .65 erased most of the player's aim/error; .4 still favours the far corner */
   ball.vx=rot.vx;ball.vy=rot.vy;
  }
  /* curve: set once, engine integrates; never stack on native finesse */
@@ -94,8 +94,11 @@ function applyShot(ball,style,ctx){
  }
  ball._fplus=style.id;return true;
 }
-function isUserShot(ball,lastOwn){
- if(!ball||ball.own||!lastOwn||!lastOwn.user)return false;
+function isUserShot(ball,lastOwn,ctrl){
+ /* v10: the 36 shot styles only ever fired for the career protagonist
+    (lastOwn.user); in quick/UT matches the controlled shooter got none of
+    them. The controlled player counts too. */
+ if(!ball||ball.own||!lastOwn||!(lastOwn.user||lastOwn===ctrl))return false;
  if(ball.recv||ball._fpDone)return false;
  const sp=Math.hypot(ball.vx||0,ball.vy||0);
  if(sp<165)return false;
@@ -313,7 +316,7 @@ function tick(){
   if(M.cam)camLead(M.cam,B,.033,_pt.PW||M.PW,_pt.PH||M.PH);
   applyWeatherBall(B,weather,_dt);
   if(B.own){lastOwn=B.own;B._fpDone=false;}
-  if(isUserShot(B,lastOwn)&&now-lastShotAt>700){
+  if(isUserShot(B,lastOwn,M.P&&M.P[M.ctrl])&&now-lastShotAt>700){
    const _gk=(M.P||[]).find(q=>q.gk&&lastOwn&&q.t!==lastOwn.t);
    if(B.chip||B.fin){/* v8: native chip/finesse keeps its flight — name+report only */
     B._fpDone=true;lastShotAt=now;

@@ -93,7 +93,7 @@
 
   var state = {
     v: 1,
-    day: 1, week: 1, hoursLeft: 6,
+    day: 1, week: 1, hoursLeft: 10, postsToday: 0, lastAdWeek: -1, missionsWeek: 0,
     money: 25000,
     xp: 0,
     stats: { fitness: 78, sharpness: 70, fatigue: 20, morale: 68, popularity: 12, fanRel: 45, mediaRel: 50 },
@@ -112,7 +112,10 @@
     });
     state.day = clamp(s.day || 1, 1, 9999);
     state.week = clamp(s.week || 1, 1, 999);
-    state.hoursLeft = clamp(s.hoursLeft != null ? s.hoursLeft : 6, 0, 24);
+    state.hoursLeft = clamp(s.hoursLeft != null ? s.hoursLeft : 10, 0, 24);
+    state.postsToday = clamp(s.postsToday || 0, 0, 99);
+    state.lastAdWeek = clamp(s.lastAdWeek != null ? s.lastAdWeek : -1, -1, 999);
+    state.missionsWeek = clamp(s.missionsWeek || 0, 0, 999);
     state.money = Math.max(0, +(s.money || 0));
     state.xp = Math.max(0, +(s.xp || 0));
     state.followers = Math.max(0, +(s.followers || 1200));
@@ -139,6 +142,7 @@
     var a = findAct(id);
     if (!a) return { ok: false, why: 'unknown' };
     if (a.hours > state.hoursLeft) return { ok: false, why: 'noHours' };
+    if (state.stats.fatigue >= 90 && a.eff.fatigue > 0) return { ok: false, why: 'exhausted' };
     if (a.money > state.money) return { ok: false, why: 'noMoney' };
     state.hoursLeft -= a.hours;
     state.money -= a.money;
@@ -155,6 +159,10 @@
     var t = null;
     for (var i = 0; i < POST_TYPES.length; i++) if (POST_TYPES[i].id === typeId) t = POST_TYPES[i];
     if (!t) return { ok: false, why: 'unknown' };
+    if (state.postsToday >= 2) return { ok: false, why: 'postLimit' };
+    if (t.id === 'ad' && state.lastAdWeek === state.week) return { ok: false, why: 'adLimit' };
+    state.postsToday++;
+    if (t.id === 'ad') state.lastAdWeek = state.week;
     var reach = Math.round(state.followers * (0.15 + state.stats.popularity / 200));
     var pool = REACTIONS[t.tone] || REACTIONS.positive;
     var replies = [];
@@ -168,6 +176,8 @@
   }
 
   function rollMissions() {
+    if (state.missions.length && state.missionsWeek === state.week) return state.missions;
+    state.missionsWeek = state.week;
     var pool = MISSION_POOL.slice();
     var picked = [];
     for (var i = 0; i < 4 && pool.length; i++) {
@@ -196,8 +206,10 @@
 
   /* next day: hours reset, fatigue drifts with what the week looked like */
   function nextDay() {
+    var w0 = state.week;
     state.day++; if (state.day % 7 === 1) state.week++;
-    state.hoursLeft = 6;
+    state.hoursLeft = 10; state.postsToday = 0;
+    if (state.week !== w0) rollMissions();
     state.stats.fatigue = clamp(state.stats.fatigue - 6, 0, 100);
     save(); return state;
   }

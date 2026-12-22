@@ -5,7 +5,7 @@
 const css=document.createElement('style');css.textContent=`
 #pc11{position:fixed;inset:0;z-index:99;background:#05080f;color:#fff;direction:rtl;font-family:inherit}
 #pc11 canvas{display:block;width:100%;height:100%}
-#pc11 .bar{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:linear-gradient(#000a,#0000);font-size:13px;z-index:3}
+#pc11 .bar{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:linear-gradient(#000a,#0000);font-size:13px;z-index:6}
 #pc11 .dlg{position:absolute;left:0;right:0;bottom:0;padding:14px 16px 18px;background:linear-gradient(#0000,#000d 42%);z-index:3}
 #pc11 .who{font-size:12px;color:#ffd23f;margin-bottom:6px}
 #pc11 .say{font-size:15px;line-height:1.6;margin-bottom:10px;max-width:900px}
@@ -20,8 +20,10 @@ const css=document.createElement('style');css.textContent=`
 #pc11 .sum button{margin-top:8px;background:linear-gradient(135deg,#ffb800,#ff7a00);border:0;border-radius:10px;padding:12px 20px;font-family:inherit;font-weight:800;color:#241500;font-size:14px}
 #pc11 .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:2;animation:fl11 1.6s infinite}
 @keyframes fl11{0%,92%{opacity:0}94%{opacity:.55}96%{opacity:0}98%{opacity:.35}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#pc11 .flash{animation:none;opacity:0}}
 `;
 document.head.appendChild(css);
+function esc(s){return String(s==null?'':s).replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]))}
 function kitCol(){try{return S.clubs[S.club].kit||'#2a8ae8'}catch(e){return '#2a8ae8'}}
 function clubName(){try{if(typeof myClub==='function')return myClub().name}catch(e){}try{return S.clubs[S.club].name}catch(e){return 'النادي'}}
 function QS(){try{return S||null}catch(e){return null}}
@@ -89,7 +91,9 @@ function suitLookTex(TX,tex,o){
   cx.putImageData(id,0,0);
   const t=new TX.CanvasTexture(cv);t.colorSpace=TX.SRGBColorSpace;
   t.flipY=tex.flipY;t.wrapS=tex.wrapS;t.wrapT=tex.wrapT;t.anisotropy=4;
-  __suitTexCache[key]=t;return t;
+  __suitTexCache[key]=t;
+  const _ks=Object.keys(__suitTexCache);if(_ks.length>24){const old=_ks[0];try{__suitTexCache[old].dispose()}catch(e){}delete __suitTexCache[old]}
+  return t;
  }catch(e){window.__suitTintErr=String(e&&e.message||e);return tex}
 }
 function addRoomHair(THREE,head,look){
@@ -107,11 +111,12 @@ function addRoomHair(THREE,head,look){
  if(style===6){add(sp,[0,.105,0],[.15,.09,.15]);for(let j=0;j<7;j++){const a=j*Math.PI*2/7;add(new THREE.SphereGeometry(.045,10,8),[Math.cos(a)*.115,.12,Math.sin(a)*.115],[1,1,1]);}}
 }
 function start(opts){
- if(busy)return;busy=true;
+ if(busy){try{opts&&opts.done&&opts.done()}catch(e){}return} /* v10: caller continuation must never hang */
+ busy=true;
  const s=QS();
  const root=document.createElement('div');root.id='pc11';
  const _ltc=document.createElement('style');_ltc.textContent=".lt3{position:absolute;left:18px;bottom:74px;display:flex;align-items:center;gap:10px;z-index:3;pointer-events:none;background:linear-gradient(90deg,rgba(6,14,30,.92),rgba(6,14,30,.35));border-left:4px solid #ffd23f;border-radius:6px;padding:7px 14px 7px 10px;box-shadow:0 6px 20px #0008}\n.lt3 b{color:#fff;font-size:15px;letter-spacing:.2px}\n.lt3 i{color:#ffd23f;font-style:normal;font-size:12px;opacity:.95}\n@media (max-width:520px){.lt3{bottom:64px;left:10px;padding:5px 10px}.lt3 b{font-size:13px}.lt3 i{font-size:11px}}";document.head.appendChild(_ltc);
- root.innerHTML='<div class="bar"><div>مؤتمر صحفي — '+clubName()+'</div><div><button class="skip" id="sk11">تخطي</button></div></div><div class="flash"></div><div class="dlg"></div><div class="lt3"><b id="lt3n"></b><i id="lt3c"></i></div><div class="ld">جاري تجهيز المؤتمر الصحفي...</div>';
+ root.innerHTML='<div class="bar"><div>مؤتمر صحفي — '+esc(clubName())+'</div><div><button class="skip" id="sk11">تخطي</button></div></div><div class="flash"></div><div class="dlg"></div><div class="lt3"><b id="lt3n"></b><i id="lt3c"></i></div><div class="ld">جاري تجهيز المؤتمر الصحفي...</div>';
  document.body.appendChild(root);
  try{const _n=root.querySelector('#lt3n'),_c=root.querySelector('#lt3c');const _nm=(opts&&opts.name)||(s&&s.name)||'';if(_n)_n.textContent=_nm;if(_c)_c.textContent=clubName();}catch(e){}
  let raf=0,renderer,scene,cam,shotT=0,shot=0,signCam=null,idx=0,closed=false,onResize=null;
@@ -121,15 +126,20 @@ function start(opts){
     browser started killing contexts (match/life included). Cached template
     geometry/textures are shared and deliberately NOT disposed here;
     forceContextLoss frees this renderer's GPU side. */
- const close=(then)=>{closed=true;try{if(raf)cancelAnimationFrame(raf)}catch(e){}
+ let _doneFired=false;
+ const close=(then)=>{if(_doneFired)return;_doneFired=true;closed=true;try{if(raf)cancelAnimationFrame(raf)}catch(e){}
   try{if(onResize)removeEventListener('resize',onResize)}catch(e){}
+  try{if(window.__pcDragCleanup)window.__pcDragCleanup()}catch(e){}
+  /* v10: debug hooks retained the whole scene/renderer after close */
+  ['__pcNear','__pcHandAxes','__pcTryArms','__pcHands','__pcSetRaw','__pcSuit','__pcDiag','__pcHeads','__pcSnap','__pcSetView','__pcAuto','__pcView','__pcCam','__pcIdle','__pcJ','__pc11Shots','__pcShotN','__pc11Suit'].forEach(k=>{try{delete window[k]}catch(e){window[k]=null}});
   try{if(renderer){renderer.dispose();renderer.forceContextLoss();renderer=null}}catch(e){}
   root.remove();busy=false;then&&then()};
  root.querySelector('#sk11').onclick=()=>close(opts&&opts.done);
  Promise.all([import('three'),import('three/addons/loaders/GLTFLoader.js'),import('three/addons/libs/meshopt_decoder.module.js'),import('three/addons/loaders/KTX2Loader.js'),import('three/addons/utils/SkeletonUtils.js')]).then(async([T,G,MK,KX,SU])=>{
+  if(closed)return; /* v10: skipped while loading — no context, no asset load */
   const THREE=T;
-  renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
-  renderer.setPixelRatio((window.__APP?Math.min(3,devicePixelRatio||1):Math.min(2,devicePixelRatio||1)));renderer.setSize(innerWidth,innerHeight);
+  renderer=new THREE.WebGLRenderer({antialias:true}); /* v10: preserveDrawingBuffer cost every frame, nothing reads pixels */
+  renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));renderer.setSize(innerWidth,innerHeight);
   renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.28;
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   root.insertBefore(renderer.domElement,root.firstChild);
@@ -145,10 +155,11 @@ function start(opts){
   const wallL2=new THREE.PointLight(0xdfe9ff,1.1,5);wallL2.position.set(-1.9,2.0,1.5);scene.add(wallL2);
   const L=new G.GLTFLoader();L.setMeshoptDecoder(MK.MeshoptDecoder);
   L.setKTX2Loader(new KX.KTX2Loader().setTranscoderPath('lib/addons/libs/basis/').detectSupport(renderer));
-  if(!__pcAssets)__pcAssets=(async()=>({
+  if(!window.__roomSuitAssets)window.__roomSuitAssets=(async()=>({
     room:await new Promise((res,rej)=>L.load('assets/rooms/meeting.glb',res,undefined,rej)),
     suit:await new Promise((res,rej)=>L.load('assets/chars/suit_real.glb',res,undefined,rej))
-  }))().catch(e=>{__pcAssets=null;throw e});
+  }))().catch(e=>{window.__roomSuitAssets=null;throw e});
+  __pcAssets=window.__roomSuitAssets; /* v10: shared with ui7 negotiation */
   const __assets=await __pcAssets;
   if(closed){try{renderer.dispose();renderer.forceContextLoss()}catch(e){}return}
   const room=__assets.room;
@@ -333,12 +344,16 @@ function start(opts){
    const cvEl=root.querySelector('canvas');
    if(cvEl){let dg=false,lx=0,ly=0;
     cvEl.style.touchAction='none';
-    cvEl.addEventListener('pointerdown',e=>{dg=true;lx=e.clientX;ly=e.clientY});
-    addEventListener('pointerup',()=>{dg=false});addEventListener('pointercancel',()=>{dg=false});
-    addEventListener('pointermove',e=>{if(!dg)return;
+    const _pd=e=>{dg=true;lx=e.clientX;ly=e.clientY};
+    const _pu=()=>{dg=false};
+    const _pm=e=>{if(!dg)return;
      dragX=Math.max(-2.5,Math.min(2.5,dragX-(e.clientX-lx)*0.010));
      dragY=Math.max(-1.0,Math.min(1.0,dragY+(e.clientY-ly)*0.007));
-     lx=e.clientX;ly=e.clientY});
+     lx=e.clientX;ly=e.clientY};
+    cvEl.addEventListener('pointerdown',_pd);
+    addEventListener('pointerup',_pu);addEventListener('pointercancel',_pu);
+    addEventListener('pointermove',_pm);
+    window.__pcDragCleanup=()=>{removeEventListener('pointerup',_pu);removeEventListener('pointercancel',_pu);removeEventListener('pointermove',_pm);window.__pcDragCleanup=null};
    }
   }catch(e){}
   window.__pcHands=()=>{const out=[];const v=new THREE.Vector3();scene.traverse(n=>{if(!n.isBone)return;
@@ -402,10 +417,12 @@ function start(opts){
   shot=idx===0?0:1+((idx-1)%Math.max(1,(window.__pcShotN||4)-1));shotT=0;
   const NM={lead:'قيادي',hot:'حاد المزاج',calm:'هادي',conf:'واثق',amb:'طموح',hum:'متواضع'};
   const dlg=root.querySelector('.dlg');
-  dlg.innerHTML='<div class="who">'+q.who+'</div><div class="say">'+q.q+'</div><div class="opts">'+
-   q.a.map((a,i)=>'<button class="o" data-i="'+i+'">'+a[0]+' <b>'+(NM[a[1].kind]||'')+'</b></button>').join('')+'</div>';
+  dlg.innerHTML='<div class="who">'+esc(q.who)+'</div><div class="say">'+esc(q.q)+'</div><div class="opts">'+
+   q.a.map((a,i)=>'<button class="o" data-i="'+i+'">'+esc(a[0])+' <b>'+(NM[(a[1]||{}).kind]||'')+'</b></button>').join('')+'</div>';
+  let _answered=false;
   dlg.querySelectorAll('.o').forEach(b=>b.onclick=()=>{
-   const a=q.a[+b.dataset.i][1];
+   if(_answered)return;_answered=true; /* v10: double-tap skipped a question */
+   const a=q.a[+b.dataset.i][1]||{};
    ['xp','media','fans','board','morale'].forEach(k=>{if(a[k])tot[k]+=a[k]});
    idx++;shot++;shotT=0;ask();
   });

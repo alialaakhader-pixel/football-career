@@ -165,8 +165,15 @@
    * testable statistically. All factors are returned for UI/debug.
    * ------------------------------------------------------------------ */
   function chance(o) {
+    o = o || {};
     const s = typeof o.skill === 'string' ? BY_ID[o.skill] : o.skill;
     if (!s) return { p: 0, factors: {} };
+    /* v10: NaN inputs (corrupt attrs) made p NaN and every move auto-fail */
+    const fin = (v, d) => (typeof v === 'number' && Number.isFinite(v)) ? v : d;
+    o = Object.assign({}, o, { drib: fin(o.drib, undefined), defQ: fin(o.defQ, undefined),
+      timing: fin(o.timing, undefined), space: fin(o.space, undefined), margin: fin(o.margin, undefined),
+      stamina: fin(o.stamina, undefined), speed: fin(o.speed, undefined), extraMen: fin(o.extraMen, 0),
+      read: fin(o.read, 0), closing: fin(o.closing, undefined), defDist: fin(o.defDist, undefined) });
     const drib = o.drib != null ? o.drib : 70;
     const defQ = o.defQ != null ? o.defQ : 70;
     const timing = o.timing != null ? o.timing : timingQuality(s, o.defDist);
@@ -432,19 +439,19 @@
     else quality = 'fail';
 
     if (quality === 'success' || quality === 'perfect' || quality === 'whiff') {
-      const boost = (quality === 'perfect' ? 1.13 : quality === 'whiff' ? .82 : 1) *
+      const boost = (quality === 'perfect' ? 1.13 : quality === 'whiff' ? .62 : 1) * /* v10: whiffing at nobody was a free speed burst (.82 of exit) */
         (1 + Math.min(3, a.chaining ? st.chain : 0) * .03);   // chained moves burst faster
       const sp = s.exit * boost * (p.stamina != null && p.stamina < 16 ? .86 : 1);
       p.vx = a.dir.x * sp; p.vy = a.dir.y * sp;
       p.fx = a.dir.x; p.fy = a.dir.y;
-      p._grace = Math.max(p._grace || 0, quality === 'perfect' ? .5 : .38);
+      p._grace = quality === 'whiff' ? Math.min(p._grace || 0, .12) : Math.max(p._grace || 0, quality === 'perfect' ? .5 : .38); /* v10: no tackle immunity for beating nobody (entry grace .34 must come down, not max) */
       if (quality !== 'whiff') {
         const freeze = .72 + s.diff * .34 + (quality === 'perfect' ? .42 : 0);
         for (const q of M.P) {
           if (q.t === p.t || q.gk || q.park) continue;
           const d = dist(q, p);
           const dot = d > .01 ? ((q.x - p.x) * a.fwd.x + (q.y - p.y) * a.fwd.y) / d : 0;
-          if (d < s.range[3] + 16 && dot > s.cone - .3) {
+          if (d < s.range[3] + 16 && dot > s.cone) { /* v10: freeze only men actually in the move's cone (cone-.3 froze men behind) */
             q.tcd = Math.max(q.tcd || 0, freeze);
             q.vx *= quality === 'perfect' ? .18 : .34;
             q.vy *= quality === 'perfect' ? .18 : .34;
@@ -599,7 +606,7 @@
    * ------------------------------------------------------------------ */
   function gesture(action, kind, stick, own) {
     if (!own) return null;                              // defending faces unchanged
-    const x = stick ? stick.x || 0 : 0, y = stick ? stick.y || 0 : 0;
+    const x = stick && Number.isFinite(stick.x) ? stick.x : 0, y = stick && Number.isFinite(stick.y) ? stick.y : 0;
     if (action === 'skill') {
       if (kind === 'double') return { type: 'pro', id: 'doubleRoulette' };
       if (kind === 'flickUp') return { type: 'pro', id: 'heelOverHead' };
@@ -677,7 +684,7 @@
       const carrier = own;
       const dC = dist(p, carrier);
       const toGoal = norm(PW / 2 - carrier.x, myGoalY - carrier.y);
-      const inside = norm(PW / 2 - carrier.x, 0);        // force him wide
+      const inside = { x: clamp((PW / 2 - carrier.x) / 120, -1, 1), y: 0 }; // force him wide, scaled (v10: constant +/-1 jittered on a central carrier)
       const trig = ai.pressTrigger(carrier, M, PW);
       if (rank === 0) {
         const goalSide = Math.abs(p.y - myGoalY) < Math.abs(carrier.y - myGoalY);
@@ -743,7 +750,7 @@
       /* offside cap: stay behind the second-last opponent (keeper counts) */
       const lineYs = M.P.filter(q => q.t !== p.t && !q.park)
         .map(q => p.t === 0 ? PH - q.y : q.y).sort((a, b) => b - a);
-      const capAtk = (lineYs[1] != null ? lineYs[1] : PH / 2) + 26;
+      const capAtk = (lineYs[1] != null ? lineYs[1] : PH / 2) + 4; /* v10: support/channel runs hold onside (was 26u beyond the second-last man) */
       const capY = ty => { const atk = p.t === 0 ? PH - ty : ty; return atk > capAtk ? (p.t === 0 ? PH - capAtk : capAtk) : ty; };
       if (sRank === 0 && p.role !== 'FW') {
         /* short option at an angle, stepping out of the cover shadow */

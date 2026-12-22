@@ -73,7 +73,9 @@ const loadImg=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(
 const KEY='el6life_v1';
 function load(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return{}}}
 const S=Object.assign({energy:80,form:60,mood:60,fame:5,fans:20,money:500,day:1,slot:0,fansPhoto:0,meals:0,posts:0,weekStart:1,claimed:false,album:[]},load());
-function save(){try{S.album=S.album.slice(0,12);localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+S.slot=clamp(Math.floor(S.slot)||0,0,3);S.day=Math.max(1,Math.floor(S.day)||1);S.money=Math.max(0,+S.money||0);
+if(!Array.isArray(S.album))S.album=[];S.album=S.album.filter(a=>a&&typeof a.img==='string');
+function save(){try{S.album=S.album.slice(0,8);localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 try{window.__S=S;window.__save=save;window.__hud=hud}catch(e){}
 const SLOTS=['صباحاً','ظهراً','غروباً','ليلاً'];
 function toast(t,ms=2200){const el=$('toast');el.textContent=t;el.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.opacity=0,ms)}
@@ -86,7 +88,7 @@ function effect(d){S.energy=cl(S.energy+(d.energy||0));S.form=cl(S.form+(d.form|
 function advance(n=1){
  S.slot+=n;
  while(S.slot>3){S.slot-=4;S.day++;S.energy=cl(S.energy+35);S.mood=cl(S.mood-1);toast('يوم جديد! استعدت جزءاً من طاقتك')}
- if(S.day-S.weekStart>=7){S.weekStart=S.day;S.fansPhoto=0;S.meals=0;S.posts=0;S.claimed=false;toast('أسبوع جديد: مهام جديدة')}
+ if(S.day-S.weekStart>=7){S.weekStart=S.day-((S.day-S.weekStart)%7);S.fansPhoto=0;S.meals=0;S.posts=0;S.claimed=false;toast('أسبوع جديد: مهام جديدة')}
  applyTime();hud();save();
 }
 
@@ -156,9 +158,9 @@ function facadeTex(base){
  const c=canvas(256,512),g=c.getContext('2d'),e=canvas(256,512),eg=e.getContext('2d');
  g.fillStyle=base;g.fillRect(0,0,256,512);g.globalAlpha=.55;g.globalCompositeOperation='multiply';g.drawImage(IMG.concrete,0,0,256,512);g.globalCompositeOperation='source-over';g.globalAlpha=1;
  eg.fillStyle='#000';eg.fillRect(0,0,256,512);
- const cols=6,rows=15,ww=24,wh=22;
+ const cols=6,rows=10,ww=24,wh=34;
  for(let r=0;r<rows;r++)for(let k=0;k<cols;k++){
-  const x=14+k*40,y=14+r*33,lit=Math.random()<.32;
+  const x=14+k*40,y=12+r*50,lit=Math.random()<.32;
   g.fillStyle='#16212e';g.fillRect(x-2,y-2,ww+4,wh+4);
   const gr=g.createLinearGradient(x,y,x+ww,y+wh);gr.addColorStop(0,lit?'#ffe3a0':'#4d6b8a');gr.addColorStop(1,lit?'#f2b966':'#1f3248');g.fillStyle=gr;g.fillRect(x,y,ww,wh);
   g.fillStyle='rgba(255,255,255,.12)';g.fillRect(x,y,ww,3);
@@ -365,7 +367,7 @@ function buildPlaza(){
  for(let i=0;i<6;i++)bld(-60+i*24,-46,rand(14,20),rand(28,50),14,pick(cols));
  // أعمدة إنارة وأشجار
  [[-12,-6],[12,-6],[-14,12],[14,12],[-22,20],[22,20]].forEach(([x,z],i)=>lampPost(x,z,i%2?Math.PI:0));
- [[-19,-8,9],[19,-9,10],[-26,6,9],[27,8,10],[-9,22,8],[10,23,9],[-34,-10,10],[35,-8,9]].forEach(([x,z,w])=>treeBillboard(x,z,w));
+ [[-19,-8,5.6],[19,-9,6.2],[-26,6,5.6],[27,8,6.2],[-9,22,5],[10,23,5.6],[-34,-10,6.2],[35,-8,5.6]].forEach(([x,z,w])=>treeBillboard(x,z,w));
  // أعمدة النور الحقيقية (tevy.dev, CC0) بدل الأسطوانة والصندوق
  (async()=>{try{
    const [{GLTFLoader},{KTX2Loader},{MeshoptDecoder}]=await Promise.all([
@@ -389,19 +391,19 @@ function buildPlaza(){
      import('three/addons/libs/meshopt_decoder.module.js')]);
    const ktx=new KTX2Loader().setTranscoderPath('lib/addons/libs/basis/').detectSupport(renderer);
    const L=new GLTFLoader().setKTX2Loader(ktx).setMeshoptDecoder(MeshoptDecoder);
-   const spots=[['traffic-cone',[2.2,0,-3.4]],['fire-hydrant',[-2.6,0,-3.0]],
-     ['black-steel-street-bollard',[1.2,0,-4.2]],['traffic-light',[-3.4,0,-5.0]]];
+   const spots=[['traffic-cone',[6.5,0,25.6]],['fire-hydrant',[-8.5,0,25.4]],
+     ['black-steel-street-bollard',[3.5,0,26]],['traffic-light',[-12,0,25.2]]];
     {const bin=new THREE.Group(),bm=std(0x2e5b4f,.55,.35);
      const body=new THREE.Mesh(new THREE.CylinderGeometry(.3,.26,.85,14),bm);body.position.y=.43;bin.add(body);
      const rim=new THREE.Mesh(new THREE.TorusGeometry(.3,.035,8,20),std(0x1d3a33,.5,.4));rim.rotation.x=Math.PI/2;rim.position.y=.86;bin.add(rim);
      const slot=new THREE.Mesh(new THREE.BoxGeometry(.34,.09,.03),std(0x10151a,.8));slot.position.set(0,.68,.29);bin.add(slot);
      bin.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true}});
-     bin.position.set(3.4,0,-4.6);plaza.add(bin)}
-   for(const [n,p] of spots){
-     const gl=await L.loadAsync('assets/props/'+n+'.glb'),o=gl.scene;
-     o.position.set(p[0],p[1],p[2]);o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true}});
-     plaza.add(o);
-   }
+     bin.position.set(9.5,0,25.6);plaza.add(bin)}
+    await Promise.all(spots.map(async([n,p])=>{
+      const gl=await L.loadAsync('assets/props/'+n+'.glb'),o=gl.scene;
+      o.position.set(p[0],p[1],p[2]);o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true}});
+      plaza.add(o);
+    }));ktx.dispose();
    console.log('props: street set in');
  }catch(e){console.warn('props street failed',e.message)}})();
  // حواجز جماهير
@@ -415,8 +417,11 @@ function buildPlaza(){
   const kind=i%7===0?'kid':i%3===0?'woman':'man';
   const lod=i<2?0:(i<6?1:2);
   const p=((RP.ok&&i<RP_MAX)?(makeReal(RP.names[i%6],lod)||makeReal(RP.names[i%6])):null)||randPerson(kind,{jersey:.6,o:{lod:true}});
-  const a=rand(-2.7,2.7),r=rand(3.6,7.5);
-  p.position.set(Math.sin(a)*r,0,Math.cos(a)*r*.9+1);
+   let px=0,pz=4;
+   for(let tries=0;tries<24;tries++){const a=rand(-2.4,2.4),r=rand(3.6,7.5);
+     px=Math.sin(a)*r;pz=Math.cos(a)*r*.9+1;
+     if(people.plaza.every(q=>Math.hypot(q.position.x-px,q.position.z-pz)>1.15))break}
+   p.position.set(px,0,pz);
   const u=p.userData;u.yaw=u.yawGoal=Math.atan2(-p.position.x,-p.position.z);u.home=p.position.clone();u.homeYaw=u.yaw;
   u.mode=pick(['cheer','phone','phone','clap','wave','idle']);u.baseMode=u.mode;u.isFan=true;
   p.traverse(o=>{if(o.isMesh)o.receiveShadow=false});
@@ -486,8 +491,8 @@ function buildRestaurant(){
  heroR.position.set(0,0,1.42);heroR.userData.yaw=heroR.userData.yawGoal=Math.PI;heroR.userData.sit=true;heroR.userData.mode='sit';rest.add(heroR);
  friend=makePerson({h:1.78,skin:0xc08560,hair:0x1a1410,pants:0x3b4a5a,style:'curly',shirt:0x8c2f39,beard:true,shoe:0x15151a});
  friend.position.set(0,0,-1.42);friend.userData.yaw=friend.userData.yawGoal=0;friend.userData.sit=true;friend.userData.mode='talk';rest.add(friend);
- const waiter=makePerson({h:1.76,skin:0xa8704c,hair:0x111111,pants:0x14161b,shirt:0xf3f3f3,style:'short',beard:false,shoe:0x111111});
- waiter.position.set(1.8,0,2.6);waiter.userData.yaw=waiter.userData.yawGoal=Math.PI*.85;rest.add(waiter);people.rest.push(waiter,heroR,friend);
+ window.__waiterRef=null;const waiter=makePerson({h:1.76,skin:0xa8704c,hair:0x111111,pants:0x14161b,shirt:0xf3f3f3,style:'short',beard:false,shoe:0x111111});
+ waiter.position.set(1.8,0,2.6);window.__waiterRef=waiter;waiter.userData.yaw=waiter.userData.yawGoal=Math.PI*.85;rest.add(waiter);people.rest.push(waiter,heroR,friend);
  buildMenuTable();
 }
 /* ======= الأكل ======= */
@@ -578,7 +583,9 @@ function camUpdate(dt){
  rig.yaw+=angDiff(rig.ty,rig.yaw)*k;rig.pitch=lerp(rig.pitch,rig.tp,k);rig.dist=lerp(rig.dist,rig.td,k);rig.tx.lerp(rig.tt,k);rig.fov=lerp(rig.fov,rig.tfov,k);
  const cp=Math.cos(rig.pitch);
  camera.position.set(rig.tx.x+Math.sin(rig.yaw)*cp*rig.dist,Math.max(.3,rig.tx.y+Math.sin(rig.pitch)*rig.dist),rig.tx.z+Math.cos(rig.yaw)*cp*rig.dist);
- camera.fov=rig.fov;camera.updateProjectionMatrix();camera.lookAt(rig.tx);
+ if(where==='rest'){camera.position.x=clamp(camera.position.x,-7.4,7.4);camera.position.z=clamp(camera.position.z,-5.4,5.4);camera.position.y=Math.min(camera.position.y,3.7)}
+  else{camera.position.z=Math.max(camera.position.z,-14);camera.position.x=clamp(camera.position.x,-58,58)}
+  camera.fov=rig.fov;camera.updateProjectionMatrix();camera.lookAt(rig.tx);
 }
 const ptrs=new Map();let pinch=0;
 const dom=renderer.domElement;
@@ -625,7 +632,9 @@ function sceneBar(){
 }
 function lock(v){if(v&&walk.on){stopWalk(true);sceneBar()}busy=v;rig.lock=v;$('scene').querySelectorAll('button').forEach(x=>x.disabled=v);if(!v&&autoWalk)setTimeout(()=>{if(!busy&&!walk.on&&where==='plaza'){startWalk();sceneBar()}},60)}
 async function waveCrowd(){
- if(busy)return;lock(true);audio();hero.userData.mode='wave';
+  if(busy)return;const wk=S.day*4+S.slot;
+  if(S.lastWave===wk){toast('حيّيت الجمهور في الفترة دي — مرّر الوقت وحيّيهم تاني');return}
+  S.lastWave=wk;lock(true);audio();hero.userData.mode='wave';
  for(const p of people.plaza)if(p.userData.isFan)p.userData.mode=Math.random()<.7?'cheer':'clap';
  toast('الجمهور يهتف باسمك! 🔥');effect({mood:4,fans:2,fame:1});if(audio.g){audio.g.gain.value=.16;setTimeout(()=>audio.g.gain.value=.05,2500)}
  await sleep(3000);hero.userData.mode='idle';for(const p of people.plaza)if(p.userData.isFan)p.userData.mode=p.userData.baseMode;lock(false)
@@ -673,10 +682,10 @@ async function selfie(){
  showPhoto(S.album[0]);lock(false);advance(1);
 }
 function snap(){
- const src=renderer.domElement,c=canvas(720,Math.round(720*src.height/src.width)),g=c.getContext('2d');
+ const src=renderer.domElement,c=canvas(560,Math.round(560*src.height/src.width)),g=c.getContext('2d');
  g.drawImage(src,0,0,c.width,c.height);
  g.fillStyle='rgba(0,0,0,.35)';g.fillRect(0,c.height-34,c.width,34);g.fillStyle='#f5c34d';g.font='bold 18px Tahoma,Arial';g.textAlign='right';g.fillText('كُن أسطورة • EL 6',c.width-12,c.height-11);
- return c.toDataURL('image/jpeg',.8);
+ return c.toDataURL('image/jpeg',.72);
 }
 async function eat(key){
  if(busy)return;const f=FOODS[key];
@@ -749,10 +758,12 @@ async function loadReal(){
        Other full models load on demand in setAvatar. */
     const lodL=new GLTFLoader();
     const ld=(bucket,suf)=>Promise.all(RP.names.map(n=>lodL.loadAsync('assets/people/web/'+n+'-'+suf+'.glb').then(g=>{bucket[n]=g;g.scene.traverse(o=>{if(o.isMesh&&o.material){ALLMATS.push(o.material);o.material.envMapIntensity=envK}})}).catch(()=>{})));
-    if(!lowQ)await ld(RP.l1,'lod1');
-    await ld(RP.l2,'lod2');
-    if(lowQ)RP.l1=RP.l2; // على الأجهزة الضعيفة lod1 = lod2 (أخف) بدل ما نحمّل ٣.٦ ميجا زيادة
-    await loadFull(RP.names.includes(S.avatar)?S.avatar:'casual-walker').catch(()=>{});
+    if(lowQ){await ld(RP.l2,'lod2');RP.l1=RP.l2}
+     else await Promise.all([ld(RP.l1,'lod1'),ld(RP.l2,'lod2')]); // متوازي بدل متسلسل
+     /* الموديل الكامل للبطل في الخلفية: أول فريم بـLOD1 ثم يتبدّل (setAvatar)
+        بدل انتظار 3.4MB قبل بناء المشهد أصلًا. */
+     const heroName=RP.names.includes(S.avatar)?S.avatar:'casual-walker';
+     loadFull(heroName).then(()=>{if(hero&&S.avatar===heroName&&hero.userData.lod)setAvatar(heroName)}).catch(()=>{});
     RP.names=RP.names.filter(n=>RP.l1[n]||RP.l2[n]||RP.tpl[n]);RP.ok=RP.names.length>0;
     if(!RP.ok)toast('الشخصيات الحقيقية لم تُحمَّل: شغّل اللعبة من سيرفر محلي',4000);
   }catch(e){console.warn('real people off',e)}
@@ -788,7 +799,7 @@ function addWalkers(){
   if(!RP.ok)return;
   const mk=(n,grp,box,list,lod)=>{if(!RP.tpl[n])n=RP.names[0];const p=makeReal(n,lod)||makeReal(n),u=p.userData;p.position.set(rand(box[0],box[1]),0,rand(box[2],box[3]));u.box=box;u.wait=rand(1,4);grp.add(p);list.push(p);wanders.push(p)};
   ['cyclist','hiker','casual-walker','dog-walker','road-worker','race-marshal','hiker','cyclist'].slice(0,lowQ?3:8).forEach(n=>mk(n,plaza,[-26,26,6,24],people.plaza,1));
-  mk('dog-walker',rest,[-6.5,6.5,3.4,5],people.rest,1);
+  /* v10: لا متجوّل داخل المطعم بين الترابيزات — الجرسون نفسه يتحرك (waiterPatrol) */
 }
 
 /* ================= تحرّك + منظور أول (الإيدين) ================= */
@@ -808,6 +819,9 @@ function walkUpdate(dt){
   let mx=-s*fw+c*sd,mz=-c*fw-s*sd;const l=Math.hypot(mx,mz);
   if(l>.05){const sp=(K.shift?4.4:2.6)*Math.min(1,l);mx/=l;mz/=l;
     hero.position.x=clamp(hero.position.x+mx*sp*dt,-55,55);hero.position.z=clamp(hero.position.z+mz*sp*dt,-8.6,44);
+    plazaResolve(hero.position);
+    for(const q of people.plaza){if(q===hero)continue;const dx=hero.position.x-q.position.x,dz=hero.position.z-q.position.z,d=Math.hypot(dx,dz);
+      if(d<.72&&d>1e-4){hero.position.x=q.position.x+dx/d*.72;hero.position.z=q.position.z+dz/d*.72}}
     u.vel=sp;u.ph+=dt*sp*5;u.cm='walk';if(!fp.on)u.yaw+=angDiff(Math.atan2(mx,mz),u.yaw)*Math.min(1,dt*10)}
   else{u.vel=0;u.cm=null}
   if(!fp.on)rig.tt.set(hero.position.x,1.3,hero.position.z);
@@ -939,6 +953,30 @@ function procUpdate(dt){
   fp.arms.userData.arm.forEach((a,i)=>{const p=P[i];a.position.x+=(p[0]-a.position.x)*k;a.position.y+=(p[1]+bob-a.position.y)*k;a.position.z+=(p[2]-a.position.z)*k;a.rotation.x+=(p[3]-a.rotation.x)*k;a.rotation.y+=(p[4]-a.rotation.y)*k;a.rotation.z+=(p[5]-a.rotation.z)*k});
 }
 
+/* ================= تصادم الساحة =================
+   المشي كان بلا أي تصادم: البطل يعدّي من النافورة والمقاعد والأعمدة والأشجار
+   والجمهور والعربيات. دوائر تصادم ثابتة + دفع من الأشخاص + فرملة عربيات. */
+const PLAZA_OBS=[
+ {x:0,z:18,r:2.95},                       // النافورة
+ {x:-9,z:16,r:1.25},{x:9,z:16,r:1.25},    // مقاعد
+ {x:-12,z:-6,r:.42},{x:12,z:-6,r:.42},{x:-14,z:12,r:.42},{x:14,z:12,r:.42},{x:-22,z:20,r:.42},{x:22,z:20,r:.42}, // أعمدة
+ {x:-19,z:-8,r:.55},{x:19,z:-9,r:.55},{x:-26,z:6,r:.55},{x:27,z:8,r:.55},{x:-9,z:22,r:.55},{x:10,z:23,r:.55},{x:-34,z:-10,r:.55},{x:35,z:-8,r:.55}, // أشجار
+ {x:6.5,z:25.6,r:.4},{x:-8.5,z:25.4,r:.45},{x:3.5,z:26,r:.4},{x:-12,z:25.2,r:.45},{x:9.5,z:25.6,r:.5} // أثاث الطريق
+];
+function plazaResolve(p,radius=.42){
+ for(const o of PLAZA_OBS){const dx=p.x-o.x,dz=p.z-o.z,d=Math.hypot(dx,dz),min=o.r+radius;
+   if(d<min){if(d>1e-4){p.x=o.x+dx/d*min;p.z=o.z+dz/d*min}else p.x=o.x+min}}
+ if(p.z<-8.6)p.z=-8.6; // حاجز الجمهور/منصة الاستاد
+ return p;
+}
+const WAITER_PATH=[[2.3,1.9],[2.3,-1.9],[-2.3,-1.9],[-2.3,1.9]];let waiterIdx=0,waiterWait=0;
+function waiterPatrol(dt){
+ const w=window.__waiterRef;if(!w||where!=='rest')return;const u=w.userData;
+ if(u.goal||u.cm==='walk')return;
+ waiterWait-=dt;if(waiterWait>0){u.mode='idle';return}
+ const [x,z]=WAITER_PATH[waiterIdx%WAITER_PATH.length];waiterIdx++;
+ u.goal=new V(x,0,z);u.after='idle';u.onArrive=()=>{waiterWait=rand(2,4.5)};
+}
 /* ================= الحلقة ================= */
 const clock=new THREE.Clock();
 function frame(){
@@ -948,9 +986,14 @@ function frame(){
  // رواد المطعم يغيّرون النشاط
  if(where==='rest')for(const p of people.rest){const u=p.userData;if(p!==heroR&&p!==friend&&u.sit&&Math.random()<dt*.15)u.mode=pick(['eat','talk','talk','eat'])}
  {const hp=where==='plaza'?hero.position:ZERO;sun.target.position.copy(hp);sun.position.copy(hp).add(sunOff);sun.target.updateMatrixWorld()}
-  for(const c of cars){c.position.x+=c.userData.dir*c.userData.sp*dt;if(Math.abs(c.position.x)>85)c.position.x=-c.userData.dir*85}
-  if(where==='plaza'&&walk.on)walkUpdate(dt);
-  for(const p of wanders){const u=p.userData;if(!u.goal){u.wait-=dt;if(u.wait<0){u.goal=new V(rand(u.box[0],u.box[1]),0,rand(u.box[2],u.box[3]));u.after='idle';u.wait=rand(2,6)}}}
+  for(const c of cars){const dir=c.userData.dir;
+    const heroAhead=where==='plaza'&&Math.abs(hero.position.z-c.position.z)<1.6&&(hero.position.x-c.position.x)*dir>0&&(hero.position.x-c.position.x)*dir<7;
+    if(!heroAhead)c.position.x+=dir*c.userData.sp*dt;
+    if(Math.abs(c.position.x)>85)c.position.x=-dir*85}
+  if(where==='plaza'&&walk.on)walkUpdate(dt);waiterPatrol(dt);
+  for(const p of wanders){plazaResolve(p.position,.38);const u=p.userData;if(!u.goal){u.wait-=dt;if(u.wait<0){let gx=0,gz=10;for(let tr=0;tr<16;tr++){gx=rand(u.box[0],u.box[1]);gz=rand(u.box[2],u.box[3]);
+        if(PLAZA_OBS.every(o=>Math.hypot(gx-o.x,gz-o.z)>o.r+.8))break}
+      u.goal=new V(gx,0,gz);u.after='idle';u.wait=rand(2,6)}}}
   if(fp.on)fpCam(dt);else camUpdate(dt);renderer.render(scene,camera);
 }
 async function init(){
@@ -1091,7 +1134,7 @@ init().catch(e=>{const b=$('err');b.style.display='block';b.textContent='Init er
   box.querySelectorAll('[data-buy]').forEach(function(b){b.onclick=function(){const s=b.dataset.buy,p=D.prices[s];
    if(S.money>=p){S.money-=p;D.pos[s]=(D.pos[s]||0)+1;persist();paintMarket();paintHome()}}});
   box.querySelectorAll('[data-sell]').forEach(function(b){b.onclick=function(){const s=b.dataset.sell,p=D.prices[s];
-   if((D.pos[s]||0)>0){D.pos[s]--;S.money+=p;persist();paintMarket();paintHome()}}});
+   if((D.pos[s]||0)>0){D.pos[s]--;S.money+=p*0.99;persist();paintMarket();paintHome()}}});
   drawChart();
  }
  function drawChart(){const c=document.getElementById('chart'),x=c.getContext('2d'),w=c.width,h=c.height;
@@ -1117,9 +1160,9 @@ init().catch(e=>{const b=$('err');b.style.display='block';b.textContent='Init er
   box.querySelectorAll('[data-like]').forEach(function(b){b.onclick=function(){const i=b.dataset.like;D.likes[i]=!D.likes[i];persist();paintFeed()}});
  }
  let tick=null;
- function step(){STK.forEach(function(r){const s=r[0];D.prices[s]=Math.max(5,D.prices[s]*(1+(Math.random()-0.487)*0.028))});
-  D.hist.push(total());if(D.hist.length>60)D.hist.shift();
-  paintMarket();paintHome();}
+ function step(){STK.forEach(function(r){const s=r[0];D.prices[s]=Math.max(5,D.prices[s]*(1+(Math.random()-0.5)*0.028))});
+D.hist.push(total());if(D.hist.length>60)D.hist.shift();
+   if(D.hist.length%10===0)persist();paintMarket();paintHome();}
  function clock(){const d=new Date();document.getElementById('phClock').textContent=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')}
  function open(){wrap.classList.add('on');clock();paintHome();paintMarket();paintFeed();
   if(!D.hist.length){for(let i=0;i<24;i++){D.hist.push(total()*(1+(Math.random()-.5)*.02))}}

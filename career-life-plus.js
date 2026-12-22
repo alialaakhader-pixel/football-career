@@ -12,15 +12,23 @@
   const base = { day: 1, week: 1, energy: 82, sharp: 50, fitness: 85, morale: 70, hours: 16,
     money: 18000, points: 2, skills: { pace: 55, shoot: 55, pass: 55, dribble: 55, defend: 45, physical: 55 },
     done: [], log: [], plan: 'balanced', training: 0, fame: 10, followers: 1200, trust: 55,
-    contract: 24, sponsor: null, offers: [],
+    contract: 24, sponsor: null, offers: [], club: null, salary: 0, lastTransferWeek: -99,
     injuryDays: 0, goals: [], pendingEvent: null, lastEventDay: -99,
     sponsorMediaWeek: -99, lastNegotiateWeek: -99, goalsDone: 0 };
   let s;
   try {
     s = Object.assign({}, base, JSON.parse(localStorage.getItem(K) || '{}'));
     s.skills = Object.assign({}, base.skills, s.skills || {});
-    s.done = s.done || []; s.log = s.log || []; s.offers = s.offers || []; s.goals = s.goals || [];
+    s.done = Array.isArray(s.done) ? s.done : []; s.log = Array.isArray(s.log) ? s.log : [];
+    s.offers = Array.isArray(s.offers) ? s.offers.filter(o => o && typeof o === 'object') : [];
+    s.goals = Array.isArray(s.goals) ? s.goals.filter(g => g && g.id && g.target) : [];
     s.injuryDays = Math.max(0, s.injuryDays | 0);
+    ['energy','sharp','fitness','morale','fame','trust'].forEach(k => s[k] = C(+s[k] || 0, 0, 100));
+    s.money = Math.max(0, +s.money || 0); s.hours = C(+s.hours || 0, 0, 24);
+    s.day = C(Math.floor(s.day) || 1, 1, 7); s.week = Math.max(1, Math.floor(s.week) || 1);
+    s.followers = Math.max(0, +s.followers || 0); s.points = Math.max(0, +s.points || 0);
+    s.salary = Math.max(0, +s.salary || 0); s.lastTransferWeek = +s.lastTransferWeek || -99;
+    Object.keys(s.skills).forEach(k => s.skills[k] = C(+s.skills[k] || 0, 0, 99));
   } catch (e) {
     s = { ...base, skills: { ...base.skills }, done: [], log: [], offers: [], goals: [] };
   }
@@ -35,6 +43,7 @@
   let tab = 'day';
 
   function careerName() { try { return window.S && (S.name || S.playerName) || 'لاعب EL6' } catch (e) { return 'لاعب EL6' } }
+  const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function toast(t) {
     const x = document.createElement('div'); x.textContent = t;
     x.style.cssText = 'position:fixed;z-index:240;bottom:25px;left:50%;transform:translateX(-50%);background:#d8ff5c;color:#07101b;padding:10px 15px;border-radius:12px;font-weight:900';
@@ -124,8 +133,7 @@
     }
     else if (k === 'agent') {
       s.trust = C(s.trust + 4, 0, 100);
-      s.offers.push(mkOffer(['نادي العاصمة', 'اتحاد الساحل', 'نجوم المدينة'][s.week % 3]));
-      s.offers = s.offers.slice(-4);
+      if (s.offers.length < 4) s.offers.push(mkOffer(['نادي العاصمة', 'اتحاد الساحل', 'نجوم المدينة'][s.week % 3]));
     }
     else { s.energy = C(s.energy + 22, 0, 100); s.morale = C(s.morale + 8, 0, 100); s.fitness = C(s.fitness + 4, 0, 100) }
     s.hours -= a[4]; s.money -= a[5]; s.done.push(k);
@@ -175,8 +183,10 @@
   }
   function acceptOffer(i) {
     const o = s.offers[i]; if (!o) return { ok: false, reason: 'عرض غير موجود' };
+    if (s.week - s.lastTransferWeek < 4) return { ok: false, reason: 'لسه منتقل قريب — استنى ' + (4 - (s.week - s.lastTransferWeek)) + ' أسابيع' };
+    s.lastTransferWeek = s.week; s.club = o.club; s.salary = o.salary;
     s.money += o.bonus; s.contract = 36; s.trust = C(s.trust + 8, 0, 100);
-    log('قبلت عرض ' + o.club);
+    log('قبلت عرض ' + o.club + ' — راتب أسبوعي ' + money(o.salary) + ' ج.م');
     s.offers.splice(i, 1); save(); render();
     return { ok: true, club: o.club, bonus: o.bonus };
   }
@@ -204,6 +214,7 @@
     s.day++; s.hours = 16; s.done = [];
     if (s.day > 7) {
       s.day = 1; s.week++; s.contract = Math.max(0, s.contract - 1);
+      if (s.salary > 0 && s.contract > 0) { s.money += s.salary; log('راتب ' + (s.club || 'النادي') + ' الأسبوعي: +' + money(s.salary) + ' ج.م') }
       if (s.sponsor) {
         const full = s.sponsorMediaWeek === s.week - 1;
         const pay = Math.round(s.sponsor.pay * (full ? 1 : 0.5));
@@ -229,7 +240,7 @@
 
   function day() {
     let h = '<div class="lpc"><div class="lpm">اليوم ' + s.day + ' • الأسبوع ' + s.week + ' • الموسم 1</div><h2>' +
-      careerName() + '</h2><div class="lpm">حياة اللاعب خارج الملعب • ' + s.hours + ' ساعة متاحة • ' +
+      esc(careerName()) + '</h2><div class="lpm">حياة اللاعب خارج الملعب • ' + s.hours + ' ساعة متاحة • ' +
       money(s.money) + ' ج.م • ⭐ ' + Math.round(s.fame) + ' • 👥 ' + money(s.followers) + '</div><div class="lpg">';
     [['energy', 'الطاقة'], ['sharp', 'الحِدّة'], ['fitness', 'اللياقة'], ['morale', 'المعنويات']]
       .forEach(x => h += '<div><span class="lpm">' + x[1] + '</span><b class="lps">' + Math.round(s[x[0]]) +
