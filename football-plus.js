@@ -1,4 +1,8 @@
-/* football-plus.js v3 — إصلاح الشوت والحارس وشكل الكورة
+/* football-plus.js v4 — مكافئات أصلية لإحساس Full Time (من غير نسخ كودها: مش مفتوحة المصدر)
+   v4: طقس (مطر/غروب/كشافات) بيأثر على انزلاق الكورة والانزلاقات، إعادة هدف
+   مرسومة من تسجيل حقيقي لمواضع اللاعبين والكورة، كاميرا بث تسبق الكورة،
+   وتقرير شوتة بالسرعة والزاوية. كلها كود أصلي عندنا.
+   v3 — إصلاح الشوت والحارس وشكل الكورة
    v3 (user: «اي كورة بتتشات شكلها وحش واي شوته بتروح في ايد الحارس»):
    engine auto-caught every shot <=285 u/s (normal shots are 220-285) and
    saveChance base was ~.92; index.html now routes sp>170 through a
@@ -25,7 +29,7 @@
 (typeof window!=='undefined'?window:(typeof globalThis!=='undefined'?globalThis:null),function(){
 'use strict';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const G=127.5, MAXV=318;
+const G=127.5, MAXV=380;
 /* family: [name, power, aimHeightAtGoal, curveAngleRad] */
 const FAM=[['مقوسة',0.94,11,0.40,58],['قوية',1.14,6,0.03,46],['لوب',0.80,13,0.06,82],
 ['أرضية',1.06,2.5,0.10,17],['خارجية',0.96,9,-0.38,56],['دقيقة',0.90,10,0.26,52]];
@@ -47,7 +51,7 @@ function rotate(vx,vy,a){const c=Math.cos(a),s=Math.sin(a);
    ctx: {PW,PH} pitch size. Returns true if applied. */
 function applyShot(ball,style,ctx){
  if(!ball||!style)return false;
- const PW=(ctx&&ctx.PW)||648,PH=(ctx&&ctx.PH)||1000;
+ const PW=(ctx&&ctx.PW)||760,PH=(ctx&&ctx.PH)||1140;
  let sp=Math.hypot(ball.vx||0,ball.vy||0);
  if(sp<150)return false;
  /* power: modest scale, hard cap so physics cap never distorts direction */
@@ -67,7 +71,7 @@ function applyShot(ball,style,ctx){
  if(gk&&style.family!=='لوب'){
   const goalY2=ball.vy<0?0:PH;
   const side=gk.x>=PW/2?-1:1;
-  const tx=PW/2+side*32; /* inside the post (half-goal = 35) */
+  const tx=PW/2+side*40; /* inside the post (half-goal = 46) */
   const dx=tx-ball.x,dy=goalY2-ball.y,dl=Math.hypot(dx,dy)||1;
   const cur=Math.atan2(ball.vy,ball.vx),want=Math.atan2(dy,dx);
   let da=want-cur;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;
@@ -119,7 +123,44 @@ function rolePose(p,ball){
  if(sp<30)return{pose:'walk',skty:0};
  if(sp<62)return{pose:'jog',skty:0};
  return{pose:'sprint',skty:0};}
-const api={SHOTS,applyShot,isUserShot,rolePose,rotate,clamp};
+
+/* ---- v4 original equivalents: weather, replay, broadcast cam, shot report ---- */
+const WEATHER={flood:{id:'flood',label:'💡 كشافات',ballSkid:1,slideMul:1,holdMul:1},
+ evening:{id:'evening',label:'🌇 غروب',ballSkid:1.01,slideMul:1.05,holdMul:.98},
+ rain:{id:'rain',label:'🌧️ مطر',ballSkid:1.06,slideMul:1.35,holdMul:.82}};
+function weatherMods(id){return WEATHER[id]||WEATHER.flood;}
+/* rain: loose ball skids on (less friction), capped so it never rockets */
+function applyWeatherBall(ball,mode){
+ if(!ball||ball.own)return false;const m=weatherMods(mode);
+ const sp=Math.hypot(ball.vx||0,ball.vy||0);
+ if(sp<40||sp>320)return false;
+ const k=Math.min(m.ballSkid,320/sp);ball.vx*=k;ball.vy*=k;return k>1;}
+/* ring buffer of match frames for goal replay (positions only) */
+function makeReplay(cap){const frames=[];cap=cap||70;
+ return{push(f){frames.push(f);while(frames.length>cap)frames.shift();},
+  frames:()=>frames.slice(),clear:()=>{frames.length=0;},size:()=>frames.length};}
+function frameOf(M){if(!M||!M.ball)return null;
+ return{bx:M.ball.x,by:M.ball.y,bh:M.ball.h||0,
+  ps:(M.P||[]).map(p=>({x:p.x,y:p.y,t:p.t,gk:!!p.gk}))};}
+function goalScored(prev,sc){if(!prev||!sc)return -1;
+ if(sc[0]>prev[0])return 0;if(sc[1]>prev[1])return 1;return -1;}
+/* broadcast camera: lead the ball by its velocity, damped (no jitter) */
+function camLead(cam,ball,dt){
+ if(!cam||!ball)return cam;
+ const tx=clamp(ball.x+(ball.vx||0)*.55,60,588);
+ const ty=clamp(ball.y+(ball.vy||0)*.55,60,940);
+ const k=clamp((dt||.033)*3.2,0,1);
+ cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*k;return cam;}
+/* shot feedback: speed + how far from keeper (placement quality) */
+function shotReport(ball,gk){
+ const sp=Math.hypot(ball.vx||0,ball.vy||0);
+ const kmh=Math.round(sp*.36);
+ let place='في النص';
+ if(gk){const d=Math.abs(ball.x-gk.x);
+  place=d>90?'زاوية بعيدة 🎯':d>45?'بعيدة عن الحارس':'قريبة من الحارس';}
+ return{kmh,place,label:'⚽ '+kmh+' كم/س — '+place};}
+
+const api={SHOTS,applyShot,isUserShot,rolePose,rotate,clamp,WEATHER,weatherMods,applyWeatherBall,makeReplay,frameOf,goalScored,camLead,shotReport};
 if(typeof document==='undefined')return api;
 /* ---------------- browser layer ---------------- */
 let sel=0;try{sel=parseInt(localStorage.getItem('el6_shot_style'),10)||0}catch(e){}
@@ -161,6 +202,82 @@ function ensureUI(){
     st.textContent='@keyframes fpWave{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}'+
      '#fplusCrowd{animation:fpWave 1.6s ease-in-out infinite}';
     document.head.appendChild(st);}}}}
+let weather='flood';try{weather=localStorage.getItem('el6_weather')||'flood'}catch(e){}
+if(!WEATHER[weather])weather='flood';
+const replay=makeReplay(70);let prevSc=null,replayAt=0,lastFrameAt=0;
+function applyWeatherLook(){
+ const mo=document.getElementById('mo');if(!mo)return;
+ let ov=document.getElementById('fplusWeather');
+ if(!ov){ov=document.createElement('canvas');ov.id='fplusWeather';
+  ov.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4';
+  mo.appendChild(ov);}
+ const W=mo.clientWidth||800,H=mo.clientHeight||450;
+ if(ov.width!==W){ov.width=W;ov.height=H;}
+ const c=ov.getContext('2d');c.clearRect(0,0,W,H);
+ if(weather==='evening'){const g=c.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'rgba(255,140,60,.20)');g.addColorStop(.6,'rgba(255,90,40,.05)');
+  g.addColorStop(1,'rgba(20,10,40,.18)');c.fillStyle=g;c.fillRect(0,0,W,H);}
+ if(weather==='rain'&&!reduced){
+  c.strokeStyle='rgba(190,220,255,.55)';c.lineWidth=1.4;c.beginPath();
+  const t=performance.now()/9;
+  for(let i=0;i<110;i++){const x=((i*97+t*1.7)%(W+40))-20;
+   const y=((i*61+t*7)%(H+30))-15;
+   c.moveTo(x,y);c.lineTo(x-4,y+13);}
+  c.stroke();
+  c.fillStyle='rgba(30,60,110,.10)';c.fillRect(0,0,W,H);}
+ const b=document.getElementById('fplusWeatherBtn');
+ if(b)b.textContent=weatherMods(weather).label;}
+function ensureWeatherBtn(){
+ const mo=document.getElementById('mo');if(!mo)return;
+ if(!document.getElementById('fplusWeatherBtn')){
+  const b=document.createElement('button');b.id='fplusWeatherBtn';
+  b.setAttribute('aria-label','تغيير الطقس');
+  b.style.cssText='position:absolute;right:8px;top:106px;z-index:9;padding:7px 11px;'+
+   'border-radius:999px;border:1px solid #ffd23f88;background:#1a1204d9;color:#ffe9a8;'+
+   'font:900 12px system-ui;min-height:36px';
+  b.onclick=()=>{const order=['flood','evening','rain'];
+   weather=order[(order.indexOf(weather)+1)%3];
+   try{localStorage.setItem('el6_weather',weather)}catch(e){}
+   applyWeatherLook();
+   toast2(weather==='rain'?'🌧️ مطر: الكورة بتتزحلق والانزلاق أطول والإمساك أصعب':
+    weather==='evening'?'🌇 ماتش غروب':'💡 تحت الكشافات');};
+  mo.appendChild(b);}
+ applyWeatherLook();}
+function showReplay(team){
+ const mo=document.getElementById('mo');const frames=replay.frames();
+ if(!mo||frames.length<8)return;
+ let ov=document.getElementById('fplusReplay');
+ if(ov)ov.remove();
+ ov=document.createElement('div');ov.id='fplusReplay';
+ ov.style.cssText='position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;'+
+  'align-items:center;justify-content:center;background:rgba(2,10,20,.55);cursor:pointer';
+ ov.innerHTML='<div style="font:900 20px system-ui;color:#ffd23f;text-shadow:0 2px 10px #000">'+
+  '📺 إعادة الهدف'+(team===0?' ⚽':'')+'</div>'+
+  '<canvas width="324" height="300" style="margin-top:8px;border-radius:14px;'+
+  'border:2px solid #ffd23f88;background:#0a5c2e"></canvas>'+
+  '<div style="font:700 12px system-ui;color:#cfe;margin-top:6px">دوس عشان تتخطى</div>';
+ mo.appendChild(ov);
+ const cv=ov.querySelector('canvas'),c=cv.getContext('2d');
+ let i=0;const t0=performance.now();
+ const draw=()=>{
+  if(!document.body.contains(ov))return;
+  const f=frames[Math.min(i,frames.length-1)];
+  c.fillStyle='#0a5c2e';c.fillRect(0,0,324,300);
+  c.strokeStyle='rgba(255,255,255,.7)';c.lineWidth=2;
+  c.strokeRect(14,14,296,272);c.beginPath();c.moveTo(14,150);c.lineTo(310,150);c.stroke();
+  c.beginPath();c.arc(162,150,34,0,7);c.stroke();
+  const sx=x=>14+x/648*296,sy=y=>14+y/1000*272;
+  f.ps.forEach(pl=>{c.fillStyle=pl.gk?'#ffd23f':pl.t===0?'#3dd9ff':'#ff5a5a';
+   c.beginPath();c.arc(sx(pl.x),sy(pl.y),pl.gk?5:4,0,7);c.fill();});
+  c.fillStyle='#fff';c.beginPath();
+  c.arc(sx(f.bx),sy(f.by),4.5+(f.bh||0)*.12,0,7);c.fill();
+  c.strokeStyle='#111';c.stroke();
+  i++;
+  if(i<frames.length&&performance.now()-t0<4200)requestAnimationFrame(draw);
+  else setTimeout(()=>{if(ov.parentNode)ov.remove()},700);};
+ requestAnimationFrame(draw);
+ ov.onclick=()=>ov.remove();
+ setTimeout(()=>{if(ov.parentNode)ov.remove()},5200);}
 let lastOwn=null,lastShotAt=0,ballFixed=false;
 function fixBallLook(){
  try{
@@ -174,20 +291,27 @@ function fixBallLook(){
 }
 function tick(){
  try{
-  ensureUI();fixBallLook();
+  ensureUI();ensureWeatherBtn();fixBallLook();
   const M=window.__M&&window.__M();if(!M||!M.ball)return;
   const B=M.ball,now=performance.now();
+  if(now-lastFrameAt>90){lastFrameAt=now;const f=frameOf(M);if(f)replay.push(f);}
+  if(prevSc===null&&M.sc)prevSc=M.sc.slice();
+  const gt=goalScored(prevSc,M.sc);
+  if(gt>=0&&now-replayAt>3000){replayAt=now;setTimeout(()=>showReplay(gt),1400);}
+  if(M.sc)prevSc=M.sc.slice();
+  if(M.cam)camLead(M.cam,B,.033);
+  applyWeatherBall(B,weather);
   if(B.own){lastOwn=B.own;B._fpDone=false;}
   if(isUserShot(B,lastOwn)&&now-lastShotAt>700){
    if(applyShot(B,SHOTS[sel],{gk:(M.P||[]).find(q=>q.gk&&lastOwn&&q.t!==lastOwn.t)})){
     B._fpDone=true;lastShotAt=now;
     if(lastOwn.skT<=0){lastOwn.skty=SHOTS[sel].pose;
      lastOwn.skT=.5;lastOwn.skDur=.5;}
-    toast2('🌀 '+SHOTS[sel].name);}}
+    toast2('🌀 '+SHOTS[sel].name+' · '+shotReport(B,(M.P||[]).find(q=>q.gk&&lastOwn&&q.t!==lastOwn.t)).label);}}
   (M.P||[]).forEach(p=>{const r=rolePose(p,B);if(!r)return;p._pose=r.pose;
    if(r.pose==='keeper-dive'&&!(p.hit>0)&&!p._fpDive){
     p._fpDive=true;p.hit=.4;p.lunge=Math.max(p.lunge||0,.35);
-    p.slide=true;p.sd=r.dir;
+    p.slide=true;p.sd=r.dir;p.lunge*=weatherMods(weather).slideMul;
     setTimeout(()=>{p._fpDive=false},1200);}
    if((r.pose==='jockey'||r.pose==='block')&&p.skT<=0&&Math.random()<.012){
     p.skty=9;p.skT=.35;p.skDur=.35;}});

@@ -5,7 +5,7 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import * as SU from 'three/addons/utils/SkeletonUtils.js';
-const PS=+(localStorage.getItem('legend_ps')||1)||1;const PW=Math.round(648*PS),PH=Math.round(1000*PS),SC=.13/PS;
+const PS=+(localStorage.getItem('legend_ps')||1)||1;const PW=Math.round(760*PS),PH=Math.round(1140*PS),SC=.111/PS;
 const G={ready:false,failed:false};window.G3D=G;
 let hemi,sun,pitchMesh,composer,bloom,crowdTex=[],QL=1,fpsA=60,fpsN=0,renderer,scene,cam,gltf,baseMap,texCache={},pl=[],ballM,ballShadow,markerM,camPos=new THREE.Vector3(32,30,70),camLook=new THREE.Vector3(32,0,50),clock=new THREE.Clock(),rendered=false,curKey='';
 const cvs=document.getElementById('m3');
@@ -74,7 +74,7 @@ function makeQ(hex,av,num){
  const sh=new THREE.Mesh(new THREE.CircleGeometry(1.5,16),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.35,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.03;g.add(sh);
   return{g,mixer,A,q:true,rleg,hex,ang:0,run:A.Run,walk:A.Walk,la:null,ra:null,hairStyle:HAIR_STYLES[qStyle]}}
 const QV=new THREE.Vector3();const BAX=new THREE.Vector3(1,0,0);
-function qAnim(c,p,sp,dt){const A=c.A;let w={Idle:0,Walk:0,Jog:0,Run:0,Sprint:0,Victory:0,Roll:0,Defeat:0,RecieveHit:0,Kick:0,Pass:0,Skill:0,Tackle:0};
+function qAnim(c,p,sp,dt){const A=c.A;let w={Idle:0,Walk:0,Jog:0,Run:0,Sprint:0,Victory:0,Roll:0,Defeat:0,RecieveHit:0,Kick:0,Pass:0,Skill:0,Tackle:0,Header:0,Throw:0,Jump:0,Dance:0,Bicycle:0};
  const ov=(n,t0,ts,du)=>{const a=A[n];if(!a)return;c.ov=n;c.ovT=du;a.reset();a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;a.time=t0;a.timeScale=ts;a.play()};
  if(p.skT>0&&!c.skOn)ov('Skill',0,1.5,p.skDur||.55);c.skOn=p.skT>0;
  if(p.kk>.25&&!c.kkOn){if(p.kd===2)ov('Pass',0,1.45,.8);else ov('Kick',0,1.55,.85)}c.kkOn=p.kk>.05;
@@ -94,23 +94,26 @@ function qAnim(c,p,sp,dt){const A=c.A;let w={Idle:0,Walk:0,Jog:0,Run:0,Sprint:0,
  /* Gait clips are real Mixamo locomotion (walk 8da20730, jog 93bbfe34, run mocaprun01):
     chest up-vector stays within ~17deg of vertical for the whole clip. The old q*
     clips were all one tripping/falling take and must never be used for locomotion. */
- A.Idle&&(A.Idle.timeScale=.32);A.Defeat&&(A.Defeat.timeScale=.22);A.Walk&&(A.Walk.timeScale=cl2(sp/15,.8,1.55));A.Jog&&(A.Jog.timeScale=cl2(sp/31,.85,1.5));
+ A.Idle&&(A.Idle.timeScale=1);A.Defeat&&(A.Defeat.timeScale=.6);A.Walk&&(A.Walk.timeScale=cl2(sp/15,.8,1.55));A.Jog&&(A.Jog.timeScale=cl2(sp/31,.85,1.5));
  A.Run&&(A.Run.timeScale=cl2(sp/62,.8,1.35));A.Sprint&&(A.Sprint.timeScale=cl2(sp/62,.9,1.45));
  if(A.Roll)A.Roll.timeScale=1.45;
  c.mixer.update(dt);if(c.fbones&&c.fbones.length){c.g.updateMatrixWorld(true);let by=1e9;const v=QV;c.fbones.forEach(b=>{b.getWorldPosition(v);c.g.worldToLocal(v);if(v.y<by)by=v.y});const sole=by+G.rpK*c.sc;if(isFinite(sole)){const ty=cl2(c.o.position.y-sole,(c.baseY||0)-.3,(c.baseY||0)+.3);c.o.position.y+=(ty-c.o.position.y)*Math.min(1,dt*14)}}}
 
-const RMAP={Idle:'8da20730',Walk:'8da20730',Jog:'93bbfe34',Sprint:'93bbfe34',Run:'93bbfe34',Kick:'885b149d',Pass:'c573490f',Skill:'d8b03a7a',Victory:'b6d52770',Defeat:'8da20730',Roll:'qslide1',RecieveHit:'c40123a0'};
+/* v5 realistic legal moves: gf_* = GameplayFootball (Unlicense, via
+   soccerviewer MIT conversion), ua_* = Quaternius UAL (CC0), retargeted
+   onto this Mixamo skeleton into assets/p/clips.json. Old q* broken take removed. */
+const RMAP={Idle:'ua_idle',Walk:'ua_walk',Jog:'93bbfe34',Sprint:'mocaprun01',Run:'mocaprun01',Kick:'gf_kick',Pass:'gf_pass',Skill:'gf_dribble',Victory:'gf_celebrate',Defeat:'gf_sad',Roll:'gf_slide',RecieveHit:'gf_trip',Header:'gf_header',Throw:'gf_throw',Jump:'ua_jump',Dance:'ua_dance',Bicycle:'gf_bicycle'};
 function rClip(c,bones,rest){const tr=c.tr.map(t=>{const k=t.n.split('.');const b=bones[k[0].replace('mixamorig','')];if(!b)return null;
   if(k[1]==='position'){const v=new Float32Array(t.v.length);for(let i=0;i<v.length;i+=3){v[i]=rest[0];v[i+1]=t.v[i+1]*.01;v[i+2]=rest[2]}return new THREE.VectorKeyframeTrack(b+'.position',t.t,v)}
   return new THREE.QuaternionKeyframeTrack(b+'.quaternion',t.t,Float32Array.from(t.v))}).filter(Boolean);return new THREE.AnimationClip(c.id,c.dur,tr)}
 const FIXROT={'mocaprun01':-1,'885b149d':-1};/* Roll is the only slide source we have, but the take carries on into a face-down fall:
    cut it at 0.62s so a sliding tackle reads as a committed lunge and never lands flat. */
-const TRIMT={RecieveHit:.34,Roll:.72};
+const TRIMT={};/* gf_* clips are already trimmed action takes */
 function withTimeout(p,ms,label){return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error(label+' timeout')),ms))])}
 async function loadReal(){
  const attempt=()=>Promise.all([
   withTimeout(new Promise((res,rej)=>new GLTFLoader().load('assets/p/player_lo.gltf',res,undefined,rej)),20000,'player model'),
-  withTimeout(fetch('assets/p/clips.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('clips '+r.status);return r.json()}),20000,'clips')]);
+  withTimeout(fetch('assets/p/clips.json?v=20261222-5').then(r=>{if(!r.ok)throw new Error('clips '+r.status);return r.json()}),20000,'clips')]);
  let gl,cj;try{[gl,cj]=await attempt()}catch(e){console.warn('loadReal retry',e);[gl,cj]=await attempt()}
  const bones={};let hips=null;gl.scene.traverse(n=>{if(n.isBone){const k=n.name.replace(/^mixamorig5/,'').replace(/_\d+$/,'');bones[k]=n.name;if(k==='Hips')hips=n}});
  const rest=hips.position.toArray();const clips={};
