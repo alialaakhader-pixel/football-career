@@ -40,6 +40,9 @@ const QS_TXT=[
      ['مش بسمع الكلام ده. أنا هنا وعندي هدف مع الفريق',{xp:8,media:1,fans:3,board:1,morale:2,kind:'hum'}]]}
 ];
 let busy=false;
+/* v9: room+suit (12.9MB) parse once per session, not once per conference.
+   Templates are cloned per conference (SkeletonUtils), never mutated. */
+let __pcAssets=null;
 /* The suit is one baked mesh with one texture: his skin tone and hair colour are painted into the
    same atlas as the fabric. These masks re-tone only the skin and hair pixels, keeping the painted
    shading, so the man in the chair has his own skin and hair instead of a stranger's. */
@@ -111,9 +114,17 @@ function start(opts){
  root.innerHTML='<div class="bar"><div>مؤتمر صحفي — '+clubName()+'</div><div><button class="skip" id="sk11">تخطي</button></div></div><div class="flash"></div><div class="dlg"></div><div class="lt3"><b id="lt3n"></b><i id="lt3c"></i></div><div class="ld">جاري تجهيز المؤتمر الصحفي...</div>';
  document.body.appendChild(root);
  try{const _n=root.querySelector('#lt3n'),_c=root.querySelector('#lt3c');const _nm=(opts&&opts.name)||(s&&s.name)||'';if(_n)_n.textContent=_nm;if(_c)_c.textContent=clubName();}catch(e){}
- let raf=0,renderer,scene,cam,shotT=0,shot=0,signCam=null,idx=0;
+ let raf=0,renderer,scene,cam,shotT=0,shot=0,signCam=null,idx=0,closed=false,onResize=null;
  const tot={xp:0,media:0,fans:0,board:0,morale:0};
- const close=(then)=>{try{if(raf)cancelAnimationFrame(raf)}catch(e){}root.remove();busy=false;then&&then()};
+ /* v9: actually release the WebGL context. The old close() only removed the
+    DOM node, so every conference leaked a context + GPU buffers until the
+    browser started killing contexts (match/life included). Cached template
+    geometry/textures are shared and deliberately NOT disposed here;
+    forceContextLoss frees this renderer's GPU side. */
+ const close=(then)=>{closed=true;try{if(raf)cancelAnimationFrame(raf)}catch(e){}
+  try{if(onResize)removeEventListener('resize',onResize)}catch(e){}
+  try{if(renderer){renderer.dispose();renderer.forceContextLoss();renderer=null}}catch(e){}
+  root.remove();busy=false;then&&then()};
  root.querySelector('#sk11').onclick=()=>close(opts&&opts.done);
  Promise.all([import('three'),import('three/addons/loaders/GLTFLoader.js'),import('three/addons/libs/meshopt_decoder.module.js'),import('three/addons/loaders/KTX2Loader.js'),import('three/addons/utils/SkeletonUtils.js')]).then(async([T,G,MK,KX,SU])=>{
   const THREE=T;
@@ -134,8 +145,14 @@ function start(opts){
   const wallL2=new THREE.PointLight(0xdfe9ff,1.1,5);wallL2.position.set(-1.9,2.0,1.5);scene.add(wallL2);
   const L=new G.GLTFLoader();L.setMeshoptDecoder(MK.MeshoptDecoder);
   L.setKTX2Loader(new KX.KTX2Loader().setTranscoderPath('lib/addons/libs/basis/').detectSupport(renderer));
-  const room=await new Promise((res,rej)=>L.load('assets/rooms/meeting.glb',res,undefined,rej));
-  const ro=room.scene;const rb=new THREE.Box3().setFromObject(ro);ro.position.y-=rb.min.y;scene.add(ro);
+  if(!__pcAssets)__pcAssets=(async()=>({
+    room:await new Promise((res,rej)=>L.load('assets/rooms/meeting.glb',res,undefined,rej)),
+    suit:await new Promise((res,rej)=>L.load('assets/chars/suit_real.glb',res,undefined,rej))
+  }))().catch(e=>{__pcAssets=null;throw e});
+  const __assets=await __pcAssets;
+  if(closed){try{renderer.dispose();renderer.forceContextLoss()}catch(e){}return}
+  const room=__assets.room;
+  const ro=SU.clone(room.scene);const rb=new THREE.Box3().setFromObject(ro);ro.position.y-=rb.min.y;scene.add(ro);
   ro.traverse(n=>{if(!n.isMesh)return;const nm=(n.name||'').toLowerCase();
    if(/ceiling|light|lamp|wall|column|pillar/.test(nm)){n.material=n.material.clone();
     if(n.material.color)n.material.color.multiplyScalar(nm.indexOf('light')>=0?0.5:0.22);
@@ -170,7 +187,7 @@ function start(opts){
    const wall=new THREE.Mesh(new THREE.PlaneGeometry(5.4,2.7),new THREE.MeshBasicMaterial({map:tx}));
    wall.position.set(-0.1,1.62,size.z/2-0.06);wall.rotation.y=Math.PI;scene.add(wall);}
   const seatY=.455,SEAT=.455;
-  const suit=await new Promise((res,rej)=>L.load('assets/chars/suit_real.glb',res,undefined,rej));
+  const suit=__assets.suit;
   {const txs=[];suit.scene.traverse(n=>{if(n.isMesh&&n.material&&n.material.map)txs.push(n.material.map)});
    await Promise.all(txs.map(t=>{try{return t.image&&t.image.decode?t.image.decode().catch(()=>{}):Promise.resolve()}catch(e){return Promise.resolve()}}))}
   const sbox=new THREE.Box3().setFromObject(suit.scene);const sh0=sbox.max.y-sbox.min.y||1.8;
@@ -375,7 +392,8 @@ function start(opts){
   }
   window.__pcCam=()=>[+cam.position.x.toFixed(2),+cam.position.y.toFixed(2),+cam.position.z.toFixed(2),+cam.fov.toFixed(0)];
   loop();
-  addEventListener('resize',()=>{if(!renderer)return;renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
+  onResize=()=>{if(!renderer)return;renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};
+  addEventListener('resize',onResize);
   const ld=root.querySelector('.ld');if(ld)ld.remove();
   ask();
  }).catch(e=>{window.__pc11Err=String(e&&e.message||e);const d=root.querySelector('.ld');if(d)d.textContent='تعذّر تحميل المؤتمر';setTimeout(()=>close(opts&&opts.done),1500)});

@@ -1232,15 +1232,28 @@ const BP={
   }
  },
  posts(B,PW,PH,GX0,GX1,BAR){
-  const R=BP.R;
-  if(B.x>GX0&&B.x<GX1){
-   if(B.y<R*4&&B.y>-R*4&&Math.abs(B.h-BAR)<R&&B.vy<-30){B.y=R*2;B.vy=Math.abs(B.vy)*BP.REST;B.vh=-Math.abs(B.vh)*BP.REST;B.bnc=(B.bnc||0)+1;try{flash('🟨 العارضة!')}catch(e){};return}
-   if(B.y>PH-R*4&&B.y<PH+R*4&&Math.abs(B.h-BAR)<R&&B.vy>30){B.y=PH-R*2;B.vy=-Math.abs(B.vy)*BP.REST;B.vh=-Math.abs(B.vh)*BP.REST;B.bnc=(B.bnc||0)+1;try{flash('🟨 العارضة!')}catch(e){};return}
+  /* v9: the woodwork is a cylinder, not a tripwire. Reflect the velocity about
+     the contact normal and push the ball centre out to contact distance, only
+     while it is still approaching (vn<0). The old band test re-fired every
+     substep while the ball sat inside |x-post|<R, flipping vy each time:
+     4-8 hits per shot, and a 300u/s shot could rattle off the post and still
+     end up in the goal. One contact now = one bounce, at REST=.55. */
+  const CR=BP.R+.67; /* ball radius + post radius (6cm at 11.18u/m) */
+  if(B.x>GX0&&B.x<GX1){ /* crossbar: horizontal cylinder at (y=0|PH, h=BAR) */
+   for(const gy of[0,PH]){
+    const dy=B.y-gy,dh=B.h-BAR,d2=dy*dy+dh*dh;
+    if(d2<CR*CR&&d2>1e-6){const d=Math.sqrt(d2),ny=dy/d,nh=dh/d,vn=B.vy*ny+B.vh*nh;
+     if(vn<0){B.vy-=(1+BP.REST)*vn*ny;B.vh-=(1+BP.REST)*vn*nh;
+      B.y=gy+ny*CR;B.h=BAR+nh*CR;B.bnc=(B.bnc||0)+1;try{flash('🟨 العارضة!')}catch(e){};return}}
+   }
   }
-  if(B.h<BAR){
-   const gx=(Math.abs(B.x-GX0)<R)||(Math.abs(B.x-GX1)<R);
-   const nearGoal=(B.y<8)||(B.y>PH-8);
-   if(gx&&nearGoal&&Math.abs(B.vy)>30){const side=B.x<(GX0+GX1)/2?-1:1;B.vx=side*Math.abs(B.vy)*BP.REST;B.vy*=-BP.REST;B.bnc=(B.bnc||0)+1;try{flash('🟨 القائم!')}catch(e){}}
+  if(B.h<BAR+CR){ /* posts: vertical cylinders at the four goal corners */
+   for(const px of[GX0,GX1])for(const gy of[0,PH]){
+    const dx=B.x-px,dy=B.y-gy,d2=dx*dx+dy*dy;
+    if(d2<CR*CR&&d2>1e-6){const d=Math.sqrt(d2),nx=dx/d,ny=dy/d,vn=B.vx*nx+B.vy*ny;
+     if(vn<0){B.vx-=(1+BP.REST)*vn*nx;B.vy-=(1+BP.REST)*vn*ny;
+      B.x=px+nx*CR;B.y=gy+ny*CR;B.bnc=(B.bnc||0)+1;try{flash('🟨 القائم!')}catch(e){};return}}
+   }
   }
  },
  sim(x,y,h,vx,vy,vh,spin,secs,PW,PH){
@@ -1484,7 +1497,6 @@ function liveStep0(dt){
      the tackle's own cooldown must not swallow it */
   if(c&&B.own&&B.own.t===0&&B.own!==c)requestPass(c);
   else if(c&&!c.gk&&!c.park&&B.own!==c&&(c.lunge<=0||c._tk==='tackle')&&(c.tcd<=0||c._tk==='tackle')){c._tk='slide';c.lunge=.46;c.tcd=1.55;c.slide=1;
-   c._refRolled=!!(B.own&&dist(c,B.own)<=34);
    const dx=B.x+(B.vx||0)*.14-c.x,dy=B.y+(B.vy||0)*.14-c.y,l=Math.hypot(dx,dy)||1;c.vx=dx/l*162;c.vy=dy/l*162;c.fx=dx/l;c.fy=dy/l;
    if(c.stamina!==undefined)c.stamina=Math.max(0,c.stamina-3);
    flash('🦵 انزلاق!');try{window.__ref&&window.__ref(c,'slide')}catch(e){}}}
@@ -1511,10 +1523,14 @@ function liveStep0(dt){
    else B.h=Math.max(0,(B.h||0)-dt*70)}
   else if(B.h)B.h=Math.max(0,B.h-dt*90);
   const bx=o.x+o.fx*stride-o.fy*lateral+skOx,by=o.y+o.fy*stride+o.fx*lateral+skOy;const follow=pace>85?11:pace>12?16:24;B.x+=(bx-B.x)*Math.min(1,dt*follow);B.y+=(by-B.y)*Math.min(1,dt*follow);B.vx=o.vx;B.vy=o.vy;B.last=o;
+  /* v9: pending referee check from a launched tackle/slide (see foulCheck) */
+  {const cp=M.P[M.ctrl];if(cp&&cp._refPend){cp._refPend.t-=dt;
+    if(cp._refPend.victim!==o||cp._refPend.t<=0)cp._refPend=null;
+    else if(dist(cp,o)<=26)resolveRefPend(cp)}}
   // tackles
   const defenders=M.P.filter(q=>q.t!==o.t&&!q.gk).sort((a,b)=>dist(a,B)-dist(b,B));
   const controlled=M.P[M.ctrl];
-  const reach=controlled&&controlled._tk==='slide'?46:28;
+  const reach=controlled&&controlled._tk==='slide'?32:24;/* v9: was 46/28 (4.1m) — the duel resolved before the boot arrived */
   const manual=controlled&&controlled.t!==o.t&&!controlled.gk&&controlled.lunge>0&&dist(controlled,B)<reach?controlled:null;
   const nearest=defenders[0];
   const keeper=M.P.find(q=>q.t!==o.t&&q.gk&&dist(q,B)<18);
@@ -1532,12 +1548,14 @@ function liveStep0(dt){
     if(challenger!==keeper){const dx=B.x-challenger.x,dy=B.y-challenger.y,l2=Math.hypot(dx,dy)||1;
       challenger.fx=dx/l2;challenger.fy=dy/l2;challenger.lunge=Math.max(challenger.lunge||0,.16);
       if(challenger!==manual)challenger.slide=0}
-    if(Math.random()<ch){o.hit=.35;take(challenger);if(o.user)M.stats.lost++;if(challenger.user)M.stats.tk++}
+    if(Math.random()<ch){challenger._refPend=null;o.hit=.35;take(challenger);if(o.user)M.stats.lost++;if(challenger.user)M.stats.tk++}
     else{const rec=challenger===manual?(challenger._tk==='slide'?.28:.62):.55;
       challenger.vx*=rec;challenger.vy*=rec;o._grace=Math.max(o._grace||0,.28);
-      /* a long slide launched from outside foul-check range still risks the whistle on a miss */
-      if(challenger===manual&&challenger._tk==='slide'&&!challenger._refRolled&&facingDot<.1){
-        challenger._refRolled=true;try{window.__ref&&window.__ref(challenger,'slide')}catch(e){}}
+      /* v9: the whistle waits for contact. A missed challenge in touching
+         range rolls the foul now; from further out the pending check below
+         rolls it only if the slide actually reaches the carrier, and a
+         slide that whiffs past everybody is never a foul. */
+      if(challenger===manual&&dist(challenger,o)<=26)resolveRefPend(challenger);
       /* AI defenders can foul too: a failed challenge from behind sometimes whistles */
       if(challenger!==manual&&challenger!==keeper&&facingDot<-.35&&
          Math.random()<GP.foulCall({slide:false,behind:true,ballDist:dist(challenger,B),speed:pace}).foul*.4){
@@ -2274,10 +2292,16 @@ function awardFoul(offender,victim){
  if(cardKind){try{window.__showCard&&window.__showCard(cardKind,(offender.nm||('لاعب '+(offender.i+1)))+cardTxt)}catch(e){}
   try{window.COMM&&COMM.emit('card')}catch(e){}}
  return true}
-function foulCheck(c,kind){
+function foulCheck(c,kind,phase){
  const M=LM,B=M&&M.ball;
  if(!M||!B||!B.own||B.own.t===c.t||M.state!=='play')return false;
- const o=B.own,d=dist(c,o);if(d>34)return false;
+ const o=B.own,d=dist(c,o);
+ /* v9: a launched tackle/slide only REGISTERS the challenge. The old code
+    rolled the foul on the button press itself (within 34u=3m), so the
+    whistle could go before the boot arrived — and even when the tackle
+    then won the ball cleanly. resolveRefPend rolls it on contact. */
+ if(phase!=='contact'){c._refPend={kind:kind||'tackle',t:.55,victim:o};return false}
+ if(d>34)return false;
  const ll=d||1,fd=((c.x-o.x)*(o.fx||0)+(c.y-o.y)*(o.fy||0))/ll;
  const fc=GP.foulCall({slide:kind==='slide',behind:fd<-.35,front:fd>.35,
   ballDist:dist(c,B),speed:Math.hypot(c.vx||0,c.vy||0)});
@@ -2285,6 +2309,9 @@ function foulCheck(c,kind){
  c._foulSlide=kind==='slide';c._foulBehind=fd<-.35;
  return awardFoul(c,o)}
 try{window.__foul=foulCheck}catch(e){}
+function resolveRefPend(c){
+ const p=c&&c._refPend;if(!p)return false;c._refPend=null;
+ return foulCheck(c,p.kind,'contact')}
 function out(){
  const M=LM,B=M.ball;if(M.cfg.drill&&window.DRL){DRL.onOut(M);return}
  const last=B.last,lt=last?last.t:0,atEnd=B.y<0||B.y>PH,endTeam=B.y<0?0:1;
@@ -2334,7 +2361,7 @@ function doClear(p,ix,iy){const M=LM,B=M&&M.ball;
   p.clearCd=.95;p.tcd=Math.max(p.tcd||0,.7);p.kk=.3;p.kd=1;
   p.fx=(B.x-p.x)/(dBall||1);p.fy=(B.y-p.y)/(dBall||1);
   if(Math.random()>=ch){p.vx*=.45;p.vy*=.45;o._grace=Math.max(o._grace||0,.3);
-   try{window.__ref&&window.__ref(p,'tackle')}catch(e){}
+   try{window.__ref&&window.__ref(p,'tackle','contact')}catch(e){}
    return false}
   o.hit=.35;if(o.user)M.stats.lost++}
  const opps=M.P.filter(q=>q.t!==p.t&&!q.gk&&!q.park);
@@ -2881,11 +2908,11 @@ applySet();
 <script src="ui4.js?v=20261222-8"></script>
 <script src="ui5.js?v=1"></script>
 <script src="ui6.js?v=1"></script>
-<script src="ui7.js?v=22"></script>
+<script src="ui7.js?v=20261222-9"></script>
 <script src="ui8.js?v=aaa-20261219-1"></script>
 <script src="cine.js?v=aaa-20261213-6"></script>
 <script src="cp10.js?v=1"></script>
-<script src="cp11.js?v=aaa-20261214-3"></script>
+<script src="cp11.js?v=20261222-9"></script>
 <script src="career-pro.js?v=aaa-20261213-6"></script>
 <script src="training-pro.js?v=4"></script>
 <script type="module" src="training-3d.js?v=5"></script>
@@ -2899,7 +2926,7 @@ applySet();
 <script type="module" src="vip.js?v=1"></script>
 <script src="life.js?v=1"></script>
 <script src="life-ui.js?v=2"></script>
-<script type="module" src="life-mode.js?v=20261222-8"></script>
+<script type="module" src="life-mode.js?v=20261222-9"></script>
 <script defer src="career-life-plus.js?v=1"></script>
 <style>
 #lifeOpen{position:fixed;left:10px;bottom:12px;z-index:60;background:rgba(11,18,32,.9);color:#f5c34d;border:1px solid rgba(245,195,77,.55);
@@ -2923,7 +2950,7 @@ body.matchOn>#mo{display:block!important}
 (function(){
  var o=document.getElementById('lifeOpen'),ov=document.getElementById('lifeOv'),fr=document.getElementById('lifeFrame'),cl=document.getElementById('lifeClose');
  if(!o||!ov||!fr)return;
- o.onclick=function(){if(!fr.src||fr.src.indexOf('life.html')<0)fr.src='life.html';ov.classList.add('on')};
+ o.onclick=function(){if(!fr.src||fr.src.indexOf('life.html')<0)fr.src='life.html?v=20261222-9';ov.classList.add('on')};
  cl.onclick=function(){ov.classList.remove('on');fr.src='about:blank'};
  var mo=document.getElementById('mo'),sp=document.getElementById('sp')||document.querySelector('.sp');
  if(mo&&window.MutationObserver){new MutationObserver(function(){var on=mo.classList.contains('show');document.body.classList.toggle('matchOn',on)}).observe(mo,{attributes:true,attributeFilter:['class']})}
@@ -2949,8 +2976,8 @@ body.matchOn>#mo{display:block!important}
   t2=setTimeout(function(){msg.classList.remove('on')},1800);
  }
  window.__showCard=show;
- window.__ref=function(c,kind){
-  if(window.__foul)window.__foul(c,kind||'tackle');
+ window.__ref=function(c,kind,phase){
+  if(window.__foul)window.__foul(c,kind||'tackle',phase);
  };
 })();
 </script>
@@ -2960,7 +2987,7 @@ body.matchOn #el6Build{bottom:118px;left:8px;opacity:.9}
 #mh0,#mh1,#mh2{text-shadow:0 2px 8px #000c}
 #mo .mbtn, #mo button{backdrop-filter:blur(4px)}
 </style>
-<div id="el6Build">EL6 AAA • v2026.12.22-14</div>
+<div id="el6Build">EL6 AAA • v2026.12.22-15</div>
 <script>window.EL6_BUILD='2026.12.13-6';</script>
 <script src="audit-core.js?v=aaa-20261213-6"></script>
 <script src="audit-theme.js?v=aaa-20261213-6"></script>

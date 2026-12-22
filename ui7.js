@@ -82,7 +82,15 @@ function start(opts){
  const root=document.createElement('div');root.id='ng7';
  root.innerHTML='<div class="cv7"></div><div class="vig7"></div><div class="ov7"></div><div class="ld7">جاري تجهيز غرفة التفاوض...</div>';
  document.body.appendChild(root);
- let renderer,scene,cam,raf,shot=0,idx=0,signCam=null;const heads=[];
+ let renderer,scene,cam,raf,shot=0,idx=0,signCam=null,onResize=null,closed=false;const heads=[];
+ /* v9: release the WebGL context on every exit (skip / sign / done / error).
+    The old exits only removed the DOM node, leaking a context per visit.
+    Cached template assets are shared and not disposed; forceContextLoss
+    frees this renderer's GPU side. */
+ const closeScene=()=>{closed=true;try{if(raf)cancelAnimationFrame(raf)}catch(e){}
+  try{if(onResize)removeEventListener('resize',onResize)}catch(e){}
+  try{if(renderer){renderer.dispose();renderer.forceContextLoss();renderer=null}}catch(e){}
+  root.remove()};
  let sigTex=null,sigSrc=null,sigProg=0,sigOn=false;
  const total={wage:1,rel:0,xp:0,rep:0};
  Promise.all([
@@ -128,8 +136,14 @@ function start(opts){
   const lamp=new THREE.PointLight(0xffcf9a,18,9,2);lamp.position.set(0,2.55,0);scene.add(lamp);
   const L=new G.GLTFLoader();L.setMeshoptDecoder(MK.MeshoptDecoder);
   L.setKTX2Loader(new KX.KTX2Loader().setTranscoderPath('lib/addons/libs/basis/').detectSupport(renderer));
-  const room=await new Promise((res,rej)=>L.load('assets/rooms/meeting.glb',res,undefined,rej));
-  const ro=room.scene;
+  if(!window.__ngAssets)window.__ngAssets=(async()=>({
+    room:await new Promise((res,rej)=>L.load('assets/rooms/meeting.glb',res,undefined,rej)),
+    suit:await new Promise((res,rej)=>L.load('assets/chars/suit_real.glb',res,undefined,rej))
+  }))().catch(e=>{window.__ngAssets=null;throw e});
+  const __assets=await window.__ngAssets;
+  if(closed){try{renderer.dispose();renderer.forceContextLoss()}catch(e){}return}
+  const room=__assets.room;
+  const ro=SU.clone(room.scene);
   try{ro.traverse(n=>{if(n.isMesh&&/chair/i.test(n.name)){n.material=n.material.clone();n.material.map=null;n.material.color.set('#2b3138');n.material.roughness=.9;n.material.needsUpdate=true}})}catch(e){}
   const bb=new THREE.Box3().setFromObject(ro);
   ro.position.y-=bb.min.y;scene.add(ro);
@@ -152,7 +166,7 @@ function start(opts){
    const pb=new THREE.Box3().setFromObject(pg.scene);const ph=pb.max.y-pb.min.y||1.8;
    const base=1.78/ph;
    const suitOf=(n)=>{const RN={Object_8:'Body',Object_10:'Lash',Object_12:'Hair',Object_14:'Shirt',Object_16:'Shoes',Object_18:'Shorts',Object_20:'Socks'};return RN[n.name]||n.name};
-   const sg=await new Promise((res,rej)=>L.load('assets/chars/suit_real.glb',res,undefined,rej));
+   const sg=__assets.suit;
    const sbox=new THREE.Box3().setFromObject(sg.scene);const sh0=sbox.max.y-sbox.min.y||1.8;const sBase=1.80/sh0;
    const SEAT=.455;
    const V3=(x,y,z)=>new THREE.Vector3(x,y,z).normalize();
@@ -371,10 +385,11 @@ function start(opts){
    cam.position.set(px,py,pz);cam.lookAt(s.l[0],s.l[1],s.l[2]);}
    renderer.render(scene,cam)}
   loop();
-  addEventListener('resize',()=>{if(!renderer)return;const V2=(window.__viewSize?window.__viewSize():{w:innerWidth,h:innerHeight});cam.aspect=V2.w/V2.h;cam.updateProjectionMatrix();renderer.setSize(V2.w,V2.h)});
+  onResize=()=>{if(!renderer)return;const V2=(window.__viewSize?window.__viewSize():{w:innerWidth,h:innerHeight});cam.aspect=V2.w/V2.h;cam.updateProjectionMatrix();renderer.setSize(V2.w,V2.h)};
+  addEventListener('resize',onResize);
   const ld=root.querySelector('.ld7');if(ld)ld.remove();
   ui();
- }).catch(e=>{const d=root.querySelector('.ld7');if(d)d.textContent='تعذّر تحميل الغرفة';setTimeout(()=>{try{root.remove()}catch(x){}},1800)});
+ }).catch(e=>{const d=root.querySelector('.ld7');if(d)d.textContent='تعذّر تحميل الغرفة';setTimeout(()=>{try{closeScene()}catch(x){}},1800)});
  function ui(){
   const r=R[idx];
   try{shot=idx%shots.length;shotT=0}catch(e){}
@@ -382,7 +397,7 @@ function start(opts){
   const NM={conf:'واثق',hum:'متواضع',calm:'هادي',lead:'قيادي',media:'إعلامي',amb:'طموح'};
   const opts=r.opts.map((o,i)=>'<button class="o7" data-i="'+i+'">'+esc(o.t)+' <b>'+(NM[o.k]||'')+'</b></button>').join('');
   root.querySelector('.ov7').innerHTML=head+'<div class="dlg7"><div class="who7">'+esc(r.who)+'</div><div class="say7">'+esc(r.say)+'</div><div class="opt7">'+opts+'</div></div>';
-  root.querySelector('#sk7').onclick=()=>{if(raf)cancelAnimationFrame(raf);root.remove()};
+  root.querySelector('#sk7').onclick=()=>{closeScene()};
   root.querySelectorAll('.o7').forEach(b=>b.onclick=()=>{
    const o=r.opts[+b.dataset.i];
    total.wage*=o.wage;total.rel+=o.rel;total.xp+=o.xp;total.rep+=o.rep;
@@ -438,7 +453,7 @@ window.__ngSignBeat=()=>{try{idx=R.length;sign();return 'ok'}catch(e){window.__s
     '<div style="font-size:13px;color:#9fe0b4">XP +'+total.xp+' • علاقة الإدارة '+(total.rel>=0?'+':'')+total.rel+' • سمعة +'+total.rep+'</div>'+
     '<button class="o7" id="ok7" style="margin-top:10px">ابدأ مسيرتي ▶</button></div>';
    setTimeout(()=>{const e=root.querySelector('#end7');if(e)e.style.opacity=1},1500);
-   root.querySelector('#ok7').onclick=()=>{if(raf)cancelAnimationFrame(raf);root.remove();try{opts.done&&opts.done(wageNow)}catch(e){}};
+   root.querySelector('#ok7').onclick=()=>{closeScene();try{opts.done&&opts.done(wageNow)}catch(e){}};
    return;
   }
   root.querySelector('.ov7').innerHTML='<div class="fl7"></div><div class="bar7"><div>التوقيع — '+esc(club)+'</div></div>'+
@@ -446,7 +461,7 @@ window.__ngSignBeat=()=>{try{idx=R.length;sign();return 'ok'}catch(e){window.__s
    '<div style="font-size:13px;color:#9fe0b4">XP +'+total.xp+' • علاقة الإدارة '+(total.rel>=0?'+':'')+total.rel+' • سمعة +'+total.rep+'</div>'+
    '<button class="o7" id="ok7" style="margin-top:10px">تمام</button></div>';
   try{S.wage=Math.round((S.wage||500)*total.wage);S.xp=(S.xp||0)+total.xp;S.fame=Math.max(0,(S.fame||0)+total.rep);if(typeof save==='function')save()}catch(e){}
-  root.querySelector('#ok7').onclick=()=>{if(raf)cancelAnimationFrame(raf);root.remove();try{if(S.tab==='hub')render()}catch(e){}};
+  root.querySelector('#ok7').onclick=()=>{closeScene();try{if(S.tab==='hub')render()}catch(e){}};
  }
 }
 window.openNego=start;

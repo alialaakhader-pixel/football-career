@@ -46,7 +46,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     <div id="el6Aim"><button data-target="left">◀ يسار</button><button data-target="center">وسط</button><button data-target="right">يمين ▶</button></div><button id="el6Action">تفاعل</button><div id="el6Toast"></div>`;
   document.body.appendChild(root);
   const $=id=>document.getElementById(id),canvas=$('el6World');
-  let renderer,scene,camera,player,clock,raf=0,active=false,near=null,toastTimer=0,lifeAssets={},playerMixer=null,playerActions={},photoBusy=false,photoCount=0,phoneProp=null,phoneHand=null,phoneArm=null,armRest=null,firstPerson=false,fpHands=null,viewYaw=0,viewPitch=0,cameraYaw=0,cameraPitch=.42,lookPointer=null,obstacles=[],npcAgents=[],traffic=[],stamina=100,dayClock=.28,sunLight=null,hemiLight=null,practiceBall=null,ballFlight=null,lastShotAt=0,practiceGoals=[],practiceKeeper=null,sprintHeld=false,homeInside=false,homeMarker=null;
+  let renderer,scene,camera,player,clock,raf=0,active=false,near=null,toastTimer=0,lifeAssets={},playerMixer=null,playerActions={},photoBusy=false,photoCount=0,phoneProp=null,phoneHand=null,phoneArm=null,armRest=null,firstPerson=false,fpHands=null,viewYaw=0,viewPitch=0,cameraYaw=0,cameraPitch=.42,lookPointer=null,obstacles=[],npcAgents=[],traffic=[],stamina=100,dayClock=.28,sunLight=null,hemiLight=null,practiceBall=null,ballFlight=null,lastShotAt=0,practiceGoals=[],practiceKeeper=null,sprintHeld=false,homeInside=false,homeMarker=null,homeRoof=null;
   const homeDoor={x:-36,z:61.5},homeBed={x:-38.2,z:52.4},homeTable={x:-33.4,z:56.7};
   /* مرافق نادي EL6 شرق نقطة المدرب: ثلاث نقاط تفاعل أمام واجهة المبنى (x=22).
      cool = فترة الانتظار بالثواني قبل تكرار النشاط نفسه (تُحفظ في state.club). */
@@ -313,10 +313,37 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
   function buildPlayerHome(){
     const wall=mat(0xd6c7ad),wood=mat(0x65452f),darkWood=mat(0x342a25),glass=mat(0x7bb3c9,.22,.12);
     box(scene,-36,.12,55,10,.24,10,mat(0x9c8061));
-    box(scene,-36,.27,50.08,10,.3,.2,wall);
-    box(scene,-41,.27,55,.2,.3,10,wall);box(scene,-31,.27,55,.2,.3,10,wall);
+    /* v9: a house, not a diorama — full 3.9m walls on all sides (was 0.3m
+       knee walls) and a pitched roof. The roof group hides while the player
+       is inside (loop) so the third-person camera still sees the interior;
+       from the street it reads as a real roof with eaves and a ridge. */
+    box(scene,-36,1.95,50.08,10,3.9,.2,wall);
+    box(scene,-41,1.95,55,.2,3.9,10,wall);box(scene,-31,1.95,55,.2,3.9,10,wall);
     box(scene,-39.3,2.05,60,3.4,3.8,.25,wall);box(scene,-32.7,2.05,60,3.4,3.8,.25,wall);
     box(scene,-37.6,2.05,60,.18,4,.3,wood);box(scene,-34.4,2.05,60,.18,4,.3,wood);box(scene,-36,4.02,60,3.4,.18,.3,wood);
+    {const roofMat=mat(0x8a4a38,.85),trimMat=mat(0x65452f,.8);
+     homeRoof=new THREE.Group();
+     for(const side of[-1,1]){
+       const slab=new THREE.Mesh(new THREE.BoxGeometry(11.2,.16,6.1),roofMat);
+       slab.position.set(-36,4.8,55+side*2.72);slab.rotation.x=side*.268;
+       slab.castShadow=true;slab.receiveShadow=true;homeRoof.add(slab);
+       const eave=new THREE.Mesh(new THREE.BoxGeometry(11.2,.14,.3),trimMat);
+       eave.position.set(-36,3.95,55+side*5.55);eave.castShadow=true;homeRoof.add(eave);
+     }
+     const ridge=new THREE.Mesh(new THREE.BoxGeometry(11.3,.22,.65),trimMat);
+     ridge.position.set(-36,5.62,55);ridge.castShadow=true;homeRoof.add(ridge);
+     for(const gx of[-41, -31]){ /* gable triangles closing the roof ends */
+       const shape=new THREE.Shape();shape.moveTo(-5,3.9);shape.lineTo(5,3.9);shape.lineTo(0,5.5);shape.closePath();
+       const gable=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:.18,bevelEnabled:false}),wall);
+       gable.rotation.y=Math.PI/2;gable.position.set(gx,0,55);gable.castShadow=true;homeRoof.add(gable);
+     }
+     scene.add(homeRoof);
+     /* open door leaf in the doorway instead of a bare 3.2m hole */
+     const door=new THREE.Mesh(new THREE.BoxGeometry(1.05,2.15,.07),wood);
+     door.position.set(-37.15,1.1,60.45);door.rotation.y=-.85;door.castShadow=true;scene.add(door);
+     const knob=new THREE.Mesh(new THREE.SphereGeometry(.05,10,8),mat(0xd7ad55,.35,.6));
+     knob.position.set(-36.75,1.05,60.85);scene.add(knob);
+    }
     box(scene,-40.84,2.1,53.2,.08,2.7,2.2,glass);box(scene,-31.16,2.1,53.2,.08,2.7,2.2,glass);
     box(scene,-38.25,.55,52.6,3.2,.42,2.7,mat(0xeee8db));box(scene,-38.25,.86,51.35,3.35,1.25,.22,wood);
     box(scene,-38.25,.82,52.95,3.05,.18,1.75,mat(0x31577b));
@@ -328,8 +355,8 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     box(scene,-36,.72,56.8,1.35,.16,.95,wood);
     for(const x of [-36.48,-35.52])for(const z of [56.45,57.15])box(scene,x,.35,z,.09,.72,.09,wood);
     box(scene,-35.2,.27,54.5,2.7,.035,2.2,mat(0x8a6249));
-    const bulb=new THREE.Mesh(new THREE.SphereGeometry(.16,12,10),new THREE.MeshBasicMaterial({color:0xffe6a8}));bulb.position.set(-36,3.95,55);scene.add(bulb);
-    const light=new THREE.PointLight(0xffdca0,8,13);light.position.set(-36,3.65,55);scene.add(light);
+    const bulb=new THREE.Mesh(new THREE.SphereGeometry(.16,12,10),new THREE.MeshBasicMaterial({color:0xffe6a8}));bulb.position.set(-36,2.55,55);scene.add(bulb);
+    const light=new THREE.PointLight(0xffdca0,8,13);light.position.set(-36,2.4,55);scene.add(light);
     for(const [x,z] of [[-40,58],[-32,58]]){const pot=new THREE.Mesh(new THREE.CylinderGeometry(.22,.28,.42,12),mat(0x9b593b));pot.position.set(x,.48,z);scene.add(pot);const leaf=new THREE.Mesh(new THREE.IcosahedronGeometry(.48,1),mat(0x327b50));leaf.position.set(x,1,z);scene.add(leaf)}
     obstacles.push(
       {minX:-41.35,maxX:-40.65,minZ:49.8,maxZ:60.2},
@@ -484,7 +511,20 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     try{renderer=new THREE.WebGLRenderer({canvas,antialias:innerWidth>700,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;await loadLifeAssets();buildWorld();resize();drawMissions();$('el6Mission').style.display='block';if(grantDailyBonus())showToast('🎁 مكافأة دخول اليوم: +40 عملة و+20 XP');loop()}
     catch(e){active=false;root.classList.remove('open');launch.style.display='';showToast('تعذر تشغيل عالم 3D على هذا الجهاز');console.error(e)}
   }
-  function stop(){active=false;homeInside=false;root.classList.remove('open');launch.style.display='';cancelAnimationFrame(raf);keys.forward=keys.back=keys.left=keys.right=keys.sprint=false;sprintHeld=false;lookPointer=null;if(renderer){renderer.dispose();renderer=null}}
+  function stop(){active=false;homeInside=false;root.classList.remove('open');launch.style.display='';cancelAnimationFrame(raf);keys.forward=keys.back=keys.left=keys.right=keys.sprint=false;sprintHeld=false;lookPointer=null;
+    /* v9: free the world we built. Every reopen rebuilt hundreds of boxes
+       with fresh geometry/materials and only renderer.dispose() ran, so GPU
+       buffers accumulated per visit. The player subtree is skipped: its
+       geometry is shared with the match rig template. */
+    if(scene){scene.traverse(o=>{
+      if(player&&o===player)return;
+      let n=o,p=o.parent,inPlayer=false;while(p){if(p===player){inPlayer=true;break}p=p.parent}
+      if(inPlayer)return;
+      if(o.geometry)o.geometry.dispose();
+      const ms=Array.isArray(o.material)?o.material:(o.material?[o.material]:[]);
+      for(const m of ms){if(m.map)m.map.dispose();m.dispose()}
+    });scene=null}
+    if(renderer){renderer.dispose();renderer=null}}
   function openFanPhoto(){
     if(photoBusy)return;photoBusy=true;
     if(phoneHand){
@@ -608,7 +648,15 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
       camera.position.set(player.position.x,1.64,player.position.z);
       camera.rotation.set(viewPitch,viewYaw,0,'YXZ');
       if(fpHands){const bob=Math.sin(performance.now()*.009)*Math.min(1,Math.hypot(vel.x,vel.z)/4)*.025;fpHands.children.forEach(a=>{a.position.y=a.userData.baseY+bob;a.rotation.x=Math.sin(performance.now()*.009+a.userData.side)*.025})}
-    }else{const target=new THREE.Vector3(player.position.x,1.65,player.position.z);const horizontal=Math.cos(cameraPitch)*9.2;const desired=new THREE.Vector3(player.position.x+Math.sin(cameraYaw)*horizontal,1.65+Math.sin(cameraPitch)*9.2,player.position.z+Math.cos(cameraYaw)*horizontal);camera.position.lerp(desired,1-Math.exp(-5.5*dt));camera.lookAt(target);}
+    }else{const target=new THREE.Vector3(player.position.x,1.65,player.position.z);
+      /* v9: inside the house the camera pulls in to 4.6m (was 9.2m through
+         the walls/roof) and the roof hides; outside both restore. Walking
+         through the doorway counts as entering, not only the teleport. */
+      const inHouse=Math.abs(player.position.x+36)<4.7&&player.position.z>50.4&&player.position.z<59.7;
+      if(inHouse!==homeInside)homeInside=inHouse;
+      if(homeRoof)homeRoof.visible=!homeInside;
+      const camDist=homeInside?4.6:9.2;
+      const horizontal=Math.cos(cameraPitch)*camDist;const desired=new THREE.Vector3(player.position.x+Math.sin(cameraYaw)*horizontal,1.65+Math.sin(cameraPitch)*camDist,player.position.z+Math.cos(cameraYaw)*horizontal);camera.position.lerp(desired,1-Math.exp(-5.5*dt));camera.lookAt(target);}
     near=null;let best=1e9;for(const m of missions){if(state.done.includes(m.id))continue;const d=Math.hypot(player.position.x-m.x,player.position.z-m.z);if(d<best){best=d;near=m}}
     let fan=null,fd=1e9;npcAgents.forEach(n=>{if(n.idle)return;const d=n.mesh.position.distanceTo(player.position);if(d<fd){fd=d;fan=n.mesh}});
     window.__el6NearestFan=fan?{npc:fan,distance:fd}:null;
