@@ -1499,7 +1499,7 @@ function liveStep0(dt){
  if(B.lob>0)B.lob-=dt;
  if(IN.pass){IN.pass=false;if(B.own===c)doPass(c,CI.x,CI.y);else if(!M.cfg.career){const mine=M.P.filter(p=>p.t===0&&!p.gk&&p!==c).sort((a,b)=>dist(a,B)-dist(b,B))[0];if(mine)M.ctrl=mine.i}}
  // ball
- if(B.own){const o=B.own;const pace=Math.hypot(o.vx,o.vy);o._touchPh=(o._touchPh||0)+dt*(4.5+pace*.035);const cadence=pace>12?o._touchPh+o.i*.9:0;const stride=8+Math.min(9,pace*.09)+(o.skT>0?3:0)+(pace>12?Math.sin(cadence)*1.4:0),lateral=pace>12?Math.cos(cadence)*1.1:0;let skOx=0,skOy=0;
+ if(B.own){const o=B.own;const pace=Math.hypot(o.vx,o.vy);o._touchPh=(o._touchPh||0)+dt*(4.5+pace*.035);const cadence=pace>12?o._touchPh+o.i*.9:0;const stride=6+Math.min(5,pace*.045)+(o.skT>0?3:0)+(pace>12?Math.sin(cadence)*1.1:0),lateral=pace>12?Math.cos(cadence)*.7:0;/* v6: ball at the feet, not 1.3m ahead */let skOx=0,skOy=0;
   if(o.skT>0){const pr=cl(1-o.skT/(o.skDur||.55),0,1),arc=Math.sin(pr*Math.PI);
    if(o.skty===7){B.h=arc*(o.skBallH||19);skOx=o.fx*arc*11;skOy=o.fy*arc*11}
    else if(o.skty===9||o.skty===10||o.skty===1){skOx=-o.fy*(o.sd||1)*arc*7;skOy=o.fx*(o.sd||1)*arc*7;B.h=Math.max(0,(B.h||0)-dt*70)}
@@ -1549,16 +1549,16 @@ function liveStep0(dt){
   let best=null,bd=1e9;
   M.P.forEach(p=>{if(p===B.prev&&M.t-B.pt<.35)return;
    const d=dist(p,B),mine=B.last&&p.t===B.last.t;
-   const r=p.gk?20:(B.recv===p?22:mine?15:11);
+   const r=p.gk?26:(B.recv===p?22:mine?15:11);/* v6: keeper reach envelope, body-block inside 14 */
    if(!mine&&B.lob>0&&(B.h||0)>15)return;
    if(p.gk&&B.chip&&(B.h||0)>BAR-2)return;
    if(d<r&&sp<(p.gk?1150:460)&&d<bd){bd=d;best=p}});
   if(best){
    if(best.gk&&B.last&&best.t!==B.last.t&&(sp>170||B.chip)){
-     const k=best.str/100,cn=Math.min(1,Math.abs(B.x-PW/2)/(GW/2));
-     const pc=GP.saveChance({k,corner:cn,speed:sp,height:B.h||0,fin:B.fin,chip:B.chip,tired:(100-(best.stamina==null?100:best.stamina))/100});
+     const k=best.str/100,cn=Math.min(1,Math.abs(B.x-best.x)/34);/* v6: gap to the keeper's hands, not to goal centre */
+     const pc=dist(best,B)<14?1:GP.saveChance({k,corner:cn,speed:sp,height:B.h||0,fin:B.fin,chip:B.chip,tired:(100-(best.stamina==null?100:best.stamina))/100});/* v6: a ball into his body never passes through him */
      const dx=B.x-best.x,dy=B.y-best.y,ll=Math.hypot(dx,dy)||1;
-     best.fx=dx/ll;best.fy=dy/ll;best.lunge=.52;best.slide=1;best.gkDiveT=.52;
+     best.fx=dx/ll;best.fy=dy/ll;best.gkDiveT=.55;best.sd=B.x>=best.x?1:-1;best._dive=null;/* v6: dive, not a slide/trip */
      if(Math.random()>pc){B.prev=best;B.pt=M.t}
      else if(!B.chip&&Math.random()<cl(.14+k*.30-sp/1050,.05,.48)){take(best);flash('🧤 إمساك رائع من الحارس!')}
      else{
@@ -1938,11 +1938,26 @@ function ai(p){
     if(fw&&GP.open(fw,opps)>85&&dist(p,fw)<430&&Math.random()<.30)doPass(p,0,0,true,true,'hlob');
     else doPass(p,0,0,true)}
    return}
-  if(!own&&B.last&&B.last.t!==p.t&&Math.hypot(B.vx,B.vy)>55&&(p.t===0?B.vy>25:B.vy<-25)){
-   const eta=Math.abs((myGoalY-B.y)/(B.vy||1)),px=B.x+B.vx*eta;
-   const defD=mates.reduce((m,q)=>Math.min(m,dist(q,B)),999);
-   if(eta<1.5&&Math.abs(px-PW/2)<GW*.9&&dist(p,B)<defD+25){
-    setAiv(GP.clamp(px,GX0-14,GX1+14),myGoalY+(p.t===0?-26:26),true);return}}
+  if(!own&&B.last&&B.last.t!==p.t&&Math.hypot(B.vx,B.vy)>150&&(p.t===0?B.vy>60:B.vy<-60)){
+   /* v6: a keeper reads and commits, he does not teleport-read the exact
+      crossing point and sprint onto it (every shot ended in his hands and
+      the save was a dice roll through his body). Reaction delay, a read
+      error that grows with shot speed/curve, then a committed dive. */
+   if(!p._dive){const eta0=Math.abs((myGoalY-B.y)/(B.vy||1));
+    if(eta0<1.6&&Math.abs(B.x+B.vx*eta0-PW/2)<GW*.95)
+     p._dive={wait:.20+Math.random()*.12,tx:null,t:0}}
+   if(p._dive){p._dive.t+=1/60;
+    if(p._dive.wait>0){p._dive.wait-=1/60;p.aiv={x:0,y:0,s:false};return}
+    if(p._dive.tx===null){const eta1=Math.abs((myGoalY-B.y)/(B.vy||1));
+     const spd=Math.hypot(B.vx,B.vy);
+     const err=(Math.random()-.5)*(20+spd*.06+(B.cv?22:0))*GP.clamp(1.15-eta1*.35,.55,1);
+     p._dive.tx=GP.clamp(B.x+B.vx*eta1+err,GX0-16,GX1+16);
+     p.sd=p._dive.tx>=p.x?1:-1}
+    p.gkDiveT=Math.max(p.gkDiveT||0,.5);
+    const dx=p._dive.tx-p.x;
+    p.aiv={x:GP.clamp(dx/38,-1.25,1.25),y:0,s:false};
+    if(p._dive.t>1.1)p._dive=null;
+    return}}else if(p._dive&&Math.hypot(B.vx,B.vy)<120)p._dive=null;
   if(!own&&B.last&&B.last.t!==p.t){
    const bd=dist(p,B),defD=mates.reduce((m,q)=>Math.min(m,dist(q,B)),999),
          oppD=opps.reduce((m,q)=>Math.min(m,dist(q,B)),999);
@@ -2868,7 +2883,7 @@ body.matchOn #el6Build{bottom:118px;left:8px;opacity:.9}
 <script src="audit-theme.js?v=aaa-20261213-24"></script>
 <script src="perf.js?v=aaa-20261213-24"></script>
 <script src="pro-skills.js?v=aaa-20261213-24"></script>
-<script src="football-plus.js?v=20261222-5"></script>
+<script src="football-plus.js?v=20261222-6"></script>
 <script src="wardrobe.js?v=aaa-20261213-24"></script>
 <script src="boot-fix.js?v=aaa-20261213-24"></script>
 <script>try{if(window.PERF)PERF.start({targetFps:60})}catch(e){}</script>

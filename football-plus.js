@@ -1,4 +1,5 @@
-/* football-plus.js v4 — مكافئات أصلية لإحساس Full Time (من غير نسخ كودها: مش مفتوحة المصدر)
+/* football-plus.js v6 — keeper reads/commits (no telepathic sprint), real shot heights, aim respected
+   v4 — مكافئات أصلية لإحساس Full Time (من غير نسخ كودها: مش مفتوحة المصدر)
    v4: طقس (مطر/غروب/كشافات) بيأثر على انزلاق الكورة والانزلاقات، إعادة هدف
    مرسومة من تسجيل حقيقي لمواضع اللاعبين والكورة، كاميرا بث تسبق الكورة،
    وتقرير شوتة بالسرعة والزاوية. كلها كود أصلي عندنا.
@@ -31,8 +32,8 @@
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const G=127.5, MAXV=380;
 /* family: [name, power, aimHeightAtGoal, curveAngleRad] */
-const FAM=[['مقوسة',0.94,11,0.40,58],['قوية',1.14,6,0.03,46],['لوب',0.80,13,0.06,82],
-['أرضية',1.06,2.5,0.10,17],['خارجية',0.96,9,-0.38,56],['دقيقة',0.90,10,0.26,52]];
+const FAM=[['مقوسة',0.94,20,0.40,74],['قوية',1.14,12,0.03,58],['لوب',0.80,24,0.06,96],
+['أرضية',1.06,3,0.10,20],['خارجية',0.96,17,-0.38,70],['دقيقة',0.90,19,0.26,68]];/* v6: real target heights, top corner exists (was all 0.16-0.76m) */
 const NAMES=['مقوسة R2','مقوسة بعيدة','مقوسة قريبة','مقوسة علوية','مقوسة أرضية','مقوسة مزدوجة',
 'صاروخية','قوية علوية','قوية أرضية','قوية مباشرة','قوية بالرأس','قوية جانبية',
 'لوب الحارس','لوب ناعمة','لوب بعيدة','لوب قريبة','لوب مقوسة','لوب ساقطة',
@@ -75,7 +76,7 @@ function applyShot(ball,style,ctx){
   const dx=tx-ball.x,dy=goalY2-ball.y,dl=Math.hypot(dx,dy)||1;
   const cur=Math.atan2(ball.vy,ball.vx),want=Math.atan2(dy,dx);
   let da=want-cur;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;
-  const rot=rotate(ball.vx,ball.vy,da*.92);
+  const rot=rotate(ball.vx,ball.vy,da*.65);/* v6: assist toward far corner, never erase the player's aim/error */
   ball.vx=rot.vx;ball.vy=rot.vy;
  }
  /* curve: set once, engine integrates; never stack on native finesse */
@@ -283,9 +284,9 @@ function fixBallLook(){
  try{
   const G=window.G3D;if(!G||!G._ball)return;
   if(!ballFixed){ballFixed=true;
-   G._ball.scale.setScalar(.76); /* .31m ball -> real .22m */
-   (G.trail||[]).forEach(m=>{m.scale.setScalar(.45);
-    if(m.material)m.material.opacity*=.22;});
+   G._ball.scale.setScalar(1); /* v6: g3d ball is real size now */
+   (G.trail||[]).forEach(m=>{m.scale.setScalar(1);
+    if(m.material)m.material.opacity*=.35;});
   }
  }catch(e){}
 }
@@ -309,9 +310,8 @@ function tick(){
      lastOwn.skT=.5;lastOwn.skDur=.5;}
     toast2('🌀 '+SHOTS[sel].name+' · '+shotReport(B,(M.P||[]).find(q=>q.gk&&lastOwn&&q.t!==lastOwn.t)).label);}}
   (M.P||[]).forEach(p=>{const r=rolePose(p,B);if(!r)return;p._pose=r.pose;
-   if(r.pose==='keeper-dive'&&!(p.hit>0)&&!p._fpDive){
-    p._fpDive=true;p.hit=.4;p.lunge=Math.max(p.lunge||0,.35);
-    p.slide=true;p.sd=r.dir;p.lunge*=weatherMods(weather).slideMul;
+   if(r.pose==='keeper-dive'&&!p._fpDive){
+    p._fpDive=true;p.sd=r.dir;p.gkDiveT=Math.max(p.gkDiveT||0,.5);/* v6: dive pose, no trip/slide */
     setTimeout(()=>{p._fpDive=false},1200);}
    if((r.pose==='jockey'||r.pose==='block')&&p.skT<=0&&Math.random()<.012){
     p.skty=9;p.skT=.35;p.skDur=.35;}});
