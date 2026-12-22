@@ -1554,13 +1554,13 @@ function liveStep0(dt){
    if(p.gk&&B.chip&&(B.h||0)>BAR-2)return;
    if(d<r&&sp<(p.gk?1150:460)&&d<bd){bd=d;best=p}});
   if(best){
-   if(best.gk&&B.last&&best.t!==B.last.t&&(sp>285||B.chip)){
+   if(best.gk&&B.last&&best.t!==B.last.t&&(sp>170||B.chip)){
      const k=best.str/100,cn=Math.min(1,Math.abs(B.x-PW/2)/(GW/2));
      const pc=GP.saveChance({k,corner:cn,speed:sp,height:B.h||0,fin:B.fin,chip:B.chip,tired:(100-(best.stamina==null?100:best.stamina))/100});
      const dx=B.x-best.x,dy=B.y-best.y,ll=Math.hypot(dx,dy)||1;
      best.fx=dx/ll;best.fy=dy/ll;best.lunge=.52;best.slide=1;best.gkDiveT=.52;
      if(Math.random()>pc){B.prev=best;B.pt=M.t}
-     else if(!B.chip&&Math.random()<cl(.30+k*.36-sp/1400,.12,.66)){take(best);flash('🧤 إمساك رائع من الحارس!')}
+     else if(!B.chip&&Math.random()<cl(.14+k*.30-sp/1050,.05,.48)){take(best);flash('🧤 إمساك رائع من الحارس!')}
      else{
        const pv=GP.parry({x:B.x,kx:best.x,team:best.t,PW,speed:sp});
        B.vx=pv.vx;B.vy=pv.vy;
@@ -1646,9 +1646,9 @@ const GP={
    -GP.clamp(((o.dist||14)-14)/(o.slide?55:90),0,o.slide?.14:.08)
    -(o.tired||0)*.10+(o.carrierTired||0)*.06;
   return GP.clamp(ch,.04,.56)},
- saveChance(o){let pc=.84+o.k*.12-o.corner*.50-GP.clamp((o.speed-430)/2600,0,.30)
+ saveChance(o){let pc=.60+o.k*.20-o.corner*.48-GP.clamp((o.speed-235)/850,0,.30)
    -GP.clamp(((o.height||0)-10)/160,0,.28)-(o.fin?.16:0)-(o.chip?.22:0)-(o.tired||0)*.08;
-  return GP.clamp(pc,.05,.93)},
+  return GP.clamp(pc,.04,.88)},
  shotError(o){let e=(1-o.skill)*38+o.dist*.035+(o.pressure<55?18:o.pressure<85?8:0)
    +GP.clamp(o.speed-60,0,60)*.22;
   return e*(o.mode==='pow'?1.7:o.mode==='crv'?.55:o.mode==='chip'?.8:1)*(1+(o.tired||0)*.35)},
@@ -2868,7 +2868,7 @@ body.matchOn #el6Build{bottom:118px;left:8px;opacity:.9}
 <script src="audit-theme.js?v=aaa-20261213-24"></script>
 <script src="perf.js?v=aaa-20261213-24"></script>
 <script src="pro-skills.js?v=aaa-20261213-24"></script>
-<script src="football-plus.js?v=20261222-2"></script>
+<script src="football-plus.js?v=20261222-3"></script>
 <script src="wardrobe.js?v=aaa-20261213-24"></script>
 <script src="boot-fix.js?v=aaa-20261213-24"></script>
 <script>try{if(window.PERF)PERF.start({targetFps:60})}catch(e){}</script>

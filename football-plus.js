@@ -1,4 +1,9 @@
-/* football-plus.js v2 — إصلاح الشوت + حياة واقعية
+/* football-plus.js v3 — إصلاح الشوت والحارس وشكل الكورة
+   v3 (user: «اي كورة بتتشات شكلها وحش واي شوته بتروح في ايد الحارس»):
+   engine auto-caught every shot <=285 u/s (normal shots are 220-285) and
+   saveChance base was ~.92; index.html now routes sp>170 through a
+   realistic saveChance and holds far less. Here: shots are placed to the
+   far corner from the keeper, ball scaled to real size, glowing trail tamed.
    Fixes vs v1 (user: «فيه بعض مشاكل في الشوت»):
    1) No double Magnus: v1 rotated the ball in its own 50ms timer AND the
       engine physics rotated B.cv every frame -> curve was ~2x and jerky.
@@ -56,6 +61,19 @@ function applyShot(ball,style,ctx){
  ball.h=ball.h==null?1.5:ball.h;
  ball.vh=clamp((style.aimH-ball.h+0.5*G*T*T)/T,2,style.vhCap||88);
  if(style.family==='لوب')ball.chip=true;
+ /* placement: bend the aim toward the far corner from the keeper so a
+    shot is not fired straight into his hands (stick aim alone centres it) */
+ const gk=ctx&&ctx.gk;
+ if(gk&&style.family!=='لوب'){
+  const goalY2=ball.vy<0?0:PH;
+  const side=gk.x>=PW/2?-1:1;
+  const tx=PW/2+side*32; /* inside the post (half-goal = 35) */
+  const dx=tx-ball.x,dy=goalY2-ball.y,dl=Math.hypot(dx,dy)||1;
+  const cur=Math.atan2(ball.vy,ball.vx),want=Math.atan2(dy,dx);
+  let da=want-cur;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;
+  const rot=rotate(ball.vx,ball.vy,da*.92);
+  ball.vx=rot.vx;ball.vy=rot.vy;
+ }
  /* curve: set once, engine integrates; never stack on native finesse */
  if(Math.abs(style.curve)>0.05&&!ball.cv){
   const dx=PW/2-ball.x;
@@ -143,15 +161,25 @@ function ensureUI(){
     st.textContent='@keyframes fpWave{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}'+
      '#fplusCrowd{animation:fpWave 1.6s ease-in-out infinite}';
     document.head.appendChild(st);}}}}
-let lastOwn=null,lastShotAt=0;
+let lastOwn=null,lastShotAt=0,ballFixed=false;
+function fixBallLook(){
+ try{
+  const G=window.G3D;if(!G||!G._ball)return;
+  if(!ballFixed){ballFixed=true;
+   G._ball.scale.setScalar(.76); /* .31m ball -> real .22m */
+   (G.trail||[]).forEach(m=>{m.scale.setScalar(.45);
+    if(m.material)m.material.opacity*=.22;});
+  }
+ }catch(e){}
+}
 function tick(){
  try{
-  ensureUI();
+  ensureUI();fixBallLook();
   const M=window.__M&&window.__M();if(!M||!M.ball)return;
   const B=M.ball,now=performance.now();
   if(B.own){lastOwn=B.own;B._fpDone=false;}
   if(isUserShot(B,lastOwn)&&now-lastShotAt>700){
-   if(applyShot(B,SHOTS[sel],{})){
+   if(applyShot(B,SHOTS[sel],{gk:(M.P||[]).find(q=>q.gk&&lastOwn&&q.t!==lastOwn.t)})){
     B._fpDone=true;lastShotAt=now;
     if(lastOwn.skT<=0){lastOwn.skty=SHOTS[sel].pose;
      lastOwn.skT=.5;lastOwn.skDur=.5;}
