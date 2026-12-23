@@ -23,10 +23,10 @@ let busy=false;
 export function play(cfg,done){
   if(busy){done&&done();return}
   busy=true;
-  const cv=document.createElement('canvas');
+  const cv=document.createElement('canvas');cv.id='lockerCv'; /* v15: endLive cleanup can find it */
   cv.style.cssText='position:fixed;left:0;top:0;width:'+innerWidth+'px;height:'+innerHeight+'px;z-index:99998;background:#03060f;opacity:1;transition:opacity .6s ease';
   (document.documentElement||document.body).appendChild(cv);
-  const cap=document.createElement('div');
+  const cap=document.createElement('div');cap.id='lockerCap';
   cap.style.cssText='position:fixed;left:0;top:0;width:'+innerWidth+'px;height:'+innerHeight+'px;z-index:99999;pointer-events:none;direction:rtl;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:8vh;opacity:0;transition:opacity .7s ease';
   cap.innerHTML='<div style="font-size:10px;letter-spacing:.4em;color:#e5c46e;font-weight:900">MATCHDAY • EL6</div><div style="font-size:clamp(20px,5vw,34px);font-weight:1000;color:#fff;text-shadow:0 6px 26px #000;margin-top:8px">غرفة الملابس</div><div style="font-size:12px;color:#c3d0e6;margin-top:8px;text-shadow:0 3px 12px #000">استعداد قبل النزول…</div>';
   (document.documentElement||document.body).appendChild(cap);

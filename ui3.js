@@ -31,15 +31,22 @@ const LG={
   ['الباطن','الجبلين','الحزم','العدالة','الطائي','الجندل','الصفا','الرياض']]}
 };
 const hv=n=>{let h=7;const name=String(n==null?'':n);for(const ch of name)h=(h*31+ch.charCodeAt(0))%9973;return h};
-const col=n=>`hsl(${hv(n)%360},62%,${44+hv(n+'x')%14}%)`;
+/* v15: kit colour from club identity, not a name hash (Ahly was pink,
+   Zamalek blue). Hash remains only inside MatchCore for unknown clubs. */
+const col=n=>window.MatchCore?MatchCore.kitInfoFor(n).pri:`hsl(${hv(n)%360},62%,${44+hv(n+'x')%14}%)`;
+const kitOf=n=>window.MatchCore?MatchCore.kitInfoFor(n):{pri:col(n),sec:'#ffffff',pat:0,shorts:'#16203a'};
 const ovrOfName=n=>46+hv(n)%15;
 function applyLeague(k){
  const L=LG[k]||LG.eg;const names=[].concat(...L.c);
  CLUBNAMES.splice(0,24,...names);KITS.splice(0,24,...names.map(col));TIERS.splice(0,3,...L.t);
  if(S&&S.clubs){S.clubs.forEach((c,i)=>{
-  const nm=CLUBNAMES[i];
-  if(nm){c.name=nm;c.kit=KITS[i];if(c.tier===2)c.str=ovrOfName(c.name);return}
-  if(!c.name){const ex=(window.CLUBEXTRA||[])[i-24];if(ex){c.name=ex;if(!c.kit)c.kit=col(ex);if(c.tier===2)c.str=ovrOfName(ex)}}
+  /* v15: rename by club id, not array position — position != id after any
+     save reorder, which is how picking Zamalek fielded Ahly. */
+  const ix=(typeof c.id==='number'&&c.id>=0&&c.id<24)?c.id:i;
+  const nm=CLUBNAMES[ix];
+  if(nm){c.name=nm;const ki=kitOf(nm);c.kit=ki.pri;c.kit2=ki.sec;c.pat=ki.pat;c.shorts=ki.shorts;if(c.tier===2)c.str=ovrOfName(c.name);return}
+  const ex=(window.CLUBEXTRA||[])[ix-24]||c.name;
+  if(ex){c.name=c.name||ex;const ki=kitOf(c.name);c.kit=ki.pri;c.kit2=ki.sec;c.pat=ki.pat;c.shorts=ki.shorts;if(c.tier===2)c.str=ovrOfName(c.name)}
  });
  /* v14-career: إعادة التسمية كانت تسيب نسخ مكررة (أسوان في درجتين) بتقييمات مختلفة */
  if(typeof dedupeClubs==='function')dedupeClubs(S.clubs,S.club);
@@ -354,7 +361,7 @@ function startCareer(){
  if(S.clubs[S.club].name!==CF.club.n){const found=S.clubs.find(c=>c.tier===2&&c.name===CF.club.n);
   if(found)S.club=found.id;else S.clubs[S.club].name=CF.club.n}
  S.clubs.forEach(c=>{if(c.tier===2)c.str=ovrOfName(c.name)});
- S.clubs[S.club].kit=col(CF.club.n);
+ {const ki=kitOf(CF.club.n);const mc=S.clubs[S.club];mc.kit=ki.pri;mc.kit2=ki.sec;mc.pat=ki.pat;mc.shorts=ki.shorts}
  S.identity={name:CF.name,club:CF.club.n,league:CF.club.k};
  startSeason();
  try{if(window.__bgEffect)window.__bgEffect(S)}catch(e){}

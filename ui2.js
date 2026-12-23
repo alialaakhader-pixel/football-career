@@ -205,7 +205,7 @@ window.prep=prep;
 window.clubBadge=function(c,sz){sz=sz||46;c=c||{};
  if(window.crestSVG)return crestSVG(c.id,c.kit,sz,{name:c.name||''});
  return `<svg width="${sz}" height="${sz}" viewBox="0 0 40 44" style="flex:none"><path d="M20 3 L35 8 V20 C35 29 28 35 20 39 C12 35 5 29 5 20 V8 Z" fill="${c.kit||'#8899aa'}" stroke="#ffffff55" stroke-width="1.5"/></svg>`};
-if(S&&S.clubs)S.clubs.forEach((c,i)=>{if(CLUBNAMES[i]&&c.name!==CLUBNAMES[i]){c.name=CLUBNAMES[i];c.kit=KITS[i]}});
+if(S&&S.clubs)S.clubs.forEach((c,i)=>{const ix=(typeof c.id==='number'&&c.id>=0&&c.id<24)?c.id:i;if(CLUBNAMES[ix]&&c.name!==CLUBNAMES[ix]){c.name=CLUBNAMES[ix];c.kit=KITS[ix]}}); /* v15: by id, not position */
 
 /* ===== live match HUD like the reference ===== */
 const hc=document.createElement('style');

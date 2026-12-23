@@ -1208,8 +1208,8 @@ function dWeeklyPlan(ctx,D){
 function dPressPack(ctx,D){
  D=D||dEnsure(ctx);var st=ctx.st||{},apps=Math.max(1,dNum(st.apps,0)),avg=dNum(st.rat,0)/apps;
  var co=dContractOutlook(ctx,D),ao=dAwardOutlook(ctx,D),qs=[];
- var ans=function(lead,conf,hum){return[[lead,{morale:5,media:2,board:2,xp:8}],
-  [conf,{morale:1,media:5,fans:4,xp:8}],[hum,{morale:6,media:1,board:3,xp:8}]]};
+ var ans=function(lead,conf,hum){return[[lead,{morale:5,media:2,board:2,fans:2,xp:8}],
+  [conf,{morale:1,media:5,fans:4,xp:8}],[hum,{morale:6,media:1,board:3,fans:3,xp:8}]]};
  if(D.injury)qs.push({who:'صحفي — الشؤون الطبية',q:'إصابتك ('+D.injury.type+') مقلقة للجمهور. متى تعود؟',
   a:ans('ألتزم بخطة التأهيل وأعود جاهزاً 100%','سأعود أقوى مما كنت','أشكر الطاقم الطبي والجمهور على الدعم')});
  if(avg>=7.4&&dNum(st.apps,0)>=3)qs.push({who:'صحفي — التلفزيون',q:'تقييمك '+avg.toFixed(1)+' وفورمتك نارية. سرّ التألق؟',
@@ -1375,8 +1375,32 @@ function openDepth(view){
  d.querySelectorAll('[data-dplan]').forEach(function(b){b.onclick=function(){openDepth(b.dataset.dplan)}});
  var fp=d.querySelector('#depthFullPress');if(fp)fp.onclick=function(){
    var qs=dPressPack(ctx,D);
-   if(window.PRESS_PLUS&&PRESS_PLUS.openPress){close();PRESS_PLUS.openPress({questions:qs,done:function(){openDepth('plan')}})}
-   else toast('المؤتمر الكامل غير متاح الآن — رد من تبويب الصحافة')};
+   /* v15: الجذر — كان ينادي PRESS_PLUS.openPress غير الموجود أصلًا فدائمًا
+      توست. المشهد الحقيقي هو openPress3D (cp11) بنفس صيغة الأسئلة،
+      ولو غاب فمشهد خفيف بأسئلة/إجابات/تأثير، لا توست أبدًا. */
+   close();
+   if(typeof window.openPress3D==='function'){
+     window.openPress3D({questions:qs,name:ctx.name,done:function(){openDepth('plan')}});
+   } else {
+     var idx=0,tot={xp:0,media:0,fans:0,board:0,morale:0};
+     var step=function(){
+       if(idx>=qs.length){
+         if(window.CAREER_TRUTH)CAREER_TRUTH.applyPressTotals(ctx,tot);
+         try{if(window.EL6Career)EL6Career.save()}catch(e){} /* save المحلية هنا للمدير لا الكارير */
+         toast('انتهى المؤتمر الصحفي 🎙️');openDepth('plan');return;
+       }
+       var q=qs[idx];
+       var dd=layer(base('🎙️ مؤتمر صحفي','<div class="proCard"><p class="proMuted">'+phoneEsc(q.who||'صحفي')+'</p><h3>'+phoneEsc(q.q)+'</h3>'+
+         q.a.map(function(a,i){return '<button class="proBtn dark" data-pa="'+i+'" style="display:block;width:100%;margin:7px 0;text-align:right">'+phoneEsc(a[0])+'</button>'}).join('')+'</div>'));
+       dd.querySelector('#proBack').onclick=function(){openDepth('plan')};
+       dd.querySelectorAll('[data-pa]').forEach(function(b){b.onclick=function(){
+         var e=q.a[+b.dataset.pa][1]||{};
+         ['xp','media','fans','board','morale'].forEach(function(k){tot[k]+=+(e[k]||0)});
+         idx++;step();
+       }});
+     };
+     step();
+   }};
  d.querySelectorAll('[data-press]').forEach(function(b){b.onclick=function(){
    var res=dAnswerPress(ctx,+b.dataset.press);toast(res.ok?'نُشر تصريحك وتأثرت المؤشرات 🎙️':res.reason);openDepth('news')}});
  var rn=d.querySelector('#depthReadNews');if(rn)rn.onclick=function(){D.news.forEach(function(n){n.read=true});dPersist(ctx);openDepth('news')};

@@ -151,8 +151,8 @@
     try {
       if (typeof S === 'undefined' || !S || typeof S !== 'object') return;
       var n = function (v, d) { v = +v; return isFinite(v) ? v : d; };
-      if (eff.morale) S.morale = clamp(n(S.morale, 50) + eff.morale, 0, 100);
-      if (eff.fanRel) S.fanTrust = clamp(n(S.fanTrust, 50) + eff.fanRel, 0, 100);
+      /* v15: stats.morale/fanRel مربوطة بـS.morale/fanTrust (career-truth)
+         فإضافتها هنا كانت مضاعفة. يبقى تحويل الشعبية لشهرة فقط. */
       if (eff.popularity) S.fame = Math.max(0, n(S.fame, 0) + Math.round(eff.popularity / 2));
       if (typeof globalThis.save === 'function') globalThis.save(); /* v13: save المحلية كانت تحجب حفظ المسيرة */
     } catch (e) {}

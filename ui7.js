@@ -91,7 +91,7 @@ function start(opts){
  const R=rounds(club,baseWage,SIGN);
  document.querySelectorAll('.scn,.ptScene,#pm5').forEach(e=>e.remove());
  const root=document.createElement('div');root.id='ng7';root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','غرفة التفاوض');
- root.innerHTML='<div class="cv7"></div><div class="vig7"></div><div class="ov7"></div><div class="ld7" style="inset:auto;top:54px;left:12px;right:12px;padding:8px 12px;border-radius:12px;gap:10px;font-size:13px;pointer-events:none">جاري تجهيز الغرفة ثلاثية الأبعاد… تقدر تتفاوض دلوقتي على طول<button class="skip7" id="sk7ld" style="pointer-events:auto;min-height:38px;padding:6px 12px">تخطي</button></div>';
+ root.innerHTML='<div class="cv7"></div><div class="vig7"></div><div class="ov7"></div><div class="ld7" style="inset:auto;top:54px;left:12px;right:12px;padding:8px 12px;border-radius:12px;gap:10px;font-size:13px;pointer-events:none"><span id="ld7txt">غرفة التفاوض الخفيفة شغالة — تفاوض دلوقتي على طول 🎙️</span><button class="skip7" id="ld73d" style="pointer-events:auto;min-height:44px;padding:10px 14px">تشغيل الغرفة ثلاثية الأبعاد</button><button class="skip7" id="sk7ld" style="pointer-events:auto;min-height:44px;padding:10px 14px">إخفاء</button></div>';
  document.body.appendChild(root);
  let renderer,scene,cam,raf,shot=0,shotT=0,shots=null,idx=0,signCam=null,onResize=null,closed=false,finished=false;const heads=[]; /* v11: shotT/shots hoisted — ui() read them out of scope (always threw, camera never synced to the round) */
  /* v9: release the WebGL context on every exit (skip / sign / done / error).
@@ -108,22 +108,32 @@ function start(opts){
   try{if(renderer){renderer.dispose();renderer.forceContextLoss();renderer=null}}catch(e){}
   root.remove()};
  let sigTex=null,sigSrc=null,sigProg=0,sigOn=false,sigCache=null;
- try{const _sk=root.querySelector('#sk7ld');if(_sk)_sk.onclick=()=>{closeScene();if(SIGN)try{opts.done&&opts.done(baseWage)}catch(e){}}}catch(e){}
+ try{const _sk=root.querySelector('#sk7ld');if(_sk)_sk.onclick=()=>{const d=root.querySelector('.ld7');if(d)d.remove()}}catch(e){} /* v15: إخفاء الشريط لا يغلق التفاوض */
  const total={wage:1,rel:0,xp:0,rep:0};
  /* v14-career: الأصول 12MB+ وكانت الصفحة تتجمد دقايق قبل أي حوار. الحوار
     يظهر فورًا، والـ3D ييجي وراه لو وصل؛ التأخير/الفشل = وضع خفيف مش إغلاق. */
- const _loadTo=setTimeout(()=>{if(closed)return;const d=root.querySelector('.ld7');
-  if(d)d.innerHTML='الغرفة الخفيفة شغالة — كمّل التفاوض من غير انتظار 🎙️';
-  setTimeout(()=>{const d2=root.querySelector('.ld7');if(d2)d2.remove()},2600)},9000);
- setTimeout(()=>{if(!closed&&!finished)try{ui()}catch(e){}},0);
- Promise.all([
-  import('three'),
-  import('three/addons/loaders/GLTFLoader.js'),
-  import('three/addons/libs/meshopt_decoder.module.js'),
-  import('three/addons/loaders/KTX2Loader.js'),
-  import('three/addons/utils/SkeletonUtils.js')
- ]).then(async ([THREE,G,MK,KX,SU])=>{
-  if(closed)return;
+ /* v15: الجذر — الحوار كان يظهر فورًا لكن تحميل/فك ضغط الغرفة+البدلة
+    (12MB+) على الخيط الرئيسي كان يجمد التبويب أثناء التفاوض، ومهلة
+    السباق لا توقف فك الضغط الجاري. الآن: على اللمس/الضعيف وضع خفيف
+    افتراضي بلا أي تحميل ثقيل والـ3D بزر صريح؛ سطح المكتب يبدأ بعد
+    خمول قصير وبمهلة صارمة، والوصول بعد الإنهاء/المهلة لا يبني مشهدًا. */
+ let _loadTo=0,_3dStarted=false;
+ function start3D(){
+  if(_3dStarted||closed||finished)return;_3dStarted=true;
+  const _t=root.querySelector('#ld7txt');if(_t)_t.textContent='جاري تجهيز الغرفة ثلاثية الأبعاد… كمّل التفاوض عادي';
+  const _b=root.querySelector('#ld73d');if(_b)_b.remove();
+  _loadTo=setTimeout(()=>{if(closed)return;const t=root.querySelector('#ld7txt');
+   if(t)t.textContent='الغرفة الخفيفة شغالة — كمّل التفاوض من غير انتظار 🎙️'},7000);
+  const _imports=Promise.all([
+   import('three'),
+   import('three/addons/loaders/GLTFLoader.js'),
+   import('three/addons/libs/meshopt_decoder.module.js'),
+   import('three/addons/loaders/KTX2Loader.js'),
+   import('three/addons/utils/SkeletonUtils.js')
+  ]);
+  const _gated=(window.CAREER_TRUTH&&CAREER_TRUTH.withDeadline)?CAREER_TRUTH.withDeadline(_imports,6000):_imports;
+  _gated.then(async ([THREE,G,MK,KX,SU])=>{
+  if(closed||finished)return; /* انتهى التفاوض قبل الـ3D: لا بناء ولا حلقة رندر خلف شاشة التوقيع */
   renderer=new THREE.WebGLRenderer({antialias:!(window.matchMedia&&matchMedia('(pointer:coarse)').matches)});
   const VS=(window.__viewSize?window.__viewSize():{w:innerWidth,h:innerHeight});renderer.setPixelRatio(Math.min((window.matchMedia&&matchMedia('(pointer:coarse)').matches)?1.15:1.75,(devicePixelRatio||1)*((window.ST&&ST.res)||1)));renderer.setSize(VS.w,VS.h);
   renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
@@ -154,8 +164,8 @@ function start(opts){
     new Promise((res,rej)=>L.load('assets/chars/suit_real.glb',res,undefined,rej))]);
     return{room,suit}})().catch(e=>{window.__roomSuitAssets=null;throw e});
   const __assets=await Promise.race([window.__roomSuitAssets,
-    new Promise((_,rej)=>setTimeout(()=>{window.__roomSuitAssets=null;rej(new Error('assets timeout'))},9000))]);
-  if(closed){try{renderer.dispose();renderer.forceContextLoss()}catch(e){}return}
+    new Promise((_,rej)=>setTimeout(()=>{window.__roomSuitAssets=null;rej(new Error('assets timeout'))},6000))]); /* v15 */
+  if(closed||finished){try{renderer.dispose();renderer.forceContextLoss()}catch(e){}return}
   const room=__assets.room;
   const ro=SU.clone(room.scene);
   try{ro.traverse(n=>{if(n.isMesh&&/chair/i.test(n.name)){n.material=n.material.clone();n.material.map=null;n.material.color.set('#2b3138');n.material.roughness=.9;n.material.needsUpdate=true}})}catch(e){}
@@ -341,7 +351,7 @@ function start(opts){
   place();
   let last=performance.now();
   const _e7=new THREE.Euler(),_q7=new THREE.Quaternion(); /* v11: reused temps, was Euler+Quaternion per sitter per frame */
-  function loop(){raf=requestAnimationFrame(loop);const now=performance.now();if(window.ST&&ST.fps===30&&now-(loop.__l||0)<30)return;loop.__l=now;const dt=Math.min(.05,(now-last)/1000);last=now;
+  function loop(){raf=requestAnimationFrame(loop);const now=performance.now();if(document.hidden){last=now;return} /* v15: لا رندر بالخلفية */ if(now-(loop.__l||0)<30)return;loop.__l=now; /* v15: سقف 30fps لمشهد حوار */ const dt=Math.min(.05,(now-last)/1000);last=now;
    shotT+=dt;
    for(const st of sitters){const t=now/1000+st.ph;
     _e7.set(.018*Math.sin(t*.9)*st.lean,0,.012*Math.sin(t*.55));_q7.setFromEuler(_e7);
@@ -363,11 +373,18 @@ function start(opts){
   let _rzT=0;onResize=()=>{clearTimeout(_rzT);_rzT=setTimeout(()=>{if(!renderer||closed)return;const V2=(window.__viewSize?window.__viewSize():{w:innerWidth,h:innerHeight});cam.aspect=V2.w/V2.h;cam.updateProjectionMatrix();renderer.setSize(V2.w,V2.h)},120)};
   addEventListener('resize',onResize);
   clearTimeout(_loadTo);const ld=root.querySelector('.ld7');if(ld)ld.remove();
-  if(!finished)ui();
- }).catch(e=>{clearTimeout(_loadTo);window.__ng7Err=String(e&&e.message||e);if(closed)return;
-   const d=root.querySelector('.ld7');if(d){d.innerHTML='الغرفة الخفيفة شغالة — كمّل التفاوض من غير انتظار 🎙️';
-   setTimeout(()=>{const d2=root.querySelector('.ld7');if(d2)d2.remove()},2600)}
-   if(!finished)try{ui()}catch(x){}});
+  }).catch(e=>{clearTimeout(_loadTo);window.__ng7Err=String(e&&e.message||e);if(closed)return;
+   const t=root.querySelector('#ld7txt');if(t)t.textContent='الغرفة الخفيفة شغالة — كمّل التفاوض من غير انتظار 🎙️';
+   try{if(renderer){renderer.dispose();renderer.forceContextLoss();renderer=null}}catch(x){}});
+ } /* نهاية start3D */
+ try{const _b3=root.querySelector('#ld73d');if(_b3)_b3.onclick=()=>start3D()}catch(e){}
+ setTimeout(()=>{if(!closed&&!finished)try{ui()}catch(e){}},0); /* الحوار فورًا دائمًا */
+ try{
+  const _env=(window.CAREER_TRUTH&&CAREER_TRUTH.envFromWindow)?CAREER_TRUTH.envFromWindow(window):{coarse:true};
+  if(window.CAREER_TRUTH&&CAREER_TRUTH.shouldLoad3D(_env)){
+   if(window.requestIdleCallback)requestIdleCallback(()=>start3D(),{timeout:1500});else setTimeout(start3D,350);
+  }
+ }catch(e){}
  function ui(){
   const r=R[idx];
   if(shots&&shots.length){shot=idx%shots.length;shotT=0}
@@ -540,13 +557,19 @@ function wardMount(app){
   .ward13 .piece .badge.eq{background:var(--gold);color:#2a1a00;border-color:var(--gold)}
   .ward13 .navb{position:absolute;top:44%;z-index:2;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#0b1224dd;color:#fff;font-size:20px;font-family:inherit}
   .ward13 .detail{margin-top:10px}
+  .ward13 .wardtop{display:flex;gap:14px;align-items:stretch;margin-top:10px}
+  .ward13 .preview{flex:0 0 148px;max-width:42vw;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#0a1428}
+  .ward13 .preview .cap{padding:6px 8px;font-size:11px;text-align:center;color:var(--mut)}
+  .ward13 .wardtop .detail{flex:1;margin-top:0;align-self:center}
+  @media(max-width:560px){.ward13 .preview{flex-basis:118px}}
   @media (prefers-reduced-motion:reduce){.ward13 .garment{transition:none}}`;
   document.head.appendChild(st);
  }
  let selId=w.eq||'home-green';
  const money=n=>(typeof fmtMoney==='function'?fmtMoney(n):'$'+n);
  const card=document.createElement('div');card.className='card ward13';
- card.innerHTML=`<h3>غرفة الملابس</h3><div class="mut">اسحب العلّاقة واختار طقمك — اللي تلبسه بيظهر في المباراة ومجسمك</div>
+ card.innerHTML=`<h3>غرفة الملابس</h3><div class="mut">اسحب العلّاقة واختار طقمك — معاينتك بالطقم المختار على طول، واللي تلبسه بيظهر في المباراة ومجسمك</div>
+  <div class="wardtop"><div class="preview" aria-live="polite"></div><div class="detail" aria-live="polite"></div></div>
   <div class="railwrap"><div class="railbar"></div>
    <button type="button" class="navb" data-dir="1" style="right:6px" aria-label="القطعة السابقة">›</button>
    <button type="button" class="navb" data-dir="-1" style="left:6px" aria-label="القطعة التالية">‹</button>
@@ -554,8 +577,7 @@ function wardMount(app){
     <button type="button" class="piece" role="option" data-id="${it.id}" aria-selected="false" aria-label="${esc(it.n)}">
      <span class="hanger"></span><span class="garment">${wardJersey(it)}</span>
      <b>${esc(it.n)}</b><small>${esc(it.tag)}</small><br><span class="badge" data-badge></span>
-    </button>`).join('')}</div></div>
-  <div class="detail" aria-live="polite"></div>`;
+    </button>`).join('')}</div></div>`;
  app.appendChild(card);
  const rail=card.querySelector('.rail'),detail=card.querySelector('.detail');
  const pieces=[...card.querySelectorAll('.piece')];
@@ -569,6 +591,11 @@ function wardMount(app){
  }
  function drawDetail(){
   const it=WARD_ITEMS.find(i=>i.id===selId),owned=w.owned.includes(it.id),eq=w.eq===it.id;
+  /* v15: معاينة لاعب حقيقية بالطقم المختار (وش/شعر/رقم/اسم) تتحدث مع الاختيار */
+  const pv=card.querySelector('.preview');
+  if(pv)pv.innerHTML=((window.CAREER_TRUTH&&CAREER_TRUTH.kitPreviewSVG)
+    ?CAREER_TRUTH.kitPreviewSVG(it,window.AVATAR||{},(typeof S!=='undefined'&&S&&S.name)||'')
+    :wardJersey(it))+'<div class="cap">'+esc(it.n)+(eq?' • لابسه دلوقتي':' • معاينة')+'</div>';
   const afford=(+S.money||0)>=it.price;
   detail.innerHTML=`<div class="row" style="align-items:center"><div style="flex:1"><b>${esc(it.n)}</b>
     <div class="mut">${owned?'في دولابك':'السعر '+money(it.price)+' • رصيدك '+money(+S.money||0)}</div></div>

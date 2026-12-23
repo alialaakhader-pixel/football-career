@@ -472,7 +472,7 @@
     } else {
       /* failure: heavy touch (ball loose) or stumble (kept, but challengeable) */
       const looseP = .10 + s.diff * .30;
-      p.vx *= .34; p.vy *= .34; p.hit = Math.max(p.hit || 0, .3);
+      p.vx *= .34; p.vy *= .34; p.hit = Math.max(p.hit || 0, .85); /* v15 fall clip duration */
       p._grace = 0; st.chain = 0; st.chainUntil = -9;
       if (a.near) a.near.tcd = Math.min(a.near.tcd || 0, 0);
       if (a.rng() < looseP && B.own === p) {

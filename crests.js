@@ -26,11 +26,19 @@
     }catch(e){}
     return null;
   }
-  window.kitPatternFor=function(kit){
-    var c=clubOf(kit);var id=c?c.id:(hx(kit)[0]%24);
+  /* v15: pattern/secondary come from the club's identity (match-core),
+     not guessed from the shirt colour — colour alone cannot tell a white
+     Zamalek shirt (two red chest stripes) from a white Real shirt. */
+  window.kitPatternFor=function(kit,name){
+    if(window.MatchCore&&name)return MatchCore.kitInfoFor(name,kit).pat;
+    var c=clubOf(kit);
+    if(window.MatchCore&&c)return MatchCore.kitInfoFor(c.name,kit).pat;
+    var id=c?c.id:(hx(kit)[0]%24);
     return [0,1,2,3,1,4,2,0][id%8];
   };
-  window.kitSecondaryFor=function(kit){return secondary(kit)};
+  window.kitSecondaryFor=function(kit,name){
+    if(window.MatchCore&&(name||clubOf(kit)))return MatchCore.kitInfoFor(name||clubOf(kit).name,kit).sec;
+    return secondary(kit)};
 
   function chargeSVG(kind,sec,size){
     // kind 0..3 -> chevron, three bars, star, diagonal sash
@@ -53,7 +61,7 @@
     var n=Math.abs(parseInt(id,10)||0);
     if(!n&&opts.name){var h=7;for(var i=0;i<opts.name.length;i++)h=(h*31+opts.name.charCodeAt(i))%9973;n=h}
     var pri=kit||'#8899aa';
-    var sec=secondary(pri);
+    var sec=window.kitSecondaryFor?kitSecondaryFor(pri,opts.name):secondary(pri);
     var shape=n%SHAPES, charge=(n>>2)%CHARGES;
     var c=clubOf(pri);
     var name=opts.name!==undefined?opts.name:(c?c.name:(window.CLUBNAMES?CLUBNAMES[n]:''));

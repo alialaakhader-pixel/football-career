@@ -148,8 +148,23 @@ function start(opts){
   try{const _s=document.getElementById('pc11ltc');if(_s)_s.remove()}catch(e){} /* v11: name-bar style was appended per conference and never removed */
   root.remove();busy=false;then&&then()};
  root.querySelector('#sk11').onclick=()=>{if(idx>0&&!_summarized)summary();else close(opts&&opts.done)}; /* v13: تخطي بعد إجابات كان يضيّع تأثيرها */
- Promise.all([import('three'),import('three/addons/loaders/GLTFLoader.js'),import('three/addons/libs/meshopt_decoder.module.js'),import('three/addons/loaders/KTX2Loader.js'),import('three/addons/utils/SkeletonUtils.js')]).then(async([T,G,MK,KX,SU])=>{
-  if(closed)return; /* v10: skipped while loading — no context, no asset load */
+ /* v15: الأسئلة تظهر فورًا فوق مشهد الصحفيين الخفيف؛ الـ3D تحسين خلفي
+    لا بوابة. على اللمس/الضعيف لا يبدأ التحميل الثقيل أصلًا (كان يجمد
+    التبويب أثناء فك ضغط 12MB+) إلا بزر صريح، وبمهلة صارمة للاستيراد
+    والأصول معًا — الوصول المتأخر بعد المهلة/الإنهاء لا يبني مشهدًا. */
+ const _ld=root.querySelector('.ld');
+ if(_ld){_ld.style.cssText='position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:flex-start;padding:52px 18px 0;z-index:1;pointer-events:none;text-align:center';
+  _ld.innerHTML=pressArt()+'<div id="pc11mode" style="font-size:13px;color:#9fe0b4">🎙️ المؤتمر شغال — جاوب على الصحفيين</div>'+
+   '<button id="pc113d" class="skip" style="pointer-events:auto;min-height:44px;padding:10px 16px">تشغيل الغرفة ثلاثية الأبعاد</button>';
+  const _b=_ld.querySelector('#pc113d');if(_b)_b.onclick=()=>{ _b.remove();start3D(); };}
+ let _3dStarted=false;
+ function start3D(){
+  if(_3dStarted||closed)return;_3dStarted=true;
+  const _m=root.querySelector('#pc11mode');if(_m)_m.textContent='جاري تجهيز الغرفة ثلاثية الأبعاد… كمّل إجاباتك عادي';
+  const _imports=Promise.all([import('three'),import('three/addons/loaders/GLTFLoader.js'),import('three/addons/libs/meshopt_decoder.module.js'),import('three/addons/loaders/KTX2Loader.js'),import('three/addons/utils/SkeletonUtils.js')]);
+  const _gated=(window.CAREER_TRUTH&&CAREER_TRUTH.withDeadline)?CAREER_TRUTH.withDeadline(_imports,6000):_imports;
+  _gated.then(async([T,G,MK,KX,SU])=>{
+  if(closed||_summarized)return; /* انتهى المؤتمر قبل وصول الـ3D: لا بناء ولا حلقة */
   const THREE=T;
   renderer=new THREE.WebGLRenderer({antialias:innerWidth>1100&&(devicePixelRatio||1)<=1.5}); /* v13: AA+DPR2 على التابلت كان أثقل مشهد في اللعبة */
   renderer.setPixelRatio(Math.min(1.35,devicePixelRatio||1));renderer.setSize(innerWidth,innerHeight);
@@ -173,8 +188,8 @@ function start(opts){
     new Promise((res,rej)=>L.load('assets/chars/suit_real.glb',res,undefined,rej))]);
     return{room,suit}})().catch(e=>{window.__roomSuitAssets=null;throw e});
   __pcAssets=window.__roomSuitAssets; /* v10: shared with ui7 negotiation */
-   const __assets=await Promise.race([__pcAssets,new Promise((_,rej)=>setTimeout(()=>{window.__roomSuitAssets=null;rej(new Error('assets timeout'))},8000))]); /* v14-career: مهلة أقصر + مسح الكاش المعلّق، والنسخة الخفيفة تبدأ */
-  if(closed){try{renderer.dispose();renderer.forceContextLoss()}catch(e){}return}
+   const __assets=await Promise.race([__pcAssets,new Promise((_,rej)=>setTimeout(()=>{window.__roomSuitAssets=null;rej(new Error('assets timeout'))},6000))]); /* v15: مهلة 6ث ثم خفيف نهائيًا */
+  if(closed||_summarized){try{renderer.dispose();renderer.forceContextLoss()}catch(e){}return}
   const room=__assets.room;
   const ro=SU.clone(room.scene);const rb=new THREE.Box3().setFromObject(ro);ro.position.y-=rb.min.y;scene.add(ro);
   ro.traverse(n=>{if(!n.isMesh)return;const nm=String(n.name||'').toLowerCase(); /* v12: حراسة نوع قبل indexOf */
@@ -404,7 +419,10 @@ function start(opts){
   /* v11: reusable temps — the loop allocated ~30 Vector3/Quaternion/Euler per frame (GC hitches on tablet) */
   const _Y=new THREE.Vector3(0,1,0),_XA=new THREE.Vector3(1,0,0),_q=new THREE.Quaternion(),_e=new THREE.Euler(),_tp=new THREE.Vector3(),_tl=new THREE.Vector3();
   function loop(){
-   raf=requestAnimationFrame(loop);const now=performance.now();const dt=Math.min(.05,(now-last)/1000);last=now;shotT+=dt;
+   raf=requestAnimationFrame(loop);const now=performance.now();
+   if(document.hidden){last=now;return} /* v15: لا رندر في الخلفية */
+   if(now-(loop.__l||0)<30)return;loop.__l=now; /* v15: سقف ~30fps لمشهد حوار */
+   const dt=Math.min(.05,(now-last)/1000);last=now;shotT+=dt;
    const tI=now/1000;
    if(window.__pcIdle){const I=window.__pcIdle,B=I.B,bse=I.base;
     const rot=(k,ax,an)=>{const b=B[k];if(!b||!bse[k])return;b.quaternion.multiply(_q.setFromAxisAngle(ax,an))};
@@ -440,12 +458,13 @@ function start(opts){
   onResize=()=>{if(!renderer)return;renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};
   addEventListener('resize',onResize);
   const ld=root.querySelector('.ld');if(ld)ld.remove();
-  ask();
- }).catch(e=>{window.__pc11Err=String(e&&e.message||e);
-   /* v13: فشل الـ3D لا يلغي المؤتمر — نفس الأسئلة والتأثيرات بنسخة نصية فوق رسم الصحفيين */
-   if(closed)return;const d=root.querySelector('.ld');
-   if(d)d.innerHTML=pressArt()+'<div>المؤتمر بنسخة خفيفة على جهازك 🎙️</div>';
-   setTimeout(()=>{if(closed)return;const dd=root.querySelector('.ld');if(dd)dd.remove();ask()},900)});
+  }).catch(e=>{window.__pc11Err=String(e&&e.message||e);
+   /* v15: فشل/مهلة الـ3D لا يمس المؤتمر الجاري أصلًا بالنسخة الخفيفة */
+   if(closed)return;const m=root.querySelector('#pc11mode');
+   if(m)m.textContent='المؤتمر بنسخة خفيفة على جهازك 🎙️ — كمّل إجاباتك';
+   const b=root.querySelector('#pc113d');if(b)b.remove();
+   try{if(renderer){renderer.dispose();renderer.forceContextLoss();renderer=null}}catch(x){}});
+ } /* نهاية start3D */
  const _custom=(opts&&Array.isArray(opts.questions)&&opts.questions.length&&
    opts.questions.every(q=>q&&typeof q.q==='string'&&Array.isArray(q.a)&&q.a.length&&
      q.a.every(a=>Array.isArray(a)&&typeof a[0]==='string')))?opts.questions:null;
@@ -464,6 +483,16 @@ function start(opts){
     ['الحكم حرمنا من ضربة جزاء واضحة',{xp:4,media:4,fans:2,board:-2,morale:0,kind:'hot'}]]}
  ]:null;
  const _qs=_custom||(_ctx?[_ctx[0],QS_TXT[1],QS_TXT[2]]:QS_TXT);
+ /* v15: ابدأ الأسئلة الآن، والـ3D تلقائيًا فقط على جهاز غير لمسي قوي
+    وبعد خمول قصير حتى لا ينافس أول رسم/لمسة */
+ ask();
+ try{
+  const _env=(window.CAREER_TRUTH&&CAREER_TRUTH.envFromWindow)?CAREER_TRUTH.envFromWindow(window):{coarse:true};
+  if(window.CAREER_TRUTH&&CAREER_TRUTH.shouldLoad3D(_env)){
+   const _go=()=>{const b=root.querySelector('#pc113d');if(b)b.remove();start3D()};
+   if(window.requestIdleCallback)requestIdleCallback(_go,{timeout:1500});else setTimeout(_go,350);
+  }
+ }catch(e){}
  function ask(){
   const q=_qs[idx];if(!q){summary();return} /* v11: one malformed question used to throw inside the click handler and wedge the conference */
   shot=idx;shotT=0;try{if(window.__pcSetView)window.__pcSetView(idx)}catch(e){} /* v13: زاوية جديدة مع كل سؤال */

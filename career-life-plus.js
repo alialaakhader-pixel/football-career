@@ -84,9 +84,9 @@
     try {
       if (typeof S === 'undefined' || !S || typeof S !== 'object') return;
       const n = (v, d) => { v = +v; return Number.isFinite(v) ? v : d; };
-      if (dMorale) S.morale = C(n(S.morale, 50) + dMorale, 0, 100);
-      if (dFame) S.fame = Math.max(0, n(S.fame, 0) + dFame);
-      if (dFollowers) S.followers = Math.max(0, n(S.followers, 0) + dFollowers);
+      /* v15: s.morale/fame/followers مربوطة بـS (career-truth) فلا مضاعفة؛
+         يبقى جسر ثقة الوكيل -> ثقة الجماهير فقط */
+      void dMorale; void dFame; void dFollowers;
       if (dFanTrust) S.fanTrust = C(n(S.fanTrust, 50) + dFanTrust, 0, 100);
       if (typeof globalThis.save === 'function') globalThis.save(); /* v13: save المحلية كانت تحجب حفظ المسيرة */
     } catch (e) {}
@@ -155,7 +155,7 @@
     s.pendingEvent = null;
     if (e.trust) s.trust = C(s.trust + e.trust, 0, 100);
     if (e.morale) s.morale = C(s.morale + e.morale, 0, 100);
-    if (e.fame) s.fame = C(s.fame + e.fame, 0, 100);
+    if (e.fame) s.fame = Math.max(0, s.fame + e.fame); /* v15: الشهرة الموحدة بلا سقف 100 */
     if (e.followers) s.followers += e.followers;
     syncCareer(e.morale || 0, e.fame || 0, e.followers || 0, e.trust || 0);
     log('تصريح صحفي: «' + text + '»');
@@ -178,7 +178,7 @@
       if (s.injuryDays > 0) { s.injuryDays--; log('العلاج الطبيعي قرّب عودتك (متبقي ' + s.injuryDays + ' يوم)') }
     }
     else if (k === 'media') {
-      s.fame = C(s.fame + 2, 0, 100); const _fol = 100 + Math.round(s.fame * 3); s.followers += _fol;
+      s.fame = Math.max(0, s.fame + 2); /* v15 */ const _fol = 100 + Math.round(s.fame * 3); s.followers += _fol;
       syncCareer(0, 2, _fol, 1);
       s.sponsorMediaWeek = s.week; goalProgress('media'); maybeEvent();
     }
@@ -459,7 +459,7 @@
   if (mo && typeof MutationObserver !== 'undefined')
     new MutationObserver(() => btn.style.display = mo.classList.contains('show') ? 'none' : '')
       .observe(mo, { attributes: true, attributeFilter: ['class'] });
-  window.EL6CareerLifePlus = { open, getState: () => JSON.parse(JSON.stringify(s)),
+  window.EL6CareerLifePlus = { open, getState: () => JSON.parse(JSON.stringify(s)), _state: () => s, /* v15: حالة حية لربط مصدر الحقيقة */
     doAct, sleep, answerEvent, claimGoal, counterOffer, acceptOffer, rejectOffer, negotiate, findSponsor };
   save();
 })();

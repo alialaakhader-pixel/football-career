@@ -307,8 +307,7 @@
     return log.map(function(g){return g.name+' '+g.minute+"'"}).join('  •  ')},
   /* rotating bottom ticker items from a plain snapshot (pure, tested) */
   tickerItems:function(o){o=o||{};var items=[];
-    items.push('⏱ '+(o.minute||0)+"'  •  "+(o.home||'فريقنا')+' '+(o.score||'0 - 0')+' '+(o.away||'الخصم')
-      +'  •  '+BC_LOGIC.phaseWord(o.minute||0));
+    items.push('⏱ '+(o.minute||0)+"'  •  "+BC_LOGIC.phaseWord(o.minute||0)); /* v15: score lives in #mtop only */
     if(o.poss)items.push('الاستحواذ '+o.poss[0]+'% – '+o.poss[1]+'%  •  هجمات خطيرة '+(o.att?o.att[0]+' – '+o.att[1]:'0 – 0'));
     items.push(BC_LOGIC.momentumLabel(o.mom||0,o.home,o.away)+'  •  '+BC_LOGIC.dangerWord(o.danger||0));
     items.push('⚽ الهدافون: '+BC_LOGIC.scorerLine(o.scorers));
@@ -407,25 +406,19 @@
    BC.halfSeen=(M&&M.half)||1;BC.overSeen=false;
    BC.slowAdded=0;BC.bugKey='';BC.stripKey='';
    if(M&&M.P)M.P.forEach(function(p,i){BC.names[i]=p.nm||''})}
- /* ---- score bug + momentum ---- */
+ /* ---- momentum + possession chip (v15: NOT a second scorebug.
+    The score/minute/names live in #mtop alone; this chip used to repeat
+    them top-right, sitting on the utility buttons and clipping them.
+    hud-layout.js parks it under the scorebug, top-left. ---- */
  function bcBugTick(M){
   var d=null;try{d=document.getElementById('bcBug')}catch(e){}
   if(!BC.on||!BC.bug||!M){if(d)d.classList.remove('on');return}
-  var min=BC_LOGIC.minute(M),sc=M.sc||[0,0];
   var poss=BC_LOGIC.possession(BC.poss);
-  var key=[M.cfg.homeName,M.cfg.awayName,sc[0],sc[1],min,M.half,Math.round(BC.mom*20),poss[0]].join('|');
-  d=bcEl('bcBug','<div class="bcIn"><div class="bcRow"></div><div class="bcMom"><i></i></div><div class="bcSub2"></div></div>');
+  var key=[M.half,Math.round(BC.mom*20),poss[0]].join('|');
+  d=bcEl('bcBug','<div class="bcIn"><div class="bcMom"><i></i></div><div class="bcSub2"></div></div>');
   d.classList[BC.danger>.8&&M.state==='play'?'add':'remove']('hot');
   if(key!==BC.bugKey){BC.bugKey=key;
    var momPct=Math.round((BC.mom*.5+.5)*100);
-   d.querySelector('.bcRow').innerHTML=
-     '<span class="bcDot" style="background:'+kitOf(M.cfg.homeKit,'#26c06a')+'"></span>'
-     +'<span class="bcNm">'+esc(BC_LOGIC.shortName(M.cfg.homeName||'فريقنا'))+'</span>'
-     +'<span dir="ltr">'+sc[0]+' - '+sc[1]+'</span>'
-     +'<span class="bcNm">'+esc(BC_LOGIC.shortName(M.cfg.awayName||'الخصم'))+'</span>'
-     +'<span class="bcDot" style="background:'+kitOf(M.cfg.awayKit,'#2f6fb5')+'"></span>'
-     +'<span class="bcMin" dir="ltr">'+min+'&prime;</span>'
-     +'<span class="bcLive"></span>';
    d.querySelector('.bcSub2').innerHTML='<span class="bcHalf">'+BC_LOGIC.halfLabel(M)+'</span>'
      +'<span>استحواذ '+poss[0]+'% – '+poss[1]+'%</span>'
      +'<span class="bcHot">⚠ فرصة خطيرة</span>';

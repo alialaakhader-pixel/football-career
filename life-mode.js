@@ -42,6 +42,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
    for(const k in state.club)state.club[k]=_future(+state.club[k]||0);
    state.cash=Math.min(999999999,state.cash);state.xp=Math.min(999999999,state.xp);
    state.level=Math.max(1,Math.floor(state.xp/250)+1);}
+  window.__EL6_LIFE_STATE=state; /* v15: ربط مصدر الحقيقة (فلوس/لياقة/شهرة/XP من S) */
   const missions=[
     {id:'park',name:'زيارة الحديقة',desc:'امشِ إلى الحديقة العامة وخذ استراحة',reward:120,x:-30,z:-34,color:0x63e68c,icon:'🌳',fame:5},
     {id:'pitch',name:'تدريب إضافي',desc:'اذهب إلى ملعب التدريب',reward:180,x:31,z:8,color:0xffd35b,icon:'⚽',fame:12},
@@ -552,7 +553,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     const bump=(key,delta,label,max)=>{if(!delta)return;const b=state[key];state[key]=Math.max(0,Math.min(max,b+delta));const d=Math.round(state[key]-b);if(d)parts.push(label+' '+(d>0?'+':'')+d)};
     bump('fitness',p.life.fitness||0,'💪 لياقة',100);
     bump('morale',p.life.morale||0,'😊 معنويات',100);
-    bump('popularity',p.life.popularity||0,'⭐ شهرة',1000);
+    bump('popularity',p.life.popularity||0,'⭐ شهرة',1e9); /* v15: الشهرة الموحدة S.fame بلا سقف */
     if(p.stamina){stamina=Math.max(0,Math.min(100,stamina+p.stamina));parts.push('🏃 إرهاق '+p.stamina)}
     state.xp+=p.xp;parts.push('+'+p.xp+' XP');
     const next=Math.floor(state.xp/250)+1,leveled=next>state.level;if(leveled)state.level=next;
@@ -625,7 +626,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     const take=panel.querySelector('#el6TakePhoto'),back=panel.querySelector('#el6ReturnPhone'),anim=panel.querySelector('#el6PhoneAnim');
     take.onclick=()=>{take.disabled=true;anim.textContent='📱 🤳 📸';anim.animate([{transform:'translateY(0)'},{transform:'translateY(-18px) rotate(-12deg)'},{transform:'translateY(0)'}],{duration:850,easing:'ease-in-out'});back.disabled=false;showToast('اتصورت مع المشجع!')};
     back.onclick=()=>{photoCount++;const now=Date.now(),last=state.photoFans[fanId||'fan']||0;
-      if(now-last>600000){state.photoFans[fanId||'fan']=now;state.xp+=35;state.cash+=20;state.popularity=Math.min(1000,state.popularity+25);save()}if(phoneProp&&phoneHand)phoneHand.remove(phoneProp);phoneProp=null;if(phoneArm&&armRest)phoneArm.quaternion.copy(armRest);armRest=null;panel.remove();photoBusy=false;showToast('رجّعت الموبايل للمشجع • +35 XP • +25 شهرة • الصور: '+photoCount)};
+      if(now-last>600000){state.photoFans[fanId||'fan']=now;state.xp+=35;state.cash+=20;state.popularity=Math.max(0,state.popularity+25);save()}if(phoneProp&&phoneHand)phoneHand.remove(phoneProp);phoneProp=null;if(phoneArm&&armRest)phoneArm.quaternion.copy(armRest);armRest=null;panel.remove();photoBusy=false;showToast('رجّعت الموبايل للمشجع • +35 XP • +25 شهرة • الصور: '+photoCount)};
   }
   function openFanChat(npc){
     if(!npc||photoBusy)return;photoBusy=true;
@@ -635,7 +636,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     const panel=document.createElement('div');panel.style.cssText='position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:#020812d9;padding:18px;direction:rtl';
     panel.innerHTML='<div style="width:min(430px,94vw);padding:20px;border:1px solid #d9b75f;border-radius:20px;background:linear-gradient(145deg,#172b40,#08121e);text-align:center"><div style="font-size:40px">🗣️</div><h3 style="color:#ffe08a">حديث مع مشجع</h3><p style="color:#d5e1ed;line-height:1.8">"'+line+'"</p><div style="color:#9eb4c8;font-size:13px;margin:8px">'+(known?'قابلت المشجع ده قبل كده':'أول مرة تتكلم معاه')+'</div><button id="el6FanReply" style="border:0;border-radius:12px;padding:12px 16px;background:#e8bd59;color:#211707;font-weight:900;margin:5px">🤝 رد عليه</button><button id="el6FanPhoto" style="border:1px solid #7890a8;border-radius:12px;padding:12px 16px;background:#13263a;color:white;font-weight:800;margin:5px">📸 صورة معاه</button><button id="el6FanClose" style="border:0;border-radius:12px;padding:10px 16px;background:#26384a;color:white;margin:5px">إنهاء الحديث</button></div>';
     root.appendChild(panel);
-    panel.querySelector('#el6FanReply').onclick=()=>{if(!known){state.talked.push(id);state.popularity=Math.min(1000,state.popularity+5);state.xp+=10;state.level=Math.max(state.level,Math.floor(state.xp/250)+1);save();showToast('كسبت احترام مشجع جديد • +5 شهرة • +10 XP')}else showToast('سعيد إنك قابلت المشجع مرة تانية!');panel.remove();photoBusy=false};
+    panel.querySelector('#el6FanReply').onclick=()=>{if(!known){state.talked.push(id);state.popularity=Math.max(0,state.popularity+5);state.xp+=10;state.level=Math.max(state.level,Math.floor(state.xp/250)+1);save();showToast('كسبت احترام مشجع جديد • +5 شهرة • +10 XP')}else showToast('سعيد إنك قابلت المشجع مرة تانية!');panel.remove();photoBusy=false};
     panel.querySelector('#el6FanPhoto').onclick=()=>{panel.remove();photoBusy=false;openFanPhoto(id)};
     panel.querySelector('#el6FanClose').onclick=()=>{panel.remove();photoBusy=false};
   }
@@ -681,7 +682,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     }
     if(!near||nearDist>=4.5){showToast('اقترب من الكرة للتسديد، أو من مشجع/علامة مهمة للتفاعل');return}
     if(_has(state.done,near.id)){showToast('أنجزت هذه المهمة بالفعل');return}
-    state.done.push(near.id);state.xp+=near.reward;state.cash+=Math.round(near.reward/8);state.popularity=Math.min(1000,state.popularity+(near.fame||5));
+    state.done.push(near.id);state.xp+=near.reward;state.cash+=Math.round(near.reward/8);state.popularity=Math.max(0,state.popularity+(near.fame||5));
     const next=Math.floor(state.xp/250)+1;if(next>state.level){state.level=next;showToast('🎉 مستوى جديد! وصلت للمستوى '+next)}else showToast('تمت المهمة: '+near.name+' • +'+near.reward+' XP');
     save();if(near.marker){scene.remove(near.marker);near.marker=null}near=null;
   }

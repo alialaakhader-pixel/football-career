@@ -128,9 +128,20 @@ tr.me{background:#1d5a33;font-weight:800}
 .nav button.on{color:var(--g);font-weight:800}.nav button span{display:block;font-size:20px}
 #ov{position:fixed;inset:0;background:#07190e;z-index:20;display:none;align-items:center;justify-content:center;flex-direction:column}
 #ov.show{display:flex}
-#hud{width:min(100vw,420px);display:flex;justify-content:space-between;padding:6px 12px;font-weight:800;font-size:16px}
+#hud{width:min(100vw,560px);display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 12px;font-weight:800;font-size:16px}
+#hm{color:var(--gold);white-space:nowrap}
 #cv{width:min(100vw,420px,calc((100dvh - 120px)*0.6));aspect-ratio:360/600;border-radius:12px;border:2px solid var(--line);touch-action:none;background:#1b7a3a}
 #msg{min-height:44px;text-align:center;padding:6px 14px;font-size:16px;max-width:420px}
+#ovExit{position:absolute;top:calc(10px + env(safe-area-inset-top));inset-inline-end:12px;z-index:5;background:#0b1c30ee;color:#fff;border:1px solid #ffffff44;border-radius:999px;padding:8px 16px;font:800 14px inherit;cursor:pointer}
+/* v15 moments in landscape: was a small portrait column floating in the
+   middle of a landscape screen. Now the pitch fills the height and the
+   message sits in a side column; hud spans the top. */
+@media (orientation:landscape) and (min-width:600px){
+ #ov.show{display:grid;grid-template-areas:"hud hud" "cv msg";grid-template-rows:auto 1fr;grid-template-columns:auto minmax(190px,330px);align-items:center;justify-content:center;column-gap:18px;padding:8px 18px;box-sizing:border-box}
+ #hud{grid-area:hud;width:100%;max-width:none;box-sizing:border-box}
+ #cv{grid-area:cv;height:calc(100dvh - 76px);width:auto;max-width:62vw}
+ #msg{grid-area:msg;max-width:none;font-size:19px;line-height:1.6;text-align:start}
+}
 .toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--gold);color:#2a1a00;padding:10px 18px;border-radius:12px;font-weight:800;z-index:30;box-shadow:0 4px 16px #0008;max-width:90%;text-align:center}
 .pos{color:var(--g)}.neg{color:var(--red)}
 .ev{padding:7px 0;border-bottom:1px dashed #1b4a2c;font-size:15px}
@@ -352,7 +363,7 @@ body.matchOn #el6Build{display:none!important}
 </style>
 </head>
 <body>
-<script src="intro.js?v=20261223-14"></script>
+<script src="intro.js?v=20261224-15"></script>
 <div id="app"></div>
 <div class="nav" id="nav" style="display:none"><div>
 <button data-t="hub"><span>🏠</span>الرئيسية</button>
@@ -362,7 +373,7 @@ body.matchOn #el6Build{display:none!important}
 <button data-t="history"><span>📜</span>المسيرة</button>
 </div></div>
 <div id="nav2"><div><button data-t="home"><span>🏠</span>الرئيسية</button><button data-t="squad"><span><svg viewBox="0 0 40 44" width="19" height="21" style="vertical-align:-4px" aria-hidden="true"><path d="M20 3 L35 8 V20 C35 29 28 35 20 39 C12 35 5 29 5 20 V8 Z" fill="#0e5c36" stroke="#ffd23f" stroke-width="2.4"/><path d="M20 12 L22.4 17.6 L29.4 17.9 L23.9 22.1 L25.9 28.9 L20 24.9 L14.1 28.9 L16.1 22.1 L10.6 17.9 L17.6 17.6 Z" fill="#ffd23f"/></svg></span>التشكيلة</button><button data-t="packs"><span>🎴</span>الباكات</button><button data-t="tasks"><span>✅</span>المهام</button><button data-t="career"><span>⭐</span>المسيرة</button></div></div>
-<div id="ov"><div id="hud"><span id="hl"></span><span id="hr"></span></div><canvas id="cv" width="360" height="600"></canvas><div id="msg"></div></div>
+<div id="ov"><button id="ovExit" type="button">✕ خروج</button><div id="hud"><span id="hl"></span><span id="hm"></span><span id="hr"></span></div><canvas id="cv" width="360" height="600"></canvas><div id="msg"></div></div>
 
 <div id="mo"><div id="mtop"><span id="mh1"></span><span id="mh0"></span><span id="mh2"></span></div><canvas id="mc" width="360" height="600"></canvas><canvas id="m3" style="display:none"></canvas><div id="slowmoFx" style="display:none;position:absolute;inset:0;pointer-events:none;z-index:8;align-items:center;justify-content:center;background:radial-gradient(circle,transparent 35%,#48cfff20 100%);border:3px solid #7de5ff;box-shadow:inset 0 0 40px #3bc8ff55"><b style="background:#061b2dcc;color:#baf3ff;padding:8px 16px;border-radius:20px;letter-spacing:2px">⏱ تبطيء</b></div><div id="msg3" style="position:absolute;top:100px;left:0;right:0;text-align:center;font-size:26px;font-weight:900;color:#ffcf3a;text-shadow:0 2px 8px #000;pointer-events:none;z-index:3"></div><div id="ctl"><div id="joy"><div id="knob"></div></div><button class="gb" id="bShoot">تسديد</button><button class="gb" id="bPass">تمرير</button><button class="gb" id="bThrough">بينية</button><button class="gb" id="bTackle">افتكاك</button><button class="gb" id="bSwitch">تبديل</button><button class="gb" id="bRun">سرعة</button><button class="gb" id="bSlow" style="right:174px;bottom:22px;width:58px;height:58px;background:linear-gradient(145deg,#c9f5ff,#58a9d6);font-size:11px">⏱<br>تبطيء</button><button class="gb" id="bSk1">مراوغة</button><button class="gb" id="bSk2">لوب</button><button id="mq" style="position:absolute;left:8px;top:2px">إنهاء</button><button id="mqc" style="position:absolute;left:8px;top:64px;font-size:12px;padding:3px 8px;border-radius:8px;background:#0b2a17;color:#cfe;border:1px solid #1b4a2c">📷 الكاميرا</button><button id="mqq" style="position:absolute;left:8px;top:34px;font-size:12px;padding:3px 8px;border-radius:8px;background:#0b2a17;color:#fff;border:1px solid #2a6;z-index:5">الجودة</button></div></div>
 <script>
@@ -457,6 +468,10 @@ function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
   const generated=mkClubs();
   if(S.clubs.length<60)generated.slice(24).forEach(c=>{if(!S.clubs.some(x=>x.id===c.id))S.clubs.push(c)});
   S.clubs.forEach((c,i)=>{if(c&&typeof c.id!=='number')c.id=i});
+  /* v15: whole engine reads clubs[id]; if a save reordered the array,
+     sorting by id restores id==index so selection/fixtures mean the
+     club they name (picking Zamalek fielded Ahly before). */
+  {const ids=S.clubs.map(c=>c.id);if(new Set(ids).size===ids.length&&ids.every(id=>id>=0&&id<ids.length))S.clubs.sort((a,b)=>a.id-b.id)}
   dedupeClubs(S.clubs,S.club); /* v14-career: أندية مكررة بتقييمات/درجات مختلفة */
   if(typeof S.club!=='number'||!S.clubs[S.club])S.club=0;
   S.contractTerms=S.contractTerms||{years:S.contract||3,releaseClause:0,mandatorySale:false,saleThreshold:0,signedYear:S.year||2026};
@@ -874,6 +889,7 @@ function playMatch(){
   $('#msg').textContent=intro;
   const t={shoot:'🎯 فرصة تسجيل!',dribble:'💨 مراوغة سريعة!',pass:'🎯 تمريرة حاسمة!',defend:'🛡️ هجمة خطيرة!'}[kind];
   runMini(kind,M.min,t,sc=>{
+   if(finished)return; /* v15: exit pressed mid-moment */
    let txt='';
    if(kind==='shoot'){ if(sc>=.95){M.g++;tg++;M.rt+=1.1;txt='⚽ '+pick(COMM_GOAL);beep(880,.5);vib(120)}else{M.rt-=.1;txt=pick(COMM_MISS)}}
    else if(kind==='dribble'){ if(sc>=.5){M.dr++;M.rt+=.5;txt='💨 تجاوزت المدافع ببراعة'}else{M.rt-=.3;txt='ضاعت الكرة'}}
@@ -886,8 +902,10 @@ function playMatch(){
    $('#msg').textContent=txt;
    setTimeout(next,1300)});
  }
- function setHud(t){$('#hr').textContent='';$('#hl').textContent=t}
+ function setHud(t){$('#hm').textContent=t} /* v15: was erasing both team names */
+ let finished=false;
  function finish(){
+  if(finished)return;finished=true;window.__ovExitHandler=null;
   tg+=baseF;og+=baseA;if(tg<M.g+M.a)tg=M.g+M.a;
   M.conc=og;
   const res=tg>og?'W':tg<og?'L':'D';
@@ -897,6 +915,7 @@ function playMatch(){
   showOverlay(false);
   applyResult(fx,opp,tg,og,M,res);
  }
+ window.__ovExitHandler=finish; /* خروج = إنهاء اللحظات بالنتيجة الحالية */
  next()}
 function updateFanReaction(gf,ga,rt,g,a){
  const result=gf>ga?4:gf<ga?-3:1;
@@ -1011,15 +1030,17 @@ function nationalTeam(){
   showOverlay(true);$('#hl').textContent='المنتخب';$('#hr').textContent=opp;
   const nx=()=>{if(i>=ms.length){showOverlay(false);return fin()}
    setHud2(`⏱ ${10+i*22}' • ${tg} - ${og}`);
-   runMini(ms[i],10+i*22,'🌍 المنتخب الوطني',sc=>{const k=ms[i];
+   runMini(ms[i],10+i*22,'🌍 المنتخب الوطني',sc=>{if(finDone)return;const k=ms[i];
     if(k==='shoot'&&sc>=.95){M.g++;tg++;M.rt+=1.2;beep(880,.5)}
     else if(k==='pass'&&sc>=.9&&Math.random()<.55){M.a++;tg++;M.rt+=1}
     else if(k==='defend'&&sc>=.9){M.rt+=.5;og=Math.max(0,og-0)}
     else if(sc>=.5&&k==='dribble')M.rt+=.4;else M.rt-=.1;
     i++;setTimeout(nx,1000)})};
   let og=poisson(1.1*str/me()*.9);
-  function setHud2(t){$('#hl').textContent=t;$('#hr').textContent=''}
+  function setHud2(t){$('#hm').textContent=t}
+  let finDone=false;
   function fin(){
+   if(finDone)return;finDone=true;window.__ovExitHandler=null;showOverlay(false);
    const lamF=1.1*Math.pow(me()/str,2);tg+=poisson(lamF*.6);if(tg<M.g+M.a)tg=M.g+M.a;
    const res=tg>og?'W':tg<og?'L':'D';M.rt=cl(Math.round((M.rt+(res==='W'?.5:res==='L'?-.4:0))*10)/10,4,10);
    S.fame+=res==='W'?12:4;S.fame+=M.g*3;S.money+=2000;S.career.goals+=M.g;S.career.ast+=M.a;
@@ -1027,6 +1048,7 @@ function nationalTeam(){
    addLog(`مباراة دولية ضد ${opp}: ${tg}-${og}`);
    app.innerHTML=`<div class="card hero" style="text-align:center"><div class="mut">المنتخب 🌍</div><div class="big" style="margin:8px 0">${tg} - ${og}</div><h3>${res==='W'?'فوز! 🎉':res==='L'?'خسارة':'تعادل'} • تقييم ${M.rt}</h3>${S.trophies[S.trophies.length-1]&&S.trophies[S.trophies.length-1].includes('المنتخب '+(S.year-1))?'<div style="margin-top:8px;font-size:18px">🏆 تُوِّج المنتخب بالبطولة!</div>':''}</div><button class="btn" id="c2">متابعة ▶</button>`;
    $('#c2').onclick=afterNational}
+  window.__ovExitHandler=fin;
   nx()}}
 function afterNational(){
  // contract handling
@@ -1170,7 +1192,12 @@ function showRetire(){
 
 /* ============ mini games ============ */
 const cv=$('#cv'),ctx=cv.getContext('2d'),W=360,H=600;
-function showOverlay(v){$('#ov').classList.toggle('show',v);if(!v)cancelAnimationFrame(RAF)}
+function showOverlay(v){$('#ov').classList.toggle('show',v);
+ if(!v){cancelAnimationFrame(RAF);window.__ovExitHandler=null;
+  if(window.__miniDeadline){window.__miniDeadline.finish(0);window.__miniDeadline=null}}}
+/* v15: moments exit — was no way out if a mini-game hung */
+try{$('#ovExit').onclick=()=>{const h=window.__ovExitHandler;
+ if(h)h();else showOverlay(false)}}catch(e){}
 let RAF=0,TAP=null;
 cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect();TAP={x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H};e.preventDefault()});
 function grass(){
@@ -1179,27 +1206,38 @@ function grass(){
 function shadow(x,y,r){ctx.fillStyle='#0004';ctx.beginPath();ctx.ellipse(x+3,y+r*.8,r,r*.55,0,0,7);ctx.fill()}
 function player(x,y,col,num,opt){
  opt=opt||{};const r=opt.r||16;shadow(x,y,r);
+ if(opt.lean){ctx.save();ctx.translate(x,y);ctx.rotate(opt.lean*.55);ctx.translate(-x,-y)}
  ctx.fillStyle=opt.shorts||'#222';ctx.beginPath();ctx.ellipse(x-6,y+r-2,5,8,0,0,7);ctx.ellipse(x+6,y+r-2,5,8,0,0,7);ctx.fill();
  ctx.fillStyle=col;ctx.beginPath();ctx.ellipse(x,y,r,r*.85,0,0,7);ctx.fill();
  ctx.strokeStyle='#0006';ctx.lineWidth=2;ctx.stroke();
  ctx.fillStyle='#e8b98a';ctx.beginPath();ctx.arc(x,y-r*.55,r*.48,0,7);ctx.fill();
  ctx.fillStyle='#2a1a0e';ctx.beginPath();ctx.arc(x,y-r*.7,r*.45,Math.PI,0);ctx.fill();
  if(num!=null){ctx.fillStyle='#fff';ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillText(num,x,y+r*.5)}
- if(opt.ring){ctx.strokeStyle=opt.ring;ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,r+7,0,7);ctx.stroke()}}
+ if(opt.ring){ctx.strokeStyle=opt.ring;ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,r+7,0,7);ctx.stroke()}
+ if(opt.lean)ctx.restore()}
 function ball(x,y,rot){ctx.save();ctx.translate(x,y);shadow(0,2,8);ctx.rotate(rot||0);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,0,8,0,7);ctx.fill();ctx.fillStyle='#222';for(let i=0;i<5;i++){ctx.beginPath();ctx.arc(Math.cos(i*1.256)*4.5,Math.sin(i*1.256)*4.5,2,0,7);ctx.fill()}ctx.restore()}
 function label(t,y,col){ctx.fillStyle='#000a';ctx.fillRect(0,y-24,W,34);ctx.fillStyle=col||'#fff';ctx.font='bold 17px sans-serif';ctx.textAlign='center';ctx.fillText(t,W/2,y)}
 function runMini(kind,min,title,cb){
  TAP=null;const my=myClub().kit;
  const f={shoot:mShoot,dribble:mDribble,pass:mPass,defend:mDefend}[kind];
- const done=sc=>{setTimeout(()=>cb(sc),700)};
+ /* v15 watchdog: hard deadline + once-only callback. mShoot waited
+    forever for a tap and the whole moments mode hung >20s with no exit. */
+ const MC=window.MatchCore;
+ const deadline=MC?MC.createOnceDeadline(MC.momentDeadlineMs(kind),(sc,timedOut)=>{
+   window.__miniDeadline=null;cancelAnimationFrame(RAF);
+   if(timedOut)$('#msg').textContent='⏱ انتهت مهلة اللحظة';
+   setTimeout(()=>cb(sc||0),timedOut?350:700)}):null;
+ window.__miniDeadline=deadline;
+ const done=sc=>{if(deadline)deadline.finish(sc);else setTimeout(()=>cb(sc),700)};
  f(title,my,done)}
 function loop(fn){let last=performance.now(),t=0;let on=true;
- const step=now=>{if(!on)return;const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;if(fn(dt,t)===false){on=false;return}RAF=requestAnimationFrame(step)};
+ const step=now=>{if(!on)return;const dt=Math.min(.08,(now-last)/1000); /* v15: .05 clamp made low-fps moments run in slow motion */last=now;t+=dt;if(fn(dt,t)===false){on=false;return}RAF=requestAnimationFrame(step)};
  cancelAnimationFrame(RAF);RAF=requestAnimationFrame(step)}
 function pitchHalf(){grass();ctx.strokeStyle='#ffffff77';ctx.lineWidth=3;ctx.strokeRect(70,10,220,80);ctx.strokeRect(120,10,120,35);ctx.beginPath();ctx.arc(180,140,40,0,Math.PI);ctx.stroke()}
 function mShoot(title,col,done){
  const a=S.a.shoot,sp=cl(2.9-a/45,1,2.6),sweetW=.1+a/700;
  let stage=0,aimX=0,pw=0,t0=0,ballP=null,res=null,kx=180,kt=R(0,6),ks=R(1.4,2.2);
+ let kx0=180,stageT=0; /* v15: keeper dive starts from where he stood */
  const goalL=80,goalR=280;
  let tPow=0,res2=0,anim=0,fin=false,gk=0;
  let aimT=0;
@@ -1208,10 +1246,18 @@ function mShoot(title,col,done){
   // goal
   ctx.fillStyle='#fff';ctx.fillRect(goalL-4,52,goalR-goalL+8,5);ctx.fillRect(goalL-4,22,4,35);ctx.fillRect(goalR,22,4,35);
   ctx.fillStyle='#0003';ctx.fillRect(goalL,22,goalR-goalL,30);
-  kt+=dt*ks;kx=180+Math.sin(kt)*58;
-  // keeper
-  const kcur=stage>=2&&!fin?gk:kx;
-  player(kcur,66,'#ffcf3a',1,{r:13});
+  kt+=dt*ks;stageT+=dt;
+  kx=window.MatchCore?MatchCore.keeperSwayX(0,kt):180+Math.sin(kt)*58;
+  /* v15: keeper visibly sways before the shot and dives (interpolated,
+     leaning, gloves out) during it — before he teleported to a fixed
+     spot and stood still for the whole ball flight. */
+  const diveP=stage>=2?Math.min(1,anim):0;
+  const kcur=stage>=2?(window.MatchCore?MatchCore.keeperDiveX(kx0,gk,diveP):gk):kx;
+  const lean=stage>=2?cl((gk-kx0)/70,-1,1)*Math.sin(diveP*Math.PI)*.9:Math.sin(kt)*.12;
+  player(kcur,66,'#ffcf3a',1,{r:13,lean});
+  ctx.fillStyle='#fff';ctx.strokeStyle='#0006';
+  [[-1,0],[1,0]].forEach(([sg])=>{const gx=kcur+sg*(17+Math.abs(lean)*16),gy=58-Math.abs(lean)*10;
+   ctx.beginPath();ctx.arc(gx,gy,6,0,7);ctx.fill();ctx.stroke()});
   // attacker
   player(180,470,col,9);
   if(stage===0){aimT+=dt*sp*2.6;aimX=180+Math.sin(aimT)*118;
@@ -1240,7 +1286,10 @@ function mShoot(title,col,done){
     t0=0;msgBig(res2>=1?'⚽ جوووول!':res2>0?'🧤 تصدى الحارس':'❌ خارج المرمى',res2>=1);try{window.COMM&&COMM.emit(res2>=1?'goal':res2>0?'save':'miss')}catch(e){}}
    if(fin){t0+=dt;if(t0>1.1){return false}}
   }
-  if(stage<2&&TAP){TAP=null;if(stage===0){stage=1}else{stage=2;gk=aimX+R(-70,70);gk=Math.abs(gk-aimX)<16?gk:aimX+(Math.random()<.5?R(-20,20):R(-70,70));gk=cl(gk,goalL+14,goalR-14)}}
+  /* v15: no-tap auto-advance so the moment cannot wait forever */
+  if(stage===0&&stageT>5)TAP={x:180,y:300};
+  if(stage===1&&stageT>4)TAP={x:180,y:300};
+  if(stage<2&&TAP){TAP=null;stageT=0;if(stage===0){stage=1}else{stage=2;kx0=kx;gk=aimX+R(-70,70);gk=Math.abs(gk-aimX)<16?gk:aimX+(Math.random()<.5?R(-20,20):R(-70,70));gk=cl(gk,goalL+14,goalR-14)}}
   if(fin&&stage===2&&t0>1.1){return false}
  });
  const _d=done;done=null;
@@ -1250,7 +1299,7 @@ function mShoot(title,col,done){
 }
 function mDribble(title,col,done){
  const sk=(S.a.drib+S.a.pace)/2,speed=cl(330-sk*1.6,170,300);
- const lanes=[80,180,280];let lane=1,px=180,hits=0,wave=0,waves=5,defs=[],spawnT=0,fin=false,sc=0,fl=0;
+ const lanes=[80,180,280];let lane=1,px=180,hits=0,wave=0,waves=4,defs=[],spawnT=0,fin=false,sc=0,fl=0; /* v15: 5 waves ran >12s */
  const spawn=()=>{const open=RI(0,2);for(let i=0;i<3;i++)if(i!==open)defs.push({l:i,y:-30,hit:false});wave++};
  spawn();let t0=0;
  loop((dt,t)=>{
@@ -1261,7 +1310,7 @@ function mDribble(title,col,done){
   defs.forEach(d=>{d.y+=speed*dt;if(!d.hit&&d.l===lane&&Math.abs(d.y-470)<26&&Math.abs(px-lanes[d.l])<34){d.hit=true;hits++;fl=.4;vib(60);beep(200,.2)}
    player(lanes[d.l],d.y,'#d33',null,{r:15})});
   defs=defs.filter(d=>d.y<650);
-  if(!fin){spawnT=defs.length?spawnT:spawnT;if(defs.every(d=>d.y>330)&&wave<waves)spawn();
+  if(!fin){spawnT=defs.length?spawnT:spawnT;if(defs.every(d=>d.y>300)&&wave<waves)spawn();
    if(wave>=waves&&defs.length===0){fin=true;sc=hits<=1?1:hits===2?.5:0;t0=0;$('#msg').textContent=hits<=1?'💨 مراوغة عالمية!':'اصطدمت بالمدافعين';beep(sc?800:250,.3)}}
   if(fl>0){fl-=dt;ctx.fillStyle='#f003';ctx.fillRect(0,0,W,H)}
   player(px,470,col,9);ball(px+(Math.sin(t*14)*5),498,t*10);
@@ -1411,14 +1460,59 @@ const SLOT={ST:4,W:5,CAM:3,CM:3,CB:1};
 const mc=$('#mc'),mx=mc.getContext('2d');
 const IN={x:0,y:0,sprint:false,shoot:false,pass:false,tackle:false,clearBall:false,pthr:false,switch:false,keys:{}};
 let LM=null,LRAF=0;
-function ld3(on,p,t){let d=document.getElementById('ld3');if(!on){d&&d.remove();return}if(!d){d=document.createElement('div');d.id='ld3';d.style.cssText='position:fixed;inset:0;z-index:9999;background:radial-gradient(circle at 50% 32%,#123a24,#04120a 68%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 18px sans-serif;direction:rtl';d.innerHTML='<div style="font-size:13px;letter-spacing:4px;color:#ffd23f;font-weight:900">EL6 • BE A LEGEND</div><div style="font-size:54px;margin-top:8px">⚽</div><div id="ld3t" style="margin:12px 0">جاري تحميل الملعب...</div><div style="width:70%;height:10px;background:#1b3a28;border-radius:6px;overflow:hidden"><i id="ld3b" style="display:block;height:100%;width:0;background:#38d56f"></i></div><button id="ld3r" style="display:none;margin-top:22px;padding:10px 22px;border-radius:10px;border:0;background:#38d56f;color:#04120a;font-weight:900">إعادة المحاولة</button>';document.body.appendChild(d)}
- document.getElementById('ld3b').style.width=Math.round((p||0)*100)+'%';{const pc=Math.round((p||0)*100);if(t)document.getElementById('ld3t').textContent=pc+'% • '+t;let h=document.getElementById('ld3h');if(!h){h=document.createElement('div');h.id='ld3h';h.style.cssText='margin-top:8px;font:500 12px sans-serif;color:#9fd7b4;max-width:80%;text-align:center';document.getElementById('ld3t').parentNode.appendChild(h)}(window.__ldLog=window.__ldLog||[]).push([pc,t,Math.round(performance.now())]);if(pc>0&&pc<100){h.textContent='بتنزّل ملفات اللعبة — '+pc+'% ('+t+'). استنى لحظات، الملعب بيتحمّل بجودة 3D كاملة.'}}}
+function ld3(on,p,t){
+ /* v15 root fix: this overlay used to be fullscreen "EL6 • BE A LEGEND"
+    forever — liveDraw raised it mid-match whenever 3D was not ready (or a
+    render threw) and NOTHING ever removed it once the pitch came up, so it
+    blocked the match and stayed over the menu after full time; the only
+    way out was the reload button. Now: fullscreen only before kickoff,
+    a small non-blocking pill during play, auto-removed by liveDraw the
+    moment a frame renders, and retry/back never reload the page. */
+ let d=document.getElementById('ld3');
+ if(!on){d&&d.remove();return}
+ const inMatch=document.getElementById('mo')&&document.getElementById('mo').classList.contains('show');
+ if(!d){d=document.createElement('div');d.id='ld3';
+  d.innerHTML='<div id="ld3brand" style="font-size:13px;letter-spacing:4px;color:#ffd23f;font-weight:900">EL6 • BE A LEGEND</div><div id="ld3ball" style="font-size:54px;margin-top:8px">⚽</div><div id="ld3t" style="margin:12px 0">جاري تحميل الملعب...</div><div id="ld3bar" style="width:70%;height:10px;background:#1b3a28;border-radius:6px;overflow:hidden"><i id="ld3b" style="display:block;height:100%;width:0;background:#38d56f"></i></div><div style="display:flex;gap:8px;justify-content:center"><button id="ld3r" style="display:none;margin-top:22px;padding:10px 22px;border-radius:10px;border:0;background:#38d56f;color:#04120a;font-weight:900;pointer-events:auto">إعادة المحاولة</button><button id="ld3x" style="display:none;margin-top:22px;padding:10px 22px;border-radius:10px;border:1px solid #ffffff66;background:transparent;color:#fff;font-weight:800;pointer-events:auto">العودة للقائمة</button></div>';
+  document.body.appendChild(d);
+  d.querySelector('#ld3x').onclick=()=>{ld3(false);if(typeof LM!=='undefined'&&LM&&!LM.over)endLive();else if(typeof goHome==='function')goHome()};
+  d.querySelector('#ld3r').onclick=()=>{const f=window.__ld3Retry;if(f)f();else ld3(false)}}
+ if(inMatch){ /* shrink: never cover the pitch */
+  d.style.cssText='position:fixed;top:128px;left:50%;transform:translateX(-50%);width:min(340px,72vw);z-index:9999;background:rgba(4,18,10,.88);border:1px solid #ffd23f66;border-radius:14px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 14px;font:700 13px sans-serif;direction:rtl;pointer-events:none;text-align:center';
+  d.querySelector('#ld3brand').style.fontSize='9px';d.querySelector('#ld3ball').style.display='none';
+  d.querySelector('#ld3t').style.margin='4px 0';d.querySelector('#ld3bar').style.width='100%';d.querySelector('#ld3bar').style.height='6px';
+  d.querySelector('#ld3r').style.marginTop='8px';d.querySelector('#ld3x').style.marginTop='8px';
+ }else{
+  d.style.cssText='position:fixed;inset:0;z-index:9999;background:radial-gradient(circle at 50% 32%,#123a24,#04120a 68%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 18px sans-serif;direction:rtl;text-align:center';
+  d.querySelector('#ld3brand').style.fontSize='13px';d.querySelector('#ld3ball').style.display='';
+  d.querySelector('#ld3t').style.margin='12px 0';d.querySelector('#ld3bar').style.width='70%';d.querySelector('#ld3bar').style.height='10px';
+ }
+ const pc=Math.round((p||0)*100);
+ document.getElementById('ld3b').style.width=pc+'%';
+ if(t)document.getElementById('ld3t').textContent=(pc>0&&pc<100?pc+'% • ':'')+t;
+ (window.__ldLog=window.__ldLog||[]).push([pc,t,Math.round(performance.now())]);
+}
+function ld3Fail(msg,retry){
+ ld3(true,0,msg);
+ const r=document.getElementById('ld3r'),x=document.getElementById('ld3x');
+ if(r)r.style.display='block';if(x)x.style.display='block';
+ window.__ld3Retry=retry||(()=>ld3(false));
+}
 function openLive(cfg,cb){
- const G=window.G3D;{const hk=localStorage.getItem('legend_hk');if(hk&&hk!=='#26c06a')cfg.homeKit=hk;const kp=+(localStorage.getItem('legend_kp')||0);const lum=(c=>{c=c.replace('#','');if(c.length===3)c=c.split('').map(x=>x+x).join('');return parseInt(c.slice(0,2),16)*.3+parseInt(c.slice(2,4),16)*.6+parseInt(c.slice(4,6),16)*.1})(cfg.homeKit);window.__KP={pat:kp,hex:cfg.homeKit,sec:lum>150?'#1a1a1a':'#ffffff'}}
+ const G=window.G3D;{/* v15: a named club always wears its own kit. The wardrobe
+   kit (legend_hk) used to overwrite homeKit in every match, so the team
+   you picked came out pink/orange. It now applies only to unnamed/custom
+   sides (UT 'فريقك'), never when cfg.kitLocked or the name is a real club. */
+  const MC=window.MatchCore;
+  const norm=(name,kit,kit2,pat,shorts)=>{if(!MC||!name)return[kit,kit2,pat,shorts];const ki=MC.kitInfoFor(name,kit);return ki.known?[ki.pri,ki.sec,ki.pat,ki.shorts]:[kit,kit2,pat,shorts]};
+  [cfg.homeKit,cfg.homeKit2,cfg.homePat,cfg.homeShorts]=norm(cfg.homeName,cfg.homeKit,cfg.homeKit2,cfg.homePat,cfg.homeShorts);
+  [cfg.awayKit,cfg.awayKit2,cfg.awayPat,cfg.awayShorts]=norm(cfg.awayName,cfg.awayKit,cfg.awayKit2,cfg.awayPat,cfg.awayShorts);
+  const homeKnown=MC&&cfg.homeName&&MC.kitInfoFor(cfg.homeName).known;
+  if(!cfg.kitLocked&&!homeKnown){const hk=localStorage.getItem('legend_hk');if(hk&&hk!=='#26c06a'){cfg.homeKit=hk;cfg.homePat=+(localStorage.getItem('legend_kp')||0);cfg.homeKit2='#ffffff'}}
+  window.__KP={pat:cfg.homePat||0,hex:cfg.homeKit,sec:cfg.homeKit2||'#ffffff'}}
  if(G&&G.setStadium&&G.ready)G.setStadium(localStorage.getItem('legend_st')||0);
  if(G&&!G.ready){
   let done=false;const go=()=>{if(done)return;done=true;ld3(false);openLive0(cfg,cb)};
-  const fail=()=>{ld3(true,0,'تعذّر تحميل الملعب، اتأكد من النت وحاول تاني');const r=document.getElementById('ld3r');if(r){r.style.display='block';r.onclick=()=>location.reload()}};
+  const fail=()=>{ld3Fail('تعذّر تحميل الملعب، اتأكد من النت وحاول تاني',()=>{ld3(true,0,'تحميل الملعب');const r=document.getElementById('ld3r'),x=document.getElementById('ld3x');if(r)r.style.display='none';if(x)x.style.display='none';G.load((p,t)=>ld3(true,p,t)).then(go).catch(fail)})};
   ld3(true,0,'تحميل الملعب');
   const to=setTimeout(()=>{if(!done)ld3(true,90,'التحميل بطيء شوية، استنى لحظات...')},30000);
   G.load((p,t)=>ld3(true,p,t)).then(()=>{clearTimeout(to);go()}).catch(e=>{clearTimeout(to);fail()});
@@ -1437,7 +1531,7 @@ function openLive0(cfg,cb){
  if(cfg.career){const u=P[cfg.userSlot];u.user=true;u.sp=72+(cfg.attrs.pace-70)*.18;u.str=(cfg.attrs.shoot+cfg.attrs.pass+cfg.attrs.drib)/3;u.at=cfg.attrs}
  LM={cfg,P,ball:{x:PW/2,y:PH/2,vx:0,vy:0,own:null,last:null,lastT:-9,prev:null,pt:0,pv:null},sc:[0,0],t:0,half:1,
    dur:(ST.half?ST.half*120:cfg.dur),state:'kick',st:1.2,ctrl:cfg.career?cfg.userSlot:(cfg.formH?cfg.formH.findIndex(f=>f[0]==='FW'):4),cam:{x:PW/2,y:PH/2},cb,over:false,
-   stats:{g:0,a:0,sh:0,pa:0,pc:0,tk:0,lost:0,touch:0},fl:'',flT:0,swT:0,kick:0,pws:[...new Set([...(cfg.slots||[]).map(x=>x.pw).filter(Boolean),...(cfg.pwsExtra||[])])],pwCd:{ss:0,tb:0,mg:0},pwOn:{ss:0,tb:0,mg:0}};
+   stats:{g:0,a:0,sh:0,pa:0,pc:0,tk:0,lost:0,touch:0,saves:0},fl:'',flT:0,swT:0,kick:0,pws:[...new Set([...(cfg.slots||[]).map(x=>x.pw).filter(Boolean),...(cfg.pwsExtra||[])])],pwCd:{ss:0,tb:0,mg:0},pwOn:{ss:0,tb:0,mg:0}};
  cfg.diffP=GP.diffProfile(typeof ST!=='undefined'?ST.ai:1);
  pwButtons();
  resetKick(0);try{if(cfg.drill){if(window.DRL)DRL.setup(LM)}else{const go=()=>{try{window.PREMATCH&&window.PREMATCH.start(cfg,5.2)}catch(e){}};if(window.LOCKER)window.LOCKER.play(cfg,go);else go()}}catch(e){}if(cfg.drill&&window.DRL)DRL.setup(LM);
@@ -1469,7 +1563,7 @@ function resetKick(team){
  // kicker
  const k=M.P.filter(p=>p.t===team&&!p.gk).sort((a,b)=>Math.abs(a.x-PW/2)+Math.abs(a.y-PH/2)-Math.abs(b.x-PW/2)-Math.abs(b.y-PH/2))[0];
  k.x=PW/2;k.y=PH/2+(team?-18:18);
- M.ball.x=PW/2;M.ball.y=PH/2;M.ball.vx=M.ball.vy=0;M.ball.own=k;M.state='kick';M.st=1.1;M.P.forEach(q=>{q.cel=0;q.sad=0;q.hit=0;q.lunge=0;q.slide=0})}
+ M.ball.x=PW/2;M.ball.y=PH/2;M.ball.vx=M.ball.vy=0;M.ball.own=k;M.state='kick';M.st=1.1;M.P.forEach(q=>{q.cel=0;q.sad=0;q.hit=0;q.lunge=0;q.slide=0;q.gkDiveT=0})}
 /* Camera-relative analogue: the stick is screen-relative on EVERY camera
    (TV / behind / wide / side / first-person). Screen-right must move the
    player to screen-right and stick-up away from the camera; the old code fed
@@ -1521,7 +1615,7 @@ function liveStep0(dt){
  // controlled switch
  if(!M.cfg.career){M.swT-=dt;const mine=M.P.filter(p=>p.t===0&&!p.gk);
   if(B.own&&B.own.t===0&&!B.own.gk)M.ctrl=B.own.i; else if(M.swT<=0){const near=mine.slice().sort((a,b)=>dist(a,B)-dist(b,B))[0],cur=M.P[M.ctrl];if(!cur||cur.gk||dist(near,B)<dist(cur,B)*.62||dist(cur,B)>270)M.ctrl=near.i;M.swT=.35}}
- M.P.forEach(p=>{p.skT=(p.skT||0)-dt;p.skCd=(p.skCd||0)-dt;p.cel=(p.cel||0)-dt;p.sad=(p.sad||0)-dt;p.hit=(p.hit||0)-dt;p.lunge=(p.lunge||0)-dt;if(p.lunge<=0){p.slide=0;p._tk=null}p.clearCd=(p.clearCd||0)-dt;p.cd-=dt;p.tcd-=dt;p.dec=(p.dec||0)-dt;p._grace=(p._grace||0)-dt});
+ M.P.forEach(p=>{p.skT=(p.skT||0)-dt;p.skCd=(p.skCd||0)-dt;p.cel=(p.cel||0)-dt;p.sad=(p.sad||0)-dt;p.hit=(p.hit||0)-dt;p.lunge=(p.lunge||0)-dt;p.gkDiveT=(p.gkDiveT||0)-dt; /* v15: was never decremented, dive pose stuck on */if(p.lunge<=0){p.slide=0;p._tk=null}p.clearCd=(p.clearCd||0)-dt;p.cd-=dt;p.tcd-=dt;p.dec=(p.dec||0)-dt;p._grace=(p._grace||0)-dt});
  if(M.state==='kick'){M.st-=dt;if(M.st<=0){M.state='play';if(!M.__ko){M.__ko=1;try{window.COMM&&COMM.emit('kickoff')}catch(e){}}}else{M.P.forEach(p=>{p.vx=p.vy=0});return}}
  if(M.state==='goal'){M.st-=dt;if(M.st<=0){resetKick(M.concede)}return}
  if(M.state==='half'){M.st-=dt;if(M.st<=0){M.state='play';resetKick(1)}return}
@@ -1660,7 +1754,7 @@ function liveStep0(dt){
     if(challenger!==keeper){const dx=B.x-challenger.x,dy=B.y-challenger.y,l2=Math.hypot(dx,dy)||1;
       challenger.fx=dx/l2;challenger.fy=dy/l2;challenger.lunge=Math.max(challenger.lunge||0,.16);
       if(challenger!==manual)challenger.slide=0}
-    if(Math.random()<ch){o.hit=.35;take(challenger);if(o.user)M.stats.lost++;if(challenger.user)M.stats.tk++}
+    if(Math.random()<ch){o.hit=.85; /* v15: fall clip needs time to read */take(challenger);if(o.user)M.stats.lost++;if(challenger.user)M.stats.tk++}
     else{const rec=challenger===manual?(challenger._tk==='slide'?.28:.62):.55;
       challenger.vx*=rec;challenger.vy*=rec;o._grace=Math.max(o._grace||0,.28);
       /* a long slide launched from outside foul-check range still risks the whistle on a miss */
@@ -1673,12 +1767,38 @@ function liveStep0(dt){
   }
  }else{
   if(B.vh===undefined){B.vh=0;B.h=0}
+  const _bpx=B.x,_bpy=B.y; /* v15: swept keeper test needs the pre-step pos */
   BP.step(B,dt);BP.posts(B,PW,PH,GX0,GX1,BAR);
   // pickups: intended receiver reaches furthest, lanes can be intercepted,
   // a high lob cannot, and a chip under the bar can still be saved
   const sp=Math.hypot(B.vx,B.vy);
   if(B.recv&&dist(B.recv,B)<44&&sp>70){const k=Math.min(1,dt*2.6);
    B.vx+=(B.recv.vx-B.vx)*k;B.vy+=(B.recv.vy-B.vy)*k}/* first-touch cushion */
+  /* v15 keeper save: swept intercept (MatchCore.gkResolve). Before, a shot
+     only met the keeper inside a 20u point radius — fast balls tunnelled
+     past him and normal shots (<=285) were auto-caught with no dive. Now
+     any on-target shot >170 crossing his reach is resolved once per shot:
+     catch / parry wide / beaten, with a committed dive either way. */
+  if(window.MatchCore&&B.last&&!B.recv&&Math.hypot(B.vx,B.vy)>170){
+   const gk=M.P.find(q=>q.gk&&q.t!==B.last.t);
+   const shotKey=(B.lastT||0)+':'+B.last.i+':'+B.last.t;
+   if(gk&&B._gkKey!==shotKey){
+    const res=MatchCore.gkResolve({px:_bpx,py:_bpy,x:B.x,y:B.y,vx:B.vx,vy:B.vy,
+     gk:{x:gk.x,y:gk.y,str:gk.str},goalY:gk.t===0?PH:0,PW,GW,height:B.h||0,chip:B.chip,fin:B.fin});
+    if(res.outcome!=='none'){
+     B._gkKey=shotKey;
+     gk.sd=res.diveDir;gk.gkDiveT=.55;gk.lunge=.55;gk.slide=1;
+     const dx=B.x-gk.x,dy=B.y-gk.y,ll=Math.hypot(dx,dy)||1;gk.fx=dx/ll;gk.fy=dy/ll;
+     if(res.outcome==='catch'){M.stats.saves=(M.stats.saves||0)+1;take(gk);flash('🧤 إمساك رائع من الحارس!')}
+     else if(res.outcome==='parry'){M.stats.saves=(M.stats.saves||0)+1;
+      const pv=GP.parry({x:B.x,kx:gk.x,team:gk.t,PW,speed:res.speed});
+      B.vx=pv.vx;B.vy=pv.vy;B.vh=Math.max(0,(B.vh||0)*.18);B.h=Math.max(0,(B.h||0)*.35);
+      B.chip=false;B.fin=false;B.cv=null;B.recv=null;B.prev=gk;B.pt=M.t;
+      flash('🧤 تصدٍّ وإبعاد الكرة!')}
+     else{B.prev=gk;B.pt=M.t} /* beaten: ball continues, no second try */
+    }
+   }
+  }
   let best=null,bd=1e9;
   M.P.forEach(p=>{if(p===B.prev&&M.t-B.pt<.35)return;
    const d=dist(p,B),mine=B.last&&p.t===B.last.t;
@@ -1687,19 +1807,19 @@ function liveStep0(dt){
    if(p.gk&&B.chip&&(B.h||0)>BAR-2)return;
    if(d<r&&sp<(p.gk?1150:460)&&d<bd){bd=d;best=p}});
   if(best){
-   if(best.gk&&B.last&&best.t!==B.last.t&&(sp>285||B.chip)){
+   if(best.gk&&B.last&&best.t!==B.last.t&&(sp>170||B.chip)){
      const k=best.str/100,cn=Math.min(1,Math.abs(B.x-PW/2)/(GW/2));
      const pc=GP.saveChance({k,corner:cn,speed:sp,height:B.h||0,fin:B.fin,chip:B.chip,tired:(100-(best.stamina==null?100:best.stamina))/100});
      const dx=B.x-best.x,dy=B.y-best.y,ll=Math.hypot(dx,dy)||1;
-     best.fx=dx/ll;best.fy=dy/ll;best.lunge=.52;best.slide=1;best.gkDiveT=.52;
+     best.fx=dx/ll;best.fy=dy/ll;best.lunge=.52;best.slide=1;best.gkDiveT=.52;best.sd=dx>=0?1:-1;
      if(Math.random()>pc){B.prev=best;B.pt=M.t}
-     else if(!B.chip&&Math.random()<cl(.30+k*.36-sp/1400,.12,.66)){take(best);flash('🧤 إمساك رائع من الحارس!')}
+     else if(!B.chip&&Math.random()<cl(.30+k*.36-sp/1400,.12,.66)){M.stats.saves=(M.stats.saves||0)+1;take(best);flash('🧤 إمساك رائع من الحارس!')}
      else{
        const pv=GP.parry({x:B.x,kx:best.x,team:best.t,PW,speed:sp});
        B.vx=pv.vx;B.vy=pv.vy;
        B.vh=Math.max(0,(B.vh||0)*.18);B.h=Math.max(0,(B.h||0)*.35);
        B.chip=false;B.fin=false;B.cv=null;B.recv=null;
-       B.prev=best;B.pt=M.t;flash('🧤 تصدٍّ وإبعاد الكرة!');
+       B.prev=best;B.pt=M.t;M.stats.saves=(M.stats.saves||0)+1;flash('🧤 تصدٍّ وإبعاد الكرة!');
      }
    }else if(best.gk||B.recv===best||!B.last||best.t===B.last.t||sp<250){
      if(best!==M.P[M.ctrl]&&!best.user&&sp>272&&Math.random()>(best.str/100)*.9){
@@ -1723,7 +1843,7 @@ function liveStep0(dt){
  else{B.x=cl(B.x,2,PW-2);B.y=cl(B.y,-4,PH+4)}
 }
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-function pwButtons(){document.querySelectorAll('.pwbtn').forEach(e=>e.remove());const M=LM;if(!M)return;const ctl=$('#ctl');M.pws.forEach((k,i)=>{const b=document.createElement('button');b.className='gb pwbtn';b.id='bPw'+k;b.innerHTML=PWN[k][0]+'<br><small>'+PWN[k][1]+'</small>';b.style.cssText=`right:${14+i*74}px;bottom:222px;width:68px;height:68px;background:linear-gradient(160deg,#ffe36a,#ff8a00);font-size:20px;line-height:1`;const f=e=>{e.preventDefault();usePw(k)};b.addEventListener('touchstart',f,{passive:false});b.addEventListener('mousedown',f);ctl.appendChild(b)})}
+function pwButtons(){document.querySelectorAll('.pwbtn').forEach(e=>e.remove());const M=LM;if(!M)return;const ctl=$('#ctl');M.pws.forEach((k,i)=>{const b=document.createElement('button');b.className='gb pwbtn';b.id='bPw'+k;b.innerHTML=PWN[k][0]+'<br><small>'+PWN[k][1]+'</small>';b.style.cssText=`right:${14+i*72}px;top:94px;width:62px;height:62px;background:linear-gradient(160deg,#ffe36a,#ff8a00);font-size:20px;line-height:1`;const f=e=>{e.preventDefault();usePw(k)};b.addEventListener('touchstart',f,{passive:false});b.addEventListener('mousedown',f);ctl.appendChild(b)})}
 function usePw(k){const M=LM;if(!M||M.over||M.pwCd[k]>0)return;const c=M.P[M.ctrl];if(!c)return;M.pwCd[k]=30;M.pwOn[k]=k==='ss'?12:k==='tb'?7:7;M.fl=PWN[k][0]+' '+PWN[k][1]+'!';M.flT=1.3;vib(60);beep(660,.2,'sawtooth')}
 function pwTick(dt){const M=LM;if(!M)return;for(const k in M.pwCd){if(M.pwCd[k]>0)M.pwCd[k]-=dt;if(M.pwOn[k]>0)M.pwOn[k]-=dt;const b=document.getElementById('bPw'+k);if(b){b.style.opacity=M.pwCd[k]>0&&M.pwOn[k]<=0?.45:1;b.style.outline=M.pwOn[k]>0?'3px solid #fff':'none'}}
  if(M.pwOn.mg>0){const c=M.P[M.ctrl],B=M.ball;if(c&&!c.gk&&!B.own&&Math.hypot(B.x-c.x,B.y-c.y)<70)take(c)}}
@@ -2125,6 +2245,7 @@ function ai(p){
    const eta=Math.abs((myGoalY-B.y)/(B.vy||1)),px=B.x+B.vx*eta;
    const defD=mates.reduce((m,q)=>Math.min(m,dist(q,B)),999);
    if(eta<1.5&&Math.abs(px-PW/2)<GW*.9&&dist(p,B)<defD+25){
+    if(eta<.5&&Math.abs(px-p.x)>16){p.sd=px>=p.x?1:-1;p.gkDiveT=Math.max(p.gkDiveT||0,.45)} /* v15: visible commit */
     setAiv(GP.clamp(px,GX0-14,GX1+14),myGoalY+(p.t===0?-26:26),true);return}}
   if(!own&&B.last&&B.last.t!==p.t){
    const bd=dist(p,B),defD=mates.reduce((m,q)=>Math.min(m,dist(q,B)),999),
@@ -2392,7 +2513,7 @@ function doClear(p,ix,iy){const M=LM,B=M&&M.ball;
   if(Math.random()>=ch){p.vx*=.45;p.vy*=.45;o._grace=Math.max(o._grace||0,.3);
    try{window.__ref&&window.__ref(p,'tackle')}catch(e){}
    return false}
-  o.hit=.35;if(o.user)M.stats.lost++}
+  o.hit=.85; /* v15: fall clip needs time to read */if(o.user)M.stats.lost++}
  const opps=M.P.filter(q=>q.t!==p.t&&!q.gk&&!q.park);
  const plan=GP.clearance({x:B.x,y:B.y,team:p.t,PW,PH,ix,iy,opps});
  let dx=plan.dx,dy=plan.dy;
@@ -2415,20 +2536,43 @@ function doClear(p,ix,iy){const M=LM,B=M&&M.ball;
  if(p.t===0){flash(depth<200?'🛡️ تشتيت من منطقة الخطر!':'🧹 إبعاد الكرة!');beep(240,.1,'triangle');vib(25)}
  return true}
 function endLive(){
- const M=LM;M.over=true;cancelAnimationFrame(LRAF);
+ const M=LM;if(!M||M.over)return;M.over=true;cancelAnimationFrame(LRAF);
  const res={tg:M.sc[0],og:M.sc[1],stats:M.stats,drill:M.drill};
- setTimeout(()=>{$('#mo').classList.remove('show');const cb=M.cb;LM=null;cb(res)},900);flash('صافرة النهاية',true);try{window.COMM&&COMM.emit('full')}catch(e){}}
+ flash('صافرة النهاية',true);try{window.COMM&&COMM.emit('full')}catch(e){}
+ /* v15: ending a match must return to the menu in-page. It used to leave
+    the fullscreen ld3 banner (and prematch/locker/broadcast overlays,
+    fullscreen + landscape lock, body.matchOn hiding #app) behind, so the
+    menu never really came back and a page reload was the only escape. */
+ setTimeout(()=>{
+  try{ld3(false)}catch(e){}
+  ['pmCine','goalCine','lockerCv','lockerCap','fplusReplay'].forEach(id=>{const e=document.getElementById(id);if(e)e.remove()});
+  ['bcBug','bcStrip','bcCard','bcTicker','bcSummary','bcReplay','bcPulse'].forEach(id=>{const e=document.getElementById(id);if(e)e.classList.remove('on')});
+  window.__pmBusy=0;window.__pause=false;
+  try{IN.x=IN.y=0;IN.sprint=IN.sprintBtn=IN.jockey=IN.slowBtn=false;IN.chargeAt=0;IN.touchJ=false}catch(e){}
+  $('#mo').classList.remove('show');
+  document.body.classList.remove('matchOn');
+  try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}
+  try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock()}catch(e){}
+  const cb=M.cb;LM=null;
+  try{cb(res)}catch(e){console.error(e);try{goHome()}catch(_){}}
+ },900)}
 function liveDraw(){
  const M=LM;
  if(window.G3D&&G3D.ready){$('#mc').style.display='none';$('#m3').style.display='block';
-  try{G3D.render(M)}catch(e){window.__liveErr=(window.__liveErr||'')+e.message;
-   if(!liveDraw._errShown){liveDraw._errShown=1;ld3(true,0,'تعذّر رسم الملعب 3D — حدّث الصفحة، ولو استمرت امسح كاش المتصفح');
-    const r=document.getElementById('ld3r');if(r){r.style.display='block';r.textContent='إعادة المحاولة';r.onclick=()=>location.reload()}}}
+  try{G3D.render(M);
+   if(document.getElementById('ld3'))ld3(false); /* pitch is up: banner goes, always */
+   liveDraw._errShown=0;
+  }catch(e){window.__liveErr=(window.__liveErr||'')+e.message;
+   if(!liveDraw._errShown){liveDraw._errShown=1;
+    ld3Fail('تعذّر رسم الملعب 3D لحظياً — جرّب تاني أو ارجع للقائمة',()=>{liveDraw._errShown=0;ld3(false)})}}
   $('#msg3').textContent=M.flT>0?M.fl:'';$('#mh0').textContent=M.cfg.drill&&window.DRL?DRL.hud(M):`${M.sc[0]} - ${M.sc[1]}  \u2022  ${Math.min(90,Math.floor(M.t/M.dur*90))}'`;return}
- /* 3D only: never fall back to a 2D match. Show loading/retry instead. */
+ /* 3D only: never fall back to a 2D match. Small pill, not a fullscreen
+    banner, and it removes itself above once rendering starts. */
  $('#mc').style.display='none';$('#m3').style.display='block';
- ld3(true,.7,'تحميل الحركات');
- const r=document.getElementById('ld3r');if(r){r.style.display='block';r.textContent='إعادة المحاولة';r.onclick=()=>location.reload()}
+ if(!document.getElementById('ld3')){
+  ld3(true,.7,'تحميل الحركات');
+  window.__ld3Retry=()=>{const G=window.G3D;if(G&&G.load)G.load((p,t)=>ld3(true,p,t)).then(()=>ld3(false)).catch(()=>ld3Fail('تعذّر تحميل الملعب، اتأكد من النت وحاول تاني'))};
+ }
 }
 /* input */
 (function(){
@@ -2474,7 +2618,7 @@ function liveDraw(){
  bt('#bShoot',()=>IN.shoot=true);bt('#bTackle',()=>IN.tackle=true);bt('#bThrough',()=>IN.pthr=true);bt('#bSwitch',()=>IN.switch=true);bt('#bSlow',()=>IN.slowBtn=true,()=>IN.slowBtn=false);bt('#bSk1',()=>{IN.skDown=performance.now();IN.skHold=true;IN.skFired=false},()=>{const now=performance.now(),d=now-(IN.skDown||0);IN.skHold=false;if(IN.skFired){IN.skFired=false;IN.skLastUp=now;return}if(d>=380)return;if(now-(IN.skLastUp||0)<340){IN.skLastUp=0;IN.skTouch='roulette'}else{IN.skLastUp=now;IN.sk1=true}});bt('#bSk2',()=>IN.sk2=true);bt('#bPass',()=>IN.pass=true);bt('#bRun',()=>{IN.sprintBtn=true;IN.sprint=true},()=>{IN.sprintBtn=false;if(!IN.touchJ)IN.sprint=false});
  $('#mqc').onclick=()=>{if(!window.G3D||!G3D.setCam)return;const n=((+localStorage.getItem('legend_cm')||0)+1)%6;try{if(n===5){if(G3D.setFP)G3D.setFP(1);toast('👁 منظور أول — من عين لاعبك')}else{if(G3D.setFP)G3D.setFP(0);G3D.setCam(n);toast(['كاميرا التلفزيون','كاميرا خلف اللاعب (قريبة)','كاميرا واسعة عالية','كاميرا جانبية','كاميرا اللعبة (عالية)'][n])}}catch(e){}localStorage.setItem('legend_cm',n);$('#mqc').textContent='الكاميرا: '+['تلفزيون','خلف اللاعب','واسعة','جانبية','اللعبة','منظور أول'][n]};
 $('#mqq').onclick=()=>{if(!window.G3D||!G3D.ready)return;G3D.noAuto=true;const cur=Math.max(0,Math.min(2,G3D.quality()|0));const n=(cur+1)%3;try{G3D.setQuality(n)}catch(e){}finally{$('#mqq').textContent='الجودة: '+['منخفضة','متوسطة','عالية'][n]}};
- $('#mq').onclick=()=>{if(LM&&confirm('إنهاء المباراة الآن؟')){LM.t=LM.dur}};
+ $('#mq').onclick=()=>{if(LM&&!LM.over&&confirm('إنهاء المباراة الآن؟'))endLive()};
 })();
 /* quick match & career hook */
 function preMatch(cfg,next){
@@ -2484,9 +2628,9 @@ function preMatch(cfg,next){
  d.style.cssText='position:fixed;inset:0;z-index:9998;background:radial-gradient(circle at 50% 30%,#0d3b22,#04120a 70%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:inherit;direction:rtl';
  d.innerHTML=`<div style="font-size:15px;color:#9fe0b4;letter-spacing:1px">جاري تجهيز المباراة</div>
  <div style="display:flex;align-items:center;gap:26px">
-  <div style="text-align:center"><div style="width:78px;height:78px;border-radius:50%;background:${cfg.homeKit||'#26c06a'};border:3px solid #ffffff55;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:24px;color:#04120a;margin:0 auto 8px">${ini(cfg.homeName)}</div><div style="font-size:15px;font-weight:800">${cfg.homeName||'فريقي'}</div></div>
+  <div style="text-align:center"><div style="width:78px;height:78px;border-radius:50%;background:${cfg.homePat===5?`linear-gradient(180deg,${cfg.homeKit} 38%,${cfg.homeKit2||'#c8102e'} 38%,${cfg.homeKit2||'#c8102e'} 46%,${cfg.homeKit} 46%,${cfg.homeKit} 54%,${cfg.homeKit2||'#c8102e'} 54%,${cfg.homeKit2||'#c8102e'} 62%,${cfg.homeKit} 62%)`:(cfg.homeKit||'#26c06a')};border:3px solid #ffffff55;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:24px;color:#04120a;margin:0 auto 8px">${ini(cfg.homeName)}</div><div style="font-size:15px;font-weight:800">${cfg.homeName||'فريقي'}</div></div>
   <div style="font-size:26px;font-weight:900;color:#ffd23f">VS</div>
-  <div style="text-align:center"><div style="width:78px;height:78px;border-radius:50%;background:${cfg.awayKit||'#2f6fb5'};border:3px solid #ffffff55;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:24px;color:#fff;margin:0 auto 8px">${ini(cfg.awayName)}</div><div style="font-size:15px;font-weight:800">${cfg.awayName||'الخصم'}</div></div>
+  <div style="text-align:center"><div style="width:78px;height:78px;border-radius:50%;background:${cfg.awayPat===5?`linear-gradient(180deg,${cfg.awayKit} 38%,${cfg.awayKit2||'#c8102e'} 38%,${cfg.awayKit2||'#c8102e'} 46%,${cfg.awayKit} 46%,${cfg.awayKit} 54%,${cfg.awayKit2||'#c8102e'} 54%,${cfg.awayKit2||'#c8102e'} 62%,${cfg.awayKit} 62%)`:(cfg.awayKit||'#2f6fb5')};border:3px solid #ffffff55;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:24px;color:#fff;margin:0 auto 8px">${ini(cfg.awayName)}</div><div style="font-size:15px;font-weight:800">${cfg.awayName||'الخصم'}</div></div>
  </div>
  <div style="font-size:13px;color:#8d9bc4">${round}</div>
  <div style="width:min(420px,80vw);height:8px;border-radius:5px;background:#ffffff22;overflow:hidden"><div id="pmb" style="height:100%;width:0%;background:linear-gradient(90deg,#26c06a,#ffd23f);transition:width .35s linear"></div></div>`;
@@ -2499,27 +2643,53 @@ function preMatch(cfg,next){
 }
 function startLive(cfg,cb){showOverlay(false);preMatch(cfg,()=>openLive(cfg,cb))}
 function quickSetup(){
- const cs=S?S.clubs:mkClubs();let h=0,a=1,dur=180,df=1;
+ /* v15 root fix: resolve teams by club id through MatchCore (the old
+    cs[+value] indexed by position, so choosing Zamalek could field
+    Ahly vs a reserve duplicate), dedupe duplicate names, forbid the
+    same club on both sides, and preview names+kits live. */
+ const MC=window.MatchCore;
+ const raw=S?S.clubs:mkClubs();
+ const cs=MC?MC.clubOptions(raw):raw;
+ const byName=n=>cs.find(c=>c.name===n);
+ let dur=180,df=1;
+ const defH=byName('الأهلي')||cs[0],defA=byName('الزمالك')||cs.find(c=>c!==defH)||cs[1];
  $('#nav').style.display=S?'block':'none';
+ const swatch=c=>{const pat=c.pat||0,sec=c.kit2||'#fff';
+  const bg=pat===5?`linear-gradient(180deg,${c.kit} 38%,${sec} 38%,${sec} 46%,${c.kit} 46%,${c.kit} 54%,${sec} 54%,${sec} 62%,${c.kit} 62%)`
+   :pat===1?`repeating-linear-gradient(90deg,${c.kit} 0 10px,${sec} 10px 20px)`
+   :pat===2?`repeating-linear-gradient(180deg,${c.kit} 0 10px,${sec} 10px 20px)`
+   :pat===6?`linear-gradient(180deg,${c.kit} 42%,${sec} 42%,${sec} 58%,${c.kit} 58%)`:c.kit;
+  return `<span style="display:inline-block;width:34px;height:26px;border-radius:5px;border:2px solid #ffffff55;background:${bg};vertical-align:-7px"></span>`};
  app.innerHTML=`<div class="card hero" style="text-align:center"><div style="font-size:44px">🎮</div><h2>مباراة سريعة</h2><div class="mut">تحكم كامل: ركض، تمرير، تسديد، تدخل. العب بالعصا واللمس أو الكيبورد (أسهم/WASD، مسافة=تسديد، J=تمرير، Shift=ركض)</div></div>
- <div class="card"><label>فريقك</label><select id="qh">${cs.map(c=>`<option value="${c.id}">${c.name} (${c.str})</option>`).join('')}</select>
- <label>الخصم</label><select id="qa">${cs.map(c=>`<option value="${c.id}" ${c.id===1?'selected':''}>${c.name} (${c.str})</option>`).join('')}</select>
+ <div class="card"><label>فريقك</label><select id="qh">${cs.map(c=>`<option value="${c.id}" ${defH&&c.id===defH.id?'selected':''}>${c.name} (${c.str})</option>`).join('')}</select>
+ <label>الخصم</label><select id="qa">${cs.map(c=>`<option value="${c.id}" ${defA&&c.id===defA.id?'selected':''}>${c.name} (${c.str})</option>`).join('')}</select>
+ <div id="qprev" style="display:flex;align-items:center;justify-content:center;gap:14px;margin:14px 0 4px;font-weight:900;font-size:17px;text-align:center"></div>
  <label>مدة المباراة</label><div class="chips" id="qd"><div class="chip" data-k="120">دقيقتان</div><div class="chip on" data-k="180">3 دقائق</div><div class="chip" data-k="300">5 دقائق</div></div>
  <label>الصعوبة</label><div class="chips" id="qf"><div class="chip" data-k="0.88">سهل</div><div class="chip on" data-k="1">متوسط</div><div class="chip" data-k="1.12">صعب</div></div>
  </div>${lookCard()}<button class="btn" id="qs">⚽ ابدأ المباراة</button><button class="btn dark" id="qb">رجوع</button>`;
  bindLook();
  const sel=(id,fn)=>$(id).onclick=e=>{const c=e.target.closest('.chip');if(!c)return;$(id).querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');fn(+c.dataset.k)};
  sel('#qd',v=>dur=v);sel('#qf',v=>df=v);
+ const paint=()=>{
+  const r=MC?MC.resolveMatchTeams(cs,$('#qh').value,$('#qa').value)
+           :{home:cs.find(c=>String(c.id)===$('#qh').value),away:cs.find(c=>String(c.id)===$('#qa').value)};
+  if(r.fixed)$('#qa').value=String(r.away.id); /* same club both sides: move opponent */
+  $('#qprev').innerHTML=`<span>${swatch(r.home)} ${r.home.name}</span><span style="color:var(--gold)">VS</span><span>${swatch(r.away)} ${r.away.name}</span>`;
+  return r};
+ $('#qh').onchange=paint;$('#qa').onchange=paint;paint();
  $('#qb').onclick=goHome;
- $('#qs').onclick=()=>{const H=cs[+$('#qh').value],A=cs[+$('#qa').value];if(H===A)return toast('اختر فريقين مختلفين');
-  startLive({homeName:H.name,homeKit:H.kit,homeStr:H.str,awayName:A.name,awayKit:A.kit,awayStr:A.str,dur,diff:df,career:false},r=>{
-   app.innerHTML=`<div class="card hero" style="text-align:center"><div class="mut">نهاية المباراة</div><div class="big" dir="ltr" style="margin:10px 0">${r.tg} - ${r.og}</div><h3>${H.name} ضد ${A.name}</h3><div class="${r.tg>r.og?'pos':r.tg<r.og?'neg':''}" style="margin-top:8px"><b>${r.tg>r.og?'فوز 🎉':r.tg<r.og?'خسارة':'تعادل'}</b></div></div><div class="card"><div class="mut" style="text-align:center">تسديدات ${r.stats.sh||0} • تمريرات ${r.stats.pa||0} • تدخلات ${r.stats.tk||0} • أخطاء ${r.stats.fouls||0}</div></div><button class="btn" id="again">مباراة أخرى</button><button class="btn dark" id="bk">القائمة</button>`;
+ $('#qs').onclick=()=>{const r=paint(),H=r.home,A=r.away;
+  if(!H||!A||H.name===A.name)return toast('اختر فريقين مختلفين');
+  startLive({homeName:H.name,homeKit:H.kit,homeKit2:H.kit2,homePat:H.pat,homeShorts:H.shorts,homeStr:H.str,homeId:H.id,
+   awayName:A.name,awayKit:A.kit,awayKit2:A.kit2,awayPat:A.pat,awayShorts:A.shorts,awayStr:A.str,awayId:A.id,
+   kitLocked:true,dur,diff:df,career:false},res=>{
+   app.innerHTML=`<div class="card hero" style="text-align:center"><div class="mut">نهاية المباراة</div><div class="big" dir="ltr" style="margin:10px 0">${res.tg} - ${res.og}</div><h3>${H.name} ضد ${A.name}</h3><div class="${res.tg>res.og?'pos':res.tg<res.og?'neg':''}" style="margin-top:8px"><b>${res.tg>res.og?'فوز 🎉':res.tg<res.og?'خسارة':'تعادل'}</b></div></div><div class="card"><div class="mut" style="text-align:center">تسديدات ${res.stats.sh||0} • تمريرات ${res.stats.pa||0} • تدخلات ${res.stats.tk||0} • تصديات حارس ${res.stats.saves||0} • أخطاء ${res.stats.fouls||0}</div></div><button class="btn" id="again">مباراة أخرى</button><button class="btn dark" id="bk">القائمة</button>`;
    $('#again').onclick=quickSetup;$('#bk').onclick=goHome})}}
 function playLiveCareer(){
  const fx=S.fixtures[S.week],opp=S.clubs[fx.opp],c=myClub();
  const starter=(me()+(S.form-50)/10+(S.energy-60)/12>=c.str-7)||S.bench>=3;
  const eff=cl(1-(100-S.energy)/400,.75,1);
- startLive({homeName:c.name,homeKit:c.kit,homeStr:c.str,awayName:opp.name,awayKit:opp.kit,awayStr:opp.str,dur:S.liveDur||180,diff:S.liveDiff||1,career:true,userSlot:SLOT[S.pos],attrs:S.a,pwsExtra:S.pws||[]},r=>{
+ startLive({homeName:c.name,homeKit:c.kit,homeStr:c.str,awayName:opp.name,awayKit:opp.kit,awayStr:opp.str,kitLocked:true,dur:S.liveDur||180,diff:S.liveDiff||1,career:true,userSlot:SLOT[S.pos],attrs:S.a,pwsExtra:S.pws||[]},r=>{
   const st=r.stats;const res=r.tg>r.og?'W':r.tg<r.og?'L':'D';
   let rt=6+st.g*1.1+st.a*.8+st.tk*.25+st.pc*.05-st.lost*.07+(st.sh&&!st.g?.05*st.sh:0)+(res==='W'?.5:res==='L'?-.4:0)+(['CB','RB','LB','GK'].includes(S.pos)&&r.og===0?.8:0);
   rt=cl(Math.round(rt*10)/10,3.5,10);
@@ -2933,35 +3103,36 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')window.close
 const _sl=setInterval(()=>{if(window.G3D&&G3D.ready){clearInterval(_sl);applySet()}},400);
 applySet();
 </script>
-<script src="crests.js?v=20261223-14"></script>
-<script src="ui2.js?v=20261223-14"></script>
-<script src="match-sound.js?v=20261223-14"></script>
-<script src="ui3.js?v=20261223-14"></script>
-<script src="pro-skills.js?v=20261223-14"></script>
-<script src="controls-v11.js?v=20261223-14"></script>
-<script src="ui4.js?v=20261223-14"></script>
-<script src="ui5.js?v=20261223-14"></script>
-<script src="ui6.js?v=20261223-14"></script>
-<script src="ui7.js?v=20261223-14"></script>
-<script src="ui8.js?v=20261223-14"></script>
-<script src="cine.js?v=20261223-14"></script>
-<script src="cp10.js?v=20261223-14"></script>
-<script src="cp11.js?v=20261223-14"></script>
-<script src="career-pro.js?v=20261223-14"></script>
-<script src="training-pro.js?v=20261223-14"></script>
-<script type="module" src="training-3d.js?v=20261223-14"></script>
-<script defer src="drills.js?v=20261223-14"></script>
-<script src="save-io.js?v=20261223-14"></script>
-<script src="commentary.js?v=20261223-14"></script>
-<script defer src="events.js?v=20261223-14"></script>
-<script type="module" src="g3d.js?v=20261223-14"></script>
-<script src="prematch.js?v=20261223-14"></script>
-<script type="module" src="locker.js?v=20261223-14"></script>
-<script type="module" src="vip.js?v=20261223-14"></script>
-<script src="life.js?v=20261223-14"></script>
-<script src="life-ui.js?v=20261223-14"></script>
-<script type="module" src="life-mode.js?v=20261223-14"></script>
-<script defer src="career-life-plus.js?v=20261223-14"></script>
+<script src="crests.js?v=20261224-15"></script>
+<script src="match-core.js?v=20261224-15"></script>
+<script src="ui2.js?v=20261224-15"></script>
+<script src="match-sound.js?v=20261224-15"></script>
+<script src="ui3.js?v=20261224-15"></script>
+<script src="pro-skills.js?v=20261224-15"></script>
+<script src="controls-v11.js?v=20261224-15"></script>
+<script src="ui4.js?v=20261224-15"></script>
+<script src="ui5.js?v=20261224-15"></script>
+<script src="ui6.js?v=20261224-15"></script>
+<script src="ui7.js?v=20261224-15"></script>
+<script src="ui8.js?v=20261224-15"></script>
+<script src="cine.js?v=20261224-15"></script>
+<script src="cp10.js?v=20261224-15"></script>
+<script src="cp11.js?v=20261224-15"></script>
+<script src="career-pro.js?v=20261224-15"></script>
+<script src="training-pro.js?v=20261224-15"></script>
+<script type="module" src="training-3d.js?v=20261224-15"></script>
+<script defer src="drills.js?v=20261224-15"></script>
+<script src="save-io.js?v=20261224-15"></script>
+<script src="commentary.js?v=20261224-15"></script>
+<script defer src="events.js?v=20261224-15"></script>
+<script type="module" src="g3d.js?v=20261224-15"></script>
+<script src="prematch.js?v=20261224-15"></script>
+<script type="module" src="locker.js?v=20261224-15"></script>
+<script type="module" src="vip.js?v=20261224-15"></script>
+<script src="life.js?v=20261224-15"></script>
+<script src="life-ui.js?v=20261224-15"></script>
+<script type="module" src="life-mode.js?v=20261224-15"></script>
+<script defer src="career-life-plus.js?v=20261224-15"></script>
 <style>
 #lifeOpen{position:fixed;left:10px;bottom:12px;z-index:60;background:rgba(11,18,32,.9);color:#f5c34d;border:1px solid rgba(245,195,77,.55);
  border-radius:12px;padding:8px 12px;font:800 12px system-ui;box-shadow:0 4px 14px #0007;backdrop-filter:blur(6px);cursor:pointer}
@@ -3021,11 +3192,13 @@ body.matchOn #el6Build{bottom:118px;left:8px;opacity:.9}
 #mh0,#mh1,#mh2{text-shadow:0 2px 8px #000c}
 #mo .mbtn, #mo button{backdrop-filter:blur(4px)}
 </style>
-<div id="el6Build">EL6 AAA • v2026.12.23-22</div>
+<div id="el6Build">EL6 AAA • v2026.12.24-15</div>
 <script>window.EL6_BUILD='2026.12.13-6';</script>
-<script src="audit-core.js?v=20261223-14"></script>
-<script src="audit-theme.js?v=20261223-14"></script>
-<script src="football-plus.js?v=20261223-14"></script>
-<script src="audio-v10.js?v=20261223-14"></script>
+<script src="career-truth.js?v=20261224-15"></script>
+<script src="audit-core.js?v=20261224-15"></script>
+<script src="audit-theme.js?v=20261224-15"></script>
+<script src="football-plus.js?v=20261224-15"></script>
+<script src="audio-v10.js?v=20261224-15"></script>
+<script src="hud-layout.js?v=20261224-15"></script>
 </body>
 </html>

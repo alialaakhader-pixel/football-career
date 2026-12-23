@@ -28,13 +28,13 @@ function kitTex(hex,av){
  x.putImageData(id,0,0);
  const t=new THREE.CanvasTexture(c);t.flipY=baseMap.flipY;t.colorSpace=baseMap.colorSpace;t.anisotropy=2;
  texCache[key]=t;return t}
-function makeQ(hex,av,num){
+function makeQ(hex,av,num,info){
  const o=SU.clone(G.qg.scene);
  const kit=new THREE.Color(hex),dark=kit.clone().multiplyScalar(.55);
  const SKN=['#f1c8a5','#d9a07a','#b9794f','#8a5a3a','#5e3b25'],HRS=['#1a1210','#2c1e14','#5a3a1e','#c9a24a','#8a2f1a'];const kN=(G._n=(G._n||0)+1);const skin=av?av.skin:SKN[(kN*7+(kN>>2))%5],hair=av?av.hair:HRS[(kN*3+(kN>>1))%5];
  const qStyle=(av&&av.style!=null)?Math.max(0,Math.min(6,Math.round(av.style))):HAIR_SEQ[kN%HAIR_SEQ.length];
  o.traverse(n=>{if(n.isMesh){n.frustumCulled=false;n.castShadow=QL>=1;if([2,4,9].includes(qStyle)&&(Array.isArray(n.material)?n.material:[n.material]).some(m=>m.name==='Hair'))n.visible=false;n.material=(Array.isArray(n.material)?n.material:[n.material]).map(m=>{m=m.clone();
-   if(m.name==='Shirt'){m.color.copy(kit);const KP=window.__KP;if(KP&&KP.pat>0&&normHex(KP.hex)===hex){const sec=new THREE.Color(KP.sec);const pt=KP.pat;m.onBeforeCompile=sh=>{sh.uniforms.kS={value:sec};sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vLP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvLP=position;');sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vLP;uniform vec3 kS;').replace('#include <color_fragment>','#include <color_fragment>\nfloat kk='+(pt===1?'step(.5,fract(vLP.x*4.2))':pt===2?'step(.5,fract(vLP.y*5.0))':'step(0.0,vLP.x+vLP.y*0.5-0.1)*step(vLP.x+vLP.y*0.5-0.1,0.14)')+';diffuseColor.rgb=mix(diffuseColor.rgb,kS,kk);')}}}else if(false){}else if(m.name==='Pants'){const L=kit.r*.3+kit.g*.59+kit.b*.11;m.color.set(L>.4?'#16203a':'#f4f4f4')}else if(m.name==='Belt')m.color.copy(dark);else if(m.name==='Skin')m.color.set(skin);else if(m.name==='Hair')m.color.set(hair);
+   if(m.name==='Shirt'){m.color.copy(kit);const KP=info?{pat:info.pat,sec:info.sec}:window.__KP;if(KP&&KP.pat>0&&(info||normHex(KP.hex)===hex)){const sec=new THREE.Color(KP.sec);const pt=KP.pat;m.onBeforeCompile=sh=>{sh.uniforms.kS={value:sec};sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vLP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvLP=position;');sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vLP;uniform vec3 kS;').replace('#include <color_fragment>','#include <color_fragment>\nfloat kk='+(pt===1?'step(.5,fract(vLP.x*4.2))':pt===2?'step(.5,fract(vLP.y*5.0))':pt===5?'(step(0.02,vLP.y)*step(vLP.y,0.10)+step(0.16,vLP.y)*step(vLP.y,0.24))':pt===6?'step(0.04,vLP.y)*step(vLP.y,0.20)':pt===4?'step(0.0,vLP.x)':'step(0.0,vLP.x+vLP.y*0.5-0.1)*step(vLP.x+vLP.y*0.5-0.1,0.14)')+';diffuseColor.rgb=mix(diffuseColor.rgb,kS,kk);')}}}else if(false){}else if(m.name==='Pants'){const L=kit.r*.3+kit.g*.59+kit.b*.11;m.color.set(info&&info.shorts?info.shorts:(L>.4?'#16203a':'#f4f4f4'))}else if(m.name==='Belt')m.color.copy(dark);else if(m.name==='Skin')m.color.set(skin);else if(m.name==='Hair')m.color.set(hair);
    m.roughness=m.name==='Skin'?.55:.85;m.metalness=0;return m});if(n.material.length===1)n.material=n.material[0]}});
  const bb=new THREE.Box3().setFromObject(o);const hgt=bb.max.y-bb.min.y||1.8;const s=2.254/hgt;const vb=av?av.b:.86+((kN*13)%7)/70,vh=av?av.h:1.02+((kN*11)%8)/80;o.scale.set(s*vb,s*vh,s*vb);
  o.updateMatrixWorld(true);
@@ -60,7 +60,7 @@ function makeQ(hex,av,num){
   })}catch(e){console.warn('kit parts',e)}
  const g=new THREE.Group();g.add(o);
  const mixer=new THREE.AnimationMixer(o);const A={};
- ['Idle','Walk','Run','Victory','Defeat','Roll','RecieveHit'].forEach(n=>{const cl=G.qg.animations.find(a=>a.name===n);if(cl){A[n]=mixer.clipAction(cl);A[n].play();A[n].setEffectiveWeight(n==='Idle'?1:0)}});
+ ['Idle','Walk','Run','Victory','Defeat','Roll','RecieveHit','GkDiveL','GkDiveR','Tackle','Jump','Header'].forEach(n=>{const cl=G.qg.animations.find(a=>a.name===n);if(cl){A[n]=mixer.clipAction(cl);A[n].play();A[n].setEffectiveWeight(n==='Idle'?1:0)}});
  // Some lightweight player models do not include football-specific clips.
  // Build procedural kick/pass/skill clips so actions never silently disappear.
  const bones={};o.traverse(n=>{if(n.isBone)bones[n.name]=n});
@@ -74,13 +74,25 @@ function makeQ(hex,av,num){
  const sh=new THREE.Mesh(new THREE.CircleGeometry(1.5,16),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.35,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.03;g.add(sh);
   return{g,mixer,A,q:true,rleg,hex,ang:0,run:A.Run,walk:A.Walk,la:null,ra:null,hairStyle:HAIR_STYLES[qStyle]}}
 const QV=new THREE.Vector3();const BAX=new THREE.Vector3(1,0,0);
-function qAnim(c,p,sp,dt){const A=c.A;let w={Idle:0,Walk:0,Jog:0,Run:0,Sprint:0,Victory:0,Roll:0,Defeat:0,RecieveHit:0,Kick:0,Pass:0,Skill:0,Tackle:0,Header:0,Throw:0,Jump:0,Dance:0,Bicycle:0};
+function qAnim(c,p,sp,dt){const A=c.A;let w={Idle:0,Walk:0,Jog:0,Run:0,Sprint:0,Victory:0,Roll:0,Defeat:0,RecieveHit:0,GkDiveL:0,GkDiveR:0,Kick:0,Pass:0,Skill:0,Tackle:0,Header:0,Throw:0,Jump:0,Dance:0,Bicycle:0};
  const ov=(n,t0,ts,du)=>{const a=A[n];if(!a)return;c.ov=n;c.ovT=du;a.reset();a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;a.time=t0;a.timeScale=ts;a.play()};
  if(p.skT>0&&!c.skOn)ov('Skill',0,1.5,p.skDur||.55);c.skOn=p.skT>0;
  if(p.kk>.25&&!c.kkOn){if(p.kd===2)ov('Pass',0,1.45,.8);else ov('Kick',0,1.55,.85)}c.kkOn=p.kk>.05;
  if(c.ovT>0){c.ovT-=dt}
- const down=false&&p.lunge>0&&!!p.slide;/*v21: Roll/slide clip disabled - pose never read as a slide*/if(down&&!c.downOn&&A.Roll){A.Roll.reset();A.Roll.setLoop(THREE.LoopOnce,1);A.Roll.clampWhenFinished=true;A.Roll.timeScale=1.35;A.Roll.play()}c.downOn=down;
- if(p.cel>0)w.Victory=1;else if(c.ovT>0&&!(p.sad>0||p.hit>0))w[c.ov]=1;else if(p.sad>0&&A.Defeat)w.Defeat=1;else if(p.hit>0&&A.RecieveHit)w.RecieveHit=1;else{/* gait bands matched to engine speeds (u/s): walk ~19, jog ~38, run ~62, sprint ~88.
+ /* v15 fall/slide/dive: Roll was disabled outright (`false &&`), so a
+    slide tackle, a keeper dive and a knocked-down player all played as
+    standing runs — the external slide_cc0 clip loaded but never played.
+    Now MatchCore.fallClipFor picks hit-fall > GK dive > slide, played as
+    a one-shot from frame 0 (RecieveHit used to loop from a random time
+    for only .35s, so the fall never read). */
+ const has={};for(const k in A)has[k]=!!A[k];
+ const fall=window.MatchCore?MatchCore.fallClipFor(p,has)
+   :(p.hit>0&&A.RecieveHit?'RecieveHit':(p.lunge>0&&p.slide&&A.Roll?'Roll':null));
+ if(fall&&fall!==c._fallClip){const a=A[fall];const want=fall==='RecieveHit'?.85:Math.max(.4,p.lunge||p.gkDiveT||.5);
+  a.reset();a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;
+  a.timeScale=Math.max(.6,Math.min(2.2,(a.getClip().duration||want)/want));a.play();c._fallClip=fall}
+ if(!fall)c._fallClip=null;
+ if(p.cel>0)w.Victory=1;else if(fall)w[fall]=1;else if(c.ovT>0&&!(p.sad>0))w[c.ov]=1;else if(p.sad>0&&A.Defeat)w.Defeat=1;else{/* gait bands matched to engine speeds (u/s): walk ~19, jog ~38, run ~62, sprint ~88.
    The old bands left a sprinting player mostly in Jog and never used the Sprint clip at all. */
   const band=(a,b)=>cl2((sp-a)/(b-a),0,1);
   if(sp<=9)w.Idle=1;
@@ -97,7 +109,7 @@ function qAnim(c,p,sp,dt){const A=c.A;let w={Idle:0,Walk:0,Jog:0,Run:0,Sprint:0,
  A.Idle&&(A.Idle.timeScale=.32);A.Defeat&&(A.Defeat.timeScale=.22);A.Walk&&(A.Walk.timeScale=cl2(sp/15,.8,1.55));A.Jog&&(A.Jog.timeScale=cl2(sp/31,.85,1.5));
  A.Run&&(A.Run.timeScale=cl2(sp/62,.8,1.35));A.Sprint&&(A.Sprint.timeScale=cl2(sp/62,.9,1.45));
  if(A.Roll)A.Roll.timeScale=1.45;
- c.mixer.update(dt);if(c.fbones&&c.fbones.length){c.g.updateMatrixWorld(true);let by=1e9;const v=QV;c.fbones.forEach(b=>{b.getWorldPosition(v);c.g.worldToLocal(v);if(v.y<by)by=v.y});const sole=by+G.rpK*c.sc;if(isFinite(sole)){const lo=(c.A&&c.A.Roll&&c.A.Roll.getEffectiveWeight()>.5)?-.95:-.3;const ty=cl2(c.o.position.y-sole,(c.baseY||0)+lo,(c.baseY||0)+.3);c.o.position.y+=(ty-c.o.position.y)*Math.min(1,dt*14)}}}
+ c.mixer.update(dt);if(c.fbones&&c.fbones.length){c.g.updateMatrixWorld(true);let by=1e9;const v=QV;c.fbones.forEach(b=>{b.getWorldPosition(v);c.g.worldToLocal(v);if(v.y<by)by=v.y});const sole=by+G.rpK*c.sc;if(isFinite(sole)){const lo=(c.A&&((c.A.Roll&&c.A.Roll.getEffectiveWeight()>.5)||(c.A.RecieveHit&&c.A.RecieveHit.getEffectiveWeight()>.5)||(c.A.GkDiveL&&c.A.GkDiveL.getEffectiveWeight()>.5)||(c.A.GkDiveR&&c.A.GkDiveR.getEffectiveWeight()>.5)))?-.95:-.3;const ty=cl2(c.o.position.y-sole,(c.baseY||0)+lo,(c.baseY||0)+.3);c.o.position.y+=(ty-c.o.position.y)*Math.min(1,dt*14)}}}
 
 /* ROOT FIX (black match): this file was reverted over the v13 live site, but
    assets/p/clips.json on live is the v10+ set (33 gf_/ua_/av_ clips) — the old
@@ -247,18 +259,21 @@ function styleHairMesh(mesh,style){
  p.needsUpdate=true;g.computeVertexNormals();mesh.geometry=g;mesh.visible=style!==2;u.__legendHairStyle=style;
 }
 const _kitTexC={};
-function kitTexture(hex,geo){
- if(_kitTexC[hex])return _kitTexC[hex];
+function kitTexture(hex,geo,info){
+ const _ck=hex+'|'+(info?info.sec+'|'+info.pat:'');
+ if(_kitTexC[_ck])return _kitTexC[_ck];
  const c=document.createElement('canvas');c.width=256;c.height=256;const x=c.getContext('2d');
  const base=new THREE.Color(hex),dark=base.clone().multiplyScalar(.62),lite=base.clone().lerp(new THREE.Color(1,1,1),.35);
  const css=col=>'#'+col.getHexString();
  x.fillStyle=css(base);x.fillRect(0,0,256,256);
- const _pat=window.kitPatternFor?window.kitPatternFor(hex):0;
- const _sec=window.kitSecondaryFor?new THREE.Color(window.kitSecondaryFor(hex)):new THREE.Color('#ffffff');
+ const _pat=info?info.pat:(window.kitPatternFor?window.kitPatternFor(hex):0);
+ const _sec=info?new THREE.Color(info.sec):(window.kitSecondaryFor?new THREE.Color(window.kitSecondaryFor(hex)):new THREE.Color('#ffffff'));
  if(_pat===1){x.fillStyle=css(_sec);for(let i=0;i<8;i+=2)x.fillRect(i*32,0,32,256)}
  else if(_pat===2){x.fillStyle=css(_sec);for(let i=0;i<8;i+=2)x.fillRect(0,i*32,256,32)}
  else if(_pat===3){x.save();x.translate(128,128);x.rotate(-Math.PI/4);x.fillStyle=css(_sec);x.fillRect(-220,-26,440,52);x.restore()}
  else if(_pat===4){x.fillStyle=css(_sec);x.fillRect(0,0,128,256)}
+ else if(_pat===5){x.fillStyle=css(_sec);x.fillRect(0,96,256,20);x.fillRect(0,136,256,20)}/* Zamalek: two red chest stripes */
+ else if(_pat===6){x.fillStyle=css(_sec);x.fillRect(0,108,256,40)}
  else {for(let i=0;i<8;i++){x.fillStyle=i%2?css(dark):css(lite);x.globalAlpha=i%2?.34:.16;x.fillRect(i*32,0,32,256)}}
  const vg=x.createLinearGradient(0,0,0,256);vg.addColorStop(0,'rgba(255,255,255,.08)');vg.addColorStop(.55,'rgba(255,255,255,0)');vg.addColorStop(1,'rgba(0,0,0,.10)');x.fillStyle=vg;x.fillRect(0,0,256,256);
  x.globalAlpha=.03;for(let i=0;i<700;i++){x.fillStyle=Math.random()<.5?'#000':'#fff';x.fillRect(Math.random()*256,Math.random()*256,1.1,1.1)}x.globalAlpha=1;
@@ -276,7 +291,7 @@ function kitTexture(hex,geo){
    x.globalAlpha=1;
   }
  }catch(e){}
- const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;_kitTexC[hex]=t;return t}
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;_kitTexC[_ck]=t;return t}
 let _shadowTex=null;
 function blobShadow(r,op){
  if(!_shadowTex){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
@@ -395,7 +410,7 @@ function faceTex(base,seed,skinHex,hairHex,beard){
  _faceC[key]=tx;return tx;
 }
 
-function makeR(hex,av,num){
+function makeR(hex,av,num,info){
  const o=SU.clone(G.rp.scene);const kit=new THREE.Color(hex);const L=kit.r*.3+kit.g*.59+kit.b*.11;
  const kN=(G._n=(G._n||0)+1);const boot=['#151515','#f2f2f2','#ff5a1f','#19c3ff','#c6ff3d','#ff2e88','#ffd21a','#7a2bff'][(kN*3)%8];
  const flat=(c,r)=>new THREE.MeshStandardMaterial({color:c,roughness:r||.8,metalness:0});
@@ -422,7 +437,7 @@ function makeR(hex,av,num){
  const hst=(av&&av.style!=null)?Math.max(0,Math.min(6,Math.round(av.style))):HAIR_SEQ[kN%HAIR_SEQ.length];
  const beard=av?!!av.beard:(kN*7)%5<2;let hairMesh=null;
  o.traverse(n=>{if(!n.isMesh)return;n.frustumCulled=false;n.castShadow=QL>=1;const RN={Object_8:'Body',Object_10:'Lash',Object_12:'Hair',Object_14:'Shirt',Object_16:'Shoes',Object_18:'Shorts',Object_20:'Socks'};const own=RN[n.name]||n.name;
-  if(/Shirt/.test(own)){n.material=flat(0xffffff,.72);n.material.map=kitTexture(hex,n.geometry);
+  if(/Shirt/.test(own)){n.material=flat(0xffffff,.72);n.material.map=kitTexture(hex,n.geometry,info);
    /* collar: a ring built from the shirt's own neck opening, in the model's local space
       so it sits exactly on the neckline and turns with the body */
    try{const pa=n.geometry.attributes.position;let maxY=-9;
@@ -450,7 +465,7 @@ function makeR(hex,av,num){
      ptR.rotation.x=-1.30;ptR.rotation.z=.55;
      ptR.position.set(vC.x+R*.42,vC.y-CH*.45,vC.z+R*.62);ptR.castShadow=false;o.add(ptR)}
    }catch(e){}
-  }else if(/Shorts/.test(own))n.material=flat(L>.62?'#16203a':new THREE.Color(hex).multiplyScalar(.78).getHex(),.85);else if(/Socks/.test(own)){n.material=flat(hex,.85)}else if(/Shoes/.test(own)){n.material=flat(boot,.28);n.material.emissive=new THREE.Color(boot).multiplyScalar(.34)}
+  }else if(/Shorts/.test(own))n.material=flat(info&&info.shorts?info.shorts:(L>.62?'#16203a':new THREE.Color(hex).multiplyScalar(.78).getHex()),.85);else if(/Socks/.test(own)){n.material=flat(hex,.85)}else if(/Shoes/.test(own)){n.material=flat(boot,.28);n.material.emissive=new THREE.Color(boot).multiplyScalar(.34)}
   else{n.material=n.material.clone();if(/Body/.test(own)){n.material.color.copy(tone).lerp(new THREE.Color(1,1,1),.10);n.material.roughness=.58;try{const om=n.material.map,bm=om&&om.image;if(bm&&bm.width&&bm.width>8){const ft=faceTex(bm,(kN*37+(num||0)*11)%997,skinHex,hcol,beard);ft.flipY=om.flipY;ft.wrapS=om.wrapS;ft.wrapT=om.wrapT;ft.offset.copy(om.offset);ft.repeat.copy(om.repeat);n.material.map=ft;n.material.needsUpdate=true}}catch(e){console.warn('face',e)}}if(/Lash/.test(own)){n.material.color.set(hcol).multiplyScalar(.45)}if(/Hair/.test(own)){hairMesh=n;n.material.color.set(hcol);n.material.roughness=.92;n.visible=hst<2;if(hst<2)styleHairMesh(n,hst)}}});
  if(G.rpFoot===undefined&&G.rp.clips.Run){const tm=new THREE.AnimationMixer(o);const R=tm.clipAction(G.rp.clips.Run);R.play();o.position.set(0,0,0);o.scale.set(1,1,1);o.updateMatrixWorld(true);const v=new THREE.Vector3();let sum=0,cnt=0,lo=1e9,ksum=0;const sk=[];const fb=[];o.traverse(n=>{if(n.isBone&&/(Left|Right)(Foot|ToeBase)_/.test(n.name))fb.push(n)});o.traverse(n=>{if(n.isSkinnedMesh&&n.name==='Object_16')sk.push(n)});
   const d=G.rp.clips.Run.duration;for(let i=0;i<8;i++){tm.setTime(d*i/8);o.updateMatrixWorld(true);let mn=1e9;sk.forEach(n=>{n.skeleton.update();const pa=n.geometry.attributes.position;for(let k=0;k<pa.count;k+=2){n.getVertexPosition(k,v);v.applyMatrix4(n.matrixWorld);if(v.y<mn)mn=v.y}});let by=1e9;fb.forEach(b=>{b.getWorldPosition(v);by=Math.min(by,v.y)});if(mn<1e8){ksum+=mn-by;sum+=mn;cnt++;lo=Math.min(lo,mn);G._fr=(G._fr||[]);G._fr.push(+mn.toFixed(3))}}
@@ -474,7 +489,7 @@ function makeR(hex,av,num){
  try{attachHair(o,hst,false,hcol,hairMesh)}catch(e){console.warn('hair',e)}
  const g=new THREE.Group();g.add(o);
  const mixer=new THREE.AnimationMixer(o);const A={};
- for(const k in G.rp.clips){const a=mixer.clipAction(G.rp.clips[k]);a.play();a.setEffectiveWeight(k==='Idle'?1:0);if(/^(Idle|Victory|Defeat)$/.test(k))a.setLoop(THREE.LoopPingPong,Infinity);if(/^(Idle|Walk|Jog|Run|Defeat|RecieveHit)$/.test(k)){const d=G.rp.clips[k].duration||1;a.time=Math.random()*d}A[k]=a}
+ for(const k in G.rp.clips){const a=mixer.clipAction(G.rp.clips[k]);a.play();a.setEffectiveWeight(k==='Idle'?1:0);if(/^(Idle|Victory|Defeat)$/.test(k))a.setLoop(THREE.LoopPingPong,Infinity);if(/^(Roll|RecieveHit|GkDiveL|GkDiveR|Kick|Kick2|Pass|Skill|Header|Jump|Bicycle|Trap|Volley)$/.test(k)){a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true}if(/^(Idle|Walk|Jog|Run|Defeat)$/.test(k)){const d=G.rp.clips[k].duration||1;a.time=Math.random()*d}A[k]=a}
  if(!A.Tackle){try{
   const FB=nm=>{let r=null;o.traverse(x=>{if(!r&&x.isBone&&x.name.indexOf(nm)>=0)r=x});return r};
   const tq=(b,seq)=>{const times=[0,.1,.24,.42,.55];const v=[];seq.forEach(([x,z])=>{const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(x,0,z||0));v.push(q.x,q.y,q.z,q.w)});return new THREE.QuaternionKeyframeTrack(b.name+'.quaternion',times,v)};
@@ -493,9 +508,9 @@ function makeR(hex,av,num){
 
  const fbones=[];o.traverse(n=>{if(n.isBone&&/(Left|Right)(Foot|ToeBase)_/.test(n.name))fbones.push(n)});
  return{g,o,fbones,sc:s*vh,baseY:o.position.y,mixer,A,q:true,rleg,hex,ang:0,run:A.Run,walk:A.Walk,la:null,ra:null,hairStyle:HAIR_STYLES[hst],beard}}
-function makeChar(hex,av,num){
- if(G.rp)return makeR(hex,av,num);
- if(G.qg)return makeQ(hex,av,num);
+function makeChar(hex,av,num,info){
+ if(G.rp)return makeR(hex,av,num,info);
+ if(G.qg)return makeQ(hex,av,num,info);
  const o=SU.clone(gltf.scene);
  o.traverse(n=>{if(n.isMesh){n.material=n.material.clone();const kt=kitTex(hex,av);n.material.map=kt;n.material.emissiveMap=kt;n.material.emissiveIntensity=.55;n.material.needsUpdate=true;n.frustumCulled=false}});
  const s=2.65*1.15/1.8;o.scale.set(s*(av?av.b:1),s*(av?av.h:1),s*(av?av.b:1));
@@ -956,7 +971,10 @@ G.setup=function(M){
  const av=window.AVATAR&&window.AVATAR.on?window.AVATAR:null;
  const ai=M.cfg.career?M.cfg.userSlot:(M.cfg.formH?M.cfg.formH.findIndex(f=>f[0]==='FW'):-1);
  const SQ=[2,3,4,5,6,8,10,7,9,11,12,14,15,16,17,18,19,20,21,22,23];const tc=[0,0];
- M.P.forEach((p,i)=>{const hex=p.gk?(p.t?'#ff9a1f':'#8a6cff'):(p.t?M.cfg.awayKit:M.cfg.homeKit);const mine=av&&i===ai&&p.t===0;const sq=p.gk?1:SQ[Math.min(tc[p.t]++,SQ.length-1)]||9;const c=makeChar(normHex(hex),mine?av:null,mine&&av.num?av.num:sq);if(mine&&(av.name||av.num)){c.g.add(labelSprite(av.name,av.num))}scene.add(c.g);pl.push(c)});
+ const kitInfoOf=(name,kit,kit2,pat,shorts)=>window.MatchCore&&name&&MatchCore.kitInfoFor(name,kit).known?MatchCore.kitInfoFor(name,kit):{pri:kit,sec:kit2||'#ffffff',pat:pat||0,shorts:shorts||'#16203a'};
+ const teamKit=[kitInfoOf(M.cfg.homeName,M.cfg.homeKit,M.cfg.homeKit2,M.cfg.homePat,M.cfg.homeShorts),
+                kitInfoOf(M.cfg.awayName,M.cfg.awayKit,M.cfg.awayKit2,M.cfg.awayPat,M.cfg.awayShorts)];
+ M.P.forEach((p,i)=>{const hex=p.gk?(p.t?'#ffe600':'#20242c'):teamKit[p.t].pri;const mine=av&&i===ai&&p.t===0;const sq=p.gk?1:SQ[Math.min(tc[p.t]++,SQ.length-1)]||9;const c=makeChar(normHex(hex),mine?av:null,mine&&av.num?av.num:sq,p.gk?{pri:hex,sec:p.t?'#141414':'#c6ff3d',pat:6,shorts:'#141414'}:teamKit[p.t]);if(mine&&(av.name||av.num)){c.g.add(labelSprite(av.name,av.num))}scene.add(c.g);pl.push(c)});
  curKey=M;camPos.set(32,28,PH*SC*.7);try{stadiumDecor()}catch(e){}}
 function normHex(h){const c=new THREE.Color();try{c.set(h)}catch(e){c.set('#d33')}return '#'+c.getHexString()}
 function resize(){const w=cvs.clientWidth||360,h=cvs.clientHeight||600;const k=w+'x'+h;if(curSize!==k){curSize=k;renderer.setSize(w,h,false);if(composer)composer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}}
