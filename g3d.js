@@ -379,14 +379,9 @@ function makeR(hex,av,num){
   else if(/Spine1_\d+$/.test(nm))n.scale.setScalar(1+(TORL-1)*0.7);
   else if(/Head_\d+$/.test(nm))n.scale.setScalar(HEADS);
   else if(/(Left|Right)Shoulder_\d+$/.test(nm))n.scale.setScalar(1+(kN%5)*0.012)});
- /* the mesh has no finger bones: fingers are thin splayed sticks. Shrink the hand and
-    fill the palm so it reads as a closed hand at gameplay distance */
- o.traverse(n=>{if(!n.isBone||!/Hand/.test(n.name))return;
-  n.scale.setScalar(.60);n.updateMatrixWorld(true);
-  const ws=new THREE.Vector3();n.getWorldScale(ws);
-  const rr=.046/Math.max(1e-4,Math.abs(ws.x));
-  const fm2=new THREE.Mesh(new THREE.SphereGeometry(rr,10,8),new THREE.MeshStandardMaterial({color:tone.clone().multiplyScalar(.97),roughness:.62}));
-  fm2.position.set(0,rr*.55,0);fm2.castShadow=false;n.add(fm2)});
+ /* the mesh has no finger bones and its fingers are thin splayed sticks: keep the hand
+    small so the splay stays out of the gameplay read (no add-on geometry) */
+ o.traverse(n=>{if(!n.isBone||!/Hand/.test(n.name))return;n.scale.setScalar(.70)});
  const hst=(av&&av.style!=null)?Math.max(0,Math.min(6,Math.round(av.style))):HAIR_SEQ[kN%HAIR_SEQ.length];
  const beard=av?!!av.beard:(kN*7)%5<2;let hairMesh=null;
  o.traverse(n=>{if(!n.isMesh)return;n.frustumCulled=false;n.castShadow=QL>=1;const RN={Object_8:'Body',Object_10:'Lash',Object_12:'Hair',Object_14:'Shirt',Object_16:'Shoes',Object_18:'Shorts',Object_20:'Socks'};const own=RN[n.name]||n.name;
