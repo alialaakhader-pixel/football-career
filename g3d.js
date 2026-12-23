@@ -79,7 +79,7 @@ function qAnim(c,p,sp,dt){const A=c.A;let w={Idle:0,Walk:0,Jog:0,Run:0,Sprint:0,
  if(p.skT>0&&!c.skOn)ov('Skill',0,1.5,p.skDur||.55);c.skOn=p.skT>0;
  if(p.kk>.25&&!c.kkOn){if(p.kd===2)ov('Pass',0,1.45,.8);else ov('Kick',0,1.55,.85)}c.kkOn=p.kk>.05;
  if(c.ovT>0){c.ovT-=dt}
- const down=p.lunge>0&&!!p.slide;if(down&&!c.downOn&&A.Roll){A.Roll.reset();A.Roll.setLoop(THREE.LoopOnce,1);A.Roll.clampWhenFinished=true;A.Roll.timeScale=1.35;A.Roll.play()}c.downOn=down;
+ const down=false&&p.lunge>0&&!!p.slide;/*v21: Roll/slide clip disabled - pose never read as a slide*/if(down&&!c.downOn&&A.Roll){A.Roll.reset();A.Roll.setLoop(THREE.LoopOnce,1);A.Roll.clampWhenFinished=true;A.Roll.timeScale=1.35;A.Roll.play()}c.downOn=down;
  if(p.cel>0)w.Victory=1;else if(c.ovT>0&&!(p.sad>0||p.hit>0))w[c.ov]=1;else if(p.sad>0&&A.Defeat)w.Defeat=1;else if(p.hit>0&&A.RecieveHit)w.RecieveHit=1;else{/* gait bands matched to engine speeds (u/s): walk ~19, jog ~38, run ~62, sprint ~88.
    The old bands left a sprinting player mostly in Jog and never used the Sprint clip at all. */
   const band=(a,b)=>cl2((sp-a)/(b-a),0,1);
