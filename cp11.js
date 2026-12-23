@@ -168,12 +168,12 @@ function start(opts){
   const wallL2=new THREE.PointLight(0xdfe9ff,1.1,5);wallL2.position.set(-1.9,2.0,1.5);scene.add(wallL2);
   const L=new G.GLTFLoader();L.setMeshoptDecoder(MK.MeshoptDecoder);
   L.setKTX2Loader(new KX.KTX2Loader().setTranscoderPath('lib/addons/libs/basis/').detectSupport(renderer));
-  if(!window.__roomSuitAssets)window.__roomSuitAssets=(async()=>({
-    room:await new Promise((res,rej)=>L.load('assets/rooms/meeting.glb',res,undefined,rej)),
-    suit:await new Promise((res,rej)=>L.load('assets/chars/suit_real.glb',res,undefined,rej))
-  }))().catch(e=>{window.__roomSuitAssets=null;throw e});
+  if(!window.__roomSuitAssets)window.__roomSuitAssets=(async()=>{const[room,suit]=await Promise.all([
+    new Promise((res,rej)=>L.load('assets/rooms/meeting.glb',res,undefined,rej)),
+    new Promise((res,rej)=>L.load('assets/chars/suit_real.glb',res,undefined,rej))]);
+    return{room,suit}})().catch(e=>{window.__roomSuitAssets=null;throw e});
   __pcAssets=window.__roomSuitAssets; /* v10: shared with ui7 negotiation */
-   const __assets=await Promise.race([__pcAssets,new Promise((_,rej)=>setTimeout(()=>rej(new Error('assets timeout')),12000))]); /* v13: أصول معلّقة = مؤتمر لا يبدأ */
+   const __assets=await Promise.race([__pcAssets,new Promise((_,rej)=>setTimeout(()=>{window.__roomSuitAssets=null;rej(new Error('assets timeout'))},8000))]); /* v14-career: مهلة أقصر + مسح الكاش المعلّق، والنسخة الخفيفة تبدأ */
   if(closed){try{renderer.dispose();renderer.forceContextLoss()}catch(e){}return}
   const room=__assets.room;
   const ro=SU.clone(room.scene);const rb=new THREE.Box3().setFromObject(ro);ro.position.y-=rb.min.y;scene.add(ro);
@@ -476,7 +476,11 @@ function start(opts){
    if(_answered)return;_answered=true; /* v10: double-tap skipped a question */
    const a=q.a[+b.dataset.i][1]||{};
    ['xp','media','fans','board','morale'].forEach(k=>{if(a[k])tot[k]+=a[k]});
-   idx++;shot++;shotT=0;ask();
+   idx++;shot++;shotT=0;
+   const eff=[['خبرة',a.xp],['إعلام',a.media],['جماهير',a.fans],['إدارة',a.board],['معنويات',a.morale]]
+    .filter(x=>x[1]).map(x=>x[0]+' '+(x[1]>=0?'+':'')+x[1]).join(' • ');
+   if(eff&&typeof toast==='function')toast('🎙️ رد فعل الصحافة: '+eff);
+   ask();
   });
  }
  let _summarized=false;

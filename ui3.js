@@ -40,7 +40,10 @@ function applyLeague(k){
   const nm=CLUBNAMES[i];
   if(nm){c.name=nm;c.kit=KITS[i];if(c.tier===2)c.str=ovrOfName(c.name);return}
   if(!c.name){const ex=(window.CLUBEXTRA||[])[i-24];if(ex){c.name=ex;if(!c.kit)c.kit=col(ex);if(c.tier===2)c.str=ovrOfName(ex)}}
- })}}
+ });
+ /* v14-career: إعادة التسمية كانت تسيب نسخ مكررة (أسوان في درجتين) بتقييمات مختلفة */
+ if(typeof dedupeClubs==='function')dedupeClubs(S.clubs,S.club);
+}}
 if(S){S.league=S.league||'eg';applyLeague(S.league)}else applyLeague('eg');
 
 Object.assign(POS,{
@@ -76,10 +79,7 @@ const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450">
 <path d="M-30,-26 q-30,2 -22,24 q6,16 28,14 M30,-26 q30,2 22,24 q-6,16 -28,14" fill="none" stroke="url(#gold)" stroke-width="7"/>
 <rect x="-6" y="24" width="12" height="20" fill="url(#gold)"/><rect x="-24" y="44" width="48" height="9" rx="3" fill="url(#gold)"/>
 <path d="M0,-24 l4,9 10,1 -7,7 2,10 -9,-5 -9,5 2,-10 -7,-7 10,-1z" fill="#07122e"/></g>
-<g transform="translate(548,318)" stroke="#04101f" stroke-width="15" stroke-linecap="round" fill="none">
-<path d="M0,-58 L-38,-104 M0,-58 L40,-108"/><path d="M0,-66 L0,-8"/><path d="M0,-8 L-30,58 M0,-8 L34,52"/></g>
-<g transform="translate(548,318)"><circle cx="0" cy="-86" r="17" fill="#04101f"/>
-<path d="M-17,-70 h34 l6,58 h-46z" fill="#0d6b38"/><rect x="-17" y="-70" width="34" height="8" fill="url(#gold)"/></g>
+<g transform="translate(548,252) scale(1.12) translate(-50,0)"><path d="M30 40 L15 68 L21 73 L32 54 Z" fill="#c98a63"/><path d="M70 40 L85 68 L79 73 L68 54 Z" fill="#c98a63"/><path d="M31 34 L17 52 L25 58 L33 47 Z" fill="#0d6b38"/><path d="M69 34 L83 52 L75 58 L67 47 Z" fill="#0d6b38"/><path d="M32 96 L45 96 L44 119 L33 119 Z" fill="#c98a63"/><path d="M55 96 L68 96 L67 119 L56 119 Z" fill="#c98a63"/><path d="M33 117 L44 117 L44 131 L33 131 Z" fill="#0d6b38"/><path d="M56 117 L67 117 L67 131 L56 131 Z" fill="#0d6b38"/><path d="M31 131 L45 131 L47 138 L29 138 Z" fill="#10151c"/><path d="M55 131 L69 131 L71 138 L53 138 Z" fill="#10151c"/><path d="M27 76 L73 76 L71 99 L55 99 L50 87 L45 99 L29 99 Z" fill="#141c2e"/><path d="M30 31 Q50 25 70 31 L74 79 L26 79 Z" fill="#0d6b38"/><path d="M26 62 L74 62 L74 70 L26 70 Z" fill="#ffd23f" opacity=".85"/><path d="M42 28 L50 38 L58 28 L54 26 L50 31 L46 26 Z" fill="#ffd23f"/><text x="50" y="58" text-anchor="middle" font-size="21" font-weight="900" fill="#ffffff">6</text><rect x="45" y="22" width="10" height="8" fill="#c98a63"/><circle cx="50" cy="15" r="11" fill="#c98a63"/><path d="M39 14 Q40 3 50 3 Q61 3 61 14 Q56 8 50 8 Q44 8 39 14 Z" fill="#1c1410"/></g>
 <g transform="translate(636,386)"><circle r="27" fill="#ffffff"/><polygon points="0,-11 10,-4 6,9 -6,9 -10,-4" fill="#07122e"/>
 <path d="M0,-11 V-26 M10,-4 L24,-12 M6,9 L16,22 M-6,9 L-16,22 M-10,-4 L-25,-10" stroke="#07122e" stroke-width="3"/></g>
 </svg>`;
@@ -221,6 +221,20 @@ button:focus-visible,.li:focus-visible,.cc:focus-visible{outline:2px solid #ffb8
 #ckshape{background:linear-gradient(160deg,rgba(10,28,68,.92),rgba(4,42,24,.94)),var(--fc3) center/cover no-repeat!important;border-color:rgba(255,184,0,.45)!important}
 #ckpv{background:linear-gradient(180deg,rgba(5,22,44,.35),rgba(3,26,16,.72)),var(--fc3) center/cover no-repeat!important}
 @media(max-height:540px){.mn,.cr{padding:8px 10px;border-radius:16px}}
+.mcard .mfig{position:absolute;left:6px;bottom:0;height:min(238px,92%);z-index:1;pointer-events:none;filter:drop-shadow(0 10px 18px rgba(0,0,0,.55))}
+.mcard .mfig svg{display:block;height:100%;width:auto}
+.mcard>*:not(.mfig){position:relative;z-index:2}
+.mcard:after{font-size:64px;left:14px;top:10px}
+@media (orientation:landscape) and (max-height:540px){
+ .mn .gr{grid-template-columns:1.25fr 1fr}
+ .mcard{min-height:0;padding:14px 18px}
+ .mcard .mfig{height:min(196px,94%)}
+ .mcard h2{font-size:26px}
+ .li{padding:8px 12px;margin-bottom:7px}
+ .li i{width:34px;height:34px;flex:none}
+ .li b,.li small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .li>div{min-width:0}
+}
 @media(max-width:520px){.mn,.cr{padding:10px}}
 
 `;
@@ -240,11 +254,11 @@ window.homeScreen=function(){
  $('#nav').style.display='none';$('#nav2').style.display='none';
  const has=!!S;
  app.innerHTML=`<div class="mn"><div class="hd"><b>★ كن أسطورة</b><span>${typeof U!=='undefined'&&U?'🪙 '+U.coins.toLocaleString('en-US'):''}</span></div>
- <div class="gr"><div class="mcard"><span class="tg">مباراة عادية • 3D</span><h2>ادخل الملعب</h2><p class="msub">مباراة سريعة بتحكم FC Mobile — مراوغة، باور شوت، وكورة منحنية.</p><div class="mchips"><span>⚽ ملعب 3D كامل</span><span>🎮 أزرار لمس احترافية</span><span>📺 أجواء بث مباشر</span></div><button class="org" id="mq1">ابدأ المباراة ▶</button></div>
+ <div class="gr"><div class="mcard"><div class="mfig"><svg viewBox="0 0 100 140" aria-hidden="true"><path d="M30 40 L15 68 L21 73 L32 54 Z" fill="#c98a63"/><path d="M70 40 L85 68 L79 73 L68 54 Z" fill="#c98a63"/><path d="M31 34 L17 52 L25 58 L33 47 Z" fill="#0d6b38"/><path d="M69 34 L83 52 L75 58 L67 47 Z" fill="#0d6b38"/><path d="M32 96 L45 96 L44 119 L33 119 Z" fill="#c98a63"/><path d="M55 96 L68 96 L67 119 L56 119 Z" fill="#c98a63"/><path d="M33 117 L44 117 L44 131 L33 131 Z" fill="#0d6b38"/><path d="M56 117 L67 117 L67 131 L56 131 Z" fill="#0d6b38"/><path d="M31 131 L45 131 L47 138 L29 138 Z" fill="#10151c"/><path d="M55 131 L69 131 L71 138 L53 138 Z" fill="#10151c"/><path d="M27 76 L73 76 L71 99 L55 99 L50 87 L45 99 L29 99 Z" fill="#141c2e"/><path d="M30 31 Q50 25 70 31 L74 79 L26 79 Z" fill="#0d6b38"/><path d="M26 62 L74 62 L74 70 L26 70 Z" fill="#ffd23f" opacity=".85"/><path d="M42 28 L50 38 L58 28 L54 26 L50 31 L46 26 Z" fill="#ffd23f"/><text x="50" y="58" text-anchor="middle" font-size="21" font-weight="900" fill="#ffffff">6</text><rect x="45" y="22" width="10" height="8" fill="#c98a63"/><circle cx="50" cy="15" r="11" fill="#c98a63"/><path d="M39 14 Q40 3 50 3 Q61 3 61 14 Q56 8 50 8 Q44 8 39 14 Z" fill="#1c1410"/></svg></div><span class="tg">مباراة عادية • 3D</span><h2>ادخل الملعب</h2><p class="msub">مباراة سريعة بتحكم FC Mobile — مراوغة، باور شوت، وكورة منحنية.</p><div class="mchips"><span>⚽ ملعب 3D كامل</span><span>🎮 أزرار لمس احترافية</span><span>📺 أجواء بث مباشر</span></div><button class="org" id="mq1">ابدأ المباراة ▶</button></div>
  <div><div class="li" id="mn1"><i>★</i><div><b>${has?'كمّل مسيرتك':'مهنة لاعب'}</b><small>${has?S.name+' • '+myClub().name:'نجمك وتشكيلتك وتطويرك'}</small></div><span class="chev">‹</span></div>
  <div class="li" id="mn2"><i>🏆</i><div><b>الكأس</b><small>كأس الأساطير • خروج المغلوب</small></div><span class="chev">‹</span></div>
  <div class="li" id="mn3"><i>🎯</i><div><b>التدريب</b><small>مهارات وتسديد</small></div><span class="chev">‹</span></div>
- <div class="li" id="mn4"><i>👕</i><div><b>الفريق والباكات</b><small>التشكيلة، المتجر، المهام</small></div><span class="chev">‹</span></div></div></div>
+ <div class="li" id="mn4"><i><svg viewBox="0 0 40 44" width="19" height="21" style="vertical-align:-4px" aria-hidden="true"><path d="M20 3 L35 8 V20 C35 29 28 35 20 39 C12 35 5 29 5 20 V8 Z" fill="#0e5c36" stroke="#ffd23f" stroke-width="2.4"/><path d="M20 12 L22.4 17.6 L29.4 17.9 L23.9 22.1 L25.9 28.9 L20 24.9 L14.1 28.9 L16.1 22.1 L10.6 17.9 L17.6 17.6 Z" fill="#ffd23f"/></svg></i><div><b>الفريق والباكات</b><small>التشكيلة، المتجر، المهام</small></div><span class="chev">‹</span></div></div></div>
  <div class="mut" style="margin-top:14px;font-size:12px;text-align:center">أسماء الأندية للتعريف فقط وبدون شعارات • لاعبون خياليون • مجانية بالكامل</div></div>`;
  $('#mq1').onclick=()=>quickSetup();
  $("#mn1").onclick=()=>{if(S){S.tab='hub';render()}else if(window.__anySlot&&window.__anySlot())slotsUI();else createFlow()};
@@ -262,7 +276,7 @@ window.createFlow=window.renderStart=function(){
  app.innerHTML=`<div class="cr"><div class="tp"><button class="dk" style="padding:9px 16px;font-size:14px" id="bk">‹ رجوع</button><div><h2>اختر ناديك</h2><small>الخطوة 1 / 3</small></div></div>
  <div class="lgs"><button data-l="all" class="${CF.lg==='all'?'on':''}">الكل</button>${Object.keys(LG).map(k=>`<button data-l="${k}" class="${CF.lg===k?'on':''}">${LG[k].n}</button>`).join('')}</div>
  <input class="srch" id="sq" placeholder="ابحث عن نادٍ..." value="${CF.q}" style="user-select:text">
- <div class="cg">${list.map(c=>`<div class="cc ${CF.club&&CF.club.n===c.n?'on':''}" data-n="${c.n}" data-k="${c.k}"><div style="display:flex;justify-content:center;margin-bottom:6px">${clubBadge({kit:col(c.n)},44)}</div>${c.n}<small>${LG[c.k].t[2]} • OVR ${c.o}</small></div>`).join('')}</div>
+ <div class="cg">${list.map(c=>`<div class="cc ${CF.club&&CF.club.n===c.n?'on':''}" data-n="${c.n}" data-k="${c.k}"><div style="display:flex;justify-content:center;margin-bottom:6px">${clubBadge({kit:col(c.n),name:c.n},44)}</div>${c.n}<small>${LG[c.k].t[2]} • OVR ${c.o}</small></div>`).join('')}</div>
  <div class="mut" style="font-size:11px;margin:8px 0">في مهنة لاعب تبدأ من الدرجة الأخيرة في الدوري وتصعد بأدائك.</div>
  <div class="bt"><button class="org" id="nx" ${CF.club?'':'disabled'}>التالي: ${CF.club?CF.club.n:'اختر نادي'} ▶</button><button class="dk" id="rn">🎲 عشوائي</button></div></div>`;
  app.querySelectorAll('.lgs button').forEach(b=>b.onclick=()=>{CF.lg=b.dataset.l;createFlow()});
@@ -308,6 +322,9 @@ function form(){
  $('#pp').onclick=()=>{const m=document.createElement('div');m.className='mdl';m.innerHTML=`<div><h4 style="text-align:center;font-size:15px">اختر المركز</h4>${POSG.map(([g,a])=>`<h4>${g}</h4><div class="pg">${a.map(([k,n])=>`<div class="po ${k===CF.pos?'on':''}" data-k="${k}"><span>${n}</span><em>${k}</em></div>`).join('')}</div>`).join('')}</div>`;m.onclick=e=>{const o=e.target.closest('.po');if(o){CF.pos=o.dataset.k;m.remove();form()}else if(e.target===m)m.remove()};document.body.appendChild(m)};
  $('#go').onclick=()=>{CF.name=$('#nm').value.trim();if(!CF.name)return toast('اكتب اسم اللاعب أولاً');startSigning()}}
 function startSigning(){
+ try{const nmEl=document.getElementById('nm');const v=nmEl&&nmEl.value.trim();if(v)CF.name=v;
+  const ntEl=document.getElementById('nt');if(ntEl&&ntEl.value)CF.nat=ntEl.value}catch(e){}
+ if(!CF.club||!CF.name){try{toast(!CF.club?'اختر ناديك أولاً':'اكتب اسم اللاعب أولاً')}catch(e){}return}
  try{CF.wage=(window.__bgWage?window.__bgWage():200)}catch(e){CF.wage=200}
  if(window.openNego){
   try{
@@ -329,11 +346,17 @@ function contract(){
  $('#sn').onclick=()=>{$('#sg').classList.add('go');$('#sn').disabled=true;setTimeout(()=>{startCareer()},1700)}}
 function startCareer(){
  applyLeague(CF.club.k);
- newCareer(CF.name,CF.pos,CF.nat);
+ const L=LG[CF.club.k];let idx=L.c[2].indexOf(CF.club.n);
+ if(idx<0)idx=0;
+ newCareer(CF.name,CF.pos,CF.nat,undefined,16+idx);
  S.league=CF.club.k;
- const L=LG[CF.club.k];const idx=L.c[2].indexOf(CF.club.n);
+ /* لو الاسم مش في مكانه لأي سبب، النادي المختار هو اللي يتكتب — مش نادي تاني */
+ if(S.clubs[S.club].name!==CF.club.n){const found=S.clubs.find(c=>c.tier===2&&c.name===CF.club.n);
+  if(found)S.club=found.id;else S.clubs[S.club].name=CF.club.n}
  S.clubs.forEach(c=>{if(c.tier===2)c.str=ovrOfName(c.name)});
- S.club=16+idx;S.clubs[S.club].kit=col(CF.club.n);startSeason();
+ S.clubs[S.club].kit=col(CF.club.n);
+ S.identity={name:CF.name,club:CF.club.n,league:CF.club.k};
+ startSeason();
  try{if(window.__bgEffect)window.__bgEffect(S)}catch(e){}
  S.log.push('['+S.year+'] '+CF.name+' ('+CF.nat+') يوقع مع '+CF.club.n+' في '+L.t[2]+(S.bg?(' — الخلفية: '+(window.__bgOf?window.__bgOf(S.bg)[1]:'')):''));save();
  const bgQ={academy:'مؤتمر صحفي • طالع من أكاديمية '+CF.club.n+' نفسها — إيه اللي هتضيفه للفريق الأول؟',

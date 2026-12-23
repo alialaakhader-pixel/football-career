@@ -51,6 +51,7 @@
   window.crestSVG=function(id,kit,size,opts){
     opts=opts||{};
     var n=Math.abs(parseInt(id,10)||0);
+    if(!n&&opts.name){var h=7;for(var i=0;i<opts.name.length;i++)h=(h*31+opts.name.charCodeAt(i))%9973;n=h}
     var pri=kit||'#8899aa';
     var sec=secondary(pri);
     var shape=n%SHAPES, charge=(n>>2)%CHARGES;

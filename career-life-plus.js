@@ -71,7 +71,7 @@
   const money = n => Math.round(n).toLocaleString('en-US');
 
   const style = document.createElement('style');
-  style.textContent = '#el6lpBtn{position:fixed;right:12px;bottom:214px;z-index:56;background:#14294a;color:#c9f6ff;border:1px solid #3b8db5;border-radius:13px;padding:10px;font-weight:900}#el6lp{display:none;position:fixed;inset:0;z-index:220;overflow:auto;direction:rtl;background:radial-gradient(circle at 80% 0,#243f70,#070c18 65%);color:#f3f7ff;font-family:system-ui,Tahoma}#el6lp.open{display:block}.lpw{max-width:min(1180px,97vw);margin:auto;padding:16px}.lpc{background:linear-gradient(145deg,#192b4b,#0c1528);border:1px solid #30466e;border-radius:15px;padding:13px;margin:9px 0}.lpm{color:#9fb2d5;font-size:12px}.lpg{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.lps{font-size:22px;color:#d8ff5c;font-weight:900;white-space:nowrap}.lpstat{background:#0d1a30;border:1px solid #263c61;border-radius:12px;padding:9px 11px}.lpstat .lprow{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}@media(min-width:900px){.lpc{padding:16px 18px}}.lpbar{height:6px;background:#091326;border-radius:9px;overflow:hidden}.lpbar i{display:block;height:100%;background:linear-gradient(90deg,#19e3ff,#c6ff3d)}.lpt{display:flex;gap:6px;overflow:auto;margin:10px 0}.lpt button,.lpb{border:1px solid #355078;border-radius:10px;padding:9px 12px;background:#132440;color:#eef5ff;font-weight:800}.lpt .on,.lpb{background:#c6ff3d;color:#07101b;border:0}.lpa{display:flex;align-items:center;gap:9px;width:100%;text-align:right;margin:7px 0;padding:10px;background:#101e37;border:1px solid #30466e;border-radius:12px;color:white}.lpa small{display:block;color:#9fb2d5}.lpa:disabled{opacity:.45}.lpOffer{padding:10px;margin:8px 0;border:1px solid #a7c85d;border-radius:12px;background:#202f25}.lpWarn{border-color:#ff8a94!important;background:#2f2027!important}';
+  style.textContent = '#el6lpBtn{position:fixed;right:12px;bottom:214px;z-index:56;background:#14294a;color:#c9f6ff;border:1px solid #3b8db5;border-radius:13px;padding:10px;font-weight:900}#el6lp{display:none;position:fixed;inset:0;z-index:220;overflow:auto;direction:rtl;background:radial-gradient(circle at 80% 0,#243f70,#070c18 65%);color:#f3f7ff;font-family:system-ui,Tahoma}#el6lp.open{display:block}.lpw{max-width:min(1180px,97vw);margin:auto;padding:16px}.lpc{background:linear-gradient(145deg,#192b4b,#0c1528);border:1px solid #30466e;border-radius:15px;padding:13px;margin:9px 0}.lpm{color:#9fb2d5;font-size:12px}.lpg{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.lps{font-size:22px;color:#d8ff5c;font-weight:900;white-space:nowrap}.lpstat{background:#0d1a30;border:1px solid #263c61;border-radius:12px;padding:9px 11px}.lpstat .lprow{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}@media(min-width:900px){.lpc{padding:16px 18px}}.lpbar{height:6px;background:#091326;border-radius:9px;overflow:hidden}.lpbar i{display:block;height:100%;background:linear-gradient(90deg,#19e3ff,#c6ff3d)}.lpt{display:flex;gap:6px;overflow:auto;margin:10px 0}.lpt button,.lpb{border:1px solid #355078;border-radius:10px;padding:9px 12px;background:#132440;color:#eef5ff;font-weight:800}.lpt .on,.lpb{background:#c6ff3d;color:#07101b;border:0}.lpa{display:flex;align-items:center;gap:9px;width:100%;text-align:right;margin:7px 0;padding:10px;background:#101e37;border:1px solid #30466e;border-radius:12px;color:white}@media(min-width:760px){.lpacts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.lpacts .lpa{margin:0;height:100%}}@media(min-width:1120px){.lpacts{grid-template-columns:repeat(3,1fr)}}.lpa small{display:block;color:#9fb2d5}.lpa:disabled{opacity:.45}.lpOffer{padding:10px;margin:8px 0;border:1px solid #a7c85d;border-radius:12px;background:#202f25}.lpWarn{border-color:#ff8a94!important;background:#2f2027!important}';
   document.head.appendChild(style);
   const root = document.createElement('section'); root.id = 'el6lp'; document.body.appendChild(root);
   let tab = 'day';
@@ -362,6 +362,7 @@
       (g.claimed ? '✔' : '<button class="lpb" data-claim="' + g.id + '" ' + (g.cur >= g.target ? '' : 'disabled') + '>مطالبة</button>') +
       '</div>').join('') + '</div>';
     h += '<div class="lpc"><h3>📅 برنامج يومك</h3><p class="lpm">الأنشطة تستهلك وقتاً ومالاً، ولا تتكرر في اليوم نفسه. التدريب وطاقتك تحت 30% قد يصيبك.</p>';
+    h += '<div class="lpacts">';
     acts.forEach(a => {
       const blocked = s.injuryDays > 0 && TRAINING.includes(a[0]);
       const off = s.done.includes(a[0]) || s.hours < a[4] || s.money < a[5] || blocked;
@@ -370,7 +371,7 @@
         a[3] + ' • ' + a[4] + ' ساعات • ' + a[5] + ' ج.م' + (blocked ? ' • ممنوع أثناء الإصابة' : '') +
         '</small></span>' + (s.done.includes(a[0]) ? '✔' : '›') + '</button>';
     });
-    return h + '<button class="lpb" id="sleep" style="width:100%">🌙 إنهاء اليوم والنوم</button></div>';
+    return h + '</div><button class="lpb" id="sleep" style="width:100%;margin-top:10px">🌙 إنهاء اليوم والنوم</button></div>';
   }
   function dev() {
     const n = { pace: 'السرعة', shoot: 'التسديد', pass: 'التمرير', dribble: 'المراوغة', defend: 'الدفاع', physical: 'القوة' };
@@ -422,7 +423,14 @@
       const r = doAct(b.dataset.act);
       toast(r.ok ? (r.injured ? '🤕 إصابة إجهاد!' : 'تم تسجيل النشاط') : r.reason);
     });
-    root.querySelectorAll('[data-event]').forEach(b => b.onclick = () => { answerEvent(+b.dataset.event); toast('نُشر تصريحك 🎙️') });
+    root.querySelectorAll('[data-event]').forEach(b => b.onclick = () => {
+      const r = answerEvent(+b.dataset.event);
+      if (!r.ok) return toast(r.reason);
+      const e = r.effects || {};
+      const eff = [['ثقة الوكيل', e.trust], ['معنويات', e.morale], ['شهرة', e.fame], ['متابعين', e.followers]]
+        .filter(x => x[1]).map(x => x[0] + ' ' + (x[1] >= 0 ? '+' : '') + x[1]).join(' • ');
+      toast('🎙️ نُشر تصريحك' + (eff ? ' — ' + eff : ''));
+    });
     root.querySelectorAll('[data-claim]').forEach(b => b.onclick = () => {
       const r = claimGoal(b.dataset.claim); toast(r.ok ? 'مكافأة الهدف +' + money(r.reward) + ' ج.م 🏅' : r.reason);
     });

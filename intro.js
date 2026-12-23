@@ -66,12 +66,7 @@
    /* goal */
    +'<g stroke="#fff" stroke-width="4" fill="none" opacity=".9"><path d="M392 318 V282 H508 V318"/><path d="M392 282 L404 300 M508 282 L496 300" stroke-width="2" opacity=".6"/></g>'
    /* celebrating player silhouette (left) */
-   +'<g class="hero" fill="#060b14"><circle cx="212" cy="330" r="17"/>'
-   +'<path d="M196 348 L228 348 L236 404 L188 404 Z"/>'
-   +'<path d="M198 352 L158 306 L170 296 L206 338 Z"/><path d="M226 352 L266 306 L254 296 L218 338 Z"/>'
-   +'<path d="M192 404 L210 404 L206 462 L186 462 Z"/><path d="M216 404 L234 404 L244 462 L224 462 Z"/></g>'
-   +'<path d="M196 348 L228 348 L232 392 L192 392 Z" fill="#26c06a" opacity=".9"/>'
-   +'<text x="212" y="384" text-anchor="middle" font-size="24" font-weight="900" fill="#04120a">6</text>'
+   +'<g class="hero" transform="translate(212,306) scale(1.18) translate(-50,0)"><path d="M30 40 L15 68 L21 73 L32 54 Z" fill="#c98a63"/><path d="M70 40 L85 68 L79 73 L68 54 Z" fill="#c98a63"/><path d="M31 34 L17 52 L25 58 L33 47 Z" fill="#26c06a"/><path d="M69 34 L83 52 L75 58 L67 47 Z" fill="#26c06a"/><path d="M32 96 L45 96 L44 119 L33 119 Z" fill="#c98a63"/><path d="M55 96 L68 96 L67 119 L56 119 Z" fill="#c98a63"/><path d="M33 117 L44 117 L44 131 L33 131 Z" fill="#26c06a"/><path d="M56 117 L67 117 L67 131 L56 131 Z" fill="#26c06a"/><path d="M31 131 L45 131 L47 138 L29 138 Z" fill="#10151c"/><path d="M55 131 L69 131 L71 138 L53 138 Z" fill="#10151c"/><path d="M27 76 L73 76 L71 99 L55 99 L50 87 L45 99 L29 99 Z" fill="#141c2e"/><path d="M30 31 Q50 25 70 31 L74 79 L26 79 Z" fill="#26c06a"/><path d="M26 62 L74 62 L74 70 L26 70 Z" fill="#ffd23f" opacity=".85"/><path d="M42 28 L50 38 L58 28 L54 26 L50 31 L46 26 Z" fill="#ffd23f"/><text x="50" y="58" text-anchor="middle" font-size="21" font-weight="900" fill="#ffffff">6</text><rect x="45" y="22" width="10" height="8" fill="#c98a63"/><circle cx="50" cy="15" r="11" fill="#c98a63"/><path d="M39 14 Q40 3 50 3 Q61 3 61 14 Q56 8 50 8 Q44 8 39 14 Z" fill="#1c1410"/></g>'
    /* trophy (right) */
    +'<g class="trophy"><path d="M648 300 h84 v34 q0 44 -42 44 q-42 0 -42 -44 Z" fill="url(#el6gold)"/>'
    +'<path d="M648 308 q-34 2 -28 28 q5 24 36 22" fill="none" stroke="#c9a24a" stroke-width="8"/>'
@@ -88,10 +83,8 @@
    /* both teams lined up either side of the centre spot */
    +[0,1,2,3,4].map(function(i){
       var hx=330-i*34,ax=570+i*34;
-      return '<g fill="#060b14"><circle cx="'+hx+'" cy="392" r="8"/><path d="M'+(hx-9)+' 402 h18 l4 34 h-26 Z"/></g>'
-       +'<path d="M'+(hx-9)+' 402 h18 l2 20 h-22 Z" fill="#26c06a" opacity=".9"/>'
-       +'<g fill="#060b14"><circle cx="'+ax+'" cy="392" r="8"/><path d="M'+(ax-9)+' 402 h18 l4 34 h-26 Z"/></g>'
-       +'<path d="M'+(ax-9)+' 402 h18 l2 20 h-22 Z" fill="#2f6fb5" opacity=".9"/>';
+      return '<g transform="translate('+hx+',384) scale(.44) translate(-50,0)"><path d="M30 40 L15 68 L21 73 L32 54 Z" fill="#c98a63"/><path d="M70 40 L85 68 L79 73 L68 54 Z" fill="#c98a63"/><path d="M31 34 L17 52 L25 58 L33 47 Z" fill="#26c06a"/><path d="M69 34 L83 52 L75 58 L67 47 Z" fill="#26c06a"/><path d="M32 96 L45 96 L44 119 L33 119 Z" fill="#c98a63"/><path d="M55 96 L68 96 L67 119 L56 119 Z" fill="#c98a63"/><path d="M33 117 L44 117 L44 131 L33 131 Z" fill="#26c06a"/><path d="M56 117 L67 117 L67 131 L56 131 Z" fill="#26c06a"/><path d="M31 131 L45 131 L47 138 L29 138 Z" fill="#10151c"/><path d="M55 131 L69 131 L71 138 L53 138 Z" fill="#10151c"/><path d="M27 76 L73 76 L71 99 L55 99 L50 87 L45 99 L29 99 Z" fill="#141c2e"/><path d="M30 31 Q50 25 70 31 L74 79 L26 79 Z" fill="#26c06a"/><path d="M26 62 L74 62 L74 70 L26 70 Z" fill="#ffd23f" opacity=".85"/><path d="M42 28 L50 38 L58 28 L54 26 L50 31 L46 26 Z" fill="#ffd23f"/><text x="50" y="58" text-anchor="middle" font-size="21" font-weight="900" fill="#ffffff">6</text><rect x="45" y="22" width="10" height="8" fill="#c98a63"/><circle cx="50" cy="15" r="11" fill="#c98a63"/><path d="M39 14 Q40 3 50 3 Q61 3 61 14 Q56 8 50 8 Q44 8 39 14 Z" fill="#1c1410"/></g>'
+       +'<g transform="translate('+ax+',384) scale(.44) translate(-50,0)"><path d="M30 40 L15 68 L21 73 L32 54 Z" fill="#c98a63"/><path d="M70 40 L85 68 L79 73 L68 54 Z" fill="#c98a63"/><path d="M31 34 L17 52 L25 58 L33 47 Z" fill="#2f6fb5"/><path d="M69 34 L83 52 L75 58 L67 47 Z" fill="#2f6fb5"/><path d="M32 96 L45 96 L44 119 L33 119 Z" fill="#c98a63"/><path d="M55 96 L68 96 L67 119 L56 119 Z" fill="#c98a63"/><path d="M33 117 L44 117 L44 131 L33 131 Z" fill="#2f6fb5"/><path d="M56 117 L67 117 L67 131 L56 131 Z" fill="#2f6fb5"/><path d="M31 131 L45 131 L47 138 L29 138 Z" fill="#10151c"/><path d="M55 131 L69 131 L71 138 L53 138 Z" fill="#10151c"/><path d="M27 76 L73 76 L71 99 L55 99 L50 87 L45 99 L29 99 Z" fill="#141c2e"/><path d="M30 31 Q50 25 70 31 L74 79 L26 79 Z" fill="#2f6fb5"/><path d="M26 62 L74 62 L74 70 L26 70 Z" fill="#ffd23f" opacity=".85"/><path d="M42 28 L50 38 L58 28 L54 26 L50 31 L46 26 Z" fill="#ffd23f"/><text x="50" y="58" text-anchor="middle" font-size="21" font-weight="900" fill="#ffffff">6</text><rect x="45" y="22" width="10" height="8" fill="#c98a63"/><circle cx="50" cy="15" r="11" fill="#c98a63"/><path d="M39 14 Q40 3 50 3 Q61 3 61 14 Q56 8 50 8 Q44 8 39 14 Z" fill="#1c1410"/></g>';
     }).join('')
    +confetti()
    +'</svg>';

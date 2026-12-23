@@ -74,7 +74,7 @@ function makeQ(hex,av,num){
  const sh=new THREE.Mesh(new THREE.CircleGeometry(1.5,16),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.35,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.03;g.add(sh);
   return{g,mixer,A,q:true,rleg,hex,ang:0,run:A.Run,walk:A.Walk,la:null,ra:null,hairStyle:HAIR_STYLES[qStyle]}}
 const QV=new THREE.Vector3();const BAX=new THREE.Vector3(1,0,0);
-function qAnim(c,p,sp,dt){const A=c.A;let w={Idle:0,Walk:0,Jog:0,Run:0,Sprint:0,Victory:0,Roll:0,Defeat:0,RecieveHit:0,Kick:0,Pass:0,Skill:0,Tackle:0};
+function qAnim(c,p,sp,dt){const A=c.A;let w={Idle:0,Walk:0,Jog:0,Run:0,Sprint:0,Victory:0,Roll:0,Defeat:0,RecieveHit:0,Kick:0,Pass:0,Skill:0,Tackle:0,Header:0,Throw:0,Jump:0,Dance:0,Bicycle:0};
  const ov=(n,t0,ts,du)=>{const a=A[n];if(!a)return;c.ov=n;c.ovT=du;a.reset();a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;a.time=t0;a.timeScale=ts;a.play()};
  if(p.skT>0&&!c.skOn)ov('Skill',0,1.5,p.skDur||.55);c.skOn=p.skT>0;
  if(p.kk>.25&&!c.kkOn){if(p.kd===2)ov('Pass',0,1.45,.8);else ov('Kick',0,1.55,.85)}c.kkOn=p.kk>.05;
@@ -99,13 +99,21 @@ function qAnim(c,p,sp,dt){const A=c.A;let w={Idle:0,Walk:0,Jog:0,Run:0,Sprint:0,
  if(A.Roll)A.Roll.timeScale=1.45;
  c.mixer.update(dt);if(c.fbones&&c.fbones.length){c.g.updateMatrixWorld(true);let by=1e9;const v=QV;c.fbones.forEach(b=>{b.getWorldPosition(v);c.g.worldToLocal(v);if(v.y<by)by=v.y});const sole=by+G.rpK*c.sc;if(isFinite(sole)){const lo=(c.A&&c.A.Roll&&c.A.Roll.getEffectiveWeight()>.5)?-.95:-.3;const ty=cl2(c.o.position.y-sole,(c.baseY||0)+lo,(c.baseY||0)+.3);c.o.position.y+=(ty-c.o.position.y)*Math.min(1,dt*14)}}}
 
-const RMAP={Idle:'8da20730',Walk:'8da20730',Jog:'93bbfe34',Sprint:'93bbfe34',Run:'93bbfe34',Kick:'885b149d',Pass:'c573490f',Skill:'d8b03a7a',Victory:'b6d52770',Defeat:'8da20730',Roll:'qslide1',RecieveHit:'c40123a0'};
+/* ROOT FIX (black match): this file was reverted over the v13 live site, but
+   assets/p/clips.json on live is the v10+ set (33 gf_/ua_/av_ clips) — the old
+   hash ids below were trimmed from it in v8. Every RMAP lookup missed, clips
+   came out {}, G.rp was still set (so the Casual_Male fallback never loaded),
+   and makeR() then threw on clips.Run.duration inside G.setup() on EVERY
+   frame before renderer.render() — black canvas, clock running, and a fresh
+   skinned clone allocated per frame until the tab crashed (~90s).
+   RMAP values are now candidate lists: live ids first, old ids as fallback. */
+const RMAP={Idle:['ua_idle','8da20730'],Walk:['ua_walk','8da20730'],Jog:['ua_jog','93bbfe34'],Sprint:['ua_sprint','93bbfe34'],Run:['mocaprun01','93bbfe34'],Kick:['gf_kick','885b149d'],Kick2:['gf_kick2'],Pass:['gf_pass','c573490f'],Skill:['gf_dribble','d8b03a7a'],SoleRoll:['ua_roll'],Victory:['gf_celebrate','b6d52770'],Dance:['ua_dance'],Defeat:['gf_sad','8da20730'],Roll:['gf_slide','qslide1'],RecieveHit:['gf_trip','c40123a0'],Hit:['ua_hit'],Header:['gf_header'],Throw:['gf_throw'],Jump:['ua_jump'],Bicycle:['gf_bicycle'],GkDiveL:['av_dive_l'],GkDiveR:['av_dive_r'],GkHold:['gf_gk_hold'],GkHigh:['gf_gk_high'],GkGround:['gf_gk_ground'],Trap:['gf_trap'],ShowCard:['gf_showcard'],Volley:['av_volley'],Injured:['av_injured'],Crouch:['ua_crouch'],ThrowIn:['ua_throwin'],FoldArms:['ua_foldarms'],Knockback:['ua_knockback']};
 function rClip(c,bones,rest){const tr=c.tr.map(t=>{const k=t.n.split('.');const b=bones[k[0].replace('mixamorig','')];if(!b)return null;
   if(k[1]==='position'){const v=new Float32Array(t.v.length);for(let i=0;i<v.length;i+=3){v[i]=rest[0];v[i+1]=t.v[i+1]*.01;v[i+2]=rest[2]}return new THREE.VectorKeyframeTrack(b+'.position',t.t,v)}
   return new THREE.QuaternionKeyframeTrack(b+'.quaternion',t.t,Float32Array.from(t.v))}).filter(Boolean);return new THREE.AnimationClip(c.id,c.dur,tr)}
 const FIXROT={'mocaprun01':-1,'885b149d':-1};/* Roll is the only slide source we have, but the take carries on into a face-down fall:
    cut it at 0.62s so a sliding tackle reads as a committed lunge and never lands flat. */
-const TRIMT={RecieveHit:.34,Roll:.72};
+const TRIMT={};const TRIMT_OLD={c40123a0:.34,qslide1:.72};/* trim only the old untrimmed hash takes; gf_* clips are already trimmed action takes */
 function withTimeout(p,ms,label){return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error(label+' timeout')),ms))])}
 async function loadReal(){
  const attempt=()=>Promise.all([
@@ -114,11 +122,11 @@ async function loadReal(){
  let gl,cj;try{[gl,cj]=await attempt()}catch(e){console.warn('loadReal retry',e);[gl,cj]=await attempt()}
  const bones={};let hips=null;const restQ={};gl.scene.traverse(n=>{if(n.isBone){const k=n.name.replace(/^mixamorig5/,'').replace(/_\d+$/,'');bones[k]=n.name;restQ[k]=n.quaternion.clone();if(k==='Hips')hips=n}});
  const rest=hips.position.toArray();const clips={};
- for(const k in RMAP){const c=cj.find(x=>x.id===RMAP[k]);if(!c)continue;const cl=rClip(c,bones,rest).clone();cl.name=k;
+ for(const k in RMAP){const ids=Array.isArray(RMAP[k])?RMAP[k]:[RMAP[k]];let c=null;for(const id of ids){c=cj.find(x=>x.id===id);if(c)break}if(!c)continue;const cl=rClip(c,bones,rest).clone();cl.name=k;
   if(FIXROT[c.id]){const _q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),FIXROT[c.id]*Math.PI/2);
    cl.tracks.forEach(t=>{if(!/Hips_\d+\.quaternion$/.test(t.name))return;const v=t.values;
     for(let i=0;i<v.length;i+=4){const _s=new THREE.Quaternion(v[i],v[i+1],v[i+2],v[i+3]).premultiply(_q);v[i]=_s.x;v[i+1]=_s.y;v[i+2]=_s.z;v[i+3]=_s.w}})}
-  if(TRIMT[k]){const lim=TRIMT[k];let md=0;
+  if(TRIMT_OLD[c.id]){const lim=TRIMT_OLD[c.id];let md=0;
    cl.tracks.forEach(t=>{const T=[],V=t.getValueSize();for(let i=0;i<t.times.length;i++){if(t.times[i]<=lim){T.push(i);md=Math.max(md,t.times[i])}}
     const nt=new Float32Array(T.length),nv=new Float32Array(T.length*V);
     T.forEach((ix,j)=>{nt[j]=t.times[ix];for(let c2=0;c2<V;c2++)nv[j*V+c2]=t.values[ix*V+c2]});
@@ -127,6 +135,11 @@ async function loadReal(){
 
   if(k==='IdleHold'){cl.tracks.forEach(t=>{const n=t.getValueSize();const v=t.values.slice(0,n);const nv=new Float32Array(n*2);nv.set(v,0);nv.set(v,n);t.times=new Float32Array([0,1]);t.values=nv});cl.duration=1;cl.resetDuration&&cl.resetDuration()}
   clips[k]=cl}
+ /* never publish a half-loaded realistic player: without locomotion clips
+    makeR() throws in setup and the match renders black. Throwing here makes
+    G.init fall back to the Casual_Male rig instead. */
+ const missing=['Idle','Walk','Run'].filter(k=>!clips[k]);
+ if(missing.length)throw new Error('clips.json missing locomotion clips: '+missing.join(',')+' (got '+Object.keys(clips).length+' clips)');
  /* the project's own Roll take carries on into a face-down fall, so the slide uses a
     CC0 tackle-slide clip (gameasset.net, CC0 1.0). It is retargeted properly: the
     source rest rotation is removed and ours put back, otherwise the bind-pose
@@ -439,10 +452,10 @@ function makeR(hex,av,num){
    }catch(e){}
   }else if(/Shorts/.test(own))n.material=flat(L>.62?'#16203a':new THREE.Color(hex).multiplyScalar(.78).getHex(),.85);else if(/Socks/.test(own)){n.material=flat(hex,.85)}else if(/Shoes/.test(own)){n.material=flat(boot,.28);n.material.emissive=new THREE.Color(boot).multiplyScalar(.34)}
   else{n.material=n.material.clone();if(/Body/.test(own)){n.material.color.copy(tone).lerp(new THREE.Color(1,1,1),.10);n.material.roughness=.58;try{const om=n.material.map,bm=om&&om.image;if(bm&&bm.width&&bm.width>8){const ft=faceTex(bm,(kN*37+(num||0)*11)%997,skinHex,hcol,beard);ft.flipY=om.flipY;ft.wrapS=om.wrapS;ft.wrapT=om.wrapT;ft.offset.copy(om.offset);ft.repeat.copy(om.repeat);n.material.map=ft;n.material.needsUpdate=true}}catch(e){console.warn('face',e)}}if(/Lash/.test(own)){n.material.color.set(hcol).multiplyScalar(.45)}if(/Hair/.test(own)){hairMesh=n;n.material.color.set(hcol);n.material.roughness=.92;n.visible=hst<2;if(hst<2)styleHairMesh(n,hst)}}});
- if(G.rpFoot===undefined){const tm=new THREE.AnimationMixer(o);const R=tm.clipAction(G.rp.clips.Run);R.play();o.position.set(0,0,0);o.scale.set(1,1,1);o.updateMatrixWorld(true);const v=new THREE.Vector3();let sum=0,cnt=0,lo=1e9,ksum=0;const sk=[];const fb=[];o.traverse(n=>{if(n.isBone&&/(Left|Right)(Foot|ToeBase)_/.test(n.name))fb.push(n)});o.traverse(n=>{if(n.isSkinnedMesh&&n.name==='Object_16')sk.push(n)});
+ if(G.rpFoot===undefined&&G.rp.clips.Run){const tm=new THREE.AnimationMixer(o);const R=tm.clipAction(G.rp.clips.Run);R.play();o.position.set(0,0,0);o.scale.set(1,1,1);o.updateMatrixWorld(true);const v=new THREE.Vector3();let sum=0,cnt=0,lo=1e9,ksum=0;const sk=[];const fb=[];o.traverse(n=>{if(n.isBone&&/(Left|Right)(Foot|ToeBase)_/.test(n.name))fb.push(n)});o.traverse(n=>{if(n.isSkinnedMesh&&n.name==='Object_16')sk.push(n)});
   const d=G.rp.clips.Run.duration;for(let i=0;i<8;i++){tm.setTime(d*i/8);o.updateMatrixWorld(true);let mn=1e9;sk.forEach(n=>{n.skeleton.update();const pa=n.geometry.attributes.position;for(let k=0;k<pa.count;k+=2){n.getVertexPosition(k,v);v.applyMatrix4(n.matrixWorld);if(v.y<mn)mn=v.y}});let by=1e9;fb.forEach(b=>{b.getWorldPosition(v);by=Math.min(by,v.y)});if(mn<1e8){ksum+=mn-by;sum+=mn;cnt++;lo=Math.min(lo,mn);G._fr=(G._fr||[]);G._fr.push(+mn.toFixed(3))}}
   G.rpFoot=cnt?lo:-1.04;G.rpK=cnt?ksum/cnt:-.05;tm.stopAllAction();tm.uncacheRoot(o);}
- const s=2.254/2.25;const vb=av?av.b:.88+((kN*13)%11)/11*0.24,vh=av?av.h:.93+((kN*11)%10)/10*0.17;o.scale.set(s*vb,s*vh,s*vb);o.position.y=-G.rpFoot*s*vh+.01;
+ if(G.rpFoot===undefined){G.rpFoot=-1.04;G.rpK=-.05}const s=2.254/2.25;const vb=av?av.b:.88+((kN*13)%11)/11*0.24,vh=av?av.h:.93+((kN*11)%10)/10*0.17;o.scale.set(s*vb,s*vh,s*vb);o.position.y=-G.rpFoot*s*vh+.01;
  /* shirt number on the back, parented to Spine2 so it follows the torso;
     world-space placement converted into bone-local space (bone scale ~0.01) */
  try{let sp=null;o.traverse(n=>{if(n.isBone&&/Spine2_/.test(n.name))sp=n});
@@ -873,8 +886,8 @@ async function buildReal(){
   gl.scene.traverse(n=>{if(n.isMesh&&n.name==='Pitch'){pitchMesh=n;n.material=(Array.isArray(n.material)?n.material:[n.material]).find(m=>m.name==='Grass pitch with markings')||n.material}});
   [[0,0],[L,0],[0,Wd],[L,Wd]].forEach(([x,z])=>{const f=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,1.5),new THREE.MeshBasicMaterial({color:0xffe14a}));f.position.set(x,.75,z);scene.add(f)});
   G.realStadium=true;return true}catch(e){console.warn('stadium asset failed, using built-in',e);return false}}
-G.setQuality=function(q){
- QL=q;localStorage.setItem('legend_q',String(q));if(!renderer)return;
+G.setQuality=function(q,auto){
+ q=Math.max(0,Math.min(2,q|0));QL=q;if(!auto)try{localStorage.setItem('legend_q',String(q))}catch(e){}if(!renderer||!sun)return;
  const dpr=Math.min(window.devicePixelRatio||1,q===1?1.5:2);
  const pr=Math.min(window.__APP?2.6:2.2,(G.rs||1)*(window.__APP?1.2:1)*dpr*(q===0?.85:1));
  renderer.setPixelRatio(pr);
@@ -939,7 +952,7 @@ G.setProps=function(list){if(!scene)return;if(!propG){propG=new THREE.Group();sc
   else{const p=1+.1*Math.sin(tm*6);m.scale.setScalar(s*p);m.position.set(o.x*SC,o.h||1.6,o.y*SC)}});
  for(const id in propM)if(!seen[id])propM[id].visible=false};
 G.setup=function(M){
- pl.forEach(p=>scene.remove(p.g));pl=[];
+ pl.forEach(p=>{scene.remove(p.g);try{p.mixer&&p.mixer.stopAllAction()}catch(e){}});pl=[];
  const av=window.AVATAR&&window.AVATAR.on?window.AVATAR:null;
  const ai=M.cfg.career?M.cfg.userSlot:(M.cfg.formH?M.cfg.formH.findIndex(f=>f[0]==='FW'):-1);
  const SQ=[2,3,4,5,6,8,10,7,9,11,12,14,15,16,17,18,19,20,21,22,23];const tc=[0,0];
@@ -1020,7 +1033,13 @@ function gfxFxTick(dt){const F=gfxFx;
  if(rp>=0&&rp<=1){F.ring.scale.setScalar(1+rp*15);F.ring.material.opacity=.85*(1-rp)}else F.ring.visible=false;
  F.glow.material.opacity=.8*Math.min(1,F.life/1.4)}
 function renderCore(M){
- if(curKey!==M)G.setup(M);
+ if(curKey===M&&G._setupErr)throw G._setupErr;
+ if(curKey!==M){try{G.setup(M);G._setupErr=null}catch(e){/* fail once per match object: retrying setup every frame
+   allocated a fresh skinned clone per frame and crashed the tab. Mark the
+   match as attempted, drop partial players, and let liveDraw show the
+   retry overlay instead of a silent black canvas. */
+   curKey=M;pl.forEach(p=>{try{scene.remove(p.g)}catch(_){}});pl=[];
+   G._setupErr=e;console.warn('G3D setup failed',e);throw e}}
  resize();const dt=Math.min(.05,clock.getDelta());
  try{
   if(G.crowdGroups){
@@ -1083,7 +1102,7 @@ function renderCore(M){
     (legs, feet, poses) without changing gameplay. Never set in normal play. */
  try{if(typeof window.__camHook==='function')window.__camHook(cam,scene)}catch(e){}
  if(composer)composer.render();else renderer.render(scene,cam);
- G.rainTick(Math.min(dt,.05));fpsN++;fpsA=fpsA*.95+(1/Math.max(dt,.001))*.05;if(QL===0&&fpsN>240&&fpsA<13&&!G.noAuto&&(G.rs||1)>0.5){G.rs=Math.max(0.5,(G.rs||1)*0.85);G.setQuality(QL);fpsN=0}if(fpsN>120&&fpsA<26&&!G.noAuto){if((G.rs||1)>0.74){G.rs=Math.max(0.72,(G.rs||1)*0.86);G.setQuality(QL)}else if(QL>0){QL--;G.setQuality(QL);G.autoDrop=QL}fpsN=0;fpsA=60}};
+ G.rainTick(Math.min(dt,.05));fpsN++;fpsA=fpsA*.95+(1/Math.max(dt,.001))*.05;if(QL===0&&fpsN>240&&fpsA<13&&!G.noAuto&&(G.rs||1)>0.5){G.rs=Math.max(0.5,(G.rs||1)*0.85);G.setQuality(QL,true);fpsN=0}if(fpsN>120&&fpsA<26&&!G.noAuto){if((G.rs||1)>0.74){G.rs=Math.max(0.72,(G.rs||1)*0.86);G.setQuality(QL,true)}else if(QL>0){QL--;G.setQuality(QL,true);G.autoDrop=QL}fpsN=0;fpsA=60}};
 let hist=[],rpBadge=null,rpLast=null;
 function badge(on){if(!rpBadge){rpBadge=document.createElement('div');rpBadge.style.cssText='position:absolute;top:44px;right:12px;z-index:6;background:#e22;color:#fff;font:900 14px sans-serif;padding:4px 10px;border-radius:6px;letter-spacing:1px;pointer-events:none';rpBadge.textContent='🎬 إعادة';(cvs.parentNode||document.body).appendChild(rpBadge)}rpBadge.style.display=on?'block':'none'}
 G.render=function(M){

@@ -27,7 +27,7 @@
 #hy{position:fixed;inset:0;z-index:190;display:none;background:radial-gradient(120% 60% at 50% 0%,#12253a 0%,#07111c 55%);
   color:#eef4fb;direction:rtl;font-family:Tahoma,system-ui,sans-serif;overflow-y:auto;-webkit-overflow-scrolling:touch}
 #hy.open{display:block}
-#hy .wrap{padding:52px 16px 26px;max-width:min(920px,97vw);margin:0 auto}
+#hy .wrap{padding:52px 16px 26px;max-width:min(1180px,97vw);margin:0 auto} /* v14-career: عمود ضيق في نص شاشة التابلت */
 #hy .top{display:flex;justify-content:space-between;font-size:11.5px;color:#8fa6bd}
 #hy .top b{color:#ffd873}
 #hy .pcard{display:flex;gap:12px;align-items:center;margin-top:10px;padding:12px;border-radius:18px;
@@ -36,7 +36,7 @@
   font-weight:900;color:#1a1204;font-size:18px}
 #hy .who{flex:1 1 auto;min-width:0}#hy .who h2{margin:0;font-size:15.5px}#hy .who span{font-size:11px;color:#8fa6bd}
 #hy .money{flex:0 0 auto;text-align:left;font-size:13px;color:#ffd873;font-weight:900;line-height:1.5;white-space:nowrap}
-#hy .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:12px}
+#hy .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:12px}
 #hy .stat{background:#0b1a28;border:1px solid #1d3145;border-radius:12px;padding:7px 9px}
 #hy .stat .row{display:flex;justify-content:space-between;font-size:10.5px;color:#8fa6bd}
 #hy .stat b{color:#eef4fb;font-size:11px}
@@ -46,15 +46,18 @@
 #hy .tabs{display:flex;gap:8px;margin:14px 0 10px}
 #hy .tab{flex:1;text-align:center;padding:9px 0;border-radius:12px;font-size:12px;font-weight:800;color:#8fa6bd;background:#0b1a28;border:1px solid #1d3145}
 #hy .tab.on{color:#1a1204;background:linear-gradient(140deg,#ffd873,#c9922f);border-color:transparent}
-#hy .act{display:block;box-sizing:border-box;width:100%;padding:11px;cursor:pointer;border-radius:15px;background:#0e1c2b;border:1px solid #1d3145;margin-bottom:8px}
+#hy .acts{display:grid;grid-template-columns:1fr;gap:8px}
+@media(min-width:700px){#hy .acts{grid-template-columns:1fr 1fr}}
+@media(min-width:1120px){#hy .acts{grid-template-columns:repeat(3,1fr)}}
+#hy .act{display:block;box-sizing:border-box;width:100%;height:100%;padding:13px;cursor:pointer;border-radius:15px;background:#0e1c2b;border:1px solid #1d3145;margin:0}
 #hy .act .hd{display:flex;gap:9px;align-items:center;overflow:hidden}
 #hy .chev{color:#ffd873;font-size:20px;font-weight:900;line-height:1;opacity:.8}
 #hy .act.off{opacity:.45}
-#hy .act .ic{width:36px;height:36px;border-radius:11px;background:linear-gradient(140deg,#1b3350,#0d1c2b);border:1px solid #26466a;
-  display:grid;place-items:center;font-size:15px;font-weight:900;color:#ffd873;flex:0 0 auto}
+#hy .act .ic{width:46px;height:46px;border-radius:13px;background:linear-gradient(140deg,#1b3350,#0d1c2b);border:1px solid #26466a;
+  display:grid;place-items:center;font-size:21px;font-weight:900;color:#ffd873;flex:0 0 auto}
 #hy .act .body{flex:1 1 auto;min-width:0;overflow:hidden}
-#hy .act h3{margin:0 0 3px;font-size:12.5px}
-#hy .act .meta{font-size:10px;color:#8fa6bd}
+#hy .act h3{margin:0 0 3px;font-size:14.5px}
+#hy .act .meta{font-size:11.5px;color:#8fa6bd}
 #hy .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
 #hy .chip{font-size:9.5px;padding:3px 7px;border-radius:8px;background:#132639;color:#bcd3e8;border:1px solid #1e3346}
 #hy .chip.g{color:#3ddc84;border-color:#1d5b3a;background:#0e2a1c}
@@ -69,7 +72,7 @@
 #hy .post{display:flex;gap:9px;padding:10px;border-radius:14px;background:#0e1c2b;border:1px solid #1d3145;margin-bottom:8px}
 #hy .post .t{flex:1;font-size:11.5px;line-height:1.6}
 #hy .post .r{font-size:10px;color:#8fa6bd;margin-top:4px}
-#hy .post .e{font-size:16px}
+#hy .post .e{font-size:16px;letter-spacing:3px}
 #hy .row2{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px}
 #hy .pbtn{border:1px solid #26466a;background:#0f2033;color:#cfe2f5;border-radius:11px;padding:8px 10px;font:700 11px Tahoma}
 #hy .pbtn.pri{background:linear-gradient(140deg,#ffd873,#c9922f);color:#1a1204;border-color:transparent}
@@ -135,13 +138,13 @@
       var head = '<div class="row2">' + cats.map(function (c) {
         return '<button class="pbtn' + (cat === c[0] ? ' pri' : '') + '" data-cat="' + c[0] + '">' + c[1] + '</button>';
       }).join('') + '</div>';
-      return head + list.map(function (a) {
+      return head + '<div class="acts">' + list.map(function (a) {
         var can = a.hours <= st.hoursLeft && a.money <= st.money && !(st.stats.fatigue >= 90 && a.eff.fatigue > 0) && ((st.doneToday || {})[a.id] || 0) < 2; /* v13 */
         return '<div class="act' + (can ? '' : ' off') + '" data-act="' + a.id + '"><div class="hd"><div class="ic">' + (a.icon || a.name.trim().slice(0, 1)) + /* v13: أيقونة حقيقية */
           '</div><div class="body"><h3>' + a.name + '</h3><div class="meta">' + a.hours + ' ساعات' +
           (a.money ? ' • ' + a.money + ' ج.م' : '') + ' • +' + a.xp + ' XP</div></div><div class="chev">›</div></div>' +
           '<div class="chips">' + chips(a) + '</div></div>';
-      }).join('');
+      }).join('') + '</div>';
     }
 
     function missionsHtml() {
@@ -160,8 +163,9 @@
       }).join('');
       var posts = (st.posts || []).slice(-6).reverse().map(function (p) {
         var em = (p.replies || []).map(function (r) { return esc(r.emoji); }).join(' ');
-        return '<div class="post"><div class="e">' + em + '</div><div class="t">' + esc(p.text || '') +
-          '<div class="r">وصل ' + esc(p.reach) + ' متابع</div></div></div>';
+        return '<div class="post"><div class="t">' + esc(p.text || '') +
+          '<div class="r">وصل ' + esc(p.reach) + ' متابع</div>' +
+          (em ? '<div class="e">' + em + '</div>' : '') + '</div></div>';
       }).join('');
       return '<div class="row2">' + types + '</div>' + (posts || '<div class="miss">لا منشورات بعد</div>');
     }
@@ -185,7 +189,12 @@
       root.querySelectorAll('[data-act]').forEach(function (e) {
         e.onclick = function () {
           var r = L.act(e.dataset.act);
-          toast(r.ok ? 'تم: ' + r.activity.name : (r.why === 'noHours' ? 'لا وقت كافٍ اليوم — اضغط يوم جديد' : r.why === 'exhausted' ? 'مرهق جدًا — ارتاح الأول' : r.why === 'repeat' ? 'عملت النشاط ده مرتين النهاردة — جرّب حاجة تانية' : 'لا مال كافٍ'));
+          if (r.ok) {
+            var eff = Object.keys(r.activity.eff || {}).filter(function (k) { return r.activity.eff[k]; })
+              .map(function (k) { var v = r.activity.eff[k];
+                return (L.STATS[k] ? L.STATS[k].name : k) + ' ' + (v > 0 ? '+' : '') + v; }).join(' • ');
+            toast((r.activity.icon || '✅') + ' ' + r.activity.name + ' — ' + eff + ' • +' + r.activity.xp + ' XP');
+          } else toast(r.why === 'noHours' ? 'لا وقت كافٍ اليوم — اضغط يوم جديد' : r.why === 'exhausted' ? 'مرهق جدًا — ارتاح الأول' : r.why === 'repeat' ? 'عملت النشاط ده مرتين النهاردة — جرّب حاجة تانية' : 'لا مال كافٍ');
           render();
         };
       });

@@ -91,9 +91,9 @@ function start(opts){
  const R=rounds(club,baseWage,SIGN);
  document.querySelectorAll('.scn,.ptScene,#pm5').forEach(e=>e.remove());
  const root=document.createElement('div');root.id='ng7';root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','غرفة التفاوض');
- root.innerHTML='<div class="cv7"></div><div class="vig7"></div><div class="ov7"></div><div class="ld7" style="flex-direction:column;gap:14px">جاري تجهيز غرفة التفاوض...<button class="skip7" id="sk7ld">تخطي</button></div>';
+ root.innerHTML='<div class="cv7"></div><div class="vig7"></div><div class="ov7"></div><div class="ld7" style="inset:auto;top:54px;left:12px;right:12px;padding:8px 12px;border-radius:12px;gap:10px;font-size:13px;pointer-events:none">جاري تجهيز الغرفة ثلاثية الأبعاد… تقدر تتفاوض دلوقتي على طول<button class="skip7" id="sk7ld" style="pointer-events:auto;min-height:38px;padding:6px 12px">تخطي</button></div>';
  document.body.appendChild(root);
- let renderer,scene,cam,raf,shot=0,shotT=0,shots=null,idx=0,signCam=null,onResize=null,closed=false;const heads=[]; /* v11: shotT/shots hoisted — ui() read them out of scope (always threw, camera never synced to the round) */
+ let renderer,scene,cam,raf,shot=0,shotT=0,shots=null,idx=0,signCam=null,onResize=null,closed=false,finished=false;const heads=[]; /* v11: shotT/shots hoisted — ui() read them out of scope (always threw, camera never synced to the round) */
  /* v9: release the WebGL context on every exit (skip / sign / done / error).
     The old exits only removed the DOM node, leaking a context per visit.
     Cached template assets are shared and not disposed; forceContextLoss
@@ -101,7 +101,7 @@ function start(opts){
  let _closedOnce=false;
  const _esc=e=>{if(e.key==='Escape'){closeScene();if(SIGN)try{opts.done&&opts.done(baseWage)}catch(x){}}};
  document.addEventListener('keydown',_esc);
- const closeScene=()=>{if(_closedOnce)return;_closedOnce=true;closed=true;window.__ng7busy=false;
+ const closeScene=()=>{if(_closedOnce)return;_closedOnce=true;closed=true;window.__ng7busy=false;try{clearTimeout(_loadTo)}catch(e){}
   ['__sigDbg','__sigFull','__ngSignBeat','__ngRoom','__ngPlayer','__signWide','__ng7Shot','__ngCam'].forEach(k=>{try{delete window[k]}catch(e){window[k]=null}}); /* v11: __ngPlayer retained the whole cloned rig after close */
   try{if(raf)cancelAnimationFrame(raf)}catch(e){}
   try{if(onResize)removeEventListener('resize',onResize)}catch(e){}try{document.removeEventListener('keydown',_esc)}catch(e){}
@@ -110,7 +110,12 @@ function start(opts){
  let sigTex=null,sigSrc=null,sigProg=0,sigOn=false,sigCache=null;
  try{const _sk=root.querySelector('#sk7ld');if(_sk)_sk.onclick=()=>{closeScene();if(SIGN)try{opts.done&&opts.done(baseWage)}catch(e){}}}catch(e){}
  const total={wage:1,rel:0,xp:0,rep:0};
- const _loadTo=setTimeout(()=>{if(closed)return;const d=root.querySelector('.ld7');if(d)d.textContent='التحميل أخذ وقتاً طويلاً — جرّب تاني';setTimeout(()=>{try{closeScene()}catch(x){}if(SIGN)try{opts.done&&opts.done(baseWage)}catch(x){}},1200)},20000);
+ /* v14-career: الأصول 12MB+ وكانت الصفحة تتجمد دقايق قبل أي حوار. الحوار
+    يظهر فورًا، والـ3D ييجي وراه لو وصل؛ التأخير/الفشل = وضع خفيف مش إغلاق. */
+ const _loadTo=setTimeout(()=>{if(closed)return;const d=root.querySelector('.ld7');
+  if(d)d.innerHTML='الغرفة الخفيفة شغالة — كمّل التفاوض من غير انتظار 🎙️';
+  setTimeout(()=>{const d2=root.querySelector('.ld7');if(d2)d2.remove()},2600)},9000);
+ setTimeout(()=>{if(!closed&&!finished)try{ui()}catch(e){}},0);
  Promise.all([
   import('three'),
   import('three/addons/loaders/GLTFLoader.js'),
@@ -120,9 +125,9 @@ function start(opts){
  ]).then(async ([THREE,G,MK,KX,SU])=>{
   if(closed)return;
   renderer=new THREE.WebGLRenderer({antialias:!(window.matchMedia&&matchMedia('(pointer:coarse)').matches)});
-  const VS=(window.__viewSize?window.__viewSize():{w:innerWidth,h:innerHeight});renderer.setPixelRatio(Math.min((window.matchMedia&&matchMedia('(pointer:coarse)').matches)?1.5:2,(devicePixelRatio||1)*((window.ST&&ST.res)||1)));renderer.setSize(VS.w,VS.h);
+  const VS=(window.__viewSize?window.__viewSize():{w:innerWidth,h:innerHeight});renderer.setPixelRatio(Math.min((window.matchMedia&&matchMedia('(pointer:coarse)').matches)?1.15:1.75,(devicePixelRatio||1)*((window.ST&&ST.res)||1)));renderer.setSize(VS.w,VS.h);
   renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
-  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.enabled=!(window.matchMedia&&matchMedia('(pointer:coarse)').matches); /* v14-career: ظلال 1024 على التابلت كانت بتجمد أول فريم */
   root.querySelector('.cv7').appendChild(renderer.domElement);
   scene=new THREE.Scene();scene.background=new THREE.Color(0x071633);
   cam=new THREE.PerspectiveCamera(46,VS.w/VS.h,.05,120);
@@ -144,11 +149,12 @@ function start(opts){
   const lamp=new THREE.PointLight(0xffcf9a,18,9,2);lamp.position.set(0,2.55,0);scene.add(lamp);
   const L=new G.GLTFLoader();L.setMeshoptDecoder(MK.MeshoptDecoder);
   L.setKTX2Loader(new KX.KTX2Loader().setTranscoderPath('lib/addons/libs/basis/').detectSupport(renderer));
-  if(!window.__roomSuitAssets)window.__roomSuitAssets=(async()=>({
-    room:await new Promise((res,rej)=>L.load('assets/rooms/meeting.glb',res,undefined,rej)),
-    suit:await new Promise((res,rej)=>L.load('assets/chars/suit_real.glb',res,undefined,rej))
-  }))().catch(e=>{window.__roomSuitAssets=null;throw e});
-  const __assets=await window.__roomSuitAssets; /* v10: shared with cp11 press */
+  if(!window.__roomSuitAssets)window.__roomSuitAssets=(async()=>{const[room,suit]=await Promise.all([
+    new Promise((res,rej)=>L.load('assets/rooms/meeting.glb',res,undefined,rej)),
+    new Promise((res,rej)=>L.load('assets/chars/suit_real.glb',res,undefined,rej))]);
+    return{room,suit}})().catch(e=>{window.__roomSuitAssets=null;throw e});
+  const __assets=await Promise.race([window.__roomSuitAssets,
+    new Promise((_,rej)=>setTimeout(()=>{window.__roomSuitAssets=null;rej(new Error('assets timeout'))},9000))]);
   if(closed){try{renderer.dispose();renderer.forceContextLoss()}catch(e){}return}
   const room=__assets.room;
   const ro=SU.clone(room.scene);
@@ -357,16 +363,19 @@ function start(opts){
   let _rzT=0;onResize=()=>{clearTimeout(_rzT);_rzT=setTimeout(()=>{if(!renderer||closed)return;const V2=(window.__viewSize?window.__viewSize():{w:innerWidth,h:innerHeight});cam.aspect=V2.w/V2.h;cam.updateProjectionMatrix();renderer.setSize(V2.w,V2.h)},120)};
   addEventListener('resize',onResize);
   clearTimeout(_loadTo);const ld=root.querySelector('.ld7');if(ld)ld.remove();
-  ui();
- }).catch(e=>{clearTimeout(_loadTo);if(closed)return;const d=root.querySelector('.ld7');if(d)d.textContent='تعذّر تحميل الغرفة';
-   setTimeout(()=>{try{closeScene()}catch(x){}if(SIGN)try{opts.done&&opts.done(baseWage)}catch(x){}},1800)});
+  if(!finished)ui();
+ }).catch(e=>{clearTimeout(_loadTo);window.__ng7Err=String(e&&e.message||e);if(closed)return;
+   const d=root.querySelector('.ld7');if(d){d.innerHTML='الغرفة الخفيفة شغالة — كمّل التفاوض من غير انتظار 🎙️';
+   setTimeout(()=>{const d2=root.querySelector('.ld7');if(d2)d2.remove()},2600)}
+   if(!finished)try{ui()}catch(x){}});
  function ui(){
   const r=R[idx];
   if(shots&&shots.length){shot=idx%shots.length;shotT=0}
   const head='<div class="bar7"><div>غرفة التفاوض — '+esc(club)+'</div><div><button class="skip7" id="sk7">تخطي</button></div></div>';
   const NM={conf:'واثق',hum:'متواضع',calm:'هادي',lead:'قيادي',media:'إعلامي',amb:'طموح'};
-  const opts=r.opts.map((o,i)=>'<button class="o7" data-i="'+i+'">'+esc(o.t)+' <b>'+(NM[o.k]||'')+'</b></button>').join('');
-  root.querySelector('.ov7').innerHTML=head+'<div class="dlg7" aria-live="polite"><div class="who7">'+esc(r.who)+'</div><div class="say7">'+esc(r.say)+'</div><div class="opt7">'+opts+'</div></div>';
+  /* v14-career: const opts هنا كانت تظلل opts التوقيع، فزر التخطي ينادي done على نص ويعلّق إنشاء المسيرة */
+  const optsHtml=r.opts.map((o,i)=>'<button class="o7" data-i="'+i+'">'+esc(o.t)+' <b>'+(NM[o.k]||'')+'</b></button>').join('');
+  root.querySelector('.ov7').innerHTML=head+'<div class="dlg7" aria-live="polite"><div class="who7">'+esc(r.who)+'</div><div class="say7">'+esc(r.say)+'</div><div class="opt7">'+optsHtml+'</div></div>';
   root.querySelector('#sk7').onclick=()=>{closeScene();
    if(SIGN)try{opts.done&&opts.done(baseWage)}catch(e){}}; /* v10: skipping signing used to hang career creation */
   let _answered=false;try{const _f=root.querySelector('.o7');if(_f)_f.focus()}catch(e){}
@@ -423,7 +432,7 @@ window.__sigFull=()=>{try{sigOn=false;sigProg=1;sigPaint(1);return 'ok'}catch(e)
 window.__ngSignBeat=()=>{try{idx=R.length;sign();return 'ok'}catch(e){window.__sigErr2=String(e&&e.message);return 'err'}};
  let _signed=false;
  function sign(){
-  if(_signed)return;_signed=true; /* v10: double-tap multiplied wage twice */
+  if(_signed)return;_signed=true;finished=true; /* v10: double-tap multiplied wage twice */
   if(SIGN){
    const wageNow=Math.round(baseWage*total.wage);
    signCam={p:[0.86,1.74,0.70],l:[-0.02,0.775,0.27],fov:29};
@@ -455,10 +464,24 @@ function hook(){
  if(!window.rHub||window.rHub.__h)return;
  const old=window.rHub;
  const w=function(){old.apply(this,arguments);
-  try{const c=document.createElement('button');c.type='button';c.className='card';c.style.cssText='display:block;width:100%;text-align:right;cursor:pointer;font-family:inherit;color:inherit';
-   c.innerHTML='<h3>غرفة التفاوض (3D)</h3><div class="mut">تفاوض على عقدك مع مدير النادي ووكيلك — كلامك بيتأثر بشخصيتك</div>';
+  try{
+   if(!(window.app&&app.appendChild))return;
+   /* v14-career: الكارت كان بيتضاف كل render من غير حارس = كروت مكررة */
+   ['negoCard7','lockerCard7','lockerBox7'].forEach(id=>{const e=document.getElementById(id);if(e)e.remove()});
+   const c=document.createElement('button');c.type='button';c.id='negoCard7';c.className='card';c.style.cssText='display:block;width:100%;text-align:right;cursor:pointer;font-family:inherit;color:inherit';
+   c.innerHTML='<h3>غرفة التفاوض</h3><div class="mut">تفاوض على عقدك مع مدير النادي ووكيلك — الحوار يفتح فورًا والغرفة ثلاثية الأبعاد تجهز وراه</div>';
    c.onclick=()=>start();
-   if(window.app&&app.appendChild)app.appendChild(c)}catch(e){}}
+   app.appendChild(c);
+   /* v14-career: غرفة الملابس كانت في rShop اللي ui2 بيحوّلها للموبايل، فمش بتتوصل.
+      دلوقتي كارت واضح في الرئيسية بيفتح العلّاقة في مكانها. */
+   const lc=document.createElement('button');lc.type='button';lc.id='lockerCard7';lc.className='card';lc.style.cssText='display:block;width:100%;text-align:right;cursor:pointer;font-family:inherit;color:inherit';
+   lc.innerHTML='<h3>👕 غرفة الملابس</h3><div class="mut">اسحب العلّاقة واختار طقمك — اللي تلبسه بيظهر في المباراة ومجسمك</div>';
+   const box=document.createElement('div');box.id='lockerBox7';box.style.display='none';
+   lc.onclick=()=>{const open=box.style.display==='none';box.style.display=open?'block':'none';
+    if(open&&!box.querySelector('.ward13'))wardMount(box);
+    if(open)box.scrollIntoView({behavior:'smooth',block:'nearest'})};
+   app.appendChild(lc);app.appendChild(box);
+  }catch(e){}}
  w.__h=1;window.rHub=w;
 }
 
@@ -495,6 +518,7 @@ function wardJersey(it){
 }
 function wardMount(app){
  const w=wardState();if(!w||!app)return;
+ if(app.querySelector&&app.querySelector('.ward13'))return; /* v14-career: لا علّاقة مكررة */
  const cssId='ward13css';
  if(!document.getElementById(cssId)){
   const st=document.createElement('style');st.id=cssId;st.textContent=`
