@@ -97,7 +97,7 @@ function qAnim(c,p,sp,dt){const A=c.A;let w={Idle:0,Walk:0,Jog:0,Run:0,Sprint:0,
  A.Idle&&(A.Idle.timeScale=.32);A.Defeat&&(A.Defeat.timeScale=.22);A.Walk&&(A.Walk.timeScale=cl2(sp/15,.8,1.55));A.Jog&&(A.Jog.timeScale=cl2(sp/31,.85,1.5));
  A.Run&&(A.Run.timeScale=cl2(sp/62,.8,1.35));A.Sprint&&(A.Sprint.timeScale=cl2(sp/62,.9,1.45));
  if(A.Roll)A.Roll.timeScale=1.45;
- c.mixer.update(dt);if(c.fbones&&c.fbones.length){c.g.updateMatrixWorld(true);let by=1e9;const v=QV;c.fbones.forEach(b=>{b.getWorldPosition(v);c.g.worldToLocal(v);if(v.y<by)by=v.y});const sole=by+G.rpK*c.sc;if(isFinite(sole)){const ty=cl2(c.o.position.y-sole,(c.baseY||0)-.3,(c.baseY||0)+.3);c.o.position.y+=(ty-c.o.position.y)*Math.min(1,dt*14)}}}
+ c.mixer.update(dt);if(c.fbones&&c.fbones.length){c.g.updateMatrixWorld(true);let by=1e9;const v=QV;c.fbones.forEach(b=>{b.getWorldPosition(v);c.g.worldToLocal(v);if(v.y<by)by=v.y});const sole=by+G.rpK*c.sc;if(isFinite(sole)){const lo=(c.A&&c.A.Roll&&c.A.Roll.getEffectiveWeight()>.5)?-.95:-.3;const ty=cl2(c.o.position.y-sole,(c.baseY||0)+lo,(c.baseY||0)+.3);c.o.position.y+=(ty-c.o.position.y)*Math.min(1,dt*14)}}}
 
 const RMAP={Idle:'8da20730',Walk:'8da20730',Jog:'93bbfe34',Sprint:'93bbfe34',Run:'93bbfe34',Kick:'885b149d',Pass:'c573490f',Skill:'d8b03a7a',Victory:'b6d52770',Defeat:'8da20730',Roll:'qslide1',RecieveHit:'c40123a0'};
 function rClip(c,bones,rest){const tr=c.tr.map(t=>{const k=t.n.split('.');const b=bones[k[0].replace('mixamorig','')];if(!b)return null;
@@ -112,7 +112,7 @@ async function loadReal(){
   withTimeout(new Promise((res,rej)=>new GLTFLoader().load('assets/p/player_lo.gltf',res,undefined,rej)),20000,'player model'),
   withTimeout(fetch('assets/p/clips.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('clips '+r.status);return r.json()}),20000,'clips')]);
  let gl,cj;try{[gl,cj]=await attempt()}catch(e){console.warn('loadReal retry',e);[gl,cj]=await attempt()}
- const bones={};let hips=null;gl.scene.traverse(n=>{if(n.isBone){const k=n.name.replace(/^mixamorig5/,'').replace(/_\d+$/,'');bones[k]=n.name;if(k==='Hips')hips=n}});
+ const bones={};let hips=null;const restQ={};gl.scene.traverse(n=>{if(n.isBone){const k=n.name.replace(/^mixamorig5/,'').replace(/_\d+$/,'');bones[k]=n.name;restQ[k]=n.quaternion.clone();if(k==='Hips')hips=n}});
  const rest=hips.position.toArray();const clips={};
  for(const k in RMAP){const c=cj.find(x=>x.id===RMAP[k]);if(!c)continue;const cl=rClip(c,bones,rest).clone();cl.name=k;
   if(FIXROT[c.id]){const _q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),FIXROT[c.id]*Math.PI/2);
@@ -127,6 +127,30 @@ async function loadReal(){
 
   if(k==='IdleHold'){cl.tracks.forEach(t=>{const n=t.getValueSize();const v=t.values.slice(0,n);const nv=new Float32Array(n*2);nv.set(v,0);nv.set(v,n);t.times=new Float32Array([0,1]);t.values=nv});cl.duration=1;cl.resetDuration&&cl.resetDuration()}
   clips[k]=cl}
+ /* the project's own Roll take carries on into a face-down fall, so the slide uses a
+    CC0 tackle-slide clip (gameasset.net, CC0 1.0). It is retargeted properly: the
+    source rest rotation is removed and ours put back, otherwise the bind-pose
+    difference shears the mesh. */
+ try{
+  const ex=await new Promise((res,rej)=>new GLTFLoader().load('assets/p/slide_cc0.glb',res,undefined,rej));
+  const src=ex.animations&&ex.animations[0];
+  if(src){const restS={};ex.scene.traverse(n=>{const k=n.name.replace(/^mixamorig:?/,'');restS[k]=n.quaternion.clone()});
+   const tr=[];const q=new THREE.Quaternion(),inv=new THREE.Quaternion(),dq=new THREE.Quaternion(),out=new THREE.Quaternion();
+   for(const t of src.tracks){const p=t.name.split('.');
+    const k=p[0].replace(/^mixamorig:?/,'');const b=bones[k];if(!b||!restQ[k]||!restS[k])continue;
+    if(p[1]==='position'){ /* the slide drops the hips: carry the source height, keep x/z */
+     if(k!=='Hips')continue;const v=t.values,nv=new Float32Array(v.length);
+     for(let i=0;i<v.length;i+=3){nv[i]=rest[0];nv[i+1]=v[i+1]*.01-1.50;nv[i+2]=rest[2]}
+     tr.push(new THREE.VectorKeyframeTrack(b+'.position',t.times,nv));continue}
+    if(p[1]!=='quaternion')continue;
+    inv.copy(restS[k]).invert();
+    const v=t.values,nv=new Float32Array(v.length);
+    for(let i=0;i<v.length;i+=4){q.set(v[i],v[i+1],v[i+2],v[i+3]);
+     dq.copy(inv).multiply(q);out.copy(restQ[k]).multiply(dq);
+     nv[i]=out.x;nv[i+1]=out.y;nv[i+2]=out.z;nv[i+3]=out.w}
+    tr.push(new THREE.QuaternionKeyframeTrack(b+'.quaternion',t.times,nv))}
+   if(tr.length)clips.Roll=new THREE.AnimationClip('Roll',src.duration,tr)}
+ }catch(e){console.warn('slide clip',e)}
  G.rp={scene:gl.scene,clips}}
 /* ---- hairstyles: one merged low-poly mesh per player, parented to the Head
    bone so it follows every clip rigidly (no clip changes). Parts are authored
