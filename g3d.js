@@ -370,13 +370,23 @@ function makeR(hex,av,num){
  const LEGL=0.94+((kN*7)%11)/11*0.11, ARML=0.95+((kN*13)%7)/7*0.10, TORL=0.97+((kN*5)%7)/7*0.06;
  const WIDE=0.94+((kN*17)%9)/9*0.14, HEADS=0.95+((kN*23)%7)/7*0.10;
  o.traverse(n=>{if(!n.isBone)return;const nm=n.name;
-  if(/(Left|Right)Leg_\d+$/.test(nm))n.scale.set(1,LEGL,1);
-  else if(/(Left|Right)UpLeg_\d+$/.test(nm))n.scale.set(1,1+(LEGL-1)*0.5,1);
-  else if(/(Left|Right)ForeArm_\d+$/.test(nm))n.scale.set(1,ARML,1);
-  else if(/(Left|Right)Arm_\d+$/.test(nm))n.scale.set(1,1+(ARML-1)*0.5,1);
-  else if(/Spine1_\d+$/.test(nm))n.scale.set(WIDE,TORL,WIDE);
+  /* uniform only: a non-uniform bone scale shears every child bone, which is what
+     mangled the fingers (Spine1/ForeArm stretched the hand chain) */
+  if(/(Left|Right)Leg_\d+$/.test(nm))n.scale.setScalar(1+(LEGL-1)*0.6);
+  else if(/(Left|Right)UpLeg_\d+$/.test(nm))n.scale.setScalar(1+(LEGL-1)*0.4);
+  else if(/(Left|Right)ForeArm_\d+$/.test(nm))n.scale.setScalar(1+(ARML-1)*0.45);
+  else if(/(Left|Right)Arm_\d+$/.test(nm))n.scale.setScalar(1+(ARML-1)*0.35);
+  else if(/Spine1_\d+$/.test(nm))n.scale.setScalar(1+(TORL-1)*0.7);
   else if(/Head_\d+$/.test(nm))n.scale.setScalar(HEADS);
-  else if(/(Left|Right)Shoulder_\d+$/.test(nm))n.scale.set(1+(kN%5)*0.012,1,1)});
+  else if(/(Left|Right)Shoulder_\d+$/.test(nm))n.scale.setScalar(1+(kN%5)*0.012)});
+ /* the mesh has no finger bones: fingers are thin splayed sticks. Shrink the hand and
+    fill the palm so it reads as a closed hand at gameplay distance */
+ o.traverse(n=>{if(!n.isBone||!/Hand/.test(n.name))return;
+  n.scale.setScalar(.60);n.updateMatrixWorld(true);
+  const ws=new THREE.Vector3();n.getWorldScale(ws);
+  const rr=.046/Math.max(1e-4,Math.abs(ws.x));
+  const fm2=new THREE.Mesh(new THREE.SphereGeometry(rr,10,8),new THREE.MeshStandardMaterial({color:tone.clone().multiplyScalar(.97),roughness:.62}));
+  fm2.position.set(0,rr*.55,0);fm2.castShadow=false;n.add(fm2)});
  const hst=(av&&av.style!=null)?Math.max(0,Math.min(6,Math.round(av.style))):HAIR_SEQ[kN%HAIR_SEQ.length];
  const beard=av?!!av.beard:(kN*7)%5<2;let hairMesh=null;
  o.traverse(n=>{if(!n.isMesh)return;n.frustumCulled=false;n.castShadow=QL>=1;const RN={Object_8:'Body',Object_10:'Lash',Object_12:'Hair',Object_14:'Shirt',Object_16:'Shoes',Object_18:'Shorts',Object_20:'Socks'};const own=RN[n.name]||n.name;
@@ -391,12 +401,22 @@ function makeR(hex,av,num){
      for(let i=0;i<pa.count;i++){if(pa.getY(i)<maxY-.055)continue;const d=Math.hypot(pa.getX(i)-cx,pa.getZ(i)-cz);if(d>rr)rr=d}
      const vC=new THREE.Vector3(cx,maxY,cz),vE=new THREE.Vector3(cx+rr,maxY,cz);
      n.localToWorld(vC);n.localToWorld(vE);const Rw=vC.distanceTo(vE);o.worldToLocal(vC);
-     const R=Math.max(.078,Rw*1.07),H=.095;
-     const colMat=new THREE.MeshStandardMaterial({color:L>.62?'#16203a':'#e8b94a',roughness:.68,side:THREE.DoubleSide});
-     const cm=new THREE.Mesh(new THREE.CylinderGeometry(R*1.14,R,H,26,1,true),colMat);
-     cm.position.set(vC.x,vC.y+H*.30,vC.z);cm.castShadow=false;o.add(cm);
-     const rim=new THREE.Mesh(new THREE.TorusGeometry(R*1.14,R*.10,6,26),colMat);
-     rim.rotation.x=-Math.PI/2;rim.position.set(vC.x,vC.y+H*.30+H/2,vC.z);rim.castShadow=false;o.add(rim)}
+     const R=Math.max(.070,Rw*.97),CH=.055,GAP=.60;
+     const colMat=new THREE.MeshStandardMaterial({color:L>.62?'#16203a':'#e8b94a',roughness:.70,side:THREE.DoubleSide});
+     /* polo collar: a flat flared band with an opening at the front (+Z), not a tube */
+     const band=new THREE.Mesh(new THREE.CylinderGeometry(R*1.26,R*1.02,CH,28,1,true,GAP,Math.PI*2-GAP*2),colMat);
+     band.position.set(vC.x,vC.y+CH*.15,vC.z);band.rotation.x=-.13;band.castShadow=false;o.add(band);
+     /* a real neck between the shoulders and the head, skin coloured */
+     const neckMat=new THREE.MeshStandardMaterial({color:tone.clone().multiplyScalar(.94),roughness:.62});
+     const nk=new THREE.Mesh(new THREE.CylinderGeometry(R*.84,R*.99,.19,18,1,true),neckMat);
+     nk.position.set(vC.x,vC.y+.075,vC.z);nk.castShadow=false;o.add(nk);
+     /* two collar points on the chest: the open V of a polo shirt */
+     const ptL=new THREE.Mesh(new THREE.CircleGeometry(R*.62,3),colMat);
+     ptL.rotation.x=-1.30;ptL.rotation.z=-.55;
+     ptL.position.set(vC.x-R*.42,vC.y-CH*.45,vC.z+R*.62);ptL.castShadow=false;o.add(ptL);
+     const ptR=new THREE.Mesh(new THREE.CircleGeometry(R*.62,3),colMat);
+     ptR.rotation.x=-1.30;ptR.rotation.z=.55;
+     ptR.position.set(vC.x+R*.42,vC.y-CH*.45,vC.z+R*.62);ptR.castShadow=false;o.add(ptR)}
    }catch(e){}
   }else if(/Shorts/.test(own))n.material=flat(L>.62?'#16203a':new THREE.Color(hex).multiplyScalar(.78).getHex(),.85);else if(/Socks/.test(own)){n.material=flat(hex,.85)}else if(/Shoes/.test(own)){n.material=flat(boot,.28);n.material.emissive=new THREE.Color(boot).multiplyScalar(.34)}
   else{n.material=n.material.clone();if(/Body/.test(own)){n.material.color.copy(tone).lerp(new THREE.Color(1,1,1),.10);n.material.roughness=.58;try{const om=n.material.map,bm=om&&om.image;if(bm&&bm.width&&bm.width>8){const ft=faceTex(bm,(kN*37+(num||0)*11)%997,skinHex,hcol,beard);ft.flipY=om.flipY;ft.wrapS=om.wrapS;ft.wrapT=om.wrapT;ft.offset.copy(om.offset);ft.repeat.copy(om.repeat);n.material.map=ft;n.material.needsUpdate=true}}catch(e){console.warn('face',e)}}if(/Lash/.test(own)){n.material.color.set(hcol).multiplyScalar(.45)}if(/Hair/.test(own)){hairMesh=n;n.material.color.set(hcol);n.material.roughness=.92;n.visible=hst<2;if(hst<2)styleHairMesh(n,hst)}}});
