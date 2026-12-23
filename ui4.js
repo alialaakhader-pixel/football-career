@@ -52,7 +52,9 @@ for(const k in C.b)if(!DEF.b[k])delete C.b[k];
 C.joy=Object.assign({},DEF.joy,(C.joy&&typeof C.joy==='object')?C.joy:{});
 C.joy.s=_cl(C.joy.s,.6,1.4,1);C.joy.o=_cl(C.joy.o,.25,1,1);C.joy.x=_cl(C.joy.x,-120,120,0);C.joy.y=_cl(C.joy.y,-120,120,-46);C.joy.sens=_cl(C.joy.sens,.6,1.6,1);C.joy.dead=_cl(C.joy.dead,0,24,9);C.joy.vib=C.joy.vib?1:0;C.joy.stickSprint=C.joy.stickSprint===0?0:1;
 if(!C.jv){C.jv=1;if(!C.joy.y)C.joy.y=-46}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(C))}catch(e){}};
+let _saveT=0;const saveNow=()=>{clearTimeout(_saveT);try{localStorage.setItem(KEY,JSON.stringify(C))}catch(e){}};
+const save=()=>{clearTimeout(_saveT);_saveT=setTimeout(saveNow,200)}; /* v13: slider drag wrote per tick */
+addEventListener('pagehide',saveNow);
 const buzz=p=>{if(window.CTL11)CTL11.buzz(p);else try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
 const syncSpr=()=>{if(window.CTL11)CTL11.syncSprint(IN);else IN.sprint=!!(IN.sprintBtn||IN._joySprint)};
 const $=s=>document.querySelector(s);let edit=false;
@@ -68,7 +70,7 @@ function apply(){
   const bk=[c.a,own?1:0,edit?1:0,c.h,c.x,c.y,c.s,c.o].join('|');
   if(b.__ck!==bk){b.__ck=bk;
   b.style.display=(c.h&&!edit)?'none':'';b.style.outline=edit?'2px dashed #ffffff99':'';b.style.transform=`translate(${c.x}px,${c.y}px) scale(${c.s})`;b.style.transformOrigin='center';b.style.opacity=c.o;
-  b.style.background=`radial-gradient(circle at 35% 28%,#ffffff66,${A[2]}d9 52%,${A[2]}a6)`;b.style.border='2px solid #ffffffc4';b.style.color=A[3]?'#18200a':'#fff';b.style.textShadow=A[3]?'none':'0 1px 3px #000a';b.style.backdropFilter='blur(3px)';b.style.boxShadow=`inset 0 2px 6px #ffffff55,inset 0 -8px 16px #0005,0 8px 22px #000a,0 0 20px ${A[2]}55`}
+  b.style.background=`radial-gradient(circle at 35% 28%,#ffffff66,${A[2]}d9 52%,${A[2]}a6)`;b.style.border='2px solid #ffffffc4';b.style.color=A[3]?'#18200a':'#fff';b.style.textShadow=A[3]?'none':'0 1px 3px #000a';/* v13: no backdrop-filter on touch buttons (tablet GPU) */b.style.boxShadow=`inset 0 2px 6px #ffffff55,inset 0 -8px 16px #0005,0 8px 22px #000a,0 0 20px ${A[2]}55`}
   b.dataset.ctx=own?'atk':'def';
   const sub=(c.a==='skill'&&own)?'<span class="ctxsub">رينبو مطولًا</span>':'';
   const hh=`<span class="ctxface"><span class="ctxico">${A[1]}</span><span class="ctxlbl">${A[0]}</span>${sub}</span>`;
@@ -139,8 +141,9 @@ function pressEnd(b,a,ok){
   b.__lastTap=now;return}
  if(!ok)return;
  IN.chargeFrac=Math.min(1,dur/380);/* v10: hold time charges the shot/pass (bar was decoration) */
- if(dur>=380){IN.chargeFrac=1;buzz(25);fireHold(a);b.__lastTap=0;return}
- if(b.__lastTap&&now-b.__lastTap<340){fireDouble(a);b.__lastTap=0;return}
+ const _pk=window.CTL11?CTL11.pressKind(dur,b.__lastTap,now):(dur>=380?'hold':(b.__lastTap&&now-b.__lastTap<340?'double':'tap'));
+ if(_pk==='hold'){IN.chargeFrac=1;buzz(25);fireHold(a);b.__lastTap=0;return}
+ if(_pk==='double'){fireDouble(a);b.__lastTap=0;return}
  b.__lastTap=now;fire(a,true);
 }
 
@@ -198,8 +201,14 @@ function wire(){
   b.addEventListener('pointermove',e=>{if(b.__fl)moveFlick(b,e)},true);
   /* drag in edit mode */
   b.addEventListener('pointerdown',e=>{if(!edit)return;sel=id;refreshPanel();let sx=e.clientX,sy=e.clientY,ox=C.b[id].x,oy=C.b[id].y;b.setPointerCapture(e.pointerId);
-   const mv=ev=>{C.b[id].x=Math.max(-140,Math.min(140,Math.round(ox+ev.clientX-sx)));C.b[id].y=Math.max(-140,Math.min(140,Math.round(oy+ev.clientY-sy)));apply()};const end=()=>{b.removeEventListener('pointermove',mv);b.removeEventListener('pointerup',end);save()};b.addEventListener('pointermove',mv);b.addEventListener('pointerup',end)},true);
-  b.addEventListener('pointerdown',dn,true);['pointerup','pointercancel'].forEach(t=>b.addEventListener(t,up,true));
+   const mv=ev=>{C.b[id].x=Math.max(-140,Math.min(140,Math.round(ox+ev.clientX-sx)));C.b[id].y=Math.max(-140,Math.min(140,Math.round(oy+ev.clientY-sy)));apply()};const end=()=>{b.removeEventListener('pointermove',mv);b.removeEventListener('pointerup',end);b.removeEventListener('pointercancel',end);saveNow()};b.addEventListener('pointermove',mv);b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end)},true);
+  b.addEventListener('pointerdown',dn,true);['pointerup','pointercancel','lostpointercapture'].forEach(t=>b.addEventListener(t,up,true));
+  b.addEventListener('contextmenu',e=>e.preventDefault());
+  /* v13: focused button + Space/Enter was dead (pointer-only handlers) */
+  b.addEventListener('keydown',e=>{if(edit||e.repeat||(e.key!==' '&&e.key!=='Enter'))return;e.preventDefault();if(b.__pid!=null)return;b.__pid='kbd';b.classList.add('dn');b.__a=C.b[id].a;b.__downAt=performance.now();
+   if(b.__a==='slow')fire('slow',true);else if(b.__a==='switch')fire('switch',true);else if(b.__a==='sprint')fire('sprint',true);else if(b.__a==='skill'&&!ownBall())IN.jockey=true;else if(ownBall()&&/^(shoot|pass|through|lob)$/.test(b.__a))IN.chargeAt=performance.now()});
+  b.addEventListener('keyup',e=>{if(e.key!==' '&&e.key!=='Enter')return;e.preventDefault();if(b.__pid!=='kbd')return;b.__pid=null;b.classList.remove('dn');const a=b.__a;b.__a=null;if(!a)return;
+   if(a==='sprint'){fire('sprint',false);return}if(a==='slow'){fire('slow',false);return}if(a==='switch')return;pressEnd(b,a,true)});
   /* pointerleave must never cancel a touch: on touch screens the browser fires pointerleave on child
      elements before pointerup, which used to kill the flick so shoot/pass/skill did nothing */
   /* v10: pointerleave really never cancels now (the comment above said so
@@ -211,17 +220,17 @@ function wire(){
 let sel='bShoot',panel=null;
 const NAMES={joy:'العصا',bShoot:'زر 1',bPass:'زر 2',bSk1:'زر 3',bSk2:'زر 4',bRun:'زر 5',bPow:'زر 6',bCur:'زر 7',bThr:'زر 8',bThrough:'زر 9',bSwitch:'زر 10',bSlow:'زر 11'};
 function refreshPanel(){if(!panel)return;const isJ=sel==='joy',c=isJ?C.joy:C.b[sel];
- panel.innerHTML=`<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:center"><b style="color:#ffcf3a">تخصيص التحكم</b>${Object.keys(NAMES).map(k=>`<button data-s="${k}" style="padding:3px 8px;border-radius:8px;border:1px solid #fff5;background:${k===sel?'#ffcf3a':'#0008'};color:${k===sel?'#000':'#fff'};font-family:inherit;font-size:12px">${NAMES[k]}</button>`).join('')}</div>
+ panel.innerHTML=`<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:center"><b style="color:#ffcf3a">تخصيص التحكم</b>${Object.keys(NAMES).map(k=>`<button data-s="${k}" style="padding:8px 10px;min-height:40px;border-radius:8px;border:1px solid #fff5;background:${k===sel?'#ffcf3a':'#0008'};color:${k===sel?'#000':'#fff'};font-family:inherit;font-size:12px">${NAMES[k]}</button>`).join('')}</div>
  <div style="display:grid;grid-template-columns:auto 1fr auto;gap:4px 8px;align-items:center;margin-top:6px;font-size:12px;direction:rtl">
- ${isJ?'':`<span>الوظيفة</span><select id="cA" style="grid-column:2/4;font-family:inherit;padding:3px">${Object.keys(ACT).map(a=>`<option value="${a}" ${c.a===a?'selected':''}>${ACT[a][0]}${CTX[a][1][0]!==ACT[a][0]?' / '+CTX[a][1][0]:''}</option>`).join('')}</select>`}
+ ${isJ?'':`<span>الوظيفة</span><select aria-label="وظيفة الزر" id="cA" style="grid-column:2/4;font-family:inherit;padding:3px">${Object.keys(ACT).map(a=>`<option value="${a}" ${c.a===a?'selected':''}>${ACT[a][0]}${CTX[a][1][0]!==ACT[a][0]?' / '+CTX[a][1][0]:''}</option>`).join('')}</select>`}
  ${isJ?'':`<span>إظهار الزر</span><input type=checkbox id="cV" ${c.h?'':'checked'} style="justify-self:start;width:20px;height:20px"><span></span>`}
- <span>الحجم</span><input type=range id="cS" min=".6" max="${isJ?1.4:1.35}" step=".05" value="${c.s}"><span id="vS">${c.s}</span>
- <span>الشفافية</span><input type=range id="cO" min=".25" max="1" step=".05" value="${c.o}"><span id="vO">${c.o}</span>
- ${isJ?`<span>الحساسية</span><input type=range id="cH" min=".6" max="1.6" step=".05" value="${c.sens}"><span id="vH">${c.sens}</span>
- <span>المنطقة الميتة</span><input type=range id="cDead" min="0" max="16" step="1" value="${c.dead}"><span id="vDead">${c.dead}</span>
+ <span>الحجم</span><input type=range aria-label="الحجم" id="cS" min=".6" max="${isJ?1.4:1.35}" step=".05" value="${c.s}"><span id="vS">${c.s}</span>
+ <span>الشفافية</span><input type=range aria-label="الشفافية" id="cO" min=".25" max="1" step=".05" value="${c.o}"><span id="vO">${c.o}</span>
+ ${isJ?`<span>الحساسية</span><input type=range aria-label="الحساسية" id="cH" min=".6" max="1.6" step=".05" value="${c.sens}"><span id="vH">${c.sens}</span>
+ <span>المنطقة الميتة</span><input type=range aria-label="المنطقة الميتة" id="cDead" min="0" max="16" step="1" value="${c.dead}"><span id="vDead">${c.dead}</span>
  <span>اهتزاز</span><input type=checkbox id="cVib" ${c.vib?'checked':''} style="justify-self:start;width:20px;height:20px"><span></span>
  <span>سرعة بدفع العصا</span><input type=checkbox id="cSS" ${c.stickSprint?'checked':''} style="justify-self:start;width:20px;height:20px"><span></span>`:''}
- </div><div style="display:flex;gap:8px;justify-content:center;margin-top:6px"><span style="font-size:11px;color:#bcd">اسحب الزر أو العصا لتغيير مكانها</span><button id="cR" style="font-family:inherit;padding:3px 10px;border-radius:8px;border:1px solid #fff5;background:#0008;color:#fff">إعادة ضبط</button><button id="cD" style="font-family:inherit;padding:3px 12px;border-radius:8px;border:0;background:#3fd37a;color:#000;font-weight:800">تم</button></div>`;
+ </div><div style="display:flex;gap:8px;justify-content:center;margin-top:6px"><span style="font-size:11px;color:#bcd">اسحب الزر أو العصا لتغيير مكانها</span><button id="cR" style="font-family:inherit;padding:8px 12px;min-height:40px;border-radius:8px;border:1px solid #fff5;background:#0008;color:#fff">إعادة ضبط</button><button id="cD" style="font-family:inherit;padding:8px 14px;min-height:40px;border-radius:8px;border:0;background:#3fd37a;color:#000;font-weight:800">تم</button></div>`;
  const bind=(id,fn,vid)=>{const el=panel.querySelector(id);if(!el)return;el.oninput=()=>{fn(+el.value);if(vid)panel.querySelector(vid).textContent=el.value;apply();save()}};
  bind('#cS',v=>c.s=v,'#vS');bind('#cO',v=>c.o=v,'#vO');bind('#cH',v=>c.sens=v,'#vH');bind('#cDead',v=>c.dead=v,'#vDead');
  const VB=panel.querySelector('#cVib');if(VB)VB.onchange=()=>{c.vib=VB.checked?1:0;apply();save();buzz(15)};
@@ -232,8 +241,9 @@ function refreshPanel(){if(!panel)return;const isJ=sel==='joy',c=isJ?C.joy:C.b[s
  panel.querySelector('#cR').onclick=()=>{if(isJ)C.joy=Object.assign({},DEF.joy);else C.b[sel]=Object.assign({},DEF.b[sel]);apply();save();refreshPanel()};
  panel.querySelector('#cD').onclick=closeEdit}
 let _prevPause=false;
-function openEdit(){if(edit)return;edit=true;_prevPause=!!window.__pause;window.__pause=true;panel=document.createElement('div');panel.style.cssText='position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:80;width:min(94vw,460px);max-height:calc(100dvh - 12px);overflow-y:auto;overscroll-behavior:contain;background:linear-gradient(165deg,#16286ae8,#0a1530f2);border:1px solid #ffffff44;border-radius:18px;padding:10px 14px;max-width:min(94vw,460px);color:#fff;font-family:inherit;backdrop-filter:blur(14px);box-shadow:0 24px 60px #000c,inset 0 1px 0 #ffffff2e';document.body.appendChild(panel);refreshPanel();wire();apply()}
-function closeEdit(){edit=false;window.__pause=_prevPause;apply();if(panel){panel.remove();panel=null}save()}
+function openEdit(){if(edit)return;edit=true;_prevPause=!!window.__pause;window.__pause=true;panel=document.createElement('div');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label','تخصيص التحكم');panel.style.cssText='position:fixed;top:calc(6px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:80;width:min(94vw,460px);max-height:calc(100dvh - 12px);overflow-y:auto;overscroll-behavior:contain;background:linear-gradient(165deg,#16286ae8,#0a1530f2);border:1px solid #ffffff44;border-radius:18px;padding:10px 14px;max-width:min(94vw,460px);color:#fff;font-family:inherit;backdrop-filter:blur(14px);box-shadow:0 24px 60px #000c,inset 0 1px 0 #ffffff2e';document.body.appendChild(panel);refreshPanel();wire();apply()}
+function closeEdit(){if(!edit)return;edit=false;window.__pause=_prevPause;apply();if(panel){panel.remove();panel=null}saveNow()}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&edit)closeEdit()});
 window.openCtlEdit=openEdit;
 function mkBtn(){const mo=document.getElementById('mo');if(!mo)return;[['bPow','right:196px;bottom:156px'],['bCur','right:262px;bottom:92px'],['bThr','right:262px;bottom:164px']].forEach(([id,pos])=>{if(document.getElementById(id))return;const b=document.createElement('button');b.id=id;b.className='gb';b.style.cssText='position:absolute;width:56px;height:56px;border-radius:50%;'+pos;mo.appendChild(b)})}
 let chargeEl=null;
@@ -259,5 +269,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)return;
  for(const id in C.b){const b=document.getElementById(id);if(!b)continue;clearTimeout(b.__holdTm);b.__pid=null;b.__a=null;
   if(b.__fl){if(b.__fl.el)b.__fl.el.remove();b.__fl=null}b.classList.remove('dn');b.style.filter=''}
  try{IN.sprintBtn=IN.slowBtn=IN.jockey=false;IN.chargeAt=0;syncSpr()}catch(e){}});
-addEventListener('load',()=>{init();setInterval(()=>{init();wire()},1500);setInterval(tickCtx,60)});
+addEventListener('load',()=>{init();wire();
+ let _tries=0;const _iv=setInterval(()=>{init();wire();if(++_tries>20||document.getElementById('bCfg'))clearInterval(_iv)},1500); /* v13: was polling forever */
+ const _tick=()=>{if(!document.hidden)tickCtx();setTimeout(_tick,60)};_tick()});
 })();

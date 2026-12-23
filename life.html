@@ -72,7 +72,7 @@ const loadImg=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(
 
 /* ================= الحالة والحفظ ================= */
 const KEY='el6life_v1';
-function load(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return{}}}
+function load(){try{const v=JSON.parse(localStorage.getItem(KEY)||'{}');return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch(e){return{}}} /* v13: حفظ مصفوفة/نص كان يفسد Object.assign */
 const S=Object.assign({energy:80,form:60,mood:60,fame:5,fans:20,money:500,day:1,slot:0,fansPhoto:0,meals:0,posts:0,weekStart:1,claimed:false,album:[]},load());
 S.slot=clamp(Math.floor(S.slot)||0,0,3);S.day=Math.max(1,Math.floor(S.day)||1);S.money=Math.max(0,+S.money||0);
 /* v11: stats/counters were trusted blindly — a corrupt/imported save made
@@ -80,8 +80,20 @@ S.slot=clamp(Math.floor(S.slot)||0,0,3);S.day=Math.max(1,Math.floor(S.day)||1);S
 ['energy','form','mood','fame','fans'].forEach(k=>{S[k]=clamp(Number.isFinite(+S[k])?+S[k]:50,0,100)});
 ['fansPhoto','meals','posts'].forEach(k=>{S[k]=Math.max(0,Math.floor(+S[k])||0)});
 S.weekStart=Math.max(1,Math.min(S.day,Math.floor(+S.weekStart)||1));S.claimed=!!S.claimed;
-if(!Array.isArray(S.album))S.album=[];S.album=S.album.filter(a=>a&&typeof a.img==='string'&&a.img.length<400000).slice(0,8);
-function save(){try{S.album=S.album.slice(0,8);localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+if(!Array.isArray(S.album))S.album=[];
+/* v13: حقول الألبوم من حفظ مستورد كانت تُحقن HTML خامًا (cap/img) */
+S.album=S.album.filter(a=>a&&typeof a.img==='string'&&a.img.startsWith('data:image/')&&a.img.length<400000)
+ .map(a=>({img:a.img,day:Math.max(1,Math.floor(+a.day)||1),slot:clamp(Math.floor(+a.slot)||0,0,3),
+   cap:typeof a.cap==='string'?a.cap.slice(0,80):'',posted:!!a.posted,
+   likes:Math.max(0,Math.floor(+a.likes)||0),n:clamp(Math.floor(+a.n)||5,1,20)})).slice(0,8);
+S.autographs=Math.max(0,Math.floor(+S.autographs)||0);
+S.lastWave=Number.isFinite(+S.lastWave)?+S.lastWave:-1;S.intro=S.intro?1:0;
+if(typeof S.avatar!=='string')delete S.avatar;
+function save(){S.album=S.album.slice(0,8);
+ /* v13: امتلاء التخزين (صور الألبوم) كان يبتلع كل حفظ بصمت فيضيع التقدم.
+    نضحّي بأقدم صورة ونعيد المحاولة بدل فقدان اليوم كله. */
+ for(let i=0;i<9;i++){try{localStorage.setItem(KEY,JSON.stringify(S));return}
+  catch(e){if(S.album.length)S.album.pop();else return}}}
 try{window.__S=S;window.__save=save;window.__hud=hud}catch(e){}
 const SLOTS=['صباحاً','ظهراً','غروباً','ليلاً'];
 function toast(t,ms=2200){const el=$('toast');el.textContent=t;el.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.opacity=0,ms)}
@@ -644,27 +656,27 @@ function lock(v){if(v&&walk.on){stopWalk(true);sceneBar()}busy=v;rig.lock=v;$('s
 async function waveCrowd(){
   if(busy)return;const wk=S.day*4+S.slot;
   if(S.lastWave===wk){toast('حيّيت الجمهور في الفترة دي — مرّر الوقت وحيّيهم تاني');return}
-  S.lastWave=wk;lock(true);audio();hero.userData.mode='wave';
+  S.lastWave=wk;lock(true);try{audio();hero.userData.mode='wave';
  for(const p of people.plaza)if(p.userData.isFan)p.userData.mode=Math.random()<.7?'cheer':'clap';
  toast('الجمهور يهتف باسمك! 🔥');effect({mood:4,fans:2,fame:1});if(audio.g){audio.g.gain.value=.16;setTimeout(()=>audio.g.gain.value=.05,2500)}
- await sleep(3000);hero.userData.mode='idle';for(const p of people.plaza)if(p.userData.isFan)p.userData.mode=p.userData.baseMode;lock(false)
+ await sleep(3000);hero.userData.mode='idle';for(const p of people.plaza)if(p.userData.isFan)p.userData.mode=p.userData.baseMode}finally{lock(false)} /* v13: خطأ أثناء النشاط كان يجمّد الأزرار للأبد */
 }
 async function autograph(){
  if(busy)return;if(S.energy<4){toast('أنت مرهق، ارتح قليلاً');return}
- lock(true);audio();
+ lock(true);try{audio();
  const fans=people.plaza.filter(p=>p.userData.isFan).sort((a,b)=>a.position.distanceTo(hero.position)-b.position.distanceTo(hero.position)).slice(0,3);
  setCam(.2,.16,4.6,new V(0,1.3,1.2),42);
  fans.forEach((f,i)=>{const u=f.userData;u.goal=new V(-.9+i*.9,0,1.6+(i%2)*.4);u.finalYaw=Math.PI;u.after='cheer'});
  hero.userData.yawGoal=0;await sleep(2200);
  hero.userData.mode='write';await sleep(2600);hero.userData.mode='wave';tone(880,.2,'sine',.12);
- toast('تم التوقيع ✍️');effect({fame:2+fans.length,fans:3,mood:3,energy:-4});S.fansPhoto+=0;
+ S.autographs++;toast('تم التوقيع ✍️ ('+S.autographs+')');effect({fame:2+fans.length,fans:3,mood:3,energy:-4});save();
  await sleep(1600);
  fans.forEach(f=>{const u=f.userData;u.goal=u.home.clone();u.finalYaw=u.homeYaw;u.after=u.baseMode});hero.userData.mode='idle';
- await sleep(2000);setCam(.55,.2,8.5,new V(0,1.2,0),48);advance(1);lock(false)
+ await sleep(2000);setCam(.55,.2,8.5,new V(0,1.2,0),48);advance(1)}finally{lock(false)}
 }
 async function selfie(){
  if(busy)return;if(S.energy<8){toast('أنت مرهق، ارتح قليلاً أو كُل شيئاً');return}
- lock(true);audio();
+ lock(true);try{audio();
  const n=5;
  const fans=people.plaza.filter(p=>p.userData.isFan).sort((a,b)=>a.position.distanceTo(hero.position)-b.position.distanceTo(hero.position)).slice(0,n);
  const xs=[-2.5,-1.25,1.25,2.5,3.75].slice(0,n);
@@ -689,7 +701,7 @@ async function selfie(){
  for(const f of fans){const u=f.userData;u.goal=u.home.clone();u.finalYaw=u.homeYaw;u.after=u.baseMode}
  for(const p of people.plaza)if(p.userData.isFan)p.userData.mode=p.userData.baseMode;hero.userData.mode='idle';
  setCam(.55,.2,8.5,new V(0,1.2,0),48);
- showPhoto(S.album[0]);lock(false);advance(1);
+ showPhoto(S.album[0]);advance(1)}finally{lock(false)}
 }
 function snap(){
  const src=renderer.domElement,c=canvas(560,Math.round(560*src.height/src.width)),g=c.getContext('2d');
@@ -700,7 +712,7 @@ function snap(){
 async function eat(key){
  if(busy)return;const f=FOODS[key];
  if(S.money<f.c){toast('رصيدك لا يكفي');return}
- lock(true);audio();effect({money:-f.c});
+ lock(true);try{audio();effect({money:-f.c});
  const fg=serve(key);
  setCam(1.0,.3,3.6,new V(0,.95,.3),48);
  heroR.userData.mode='talk';friend.userData.mode='talk';
@@ -713,7 +725,7 @@ async function eat(key){
  effect({energy:f.e,mood:f.m,form:f.f,fans:0});S.meals++;save();
  await sleep(1800);rest.remove(fg);foodGroup=null;
  setCam(.9,.28,4.2,new V(0,1.0,0),50);heroR.userData.mode='sit';friend.userData.mode='talk';
- advance(1);lock(false);
+ advance(1)}finally{lock(false)}
 }
 
 /* ================= الواجهات (ألبوم، منشور، مهام) ================= */
@@ -738,13 +750,13 @@ async function post(item,cap){
 function showAlbum(){
  if(!S.album.length){modal('<h1>🖼️ ألبوم الذكريات</h1><p>لا توجد صور بعد. التقط سيلفي مع الجماهير!</p><button id="x">إغلاق</button>');$('x').onclick=closeModal;return}
  modal(`<h1>🖼️ ألبوم الذكريات</h1><div class="grid">${S.album.map((a,i)=>`<img data-i="${i}" src="${a.img}">`).join('')}</div><div class="row"><button id="x">إغلاق</button></div>`);
- $('x').onclick=closeModal;$('card').querySelectorAll('[data-i]').forEach(im=>im.onclick=()=>{const a=S.album[im.dataset.i];modal(`<img class="big" src="${a.img}"><p>اليوم ${a.day} • ${SLOTS[a.slot]} ${a.posted?`• ❤️ ${a.likes}<br>${a.cap}`:''}</p><div class="row"><button id="bk">رجوع</button><button class="act" id="dl2">⬇️ تنزيل</button></div>`);$('bk').onclick=showAlbum;$('dl2').onclick=()=>{const l=document.createElement('a');l.href=a.img;l.download='el6-photo.jpg';l.click()}});
+ $('x').onclick=closeModal;$('card').querySelectorAll('[data-i]').forEach(im=>im.onclick=()=>{const a=S.album[im.dataset.i];modal(`<img class="big" src="${a.img}"><p>اليوم ${a.day} • ${SLOTS[a.slot]} ${a.posted?`• ❤️ ${a.likes}<br>${String(a.cap).replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]))}`:''}</p><div class="row"><button id="bk">رجوع</button><button class="act" id="dl2">⬇️ تنزيل</button></div>`);$('bk').onclick=showAlbum;$('dl2').onclick=()=>{const l=document.createElement('a');l.href=a.img;l.download='el6-photo.jpg';l.click()}});
 }
 function showMissions(){
  const M=[{t:'التقط صوراً مع 5 معجبين',v:S.fansPhoto,g:5},{t:'تناول وجبتين في المطعم',v:S.meals,g:2},{t:'انشر منشورين على صفحتك',v:S.posts,g:2}];
  const done=M.every(m=>m.v>=m.g);
  modal(`<h1>📋 مهام الأسبوع</h1>${M.map(m=>`<div class="mission">${m.v>=m.g?'✅':'⬜'} ${m.t}<div class="meter"><i style="width:${Math.min(100,m.v/m.g*100)}%"></i></div>${Math.min(m.v,m.g)} / ${m.g}</div>`).join('')}<p>المكافأة: 300 ج + 3 فورمة + 5 شعبية</p><div class="row"><button class="act" id="claim" ${done&&!S.claimed?'':'disabled'}>${S.claimed?'تم استلام المكافأة':'استلم المكافأة'}</button><button id="x">إغلاق</button></div>`);
- $('x').onclick=closeModal;$('claim').onclick=()=>{S.claimed=true;effect({money:300,form:3,fame:5});showMissions()};
+ $('x').onclick=closeModal;$('claim').onclick=()=>{if(S.claimed||!done)return;S.claimed=true;effect({money:300,form:3,fame:5});showMissions()}; /* v13: ضغطة مزدوجة = مكافأة مزدوجة */
 }
 function showMore(){
  modal(`<h1>⚙️ إعدادات وحقوق</h1><div class="row"><button id="av">👤 غيّر شخصيتي</button><button id="cs">🎬 أعد الكات سين</button><button id="rs">إعادة ضبط التقدم</button><button id="x">إغلاق</button></div><p style="font-size:12px;text-align:right;direction:ltr;line-height:1.6">Sky: "Bryanston Park Sunrise" – Poly Haven (CC0)<br>Tree card: Poly Haven "jacaranda_tree" (CC0)<br>Facade/pavement texture: from "Realistic city" by Vertex_Bro (CC-BY-4.0) – sketchfab.com/3d-models/realistic-city-96acd09413e84c7ea1fd7f4af83440c0<br>People: casual-walker, hiker, cyclist, dog-walker, road-worker, race-marshal – tevy.dev (CC0 1.0)<br>First-person arms: "FPS Female Arms" (game-ready) – assets/arms<br>Crowd extras, food, restaurant, stadium: procedural (this project)</p>`);
@@ -767,7 +779,7 @@ async function loadReal(){
        instead of all six full models (19.8MB) awaited before first frame.
        Other full models load on demand in setAvatar. */
     const lodL=new GLTFLoader();
-    const ld=(bucket,suf)=>Promise.all(RP.names.map(n=>lodL.loadAsync('assets/people/web/'+n+'-'+suf+'.glb').then(g=>{bucket[n]=g;g.scene.traverse(o=>{if(o.isMesh&&o.material){ALLMATS.push(o.material);o.material.envMapIntensity=envK}})}).catch(()=>{})));
+    const ld=(bucket,suf)=>Promise.all(RP.names.map(n=>Promise.race([lodL.loadAsync('assets/people/web/'+n+'-'+suf+'.glb'),new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),8000))]).then(g=>{bucket[n]=g;g.scene.traverse(o=>{if(o.isMesh&&o.material){ALLMATS.push(o.material);o.material.envMapIntensity=envK}})}).catch(()=>{}))); /* v13: ملف معلّق كان يجمّد شاشة التحميل */
     if(lowQ){await ld(RP.l2,'lod2');RP.l1=RP.l2}
      else await Promise.all([ld(RP.l1,'lod1'),ld(RP.l2,'lod2')]); // متوازي بدل متسلسل
      /* الموديل الكامل للبطل في الخلفية: أول فريم بـLOD1 ثم يتبدّل (setAvatar)
@@ -782,7 +794,7 @@ const _fullP={};
 function loadFull(n){
   if(RP.tpl[n])return Promise.resolve(RP.tpl[n]);
   if(!RP.L)return Promise.reject(new Error('loader not ready'));
-  if(!_fullP[n])_fullP[n]=RP.L.loadAsync('assets/people/'+n+'.glb').then(g=>{RP.tpl[n]=g;g.scene.traverse(o=>{if(o.isMesh&&o.material){ALLMATS.push(o.material);o.material.envMapIntensity=envK}});return g});
+  if(!_fullP[n])_fullP[n]=Promise.race([RP.L.loadAsync('assets/people/'+n+'.glb'),new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),10000))]).then(g=>{RP.tpl[n]=g;g.scene.traverse(o=>{if(o.isMesh&&o.material){ALLMATS.push(o.material);o.material.envMapIntensity=envK}});return g});
   return _fullP[n];
 }
 function makeReal(n,lod){
@@ -893,7 +905,7 @@ function fpCam(dt){
 
 /* ================= كات سين ================= */
 async function cutscene(){
-  if(busy)return;lock(true);if(where!=='plaza')setWhere('plaza');
+  if(busy)return;lock(true);try{if(where!=='plaza')setWhere('plaza');
   let skip=false;$('skip').onclick=()=>skip=true;
   const nap=async ms=>{const t=performance.now();while(!skip&&performance.now()-t<ms)await sleep(60)};
   document.body.classList.add('cine');$('cine').classList.add('on');audio();
@@ -903,7 +915,7 @@ async function cutscene(){
     $('sub').textContent='🔥 اسم الأسطورة في كل مكان';tone(880,.3,'sine',.1);await nap(2400)}
   hero.userData.mode='idle';for(const p of people.plaza)if(p.userData.isFan)p.userData.mode=p.userData.baseMode;
   $('sub').textContent='';$('cine').classList.remove('on');document.body.classList.remove('cine');
-  setCam(.55,.2,8.5,new V(0,1.2,0),48);S.intro=1;save();lock(false);
+  setCam(.55,.2,8.5,new V(0,1.2,0),48);S.intro=1;save()}finally{lock(false)}
 }
 
 
@@ -937,7 +949,7 @@ function addScenery(){
     const body=new THREE.Mesh(new THREE.BoxGeometry(4.2,.75,1.8),b);body.position.y=.65;
     const cab=new THREE.Mesh(new THREE.BoxGeometry(2.2,.65,1.6),dk);cab.position.set(-.2,1.3,0);g.add(body,cab);
     for(const x of[-1.4,1.4])for(const z of[-.9,.9]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.25,12),dk);w.rotation.x=Math.PI/2;w.position.set(x,.34,z);g.add(w)}
-    sh(g);g.position.set(rand(-70,70),0,dir>0?31:37);g.rotation.y=dir>0?0:Math.PI;g.userData={dir,sp:rand(5,9)};plaza.add(g);cars.push(g);
+    sh(g);g.position.set(-60+Math.floor(i/2)*40+(dir>0?0:20),0,dir>0?31:37);g.rotation.y=dir>0?0:Math.PI;g.userData={dir,sp:rand(5,8),v:0,wheels:g.children.filter(o=>o.geometry&&o.geometry.type==='CylinderGeometry')};plaza.add(g);cars.push(g); /* v13: توزيع متباعد بدل توليد متداخل */
   }
   const st=std(0xb8b8b0,.8),f=new THREE.Group();
   f.add(new THREE.Mesh(new THREE.CylinderGeometry(2.4,2.6,.5,32),st));
@@ -998,16 +1010,37 @@ function frame(){
  {const hp=where==='plaza'?hero.position:ZERO;sun.target.position.copy(hp);sun.position.copy(hp).add(sunOff);sun.target.updateMatrixWorld()}
   for(const c of cars){const dir=c.userData.dir;
     const heroAhead=where==='plaza'&&Math.abs(hero.position.z-c.position.z)<1.6&&(hero.position.x-c.position.x)*dir>0&&(hero.position.x-c.position.x)*dir<7;
-    if(!heroAhead)c.position.x+=dir*c.userData.sp*dt;
+    /* v13: عربيات نفس الحارة بسرعات مختلفة كانت تخترق بعضها، والفرملة فورية */
+    const carAhead=cars.some(o=>o!==c&&o.userData.dir===dir&&Math.abs(o.position.z-c.position.z)<1&&(o.position.x-c.position.x)*dir>0&&(o.position.x-c.position.x)*dir<8);
+    const target=(heroAhead||carAhead)?0:c.userData.sp;
+    c.userData.v+=(target-c.userData.v)*Math.min(1,dt*(target?1.2:3.5));
+    c.position.x+=dir*c.userData.v*dt;
+    for(const w of c.userData.wheels)w.rotation.y+=dir*c.userData.v*dt/.34;
     if(Math.abs(c.position.x)>85)c.position.x=-dir*85}
   if(where==='plaza'&&walk.on)walkUpdate(dt);waiterPatrol(dt);
-  for(const p of wanders){plazaResolve(p.position,.38);const u=p.userData;if(!u.goal){u.wait-=dt;if(u.wait<0){let gx=0,gz=10;for(let tr=0;tr<16;tr++){gx=rand(u.box[0],u.box[1]);gz=rand(u.box[2],u.box[3]);
+  for(const p of wanders){plazaResolve(p.position,.38);
+   /* v13: المتجوّلون كانوا يخترقون البطل والجمهور */
+   for(const q of people.plaza){const dx=p.position.x-q.position.x,dz=p.position.z-q.position.z,d=Math.hypot(dx,dz);
+     if(d>.001&&d<.8){p.position.x=q.position.x+dx/d*.8;p.position.z=q.position.z+dz/d*.8}}
+   const u=p.userData;if(!u.goal){u.wait-=dt;if(u.wait<0){let gx=0,gz=10;for(let tr=0;tr<16;tr++){gx=rand(u.box[0],u.box[1]);gz=rand(u.box[2],u.box[3]);
         if(PLAZA_OBS.every(o=>Math.hypot(gx-o.x,gz-o.z)>o.r+.8))break}
       u.goal=new V(gx,0,gz);u.after='idle';u.wait=rand(2,6)}}}
   if(fp.on)fpCam(dt);else camUpdate(dt);renderer.render(scene,camera);
+ /* v13: جودة تكيّفية — تابلت تقيل يخفّض الدقة ثم الظل بدل التقطيع */
+ if(dt>0){frame._ema=(frame._ema||dt)*.95+dt*.05;
+  if(frame._ema>.034&&!frame._q1){frame._q1=1;renderer.setPixelRatio(1);renderer.setSize(innerWidth,innerHeight)}
+  else if(frame._ema>.05&&frame._q1&&!frame._q2){frame._q2=1;renderer.shadowMap.enabled=false;
+   scene.traverse(o=>{if(o.material)o.material.needsUpdate=true})}}
 }
 async function init(){
- IMG.sky=await loadImg(ASSETS.sky);IMG.tree=await loadImg(ASSETS.tree);IMG.concrete=await loadImg(ASSETS.concrete);IMG.treeAspect=ASSETS.treeAspect;
+ /* v13: الصور كانت متسلسلة وأي فشل يقتل العالم كله رغم إمكانية بديل مرسوم */
+ const _fallback=(a,b)=>{const c=canvas(512,256),g=c.getContext('2d');const gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,a);gr.addColorStop(1,b);g.fillStyle=gr;g.fillRect(0,0,512,256);return c};
+ const _img=(src,fb)=>Promise.race([loadImg(src),new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),6000))]).catch(()=>fb);
+ [IMG.sky,IMG.tree,IMG.concrete]=await Promise.all([
+  _img(ASSETS.sky,_fallback('#7fb2d9','#e8d9b8')),
+  _img(ASSETS.tree,_fallback('#3d7a4a','#2c5a36')),
+  _img(ASSETS.concrete,_fallback('#9a9a94','#7c7c76'))]);
+ IMG.treeAspect=ASSETS.treeAspect||1.4;
  const sky=new THREE.Texture(IMG.sky);sky.mapping=THREE.EquirectangularReflectionMapping;sky.colorSpace=THREE.SRGBColorSpace;sky.needsUpdate=true;
  scene.background=sky;
  const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromEquirectangular(sky).texture;pm.dispose();
@@ -1128,7 +1161,10 @@ init().catch(e=>{const b=$('err');b.style.display='block';b.textContent='Init er
  if(!D.prices||typeof D.prices!=='object'||Array.isArray(D.prices))D.prices={};
  if(!D.likes||typeof D.likes!=='object'||Array.isArray(D.likes))D.likes={};
  D.hist=Array.isArray(D.hist)?D.hist.filter(v=>Number.isFinite(+v)&&+v>0).map(Number).slice(-60):[];
- STK.forEach(function(r){const p=+D.prices[r[0]];D.prices[r[0]]=(Number.isFinite(p)&&p>=5)?p:r[2];
+ Object.keys(D.pos).forEach(function(k){if(!STK.some(function(r){return r[0]===k}))delete D.pos[k]});
+  Object.keys(D.prices).forEach(function(k){if(!STK.some(function(r){return r[0]===k}))delete D.prices[k]});
+  Object.keys(D.likes).forEach(function(k){if(!/^[0-3]$/.test(k))delete D.likes[k]}); /* v13: مفاتيح غريبة من حفظ مستورد تتضخم للأبد */
+  STK.forEach(function(r){const p=+D.prices[r[0]];D.prices[r[0]]=(Number.isFinite(p)&&p>=5)?p:r[2];
    D.pos[r[0]]=Math.max(0,Math.floor(+D.pos[r[0]])||0)});
  const num=function(v){return Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g,',')};
  const hold=function(){return STK.reduce(function(a,r){return a+(D.pos[r[0]]||0)*D.prices[r[0]]},0)};

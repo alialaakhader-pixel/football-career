@@ -1,7 +1,7 @@
 /* ui7: 3D negotiation room. CC0 room asset, original dialogue. Optional save fields only. */
 (function(){
 const css=document.createElement('style');css.textContent=`
-#ng7{--fc-trophy:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%201200%20700%27%20preserveAspectRatio%3D%27xMidYMid%20slice%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27s%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23071633%27%2F%3E%3Cstop%20offset%3D%27.55%27%20stop-color%3D%27%230b2a4a%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%230e5c36%27%2F%3E%3C%2FlinearGradient%3E%3CradialGradient%20id%3D%27g%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23ffffff%27%20stop-opacity%3D%27.95%27%2F%3E%3Cstop%20offset%3D%27.35%27%20stop-color%3D%27%23ffe98a%27%20stop-opacity%3D%27.45%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23ffe98a%27%20stop-opacity%3D%270%27%2F%3E%3C%2FradialGradient%3E%3ClinearGradient%20id%3D%27p%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%231b8244%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%230e5c36%27%2F%3E%3C%2FlinearGradient%3E%3Cpattern%20id%3D%27c%27%20width%3D%2716%27%20height%3D%2712%27%20patternUnits%3D%27userSpaceOnUse%27%3E%3Ccircle%20cx%3D%274%27%20cy%3D%274%27%20r%3D%272.6%27%20fill%3D%27%23ffffff%27%20opacity%3D%27.55%27%2F%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%279%27%20r%3D%272.6%27%20fill%3D%27%23ffd23f%27%20opacity%3D%27.5%27%2F%3E%3C%2Fpattern%3E%3C%2Fdefs%3E%3Crect%20width%3D%271200%27%20height%3D%27700%27%20fill%3D%27url%28%23s%29%27%2F%3E%3Cpolygon%20points%3D%27110%2C105%20430%2C360%2040%2C360%27%20fill%3D%27%23ffffff%27%20opacity%3D%27.07%27%2F%3E%3Cpolygon%20points%3D%271090%2C105%201160%2C360%20770%2C360%27%20fill%3D%27%23ffffff%27%20opacity%3D%27.07%27%2F%3E%3Ccircle%20cx%3D%27110%27%20cy%3D%27100%27%20r%3D%27120%27%20fill%3D%27url%28%23g%29%27%2F%3E%3Ccircle%20cx%3D%271090%27%20cy%3D%27100%27%20r%3D%27120%27%20fill%3D%27url%28%23g%29%27%2F%3E%3Cg%20fill%3D%27%23ffffff%27%3E%3Crect%20x%3D%2772%27%20y%3D%2766%27%20width%3D%2776%27%20height%3D%2734%27%20rx%3D%276%27%20fill%3D%27%230b1e3f%27%20stroke%3D%27%23ffd23f%27%2F%3E%3Crect%20x%3D%271052%27%20y%3D%2766%27%20width%3D%2776%27%20height%3D%2734%27%20rx%3D%276%27%20fill%3D%27%230b1e3f%27%20stroke%3D%27%23ffd23f%27%2F%3E%3Ccircle%20cx%3D%2792%27%20cy%3D%2783%27%20r%3D%277%27%2F%3E%3Ccircle%20cx%3D%27110%27%20cy%3D%2783%27%20r%3D%277%27%2F%3E%3Ccircle%20cx%3D%27128%27%20cy%3D%2783%27%20r%3D%277%27%2F%3E%3Ccircle%20cx%3D%271072%27%20cy%3D%2783%27%20r%3D%277%27%2F%3E%3Ccircle%20cx%3D%271090%27%20cy%3D%2783%27%20r%3D%277%27%2F%3E%3Ccircle%20cx%3D%271108%27%20cy%3D%2783%27%20r%3D%277%27%2F%3E%3C%2Fg%3E%3Crect%20x%3D%270%27%20y%3D%27168%27%20width%3D%271200%27%20height%3D%27168%27%20fill%3D%27%230b1e3f%27%2F%3E%3Crect%20x%3D%270%27%20y%3D%27178%27%20width%3D%271200%27%20height%3D%27142%27%20fill%3D%27url%28%23c%29%27%2F%3E%3Crect%20x%3D%270%27%20y%3D%27164%27%20width%3D%271200%27%20height%3D%278%27%20fill%3D%27%23ffd23f%27%2F%3E%3Crect%20x%3D%270%27%20y%3D%27322%27%20width%3D%271200%27%20height%3D%2718%27%20fill%3D%27%230e5c36%27%2F%3E%3Crect%20x%3D%27150%27%20y%3D%27300%27%20width%3D%27240%27%20height%3D%2722%27%20fill%3D%27%23ffd23f%27%20opacity%3D%27.85%27%2F%3E%3Crect%20x%3D%27810%27%20y%3D%27300%27%20width%3D%27240%27%20height%3D%2722%27%20fill%3D%27%23ffffff%27%20opacity%3D%27.85%27%2F%3E%3Cpolygon%20points%3D%270%2C700%20190%2C340%201010%2C340%201200%2C700%27%20fill%3D%27url%28%23p%29%27%2F%3E%3Cg%20fill%3D%27%23ffffff%27%20opacity%3D%27.07%27%3E%3Cpolygon%20points%3D%27190%2C340%20330%2C340%20250%2C700%200%2C700%27%2F%3E%3Cpolygon%20points%3D%27470%2C340%20610%2C340%20610%2C700%20430%2C700%27%2F%3E%3Cpolygon%20points%3D%27750%2C340%20890%2C340%20970%2C700%20790%2C700%27%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%27none%27%20stroke%3D%27%23ffffff%27%20stroke-opacity%3D%27.55%27%20stroke-width%3D%274%27%3E%3Cpolygon%20points%3D%2770%2C682%20225%2C362%20975%2C362%201130%2C682%27%2F%3E%3Cline%20x1%3D%27600%27%20y1%3D%27362%27%20x2%3D%27600%27%20y2%3D%27682%27%2F%3E%3Cellipse%20cx%3D%27600%27%20cy%3D%27520%27%20rx%3D%27150%27%20ry%3D%2752%27%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%27translate%28600%2C300%29%27%3E%3Cellipse%20cx%3D%270%27%20cy%3D%27190%27%20rx%3D%27150%27%20ry%3D%2722%27%20fill%3D%27%2304140b%27%20opacity%3D%27.4%27%2F%3E%3Cpath%20d%3D%27M-82-120h164v34c0%2072-34%20118-82%20118s-82-46-82-118Z%27%20fill%3D%27%23ffd23f%27%2F%3E%3Cpath%20d%3D%27M-82-104c-62-8-74%2062-18%2088l10-26c-32-16-28-44%208-40ZM82-104c62-8%2074%2062%2018%2088l-10-26c32-16%2028-44-8-40Z%27%20fill%3D%27%23e8b91f%27%2F%3E%3Crect%20x%3D%27-16%27%20y%3D%2730%27%20width%3D%2732%27%20height%3D%2762%27%20fill%3D%27%23e8b91f%27%2F%3E%3Crect%20x%3D%27-62%27%20y%3D%2792%27%20width%3D%27124%27%20height%3D%2726%27%20rx%3D%276%27%20fill%3D%27%23071633%27%2F%3E%3Cpath%20d%3D%27M0-92l13%2027%2030%204-22%2021%205%2030-26-14-26%2014%205-30-22-21%2030-4Z%27%20fill%3D%27%23ffffff%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");--fc-ball:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%201200%20700%27%20preserveAspectRatio%3D%27xMidYMid%20slice%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27s%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23071633%27%2F%3E%3Cstop%20offset%3D%27.55%27%20stop-color%3D%27%230b2a4a%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%230e5c36%27%2F%3E%3C%2FlinearGradient%3E%3CradialGradient%20id%3D%27g%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23ffffff%27%20stop-opacity%3D%27.95%27%2F%3E%3Cstop%20offset%3D%27.35%27%20stop-color%3D%27%23ffe98a%27%20stop-opacity%3D%27.45%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23ffe98a%27%20stop-opacity%3D%270%27%2F%3E%3C%2FradialGradient%3E%3ClinearGradient%20id%3D%27p%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%231b8244%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%230e5c36%27%2F%3E%3C%2FlinearGradient%3E%3Cpattern%20id%3D%27c%27%20width%3D%2716%27%20height%3D%2712%27%20patternUnits%3D%27userSpaceOnUse%27%3E%3Ccircle%20cx%3D%274%27%20cy%3D%274%27%20r%3D%272.6%27%20fill%3D%27%23ffffff%27%20opacity%3D%27.55%27%2F%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%279%27%20r%3D%272.6%27%20fill%3D%27%23ffd23f%27%20opacity%3D%27.5%27%2F%3E%3C%2Fpattern%3E%3C%2Fdefs%3E%3Crect%20width%3D%271200%27%20height%3D%27700%27%20fill%3D%27url%28%23s%29%27%2F%3E%3Cpolygon%20points%3D%27110%2C105%20430%2C360%2040%2C360%27%20fill%3D%27%23ffffff%27%20opacity%3D%27.07%27%2F%3E%3Cpolygon%20points%3D%271090%2C105%201160%2C360%20770%2C360%27%20fill%3D%27%23ffffff%27%20opacity%3D%27.07%27%2F%3E%3Ccircle%20cx%3D%27110%27%20cy%3D%27100%27%20r%3D%27120%27%20fill%3D%27url%28%23g%29%27%2F%3E%3Ccircle%20cx%3D%271090%27%20cy%3D%27100%27%20r%3D%27120%27%20fill%3D%27url%28%23g%29%27%2F%3E%3Cg%20fill%3D%27%23ffffff%27%3E%3Crect%20x%3D%2772%27%20y%3D%2766%27%20width%3D%2776%27%20height%3D%2734%27%20rx%3D%276%27%20fill%3D%27%230b1e3f%27%20stroke%3D%27%23ffd23f%27%2F%3E%3Crect%20x%3D%271052%27%20y%3D%2766%27%20width%3D%2776%27%20height%3D%2734%27%20rx%3D%276%27%20fill%3D%27%230b1e3f%27%20stroke%3D%27%23ffd23f%27%2F%3E%3Ccircle%20cx%3D%2792%27%20cy%3D%2783%27%20r%3D%277%27%2F%3E%3Ccircle%20cx%3D%27110%27%20cy%3D%2783%27%20r%3D%277%27%2F%3E%3Ccircle%20cx%3D%27128%27%20cy%3D%2783%27%20r%3D%277%27%2F%3E%3Ccircle%20cx%3D%271072%27%20cy%3D%2783%27%20r%3D%277%27%2F%3E%3Ccircle%20cx%3D%271090%27%20cy%3D%2783%27%20r%3D%277%27%2F%3E%3Ccircle%20cx%3D%271108%27%20cy%3D%2783%27%20r%3D%277%27%2F%3E%3C%2Fg%3E%3Crect%20x%3D%270%27%20y%3D%27168%27%20width%3D%271200%27%20height%3D%27168%27%20fill%3D%27%230b1e3f%27%2F%3E%3Crect%20x%3D%270%27%20y%3D%27178%27%20width%3D%271200%27%20height%3D%27142%27%20fill%3D%27url%28%23c%29%27%2F%3E%3Crect%20x%3D%270%27%20y%3D%27164%27%20width%3D%271200%27%20height%3D%278%27%20fill%3D%27%23ffd23f%27%2F%3E%3Crect%20x%3D%270%27%20y%3D%27322%27%20width%3D%271200%27%20height%3D%2718%27%20fill%3D%27%230e5c36%27%2F%3E%3Crect%20x%3D%27150%27%20y%3D%27300%27%20width%3D%27240%27%20height%3D%2722%27%20fill%3D%27%23ffd23f%27%20opacity%3D%27.85%27%2F%3E%3Crect%20x%3D%27810%27%20y%3D%27300%27%20width%3D%27240%27%20height%3D%2722%27%20fill%3D%27%23ffffff%27%20opacity%3D%27.85%27%2F%3E%3Cpolygon%20points%3D%270%2C700%20190%2C340%201010%2C340%201200%2C700%27%20fill%3D%27url%28%23p%29%27%2F%3E%3Cg%20fill%3D%27%23ffffff%27%20opacity%3D%27.07%27%3E%3Cpolygon%20points%3D%27190%2C340%20330%2C340%20250%2C700%200%2C700%27%2F%3E%3Cpolygon%20points%3D%27470%2C340%20610%2C340%20610%2C700%20430%2C700%27%2F%3E%3Cpolygon%20points%3D%27750%2C340%20890%2C340%20970%2C700%20790%2C700%27%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%27none%27%20stroke%3D%27%23ffffff%27%20stroke-opacity%3D%27.55%27%20stroke-width%3D%274%27%3E%3Cpolygon%20points%3D%2770%2C682%20225%2C362%20975%2C362%201130%2C682%27%2F%3E%3Cline%20x1%3D%27600%27%20y1%3D%27362%27%20x2%3D%27600%27%20y2%3D%27682%27%2F%3E%3Cellipse%20cx%3D%27600%27%20cy%3D%27520%27%20rx%3D%27150%27%20ry%3D%2752%27%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%27translate%281010%2C548%29%27%3E%3Cellipse%20cx%3D%270%27%20cy%3D%2786%27%20rx%3D%2786%27%20ry%3D%2716%27%20fill%3D%27%2304140b%27%20opacity%3D%27.45%27%2F%3E%3Ccircle%20r%3D%2778%27%20fill%3D%27%23ffffff%27%2F%3E%3Cpath%20d%3D%27M0-30%2029-9%2018%2025%20-18%2025%20-29-9Z%27%20fill%3D%27%23071633%27%2F%3E%3Cpath%20d%3D%27M0-78%2014-48%20-14-48Z%20M74-24%2040-6%2029-9%2046-34Z%20M46%2063%2018%2025%2034%208%2066%2030Z%20M-46%2063%20-66%2030%20-34%208%20-18%2025Z%20M-74-24%20-46-34%20-29-9%20-40-6Z%27%20fill%3D%27%2314532d%27%2F%3E%3Ccircle%20r%3D%2778%27%20fill%3D%27none%27%20stroke%3D%27%23ffd23f%27%20stroke-width%3D%275%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");position:fixed;inset:0;z-index:100100;background:linear-gradient(180deg,#071633,#04140b);color:#fff;direction:rtl;font-family:inherit}
+#ng7{--fc-ball:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%201200%20700%27%20preserveAspectRatio%3D%27xMidYMid%20slice%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27s%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23071633%27%2F%3E%3Cstop%20offset%3D%27.55%27%20stop-color%3D%27%230b2a4a%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%230e5c36%27%2F%3E%3C%2FlinearGradient%3E%3CradialGradient%20id%3D%27g%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23ffffff%27%20stop-opacity%3D%27.95%27%2F%3E%3Cstop%20offset%3D%27.35%27%20stop-color%3D%27%23ffe98a%27%20stop-opacity%3D%27.45%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23ffe98a%27%20stop-opacity%3D%270%27%2F%3E%3C%2FradialGradient%3E%3ClinearGradient%20id%3D%27p%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%231b8244%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%230e5c36%27%2F%3E%3C%2FlinearGradient%3E%3Cpattern%20id%3D%27c%27%20width%3D%2716%27%20height%3D%2712%27%20patternUnits%3D%27userSpaceOnUse%27%3E%3Ccircle%20cx%3D%274%27%20cy%3D%274%27%20r%3D%272.6%27%20fill%3D%27%23ffffff%27%20opacity%3D%27.55%27%2F%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%279%27%20r%3D%272.6%27%20fill%3D%27%23ffd23f%27%20opacity%3D%27.5%27%2F%3E%3C%2Fpattern%3E%3C%2Fdefs%3E%3Crect%20width%3D%271200%27%20height%3D%27700%27%20fill%3D%27url%28%23s%29%27%2F%3E%3Cpolygon%20points%3D%27110%2C105%20430%2C360%2040%2C360%27%20fill%3D%27%23ffffff%27%20opacity%3D%27.07%27%2F%3E%3Cpolygon%20points%3D%271090%2C105%201160%2C360%20770%2C360%27%20fill%3D%27%23ffffff%27%20opacity%3D%27.07%27%2F%3E%3Ccircle%20cx%3D%27110%27%20cy%3D%27100%27%20r%3D%27120%27%20fill%3D%27url%28%23g%29%27%2F%3E%3Ccircle%20cx%3D%271090%27%20cy%3D%27100%27%20r%3D%27120%27%20fill%3D%27url%28%23g%29%27%2F%3E%3Cg%20fill%3D%27%23ffffff%27%3E%3Crect%20x%3D%2772%27%20y%3D%2766%27%20width%3D%2776%27%20height%3D%2734%27%20rx%3D%276%27%20fill%3D%27%230b1e3f%27%20stroke%3D%27%23ffd23f%27%2F%3E%3Crect%20x%3D%271052%27%20y%3D%2766%27%20width%3D%2776%27%20height%3D%2734%27%20rx%3D%276%27%20fill%3D%27%230b1e3f%27%20stroke%3D%27%23ffd23f%27%2F%3E%3Ccircle%20cx%3D%2792%27%20cy%3D%2783%27%20r%3D%277%27%2F%3E%3Ccircle%20cx%3D%27110%27%20cy%3D%2783%27%20r%3D%277%27%2F%3E%3Ccircle%20cx%3D%27128%27%20cy%3D%2783%27%20r%3D%277%27%2F%3E%3Ccircle%20cx%3D%271072%27%20cy%3D%2783%27%20r%3D%277%27%2F%3E%3Ccircle%20cx%3D%271090%27%20cy%3D%2783%27%20r%3D%277%27%2F%3E%3Ccircle%20cx%3D%271108%27%20cy%3D%2783%27%20r%3D%277%27%2F%3E%3C%2Fg%3E%3Crect%20x%3D%270%27%20y%3D%27168%27%20width%3D%271200%27%20height%3D%27168%27%20fill%3D%27%230b1e3f%27%2F%3E%3Crect%20x%3D%270%27%20y%3D%27178%27%20width%3D%271200%27%20height%3D%27142%27%20fill%3D%27url%28%23c%29%27%2F%3E%3Crect%20x%3D%270%27%20y%3D%27164%27%20width%3D%271200%27%20height%3D%278%27%20fill%3D%27%23ffd23f%27%2F%3E%3Crect%20x%3D%270%27%20y%3D%27322%27%20width%3D%271200%27%20height%3D%2718%27%20fill%3D%27%230e5c36%27%2F%3E%3Crect%20x%3D%27150%27%20y%3D%27300%27%20width%3D%27240%27%20height%3D%2722%27%20fill%3D%27%23ffd23f%27%20opacity%3D%27.85%27%2F%3E%3Crect%20x%3D%27810%27%20y%3D%27300%27%20width%3D%27240%27%20height%3D%2722%27%20fill%3D%27%23ffffff%27%20opacity%3D%27.85%27%2F%3E%3Cpolygon%20points%3D%270%2C700%20190%2C340%201010%2C340%201200%2C700%27%20fill%3D%27url%28%23p%29%27%2F%3E%3Cg%20fill%3D%27%23ffffff%27%20opacity%3D%27.07%27%3E%3Cpolygon%20points%3D%27190%2C340%20330%2C340%20250%2C700%200%2C700%27%2F%3E%3Cpolygon%20points%3D%27470%2C340%20610%2C340%20610%2C700%20430%2C700%27%2F%3E%3Cpolygon%20points%3D%27750%2C340%20890%2C340%20970%2C700%20790%2C700%27%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%27none%27%20stroke%3D%27%23ffffff%27%20stroke-opacity%3D%27.55%27%20stroke-width%3D%274%27%3E%3Cpolygon%20points%3D%2770%2C682%20225%2C362%20975%2C362%201130%2C682%27%2F%3E%3Cline%20x1%3D%27600%27%20y1%3D%27362%27%20x2%3D%27600%27%20y2%3D%27682%27%2F%3E%3Cellipse%20cx%3D%27600%27%20cy%3D%27520%27%20rx%3D%27150%27%20ry%3D%2752%27%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%27translate%281010%2C548%29%27%3E%3Cellipse%20cx%3D%270%27%20cy%3D%2786%27%20rx%3D%2786%27%20ry%3D%2716%27%20fill%3D%27%2304140b%27%20opacity%3D%27.45%27%2F%3E%3Ccircle%20r%3D%2778%27%20fill%3D%27%23ffffff%27%2F%3E%3Cpath%20d%3D%27M0-30%2029-9%2018%2025%20-18%2025%20-29-9Z%27%20fill%3D%27%23071633%27%2F%3E%3Cpath%20d%3D%27M0-78%2014-48%20-14-48Z%20M74-24%2040-6%2029-9%2046-34Z%20M46%2063%2018%2025%2034%208%2066%2030Z%20M-46%2063%20-66%2030%20-34%208%20-18%2025Z%20M-74-24%20-46-34%20-29-9%20-40-6Z%27%20fill%3D%27%2314532d%27%2F%3E%3Ccircle%20r%3D%2778%27%20fill%3D%27none%27%20stroke%3D%27%23ffd23f%27%20stroke-width%3D%275%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");position:fixed;inset:0;z-index:100100;background:linear-gradient(180deg,#071633,#04140b);color:#fff;direction:rtl;font-family:inherit}
 #ng7 canvas{display:block;width:100%;height:100%}
 #ng7 .cv7{position:absolute;inset:0;animation:fade7 .6s ease both}
 #ng7 .vig7{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,#0000 45%,#0009 100%)}
@@ -18,12 +18,15 @@ const css=document.createElement('style');css.textContent=`
 #ng7 .o7{background:linear-gradient(160deg,rgba(11,30,63,.94),rgba(7,22,51,.92) 55%,rgba(14,92,54,.88));border:1px solid rgba(255,210,63,.4);color:#fff;border-radius:12px;padding:10px 13px;min-height:44px;font-size:13px;line-height:1.45;cursor:pointer;font-family:inherit;text-align:right;max-width:min(420px,100%);overflow-wrap:break-word}
 #ng7 .o7:hover{background:linear-gradient(145deg,#12315e,#0e5c36);border-color:#ffd23f}
 #ng7 .o7 b{color:#ffd23f;font-weight:800}
-#ng7 .skip7{background:rgba(7,22,51,.72);border:1px solid #ffffff33;color:#fff;border-radius:10px;padding:6px 12px;font-size:12px;cursor:pointer;font-family:inherit}
+#ng7 .skip7{background:rgba(7,22,51,.72);border:1px solid #ffffff33;color:#fff;border-radius:10px;padding:10px 16px;min-height:44px;font-size:12px;cursor:pointer;font-family:inherit}
 #ng7 .ld7{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(7,22,51,.45),rgba(4,20,11,.92));font-size:16px;font-weight:800;color:#fff;text-shadow:0 2px 10px #000}
-#ng7 .end7{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(7,22,51,.35),rgba(4,20,11,.94) 72%);gap:12px;text-align:center;padding:20px;overflow-y:auto;overscroll-behavior:contain}
+#ng7 .end7{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;background:linear-gradient(180deg,rgba(7,22,51,.35),rgba(4,20,11,.94) 72%);gap:12px;text-align:center;padding:20px;overflow-y:auto;overscroll-behavior:contain}
 #ng7 .end7 b{font-size:26px;color:#ffd23f}
 @keyframes dr7{to{stroke-dashoffset:0}}
 #ng7 .sg7w{width:min(72vw,340px);margin:2px auto}
+#ng7 .end7>*{margin-top:auto}#ng7 .end7>*:last-child{margin-bottom:auto}
+#ng7 button:focus-visible{outline:3px solid #19e3ff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){#ng7 .cv7,#ng7 .fl7{animation:none}}
 `;
 document.head.appendChild(css);
 function esc(s){return String(s==null?'':s).replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -87,7 +90,7 @@ function start(opts){
  const _bw=+(SIGN?opts.wage:S.wage);const baseWage=Number.isFinite(_bw)&&_bw>0?_bw:(SIGN?200:500);
  const R=rounds(club,baseWage,SIGN);
  document.querySelectorAll('.scn,.ptScene,#pm5').forEach(e=>e.remove());
- const root=document.createElement('div');root.id='ng7';
+ const root=document.createElement('div');root.id='ng7';root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','غرفة التفاوض');
  root.innerHTML='<div class="cv7"></div><div class="vig7"></div><div class="ov7"></div><div class="ld7" style="flex-direction:column;gap:14px">جاري تجهيز غرفة التفاوض...<button class="skip7" id="sk7ld">تخطي</button></div>';
  document.body.appendChild(root);
  let renderer,scene,cam,raf,shot=0,shotT=0,shots=null,idx=0,signCam=null,onResize=null,closed=false;const heads=[]; /* v11: shotT/shots hoisted — ui() read them out of scope (always threw, camera never synced to the round) */
@@ -96,15 +99,18 @@ function start(opts){
     Cached template assets are shared and not disposed; forceContextLoss
     frees this renderer's GPU side. */
  let _closedOnce=false;
+ const _esc=e=>{if(e.key==='Escape'){closeScene();if(SIGN)try{opts.done&&opts.done(baseWage)}catch(x){}}};
+ document.addEventListener('keydown',_esc);
  const closeScene=()=>{if(_closedOnce)return;_closedOnce=true;closed=true;window.__ng7busy=false;
   ['__sigDbg','__sigFull','__ngSignBeat','__ngRoom','__ngPlayer','__signWide','__ng7Shot','__ngCam'].forEach(k=>{try{delete window[k]}catch(e){window[k]=null}}); /* v11: __ngPlayer retained the whole cloned rig after close */
   try{if(raf)cancelAnimationFrame(raf)}catch(e){}
-  try{if(onResize)removeEventListener('resize',onResize)}catch(e){}
+  try{if(onResize)removeEventListener('resize',onResize)}catch(e){}try{document.removeEventListener('keydown',_esc)}catch(e){}
   try{if(renderer){renderer.dispose();renderer.forceContextLoss();renderer=null}}catch(e){}
   root.remove()};
  let sigTex=null,sigSrc=null,sigProg=0,sigOn=false,sigCache=null;
  try{const _sk=root.querySelector('#sk7ld');if(_sk)_sk.onclick=()=>{closeScene();if(SIGN)try{opts.done&&opts.done(baseWage)}catch(e){}}}catch(e){}
  const total={wage:1,rel:0,xp:0,rep:0};
+ const _loadTo=setTimeout(()=>{if(closed)return;const d=root.querySelector('.ld7');if(d)d.textContent='التحميل أخذ وقتاً طويلاً — جرّب تاني';setTimeout(()=>{try{closeScene()}catch(x){}if(SIGN)try{opts.done&&opts.done(baseWage)}catch(x){}},1200)},20000);
  Promise.all([
   import('three'),
   import('three/addons/loaders/GLTFLoader.js'),
@@ -113,8 +119,8 @@ function start(opts){
   import('three/addons/utils/SkeletonUtils.js')
  ]).then(async ([THREE,G,MK,KX,SU])=>{
   if(closed)return;
-  renderer=new THREE.WebGLRenderer({antialias:true});
-  const VS=(window.__viewSize?window.__viewSize():{w:innerWidth,h:innerHeight});renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));renderer.setSize(VS.w,VS.h);
+  renderer=new THREE.WebGLRenderer({antialias:!(window.matchMedia&&matchMedia('(pointer:coarse)').matches)});
+  const VS=(window.__viewSize?window.__viewSize():{w:innerWidth,h:innerHeight});renderer.setPixelRatio(Math.min((window.matchMedia&&matchMedia('(pointer:coarse)').matches)?1.5:2,(devicePixelRatio||1)*((window.ST&&ST.res)||1)));renderer.setSize(VS.w,VS.h);
   renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
   renderer.shadowMap.enabled=true;
   root.querySelector('.cv7').appendChild(renderer.domElement);
@@ -133,7 +139,7 @@ function start(opts){
    const bd2=bd.clone();bd2.position.set(-8.4,4.2,0);bd2.rotation.y=Math.PI/2;scene.add(bd2);
    const bd3=bd.clone();bd3.position.set(8.4,4.2,0);bd3.rotation.y=-Math.PI/2;scene.add(bd3);}
   /* v10: duplicated backdrop block removed (identical planes z-fought) */
-  const key=new THREE.DirectionalLight(0xffd9a8,2.1);key.position.set(2.4,3.4,1.8);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.bias=-.0012;scene.add(key);
+  const key=new THREE.DirectionalLight(0xffd9a8,2.1);key.position.set(2.4,3.4,1.8);key.castShadow=true;const _sh=(window.ST&&ST.q===0)?512:1024;key.shadow.mapSize.set(_sh,_sh);key.shadow.bias=-.0012;scene.add(key);
   const rim=new THREE.DirectionalLight(0x9fc4ff,.55);rim.position.set(-3,2.4,-2.4);scene.add(rim);
   const lamp=new THREE.PointLight(0xffcf9a,18,9,2);lamp.position.set(0,2.55,0);scene.add(lamp);
   const L=new G.GLTFLoader();L.setMeshoptDecoder(MK.MeshoptDecoder);
@@ -329,7 +335,7 @@ function start(opts){
   place();
   let last=performance.now();
   const _e7=new THREE.Euler(),_q7=new THREE.Quaternion(); /* v11: reused temps, was Euler+Quaternion per sitter per frame */
-  function loop(){raf=requestAnimationFrame(loop);const now=performance.now();const dt=Math.min(.05,(now-last)/1000);last=now;
+  function loop(){raf=requestAnimationFrame(loop);const now=performance.now();if(window.ST&&ST.fps===30&&now-(loop.__l||0)<30)return;loop.__l=now;const dt=Math.min(.05,(now-last)/1000);last=now;
    shotT+=dt;
    for(const st of sitters){const t=now/1000+st.ph;
     _e7.set(.018*Math.sin(t*.9)*st.lean,0,.012*Math.sin(t*.55));_q7.setFromEuler(_e7);
@@ -348,11 +354,11 @@ function start(opts){
    cam.position.set(px,py,pz);cam.lookAt(s.l[0],s.l[1],s.l[2]);}
    renderer.render(scene,cam)}
   loop();
-  onResize=()=>{if(!renderer)return;const V2=(window.__viewSize?window.__viewSize():{w:innerWidth,h:innerHeight});cam.aspect=V2.w/V2.h;cam.updateProjectionMatrix();renderer.setSize(V2.w,V2.h)};
+  let _rzT=0;onResize=()=>{clearTimeout(_rzT);_rzT=setTimeout(()=>{if(!renderer||closed)return;const V2=(window.__viewSize?window.__viewSize():{w:innerWidth,h:innerHeight});cam.aspect=V2.w/V2.h;cam.updateProjectionMatrix();renderer.setSize(V2.w,V2.h)},120)};
   addEventListener('resize',onResize);
-  const ld=root.querySelector('.ld7');if(ld)ld.remove();
+  clearTimeout(_loadTo);const ld=root.querySelector('.ld7');if(ld)ld.remove();
   ui();
- }).catch(e=>{if(closed)return;const d=root.querySelector('.ld7');if(d)d.textContent='تعذّر تحميل الغرفة';
+ }).catch(e=>{clearTimeout(_loadTo);if(closed)return;const d=root.querySelector('.ld7');if(d)d.textContent='تعذّر تحميل الغرفة';
    setTimeout(()=>{try{closeScene()}catch(x){}if(SIGN)try{opts.done&&opts.done(baseWage)}catch(x){}},1800)});
  function ui(){
   const r=R[idx];
@@ -360,10 +366,10 @@ function start(opts){
   const head='<div class="bar7"><div>غرفة التفاوض — '+esc(club)+'</div><div><button class="skip7" id="sk7">تخطي</button></div></div>';
   const NM={conf:'واثق',hum:'متواضع',calm:'هادي',lead:'قيادي',media:'إعلامي',amb:'طموح'};
   const opts=r.opts.map((o,i)=>'<button class="o7" data-i="'+i+'">'+esc(o.t)+' <b>'+(NM[o.k]||'')+'</b></button>').join('');
-  root.querySelector('.ov7').innerHTML=head+'<div class="dlg7"><div class="who7">'+esc(r.who)+'</div><div class="say7">'+esc(r.say)+'</div><div class="opt7">'+opts+'</div></div>';
+  root.querySelector('.ov7').innerHTML=head+'<div class="dlg7" aria-live="polite"><div class="who7">'+esc(r.who)+'</div><div class="say7">'+esc(r.say)+'</div><div class="opt7">'+opts+'</div></div>';
   root.querySelector('#sk7').onclick=()=>{closeScene();
    if(SIGN)try{opts.done&&opts.done(baseWage)}catch(e){}}; /* v10: skipping signing used to hang career creation */
-  let _answered=false;
+  let _answered=false;try{const _f=root.querySelector('.o7');if(_f)_f.focus()}catch(e){}
   root.querySelectorAll('.o7').forEach(b=>b.onclick=()=>{
    if(_answered)return;_answered=true;
    const o=r.opts[+b.dataset.i];
@@ -449,11 +455,148 @@ function hook(){
  if(!window.rHub||window.rHub.__h)return;
  const old=window.rHub;
  const w=function(){old.apply(this,arguments);
-  try{const c=document.createElement('div');c.className='card';c.style.cursor='pointer';
+  try{const c=document.createElement('button');c.type='button';c.className='card';c.style.cssText='display:block;width:100%;text-align:right;cursor:pointer;font-family:inherit;color:inherit';
    c.innerHTML='<h3>غرفة التفاوض (3D)</h3><div class="mut">تفاوض على عقدك مع مدير النادي ووكيلك — كلامك بيتأثر بشخصيتك</div>';
    c.onclick=()=>start();
    if(window.app&&app.appendChild)app.appendChild(c)}catch(e){}}
  w.__h=1;window.rHub=w;
 }
+
+/* ===== v13 career wardrobe rail (original design) =====
+   A locker-room rail in the career office: drag/swipe the rail, pieces
+   turn to face you near the centre, tap one for details, buy with career
+   money, equip applies the real home-kit colour + shirt pattern
+   (legend_hk / legend_kp, read by openLive) and the avatar kit.
+   State lives in S.wardrobe {owned:[],eq} so save/export carries it. */
+const WARD_ITEMS=[
+ {id:'home-green',n:'طقم البيت الأخضر',c:'#26c06a',c2:'#0d5c33',pat:0,price:0,tag:'الأساسي'},
+ {id:'stripes-red',n:'أحمر بخطوط طولية',c:'#d33a2c',c2:'#ffffff',pat:1,price:900,tag:'كلاسيك'},
+ {id:'hoops-blue',n:'أزرق بخطوط عرضية',c:'#2277cc',c2:'#ffffff',pat:2,price:1200,tag:'كلاسيك'},
+ {id:'sash-gold',n:'وشاح ذهبي',c:'#141a2e',c2:'#ffd23f',pat:3,price:1800,tag:'أنيق'},
+ {id:'white-away',n:'أبيض خارجي',c:'#f2f2f2',c2:'#2277cc',pat:1,price:1500,tag:'خارجي'},
+ {id:'purple-night',n:'بنفسجي ليلي',c:'#7a3fd1',c2:'#19e3ff',pat:2,price:2400,tag:'ليلي'},
+ {id:'sand-68',n:'بيج رملي',c:'#d9c3a0',c2:'#8a6a3b',pat:0,price:2000,tag:'تراثي'},
+ {id:'black-gold',n:'أسود بذهبي',c:'#111111',c2:'#ffd23f',pat:3,price:3500,tag:'فاخر'}
+];
+function wardState(){
+ if(typeof S==='undefined'||!S)return null;
+ if(!S.wardrobe||typeof S.wardrobe!=='object'||Array.isArray(S.wardrobe))S.wardrobe={owned:[],eq:null};
+ if(!Array.isArray(S.wardrobe.owned))S.wardrobe.owned=[];
+ S.wardrobe.owned=[...new Set(S.wardrobe.owned.filter(id=>WARD_ITEMS.some(i=>i.id===id)))];
+ if(!S.wardrobe.owned.includes('home-green'))S.wardrobe.owned.unshift('home-green');
+ if(!WARD_ITEMS.some(i=>i.id===S.wardrobe.eq))S.wardrobe.eq=null;
+ return S.wardrobe;
+}
+function wardJersey(it){
+ const pat=it.pat===1?`<path d="M38 18v64M50 16v68M62 18v64" stroke="${it.c2}" stroke-width="7"/>`
+  :it.pat===2?`<path d="M24 40h52M24 56h52M24 72h52" stroke="${it.c2}" stroke-width="7"/>`
+  :it.pat===3?`<path d="M28 20L72 78" stroke="${it.c2}" stroke-width="13"/>`:'';
+ return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M35 14 18 26l8 16 8-5v47h32V37l8 5 8-16-17-12a15 9 0 0 1-30 0z" fill="${it.c}" stroke="#00000055" stroke-width="2"/><clipPath id="wc-${it.id}"><path d="M35 14 18 26l8 16 8-5v47h32V37l8 5 8-16-17-12a15 9 0 0 1-30 0z"/></clipPath><g clip-path="url(#wc-${it.id})">${pat}</g><path d="M35 14a15 9 0 0 0 30 0" fill="none" stroke="${it.c2}" stroke-width="4"/></svg>`;
+}
+function wardMount(app){
+ const w=wardState();if(!w||!app)return;
+ const cssId='ward13css';
+ if(!document.getElementById(cssId)){
+  const st=document.createElement('style');st.id=cssId;st.textContent=`
+  .ward13{overflow:hidden}
+  .ward13 .railwrap{position:relative;margin:6px -14px 0;padding:26px 0 4px;background:linear-gradient(180deg,#1a2440,#0b1224);border-block:1px solid var(--line)}
+  .ward13 .railbar{position:absolute;top:20px;left:0;right:0;height:6px;border-radius:3px;background:linear-gradient(180deg,#e8eef7,#8d9bc0 55%,#5a6a8a);box-shadow:0 3px 8px #000a}
+  .ward13 .rail{display:flex;gap:14px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;padding:0 42%;scrollbar-width:none;-webkit-overflow-scrolling:touch;cursor:grab}
+  .ward13 .rail::-webkit-scrollbar{display:none}
+  .ward13 .rail:active{cursor:grabbing}
+  .ward13 .piece{flex:none;width:104px;scroll-snap-align:center;background:none;border:0;padding:0;font-family:inherit;color:var(--tx);perspective:420px}
+  .ward13 .hanger{display:block;width:34px;height:22px;margin:0 auto;border:3px solid #c8d4ea;border-bottom:0;border-radius:18px 18px 0 0;position:relative}
+  .ward13 .hanger:after{content:"";position:absolute;left:50%;top:-13px;width:3px;height:13px;background:#c8d4ea;transform:translateX(-50%)}
+  .ward13 .garment{display:block;transform-origin:50% 0;transition:transform .18s ease-out;filter:drop-shadow(0 10px 12px #000a)}
+  .ward13 .garment svg{width:104px;height:104px;display:block}
+  .ward13 .piece b{display:block;font-size:12px;margin-top:2px;overflow-wrap:break-word}
+  .ward13 .piece small{color:var(--mut);font-size:11px}
+  .ward13 .piece.sel .garment{filter:drop-shadow(0 0 14px #ffd23f88)}
+  .ward13 .piece .badge{display:inline-block;padding:1px 8px;border-radius:999px;font-size:10px;font-weight:800;background:#0a2213;border:1px solid var(--line);color:var(--o)}
+  .ward13 .piece .badge.eq{background:var(--gold);color:#2a1a00;border-color:var(--gold)}
+  .ward13 .navb{position:absolute;top:44%;z-index:2;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#0b1224dd;color:#fff;font-size:20px;font-family:inherit}
+  .ward13 .detail{margin-top:10px}
+  @media (prefers-reduced-motion:reduce){.ward13 .garment{transition:none}}`;
+  document.head.appendChild(st);
+ }
+ let selId=w.eq||'home-green';
+ const money=n=>(typeof fmtMoney==='function'?fmtMoney(n):'$'+n);
+ const card=document.createElement('div');card.className='card ward13';
+ card.innerHTML=`<h3>غرفة الملابس</h3><div class="mut">اسحب العلّاقة واختار طقمك — اللي تلبسه بيظهر في المباراة ومجسمك</div>
+  <div class="railwrap"><div class="railbar"></div>
+   <button type="button" class="navb" data-dir="1" style="right:6px" aria-label="القطعة السابقة">›</button>
+   <button type="button" class="navb" data-dir="-1" style="left:6px" aria-label="القطعة التالية">‹</button>
+   <div class="rail" role="listbox" aria-label="أطقم غرفة الملابس">${WARD_ITEMS.map(it=>`
+    <button type="button" class="piece" role="option" data-id="${it.id}" aria-selected="false" aria-label="${esc(it.n)}">
+     <span class="hanger"></span><span class="garment">${wardJersey(it)}</span>
+     <b>${esc(it.n)}</b><small>${esc(it.tag)}</small><br><span class="badge" data-badge></span>
+    </button>`).join('')}</div></div>
+  <div class="detail" aria-live="polite"></div>`;
+ app.appendChild(card);
+ const rail=card.querySelector('.rail'),detail=card.querySelector('.detail');
+ const pieces=[...card.querySelectorAll('.piece')];
+ function badges(){
+  pieces.forEach(b=>{const it=WARD_ITEMS.find(i=>i.id===b.dataset.id),bd=b.querySelector('[data-badge]');
+   const owned=w.owned.includes(it.id),eq=w.eq===it.id;
+   bd.textContent=eq?'لابسه دلوقتي':owned?'عندك':money(it.price);
+   bd.classList.toggle('eq',eq);
+   b.classList.toggle('sel',b.dataset.id===selId);
+   b.setAttribute('aria-selected',b.dataset.id===selId?'true':'false')});
+ }
+ function drawDetail(){
+  const it=WARD_ITEMS.find(i=>i.id===selId),owned=w.owned.includes(it.id),eq=w.eq===it.id;
+  const afford=(+S.money||0)>=it.price;
+  detail.innerHTML=`<div class="row" style="align-items:center"><div style="flex:1"><b>${esc(it.n)}</b>
+    <div class="mut">${owned?'في دولابك':'السعر '+money(it.price)+' • رصيدك '+money(+S.money||0)}</div></div>
+   ${eq?'<span class="tag">لابسه دلوقتي</span>'
+     :owned?'<button type="button" class="btn" data-act="equip" style="width:auto;padding:12px 20px;margin:0;min-height:48px">البسه</button>'
+     :`<button type="button" class="btn alt" data-act="buy" ${afford?'':'disabled'} style="width:auto;padding:12px 20px;margin:0;min-height:48px">${afford?'اشتري والبس':'فلوسك مش كفاية'}</button>`}
+   </div>`;
+  const btn=detail.querySelector('[data-act]');if(!btn)return;
+  btn.onclick=()=>{
+   if(btn.dataset.act==='buy'){
+    if((+S.money||0)<it.price)return;
+    S.money-=it.price;w.owned.push(it.id);
+    S.morale=Math.min(100,(+S.morale||60)+3);
+    if(it.price>=2400)S.fame=(+S.fame||0)+1;
+   }
+   w.eq=it.id;
+   try{localStorage.setItem('legend_hk',it.c);localStorage.setItem('legend_kp',String(it.pat));
+    if(window.AVATAR){window.AVATAR.kit=it.c;localStorage.setItem('legend_av_v1',JSON.stringify(window.AVATAR))}}catch(e){}
+   if(typeof save==='function')save();
+   if(typeof toast==='function')toast('لبست: '+it.n);
+   badges();drawDetail();
+  };
+ }
+ function select(id,scroll){
+  selId=id;badges();drawDetail();
+  if(scroll){const b=pieces.find(x=>x.dataset.id===id);
+   if(b)b.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',inline:'center',block:'nearest'})}
+ }
+ pieces.forEach(b=>b.onclick=()=>select(b.dataset.id,true));
+ card.querySelectorAll('.navb').forEach(b=>b.onclick=()=>{
+  const i=WARD_ITEMS.findIndex(x=>x.id===selId),d=+b.dataset.dir;
+  const nx=WARD_ITEMS[Math.max(0,Math.min(WARD_ITEMS.length-1,i+d))];
+  select(nx.id,true)});
+ /* drag-to-scroll (mouse) + centre piece turns to face you */
+ let drag=null;
+ rail.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')return;drag={x:e.clientX,l:rail.scrollLeft,moved:false}});
+ rail.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x;
+  if(Math.abs(dx)>6)drag.moved=true;rail.scrollLeft=drag.l-dx});
+ const endDrag=()=>{setTimeout(()=>drag=null,0)};
+ rail.addEventListener('pointerup',endDrag);rail.addEventListener('pointercancel',endDrag);
+ rail.addEventListener('click',e=>{if(drag&&drag.moved){e.stopPropagation();e.preventDefault()}},true);
+ let raf=0;
+ const face=()=>{raf=0;const mid=rail.getBoundingClientRect().left+rail.clientWidth/2;
+  pieces.forEach(b=>{const r=b.getBoundingClientRect(),d=(r.left+r.width/2-mid)/Math.max(1,rail.clientWidth/2);
+   const g=b.querySelector('.garment');
+   g.style.transform=`rotateY(${Math.max(-62,Math.min(62,d*62))}deg) scale(${1-Math.min(.16,Math.abs(d)*.16)})`})};
+ rail.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(face)},{passive:true});
+ badges();drawDetail();
+ requestAnimationFrame(()=>{const b=pieces.find(x=>x.dataset.id===selId);
+  if(b)b.scrollIntoView({inline:'center',block:'nearest'});face()});
+}
+window.WARD13={mount:wardMount,items:WARD_ITEMS,_state:wardState};
+
 setTimeout(hook,400);setTimeout(hook,2500);
 })();

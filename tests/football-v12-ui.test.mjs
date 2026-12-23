@@ -106,8 +106,8 @@ ok(!ui7.includes('var(--fc-trophy)!important') && !ui7.includes('),var(--fc-ball
   'negotiation screens drop blurry stadium clip-art background');
 
 /* ---- cache bump only for edited files ---- */
-ok(idx.includes('ui4.js?v=20261222-12') && idx.includes('ui7.js?v=20261222-12'),
-  'ui4/ui7 cache bumped to -12');
-ok(idx.includes('controls-v11.js?v=20261222-11'), 'controls-v11 untouched, cache kept');
+ok(idx.includes('ui4.js?v=20261223-13') && idx.includes('ui7.js?v=20261223-13'),
+  'ui4/ui7 cache bumped to v13');
+ok(idx.includes('controls-v11.js?v=20261223-13'), 'controls cache bumped to v13');
 
 console.log(`football-v12-ui: ${n} checks passed`);

@@ -147,12 +147,12 @@ function start(opts){
   try{if(renderer){renderer.dispose();renderer.forceContextLoss();renderer=null}}catch(e){}
   try{const _s=document.getElementById('pc11ltc');if(_s)_s.remove()}catch(e){} /* v11: name-bar style was appended per conference and never removed */
   root.remove();busy=false;then&&then()};
- root.querySelector('#sk11').onclick=()=>close(opts&&opts.done);
+ root.querySelector('#sk11').onclick=()=>{if(idx>0&&!_summarized)summary();else close(opts&&opts.done)}; /* v13: تخطي بعد إجابات كان يضيّع تأثيرها */
  Promise.all([import('three'),import('three/addons/loaders/GLTFLoader.js'),import('three/addons/libs/meshopt_decoder.module.js'),import('three/addons/loaders/KTX2Loader.js'),import('three/addons/utils/SkeletonUtils.js')]).then(async([T,G,MK,KX,SU])=>{
   if(closed)return; /* v10: skipped while loading — no context, no asset load */
   const THREE=T;
-  renderer=new THREE.WebGLRenderer({antialias:true}); /* v10: preserveDrawingBuffer cost every frame, nothing reads pixels */
-  renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));renderer.setSize(innerWidth,innerHeight);
+  renderer=new THREE.WebGLRenderer({antialias:innerWidth>1100&&(devicePixelRatio||1)<=1.5}); /* v13: AA+DPR2 على التابلت كان أثقل مشهد في اللعبة */
+  renderer.setPixelRatio(Math.min(1.35,devicePixelRatio||1));renderer.setSize(innerWidth,innerHeight);
   renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.28;
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   root.insertBefore(renderer.domElement,root.firstChild);
@@ -173,7 +173,7 @@ function start(opts){
     suit:await new Promise((res,rej)=>L.load('assets/chars/suit_real.glb',res,undefined,rej))
   }))().catch(e=>{window.__roomSuitAssets=null;throw e});
   __pcAssets=window.__roomSuitAssets; /* v10: shared with ui7 negotiation */
-  const __assets=await __pcAssets;
+   const __assets=await Promise.race([__pcAssets,new Promise((_,rej)=>setTimeout(()=>rej(new Error('assets timeout')),12000))]); /* v13: أصول معلّقة = مؤتمر لا يبدأ */
   if(closed){try{renderer.dispose();renderer.forceContextLoss()}catch(e){}return}
   const room=__assets.room;
   const ro=SU.clone(room.scene);const rb=new THREE.Box3().setFromObject(ro);ro.position.y-=rb.min.y;scene.add(ro);
@@ -277,11 +277,12 @@ function start(opts){
    scene.remove(p.o);return out}catch(e){return {err:String(e&&e.message)}}};
   // journalists: varied height, tint, pose and position - not a row of clones
   const JX=[-1.18,-0.30,0.52,1.30];const JZ=[-1.10,-1.20,-1.12,-1.24];
+  /* v13: الصحفيون كانوا نفس الوش والجلد والشعر (tint فقط) — لكل واحد ملامحه */
   const JOPT=[
-   {h:.97,tint:'#2b3446',lean:.22,armX:1.15,faA:-1.25,turn:.18},   // leaning in with a mic
-   {h:1.03,tint:'#4a3a2c',lean:.16,armX:1.30,faA:-1.45,turn:-.22},  // writing on a pad
-   {h:.94,tint:'#1f2a3d',lean:.06,armZ:.95,armX:.55,faA:-1.05,turn:.10}, // arms crossed
-   {h:1.06,tint:'#3d3340',lean:.10,armX:1.05,faA:-1.10,turn:-.12}    // listening, mic down
+   {h:.97,skin:'#c98a63',hair:'#24170f',suit:'#2b3446',shirt:'#e9eef4',style:0,lean:.22,armX:1.15,faA:-1.25,turn:.18},
+   {h:1.03,skin:'#8a5636',hair:'#100c08',suit:'#4a3a2c',shirt:'#f4f0e6',style:1,lean:.16,armX:1.30,faA:-1.45,turn:-.22},
+   {h:.94,skin:'#e0b08a',hair:'#4a2f18',suit:'#1f2a3d',shirt:'#dfe9f5',style:3,lean:.06,armZ:.95,armX:.55,faA:-1.05,turn:.10},
+   {h:1.06,skin:'#a9714b',hair:'#1a120a',suit:'#3d3340',shirt:'#efe6da',style:6,lean:.10,armX:1.05,faA:-1.10,turn:-.12}
   ];
   const ppl=[];
   for(let i=0;i<4;i++){
@@ -318,7 +319,7 @@ function start(opts){
    const cap=new THREE.Mesh(new THREE.CylinderGeometry(.016,.016,.026,12),capMat);cap.position.set(x,.958,z);scene.add(cap);
 };
   bottle(-1.30,.26);bottle(-0.84,.27);bottle(0.30,.30);bottle(1.20,.26);
-  [].forEach(([x,z,rot])=>{
+  [[-.55,.28,.3],[.55,.30,-.25],[-.2,-.45,.15],[.35,-.48,-.4]].forEach(([x,z,rot])=>{ /* v13: كانت قائمة فارغة — الورق لم يوضع أبدًا */
    const pp=new THREE.Mesh(new THREE.BoxGeometry(.21,.004,.29),paperMat);pp.position.set(x,.752,z);pp.rotation.y=rot;scene.add(pp)});
   {const plate=new THREE.Mesh(new THREE.BoxGeometry(.34,.055,.11),new THREE.MeshStandardMaterial({color:0x14181f,roughness:.55,metalness:.2}));
    plate.position.set(0,.778,0.30);scene.add(plate);
@@ -345,7 +346,10 @@ function start(opts){
      lean:.12,armZ:.15,armX:0.30,faA:-0.40,turn:0});
    playerHead=pl.head;
    const Bs={};pl.o.traverse(n=>{if(n.isBone)Bs[n.name]=n});
-   const base={};['Head','neck','Spine','Spine01','Spine02'].forEach(k=>{if(Bs[k])base[k]=Bs[k].quaternion.clone()});
+   /* v13: أسماء العظام الحقيقية neck/Spine01/Spine02 بينما الحلقة كانت تدوّر
+      Neck/Spine1/Spine2 (غير موجودة) وتضرب LeftArm كل فريم بلا إعادة ضبط —
+      الذراع كانت تلتف تدريجيًا طول المؤتمر. نلتقط كل عظمة متحركة باسمها. */
+   const base={};['Head','neck','Spine','Spine01','Spine02','LeftArm','RightArm','LeftForeArm','RightForeArm'].forEach(k=>{if(Bs[k])base[k]=Bs[k].quaternion.clone()});
    window.__pcIdle={B:Bs,base};
    window.__pc11Suit={skin:look.skin||null,hair:look.hair||null,h:look.h||1,b:look.b||1};
   }catch(e){window.__pc11CharErr=String(e&&e.message||e)}
@@ -355,7 +359,8 @@ function start(opts){
   const VIEWS=[
    {p:[0.58,1.92,-1.38],l:[-0.10,1.46,0.70],fov:50},   // over the press row, table as a band
    {p:[1.66,2.10,-1.80],l:[0.02,1.00,0.84],fov:54},   // higher, tighter over the press row
-   {p:[-0.25,1.78,0.30],l:[0.05,1.22,-1.18],fov:52}   // v12: وشوش الصحفيين والميكروفونات من فوق الترابيزة
+   {p:[-0.25,1.78,0.30],l:[0.05,1.22,-1.18],fov:52},  // v12: وشوش الصحفيين والميكروفونات من فوق الترابيزة
+   {p:[-1.05,1.58,-0.55],l:[0.0,1.34,0.66],fov:38}    // v13: كلوز أب اللاعب (كان محسوبًا في shots ولا يُستخدم)
   ];
   let viewI=0,viewT=0,auto=true,dragX=0,dragY=0,lookV=new THREE.Vector3(VIEWS[0].l[0],VIEWS[0].l[1],VIEWS[0].l[2]);
   try{cam.position.set(VIEWS[0].p[0],VIEWS[0].p[1],VIEWS[0].p[2]);cam.fov=VIEWS[0].fov;cam.updateProjectionMatrix();cam.lookAt(lookV)}catch(e){}
@@ -404,12 +409,12 @@ function start(opts){
    if(window.__pcIdle){const I=window.__pcIdle,B=I.B,bse=I.base;
     const rot=(k,ax,an)=>{const b=B[k];if(!b||!bse[k])return;b.quaternion.multiply(_q.setFromAxisAngle(ax,an))};
     const Y=_Y,XA=_XA;
-    ['Head','Neck','Spine','Spine1','Spine2','LeftArm','RightArm','LeftForeArm','RightForeArm'].forEach(k=>{if(B[k]&&bse[k])B[k].quaternion.copy(bse[k])});
+    Object.keys(bse).forEach(k=>{if(B[k])B[k].quaternion.copy(bse[k])});
     rot('Head',Y,0.085*Math.sin(tI*0.52)+0.030*Math.sin(tI*1.73));
     rot('Head',XA,0.040*Math.sin(tI*0.77+1.2));
-    rot('Neck',Y,0.035*Math.sin(tI*0.52));
-    rot('Spine1',XA,0.012*Math.sin(tI*1.15));
-    rot('Spine2',XA,0.012*Math.sin(tI*1.15+0.7));
+    rot('neck',Y,0.035*Math.sin(tI*0.52));
+    rot('Spine01',XA,0.012*Math.sin(tI*1.15));
+    rot('Spine02',XA,0.012*Math.sin(tI*1.15+0.7));
     rot('LeftArm',XA,0.018*Math.sin(tI*0.9));
     rot('RightArm',XA,0.018*Math.sin(tI*0.9+2.1));
     rot('LeftForeArm',XA,0.030*Math.sin(tI*0.63+0.4));
@@ -436,13 +441,32 @@ function start(opts){
   addEventListener('resize',onResize);
   const ld=root.querySelector('.ld');if(ld)ld.remove();
   ask();
- }).catch(e=>{window.__pc11Err=String(e&&e.message||e);const d=root.querySelector('.ld');if(d)d.textContent='تعذّر تحميل المؤتمر';setTimeout(()=>close(opts&&opts.done),1500)});
- const _qs=(opts&&Array.isArray(opts.questions)&&opts.questions.length&&
+ }).catch(e=>{window.__pc11Err=String(e&&e.message||e);
+   /* v13: فشل الـ3D لا يلغي المؤتمر — نفس الأسئلة والتأثيرات بنسخة نصية فوق رسم الصحفيين */
+   if(closed)return;const d=root.querySelector('.ld');
+   if(d)d.innerHTML=pressArt()+'<div>المؤتمر بنسخة خفيفة على جهازك 🎙️</div>';
+   setTimeout(()=>{if(closed)return;const dd=root.querySelector('.ld');if(dd)dd.remove();ask()},900)});
+ const _custom=(opts&&Array.isArray(opts.questions)&&opts.questions.length&&
    opts.questions.every(q=>q&&typeof q.q==='string'&&Array.isArray(q.a)&&q.a.length&&
-     q.a.every(a=>Array.isArray(a)&&typeof a[0]==='string')))?opts.questions:QS_TXT;
+     q.a.every(a=>Array.isArray(a)&&typeof a[0]==='string')))?opts.questions:null;
+ /* v13: الأسئلة كانت ثابتة لا تعرف النتيجة — فوز كبير يُسأل «مين المسؤول عن المستوى الأقل؟».
+    السؤال الأول الآن من نتيجة المباراة الفعلية (tg/og من startLive). */
+ const _res=opts&&opts.result,_tg=_res?+_res.tg:NaN,_og=_res?+_res.og:NaN;
+ const _ctx=(Number.isFinite(_tg)&&Number.isFinite(_og))?[
+  _tg>_og?{who:'صحفي — التلفزيون',q:'فوز '+_tg+'-'+_og+' النهاردة. إيه سر الأداء ده؟',a:[
+    ['الفضل للفريق كله، أنا جزء من منظومة',{xp:8,media:2,fans:3,board:2,morale:2,kind:'hum'}],
+    ['أنا في أحسن حالاتي ولسه جاي أكتر',{xp:10,media:3,fans:3,board:0,morale:1,kind:'conf'}],
+    ['هنحتفل النهاردة ونركز بكرة على اللي جاي',{xp:7,media:1,fans:2,board:2,morale:2,kind:'calm'}]]}
+  :_tg<_og?{who:'صحفي — التلفزيون',q:'خسارة '+_tg+'-'+_og+'. مين المسؤول من رأيك؟',a:QS_TXT[0].a}
+  :{who:'صحفي — التلفزيون',q:'تعادل '+_tg+'-'+_og+'. راضي عن النقطة ولا زعلان على نقطتين ضاعوا؟',a:[
+    ['زعلان، كنا نقدر نكسب وهنشتغل على الإنهاء',{xp:8,media:2,fans:2,board:1,morale:1,kind:'lead'}],
+    ['نقطة بره أرضنا مش وحشة، المهم منخسرش',{xp:6,media:1,fans:0,board:2,morale:1,kind:'calm'}],
+    ['الحكم حرمنا من ضربة جزاء واضحة',{xp:4,media:4,fans:2,board:-2,morale:0,kind:'hot'}]]}
+ ]:null;
+ const _qs=_custom||(_ctx?[_ctx[0],QS_TXT[1],QS_TXT[2]]:QS_TXT);
  function ask(){
   const q=_qs[idx];if(!q){summary();return} /* v11: one malformed question used to throw inside the click handler and wedge the conference */
-  shot=idx===0?0:1+((idx-1)%Math.max(1,(window.__pcShotN||4)-1));shotT=0;
+  shot=idx;shotT=0;try{if(window.__pcSetView)window.__pcSetView(idx)}catch(e){} /* v13: زاوية جديدة مع كل سؤال */
   const NM={lead:'قيادي',hot:'حاد المزاج',calm:'هادي',conf:'واثق',amb:'طموح',hum:'متواضع'};
   const dlg=root.querySelector('.dlg');
   dlg.innerHTML='<div class="who">'+esc(q.who)+'</div><div class="say">'+esc(q.q)+'</div><div class="opts">'+
@@ -470,6 +494,9 @@ function start(opts){
     s.morale=Math.max(0,Math.min(100,_n(s.morale,50)+tot.morale));
     s.media=Math.max(0,Math.min(100,_n(s.media,50)+tot.media));
     s.board=Math.max(0,Math.min(100,_n(s.board,50)+tot.board));
+    /* v13: سطر «جماهير» في الملخص لم يكن يصل لثقة الجمهور الفعلية */
+    s.fanTrust=Math.max(0,Math.min(100,_n(s.fanTrust,50)+tot.fans));
+    s.followers=Math.max(0,_n(s.followers,0)+tot.fans*120);
     if(typeof save==='function')save();
    }
   }catch(e){}
@@ -488,7 +515,7 @@ window.openPress3D=start;
  const prev=window.startLive;
  if(!prev||prev.__pc11)return;
  const w=function(cfg,cb){
-  if(cfg&&cfg.drill)return prev.call(this,cfg,cb);
+  if(cfg&&(cfg.drill||cfg.career===false))return prev.call(this,cfg,cb); /* v13: لا مؤتمر بعد مباراة ودية/طور سريع */
   return prev.call(this,cfg,function(result){
    const cont=()=>{if(typeof cb==='function')cb(result)};
    try{ if(window.openPress3D&&Math.random()<1) start({result:result,done:cont}); else cont(); }

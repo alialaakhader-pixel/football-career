@@ -13,7 +13,7 @@
     money: 18000, points: 2, skills: { pace: 55, shoot: 55, pass: 55, dribble: 55, defend: 45, physical: 55 },
     done: [], log: [], plan: 'balanced', training: 0, fame: 10, followers: 1200, trust: 55,
     contract: 24, sponsor: null, offers: [], club: null, salary: 0, lastTransferWeek: -99,
-    injuryDays: 0, goals: [], pendingEvent: null, lastEventDay: -99,
+    injuryDays: 0, goals: [], pendingEvent: null, lastEventDay: -99, eventDay: -99,
     sponsorMediaWeek: -99, lastNegotiateWeek: -99, goalsDone: 0 };
   let s;
   try {
@@ -39,7 +39,8 @@
           cur: C(Math.floor(num(g.cur, 0)), 0, target), reward: Math.max(0, num(g.reward, 0)),
           claimed: !!g.claimed }; });
     s.sponsor = (s.sponsor && typeof s.sponsor === 'object' && typeof s.sponsor.name === 'string')
-      ? { name: s.sponsor.name.slice(0, 60), pay: Math.max(0, num(s.sponsor.pay, 0)) } : null;
+      ? { name: s.sponsor.name.slice(0, 60), pay: Math.max(0, num(s.sponsor.pay, 0)),
+          weeks: Math.max(1, Math.floor(num(s.sponsor.weeks, 8))) } : null; /* v13: الراعي كان عقدًا أبديًا لا ينتهي ولا يترقّى */
     s.pendingEvent = (s.pendingEvent && typeof s.pendingEvent.q === 'string' && Array.isArray(s.pendingEvent.a))
       ? { q: s.pendingEvent.q.slice(0, 200),
           a: s.pendingEvent.a.filter(x => Array.isArray(x) && typeof x[0] === 'string' && x[1] && typeof x[1] === 'object')
@@ -47,7 +48,7 @@
               fame: num(x[1].fame, 0), followers: num(x[1].followers, 0) }]) } : null;
     if (s.pendingEvent && !s.pendingEvent.a.length) s.pendingEvent = null;
     s.injuryDays = Math.max(0, s.injuryDays | 0);
-    ['energy','sharp','fitness','morale','fame','trust'].forEach(k => s[k] = C(+s[k] || 0, 0, 100));
+    ['energy','sharp','fitness','morale','fame','trust'].forEach(k => s[k] = C(num(s[k], base[k]), 0, 100)); /* v13: قيمة فاسدة كانت تصفّر الطاقة بدل الافتراضي */
     s.money = Math.max(0, +s.money || 0); s.hours = C(+s.hours || 0, 0, 24);
     s.day = C(Math.floor(s.day) || 1, 1, 7); s.week = Math.max(1, Math.floor(s.week) || 1);
     s.followers = Math.max(0, +s.followers || 0); s.points = Math.max(0, +s.points || 0);
@@ -55,12 +56,12 @@
     s.contract = Math.max(0, Math.floor(num(s.contract, 24)));
     s.training = Math.max(0, Math.floor(num(s.training, 0)));
     s.goalsDone = Math.max(0, Math.floor(num(s.goalsDone, 0)));
-    s.lastEventDay = num(s.lastEventDay, -99);
+    s.lastEventDay = num(s.lastEventDay, -99); s.eventDay = num(s.eventDay, -99);
     s.sponsorMediaWeek = num(s.sponsorMediaWeek, -99);
     s.lastNegotiateWeek = num(s.lastNegotiateWeek, -99);
     if (!['balanced','attack','technical','recovery'].includes(s.plan)) s.plan = 'balanced';
     if (typeof s.club !== 'string') s.club = null;
-    Object.keys(base.skills).forEach(k => s.skills[k] = C(+s.skills[k] || 0, 0, 99));
+    Object.keys(base.skills).forEach(k => s.skills[k] = C(num(s.skills[k], base.skills[k]), 0, 99));
     Object.keys(s.skills).forEach(k => { if (!(k in base.skills)) delete s.skills[k]; });
   } catch (e) {
     s = { ...base, skills: { ...base.skills }, done: [], log: [], offers: [], goals: [] };
@@ -75,7 +76,21 @@
   const root = document.createElement('section'); root.id = 'el6lp'; document.body.appendChild(root);
   let tab = 'day';
 
-  function careerName() { try { return window.S && (S.name || S.playerName) || 'لاعب EL6' } catch (e) { return 'لاعب EL6' } }
+  function careerName() { try { return (typeof S !== 'undefined' && S && (S.name || S.playerName)) || 'لاعب EL6' } catch (e) { return 'لاعب EL6' } }
+  /* v13: جسر المسيرة — حياة 2.0 كانت جزيرة: معنوياتها وشهرتها ومتابعوها لا
+     يصلون للمسيرة أبدًا. الآن الفروق تنعكس على S (المال يبقى منفصلًا عمدًا
+     حتى لا تُكسر موازنة اللعبة الأساسية). */
+  function syncCareer(dMorale, dFame, dFollowers, dFanTrust) {
+    try {
+      if (typeof S === 'undefined' || !S || typeof S !== 'object') return;
+      const n = (v, d) => { v = +v; return Number.isFinite(v) ? v : d; };
+      if (dMorale) S.morale = C(n(S.morale, 50) + dMorale, 0, 100);
+      if (dFame) S.fame = Math.max(0, n(S.fame, 0) + dFame);
+      if (dFollowers) S.followers = Math.max(0, n(S.followers, 0) + dFollowers);
+      if (dFanTrust) S.fanTrust = C(n(S.fanTrust, 50) + dFanTrust, 0, 100);
+      if (typeof globalThis.save === 'function') globalThis.save(); /* v13: save المحلية كانت تحجب حفظ المسيرة */
+    } catch (e) {}
+  }
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function toast(t) {
     const x = document.createElement('div'); x.textContent = t;
@@ -131,7 +146,7 @@
     if (s.pendingEvent || absDay - s.lastEventDay < 3) return;
     s.lastEventDay = absDay;
     const ev = EVENTS[(s.week + s.day) % EVENTS.length];
-    s.pendingEvent = { q: ev.q, a: ev.a };
+    s.pendingEvent = { q: ev.q, a: ev.a }; s.eventDay = absDay;
     log('مؤتمر صحفي بانتظار ردك');
   }
   function answerEvent(i) {
@@ -142,6 +157,7 @@
     if (e.morale) s.morale = C(s.morale + e.morale, 0, 100);
     if (e.fame) s.fame = C(s.fame + e.fame, 0, 100);
     if (e.followers) s.followers += e.followers;
+    syncCareer(e.morale || 0, e.fame || 0, e.followers || 0, e.trust || 0);
     log('تصريح صحفي: «' + text + '»');
     save(); render();
     return { ok: true, answer: text, effects: e };
@@ -152,6 +168,7 @@
     const a = acts.find(x => x[0] === k);
     if (!a || !Array.isArray(s.done) || s.done.includes(k) || s.hours < a[4] || s.money < a[5]) return { ok: false, reason: 'نشاط غير متاح' };
     if (s.injuryDays > 0 && TRAINING.includes(k)) return { ok: false, reason: 'مصاب — التدريب ممنوع حتى التعافي' };
+    if (TRAINING.includes(k) && s.energy < 15) return { ok: false, reason: 'طاقتك تحت 15% — ارتاح أو اعمل استشفاء قبل التدريب' }; /* v13: كان يتدرب بطاقة صفر */
     if (k === 'gym') { s.skills.physical = C(s.skills.physical + 2, 0, 99); s.fitness = C(s.fitness + 2, 0, 100); s.energy -= 13 }
     else if (k === 'ball') { s.skills.pass = C(s.skills.pass + 1.5, 0, 99); s.skills.dribble = C(s.skills.dribble + 1.5, 0, 99); s.sharp = C(s.sharp + 9, 0, 100); s.energy -= 12 }
     else if (k === 'shot') { s.skills.shoot = C(s.skills.shoot + 2, 0, 99); s.sharp = C(s.sharp + 6, 0, 100); s.energy -= 14 }
@@ -161,14 +178,15 @@
       if (s.injuryDays > 0) { s.injuryDays--; log('العلاج الطبيعي قرّب عودتك (متبقي ' + s.injuryDays + ' يوم)') }
     }
     else if (k === 'media') {
-      s.fame = C(s.fame + 2, 0, 100); s.followers += 100 + Math.round(s.fame * 3);
+      s.fame = C(s.fame + 2, 0, 100); const _fol = 100 + Math.round(s.fame * 3); s.followers += _fol;
+      syncCareer(0, 2, _fol, 1);
       s.sponsorMediaWeek = s.week; goalProgress('media'); maybeEvent();
     }
     else if (k === 'agent') {
       s.trust = C(s.trust + 4, 0, 100);
-      if (s.offers.length < 4) s.offers.push(mkOffer(['نادي العاصمة', 'اتحاد الساحل', 'نجوم المدينة'][s.week % 3]));
+      if (s.offers.length < 4) { const _c = ['نادي العاصمة', 'اتحاد الساحل', 'نجوم المدينة', 'أبطال العاصمة', 'النسور'].find(x => x !== s.club && !s.offers.some(o => o.club === x)); if (_c) s.offers.push(mkOffer(_c)); } /* v13: عروض مكررة من نفس النادي */
     }
-    else { s.energy = C(s.energy + 22, 0, 100); s.morale = C(s.morale + 8, 0, 100); s.fitness = C(s.fitness + 4, 0, 100) }
+    else { s.energy = C(s.energy + 22, 0, 100); s.morale = C(s.morale + 8, 0, 100); s.fitness = C(s.fitness + 4, 0, 100); syncCareer(4, 0, 0, 0) }
     s.hours -= a[4]; s.money -= a[5]; s.done.push(k);
     if (TRAINING.includes(k)) { s.training++; goalProgress('train') }
     if (k === 'physio' || k === 'rest') goalProgress('recover');
@@ -191,7 +209,8 @@
   function negotiate() {
     if (s.lastNegotiateWeek === s.week) return { ok: false, reason: 'وكيلك طلب عروضاً هذا الأسبوع بالفعل' };
     s.lastNegotiateWeek = s.week;
-    s.offers.push(mkOffer(['أبطال العاصمة', 'النسور', 'المستقبل الرياضي', 'اتحاد النجوم'][Math.floor(Math.random() * 4)]));
+    const _pool = ['أبطال العاصمة', 'النسور', 'المستقبل الرياضي', 'اتحاد النجوم'].filter(x => x !== s.club && !s.offers.some(o => o.club === x));
+    if (_pool.length) s.offers.push(mkOffer(_pool[Math.floor(Math.random() * _pool.length)]));
     s.offers = s.offers.slice(-4);
     save(); render();
     return { ok: true, offers: s.offers.length };
@@ -233,16 +252,24 @@
     return { ok: true };
   }
   function findSponsor() {
-    if (s.sponsor) return { ok: false, reason: 'لديك راعٍ بالفعل' };
-    s.sponsor = [{ name: 'أكاديمية القمة', pay: 450 }, { name: 'سبورت لاين', pay: 700 },
+    const tier = [{ name: 'أكاديمية القمة', pay: 450 }, { name: 'سبورت لاين', pay: 700 },
       { name: 'نجوم الملاعب', pay: 950 }][Math.min(2, Math.floor(s.fame / 35))];
-    log('وقعت عقد رعاية مع ' + s.sponsor.name + ' — التزامك: ظهور إعلامي كل أسبوع وإلا يُخفَّض الدفع للنصف');
+    if (s.sponsor && s.sponsor.pay >= tier.pay) return { ok: false, reason: 'راعيك الحالي أفضل أو مساوٍ لما هو متاح لشهرتك الآن' };
+    const upgraded = !!s.sponsor;
+    s.sponsor = { name: tier.name, pay: tier.pay, weeks: 8 };
+    log((upgraded ? 'رقّيت عقد رعايتك إلى ' : 'وقعت عقد رعاية مع ') + s.sponsor.name + ' (8 أسابيع) — التزامك: ظهور إعلامي كل أسبوع وإلا يُخفَّض الدفع للنصف');
     save(); render();
     return { ok: true, sponsor: s.sponsor };
   }
 
   function sleep() {
-    s.energy = C(s.energy + 22, 0, 100); s.fitness = C(s.fitness + 5, 0, 100);
+    /* v13: النوم كان +22 ثابتة فمن يتدرب يوميًا ينهار للأبد. الساعات غير
+       المستعملة تتحول لاستشفاء إضافي. */
+    s.energy = C(s.energy + 26 + Math.min(14, s.hours), 0, 100); s.fitness = C(s.fitness + 5, 0, 100);
+    if (s.pendingEvent && (s.week * 7 + s.day) - s.eventDay > 3) {
+      s.pendingEvent = null; s.trust = C(s.trust - 2, 0, 100);
+      log('تجاهلت المؤتمر الصحفي 3 أيام — الصحافة زعلت (-2 ثقة)');
+    }
     s.sharp = C(s.sharp + 3, 0, 100); s.morale = C(s.morale + 2, 0, 100);
     if (s.injuryDays > 0) {
       s.injuryDays--;
@@ -255,12 +282,17 @@
          of every contract was never paid (36-week deal paid 35 salaries). */
       if (s.salary > 0 && s.contract > 0) { s.money += s.salary; log('راتب ' + (s.club || 'النادي') + ' الأسبوعي: +' + money(s.salary) + ' ج.م') }
       s.contract = Math.max(0, s.contract - 1);
+      if (s.contract === 0 && s.salary > 0) { /* v13: العقد كان ينتهي صامتًا والراتب يقف بلا تفسير */
+        log('انتهى عقدك مع ' + (s.club || 'النادي') + ' — أنت حر الآن، اطلب عروضًا من وكيلك');
+        s.salary = 0; s.club = null; s.lastTransferWeek = -99;
+      }
       if (s.sponsor) {
         const full = s.sponsorMediaWeek === s.week - 1;
         const pay = Math.round(s.sponsor.pay * (full ? 1 : 0.5));
         s.money += pay;
         log(full ? 'راعيك دفع ' + money(pay) + ' ج.م كاملة'
                  : 'راعيك خفّض الدفع إلى ' + money(pay) + ' ج.م: لم تظهر إعلامياً هذا الأسبوع');
+        if (--s.sponsor.weeks <= 0) { log('انتهى عقد رعاية ' + s.sponsor.name + ' — ابحث عن راعٍ جديد'); s.sponsor = null; }
       }
       const before = s.offers.length;
       s.offers = s.offers.filter(o => !o.expiresWeek || o.expiresWeek >= s.week);
@@ -311,7 +343,7 @@
       '<rect x="0" y="206" width="600" height="4" fill="#ffd23f"/></svg>';
   }
   function day() {
-    let h = '<div class="lpc"><div class="lpm">اليوم ' + s.day + ' • الأسبوع ' + s.week + ' • الموسم 1</div><h2>' +
+    let h = '<div class="lpc"><div class="lpm">اليوم ' + s.day + ' • الأسبوع ' + s.week + ' • الموسم ' + (Math.floor((s.week - 1) / 52) + 1) + '</div><h2>' +
       esc(careerName()) + '</h2><div class="lpm">حياة اللاعب خارج الملعب • ' + s.hours + ' ساعة متاحة • ' +
       money(s.money) + ' ج.م • ⭐ ' + Math.round(s.fame) + ' • 👥 ' + money(s.followers) + '</div><div class="lpg">';
     [['energy', 'الطاقة'], ['sharp', 'الحِدّة'], ['fitness', 'اللياقة'], ['morale', 'المعنويات']]
@@ -359,7 +391,7 @@
       '<div class="lpc"><h3>💼 العقد والحساب</h3><p>المدة المتبقية: ' + s.contract + ' أسبوع</p><b class="lps">' +
       money(s.money) + ' ج.م</b><p><button class="lpb" id="sponsor">البحث عن راعٍ</button></p>' +
       (s.sponsor ? '<div class="lpOffer">الراعي: ' + esc(s.sponsor.name) + ' • ' + s.sponsor.pay +
-        ' ج.م أسبوعياً<br><small>التزامك: ظهور إعلامي كل أسبوع' +
+        ' ج.م أسبوعياً • متبقي ' + (s.sponsor.weeks || 8) + ' أسابيع<br><small>التزامك: ظهور إعلامي كل أسبوع' +
         (s.sponsorMediaWeek === s.week ? ' ✔ تم هذا الأسبوع' : ' — لم يتم بعد هذا الأسبوع') + '</small></div>' : '') +
       '</div><div class="lpc"><h3>📨 عروض الأندية</h3>';
     if (!s.offers.length) h += '<p class="lpm">لا توجد عروض بعد. اجتمع مع وكيلك لطلبها.</p>';

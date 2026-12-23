@@ -66,7 +66,7 @@ ok(C.buzz(10) === false, 'vibration toggle off = no buzz');
 C.setCfg({ dead: 9, sens: 1, vib: 1, stickSprint: 1 });
 
 /* ---- wiring guards ---- */
-ok(idx.indexOf('controls-v11.js') > -1 && idx.indexOf('controls-v11.js') < idx.indexOf('ui4.js?v=20261222-11'),
+ok(idx.indexOf('controls-v11.js') > -1 && idx.indexOf('controls-v11.js') < idx.indexOf('ui4.js?v=20261223-13'),
   'controls-v11 loads before ui4, ui4 cache-busted');
 ok(idx.includes('if(jid!==null)return'), 'second finger cannot steal the joystick');
 ok(idx.includes('C.joyVector') && idx.includes('C.joySprint') && idx.includes('CTL11.syncSprint'),

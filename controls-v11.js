@@ -63,6 +63,8 @@ function joySprint(dist, travel, prev) {
 /* exponential smoothing for stick jitter; dt in ms, tau ~45ms keeps it
    responsive (a deliberate direction change lands within ~2 frames) */
 function smooth(prev, next, dtMs) {
+  if (!prev || !Number.isFinite(prev.x) || !Number.isFinite(prev.y)) prev = { x: 0, y: 0 };
+  if (!next || !Number.isFinite(next.x) || !Number.isFinite(next.y)) next = { x: 0, y: 0 };
   const a = 1 - Math.exp(-clamp(dtMs, 1, 100, 16) / 45);
   return { x: prev.x + (next.x - prev.x) * a, y: prev.y + (next.y - prev.y) * a };
 }
@@ -102,7 +104,41 @@ function buzz(pattern) {
   return false;
 }
 
-const api = { clamp, HOLD_MS, DOUBLE_MS, SWITCH_GAP, setCfg, getCfg, joyVector, joySprint, smooth, flickDir, chargeFrac, switchGate, syncSprint, buzz };
+/* v13 pure helpers (unit-tested, shared by index/ui4) */
+/* tap / hold / double classification in one place: thresholds used to be
+   re-typed (380/340) in ui4, keyboard and gamepad handlers. */
+function pressKind(durMs, lastTapAt, now) {
+  if (durMs >= HOLD_MS) return 'hold';
+  if (lastTapAt && now - lastTapAt < DOUBLE_MS) return 'double';
+  return 'tap';
+}
+/* gamepad stick: radial deadzone rescaled out + mild curve, like touch */
+function padVector(ax, ay, dead) {
+  ax = +ax; ay = +ay;
+  if (!Number.isFinite(ax) || !Number.isFinite(ay)) return { x: 0, y: 0, mag: 0 };
+  dead = clamp(dead == null ? .18 : dead, 0, .6, .18);
+  const al = Math.hypot(ax, ay);
+  if (al <= dead) return { x: 0, y: 0, mag: 0 };
+  const mag = Math.pow(Math.min(1, (al - dead) / (1 - dead)), 1.12);
+  return { x: ax / al * mag, y: ay / al * mag, mag };
+}
+/* knob travel clamp for the visual stick */
+function knobOffset(dx, dy, max) {
+  dx = +dx; dy = +dy; max = clamp(max, 8, 120, 46);
+  if (!Number.isFinite(dx) || !Number.isFinite(dy)) return { x: 0, y: 0 };
+  const l = Math.hypot(dx, dy);
+  if (l <= max) return { x: dx, y: dy };
+  return { x: dx / l * max, y: dy / l * max };
+}
+/* menu zoom: cap by app max-width so portrait tablets never overflow */
+function fitZoom(w, h) {
+  w = +w; h = +h;
+  if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) return 1;
+  const land = w > h;
+  const z = land ? Math.min(w / 848, h / 480) : Math.min(w / 544, h / 760);
+  return Math.max(land ? .72 : .8, Math.min(z, 2.2));
+}
+const api = { clamp, HOLD_MS, DOUBLE_MS, SWITCH_GAP, setCfg, getCfg, joyVector, joySprint, smooth, flickDir, chargeFrac, switchGate, syncSprint, buzz, pressKind, padVector, knobOffset, fitZoom };
 g.CTL11 = api;
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

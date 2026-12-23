@@ -31,9 +31,14 @@
 'use strict';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const G=109.7, MAXV=380, U=11.18;/* v8: gravity/unit match engine BP (11.18 u/m) */
-/* family: [name, power, aimHeightAtGoal, curveAngleRad] */
-const FAM=[['مقوسة',0.94,20,0.40,74],['قوية',1.14,12,0.03,58],['لوب',0.80,21,0.06,96]/* v8: lob aim height under the real bar (27u) across all steps */,
-['أرضية',1.06,3,0.10,20],['خارجية',0.96,17,-0.38,70],['دقيقة',0.90,19,0.26,68]];/* v6: real target heights, top corner exists (was all 0.16-0.76m) */
+/* family: [name, power, aimHeightAtGoal, curveAngleRad, apexCapU]
+   v13: the 5th number was a vh cap, and it broke both ends: أرضية cap 20
+   made every low shot bounce ~60% of the way to goal, مقوسة/دقيقة caps
+   74/68 made 25m+ shots arrive on the ground whatever the style, and لوب
+   cap 96 sent a 37m lob to a 35.9u apex (bar = 27u) over the keeper's
+   reach gate. It is now an apex cap in engine units; vh follows from it. */
+const FAM=[['مقوسة',0.94,20,0.40,31],['قوية',1.14,12,0.03,19],['لوب',0.80,21,0.06,35],
+['أرضية',1.06,3,0.10,7.5],['خارجية',0.96,17,-0.38,30],['دقيقة',0.90,19,0.26,30]];/* v6: real target heights, top corner exists (was all 0.16-0.76m) */
 const NAMES=['مقوسة R2','مقوسة بعيدة','مقوسة قريبة','مقوسة علوية','مقوسة أرضية','مقوسة مزدوجة',
 'صاروخية','قوية علوية','قوية أرضية','قوية مباشرة','قوية بالرأس','قوية جانبية',
 'لوب الحارس','لوب ناعمة','لوب بعيدة','لوب قريبة','لوب مقوسة','لوب ساقطة',
@@ -47,7 +52,8 @@ const SHOTS=NAMES.map((name,i)=>{const f=FAM[Math.floor(i/6)],k=i%6;
   power:+(f[1]*(0.91+k*0.038)).toFixed(3),
   aimH:+Math.min(24.5,f[2]*(0.82+k*0.07)).toFixed(2),
   curve:+(f[3]*(0.70+k*0.12)).toFixed(3),
-  pose:[1,7,9,10,1,9][Math.floor(i/6)],vhCap:f[4]};});
+  pose:[1,7,9,10,1,9][Math.floor(i/6)],apexCap:f[4],
+  vhCap:+Math.sqrt(2*G*Math.max(1,f[4]-1.5)).toFixed(1)};});
 function rotate(vx,vy,a){const c=Math.cos(a),s=Math.sin(a);
  return{vx:vx*c-vy*s,vy:vx*s+vy*c};}
 /* Apply a shot style to a ball the engine already aimed at goal.
@@ -61,36 +67,57 @@ function applyShot(ball,style,ctx){
  /* power: modest scale, hard cap so physics cap never distorts direction */
  const target=Math.min(sp*style.power,MAXV),k=target/sp;
  ball.vx*=k;ball.vy*=k;sp=target;
- /* distance/time to the goal line the ball is heading for */
+ /* v13 flight time: path length along the velocity (not the vertical
+    distance — an angled shot from wide flew ~25% longer than the old T,
+    so it arrived on the ground) with quadratic drag, engine BP.DRAG:
+    t = (exp(k*d)-1)/(k*v0), k=.00042. */
  const goalY=ball.vy<0?0:PH;
  const dist=Math.abs(goalY-ball.y);
- const T=clamp(dist/Math.max(sp,1),0.12,1.6);
- /* solve launch height so ball arrives near style.aimH at goal */
+ const path=dist/Math.max(.35,Math.abs(ball.vy)/sp);
+ const T=clamp((Math.exp(.00042*path)-1)/(.00042*sp),0.10,1.9);
+ /* solve launch height so ball arrives near style.aimH at goal, capped
+    by the family's apex so a long lob is not a moon ball and a long
+    finesse still reaches its height (see FAM note) */
  ball.h=ball.h==null?1.5:ball.h;
- ball.vh=clamp((style.aimH-ball.h+0.5*G*T*T)/T,2,style.vhCap||88);
+ const apexCap=style.apexCap||31;
+ const vhCap=Math.sqrt(2*G*Math.max(1,apexCap-ball.h));
+ ball.vh=clamp((style.aimH-ball.h+0.5*G*T*T)/T,2,vhCap);
  if(style.family==='لوب'){ball.chip=true;ball.chipOver=false;ball.lob=0}/* v10: a style chip is a placed lob, not the native chip's random over-the-bar flag */
- /* placement: bend the aim toward the far corner from the keeper so a
-    shot is not fired straight into his hands (stick aim alone centres it) */
+ /* placement (v13): only rescue a shot that is actually heading into
+    the keeper. The old unconditional .4 blend toward the far corner
+    (a) still left a centre-aimed shot 14u from his chest — inside his
+    17u pickup — and (b) dragged a deliberately aimed corner back
+    toward centre whenever he stood on that side. Now: predict the
+    crossing point; if it is already 30u+ from him, the player's aim
+    stands untouched; if it is into him, rotate just enough to put
+    the crossing at the far corner (inside the post, half-goal=41). */
  const gk=ctx&&ctx.gk;
- if(gk&&style.family!=='لوب'){
-  const goalY2=ball.vy<0?0:PH;
-  const side=gk.x>=PW/2?-1:1;
-  const tx=PW/2+side*36; /* v8: inside the real post (half-goal = 41) */
-  const dx=tx-ball.x,dy=goalY2-ball.y,dl=Math.hypot(dx,dy)||1;
-  const cur=Math.atan2(ball.vy,ball.vx),want=Math.atan2(dy,dx);
-  let da=want-cur;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;
-  const rot=rotate(ball.vx,ball.vy,da*.4);/* v10: .65 erased most of the player's aim/error; .4 still favours the far corner */
-  ball.vx=rot.vx;ball.vy=rot.vy;
+ if(gk&&Math.abs(ball.vy)>40){
+  const crossX=ball.x+ball.vx*(goalY-ball.y)/ball.vy;
+  if(Math.abs(crossX-gk.x)<30){
+   const side=gk.x>=PW/2?-1:1;
+   const tx=PW/2+side*(style.family==='لوب'?26:34);
+   const dx=tx-ball.x,dy=goalY-ball.y;
+   const cur=Math.atan2(ball.vy,ball.vx),want=Math.atan2(dy,dx);
+   let da=want-cur;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;
+   const rot=rotate(ball.vx,ball.vy,da*.82);/* most of the way: crossing lands ~6u inside the corner, not on the post */
+   ball.vx=rot.vx;ball.vy=rot.vy;
+  }
  }
- /* curve: set once, engine integrates; never stack on native finesse */
+ /* curve: set once, engine integrates; never stack on native finesse.
+    v13: spin lasts the real flight time (the old clamp(T,.35,1.1) left
+    a close shot still bending at the goal and a long shot flying
+    straight at +a/2 past the post — measured +17u wide from the wing),
+    the pre-rotation compensates drag weighting the early direction,
+    and the bend scales down on close shots so it cannot bend a
+    placed finish wide. */
  if(Math.abs(style.curve)>0.05&&!ball.cv){
   const dx=PW/2-ball.x;
   const bendSign=(dx>=0?1:-1)*(ball.vy<0?1:-1);
-  const a=style.curve*bendSign;
-  const pre=rotate(ball.vx,ball.vy,-a/2);
+  const a=style.curve*bendSign*clamp(T/.6,.38,1);
+  const pre=rotate(ball.vx,ball.vy,-a*(.5+Math.min(.16,.00042*path*.55)));
   ball.vx=pre.vx;ball.vy=pre.vy;
-  const Tc=clamp(T,0.35,1.1);
-  ball.cv={w:a/Tc,t:Tc};ball.fin=true;
+  ball.cv={w:a/T,t:T};ball.fin=true;
  }
  ball._fplus=style.id;return true;
 }
@@ -112,8 +139,16 @@ function rolePose(p,ball){
  const bd=ball?Math.hypot(ball.x-p.x,ball.y-p.y):999;
  const bsp=ball?Math.hypot(ball.vx||0,ball.vy||0):0;
  if(p.gk){
-  if(bsp>150&&bd<210)return{pose:'keeper-dive',skty:7,hit:.45,slide:true,
-   dir:ball.vx>25?1:ball.vx<-25?-1:(ball.x>=p.x?1:-1)};
+  /* v13: dive pose only for a ball actually travelling at his goal and
+     crossing near it. The old trigger (any fast ball within 210u) made
+     him dive at clearances, wide shots and balls going the other way,
+     in the direction of vx rather than of the crossing point. */
+  const toward=p.t===1?(ball&&ball.vy<-60):(ball&&ball.vy>60);
+  if(toward&&bsp>150&&bd<230){
+   const eta=Math.abs((p.y-ball.y)/(ball.vy||1));
+   const crossX=ball.x+(ball.vx||0)*eta;
+   if(eta<.95&&Math.abs(crossX-380)<95)return{pose:'keeper-dive',skty:7,hit:.45,slide:true,
+    dir:crossX>=p.x?1:-1};}
   if(ball&&ball.own&&bd<120)return{pose:'keeper-rush',skty:1};
   if(bd<80)return{pose:'keeper-set',skty:10};
   return{pose:'keeper-ready',skty:0};}
@@ -166,10 +201,13 @@ function camLead(cam,ball,dt,PW,PH,ctrl){
  const ld=Math.hypot(lx-ball.x,ly-ball.y);
  if(ld>95){lx=ball.x+(lx-ball.x)*95/ld;ly=ball.y+(ly-ball.y)*95/ld}
  const d=ctrl?Math.hypot(ball.x-ctrl.x,ball.y-ctrl.y):0;
- const w=!ctrl?1:d<120?.58:d<260?.68:.78;
+ const w=!ctrl?1:d<120?.58:d<260?.68:.55;/* v13: midpoint at big separation, same as g3d camFocus */
  const tx=clamp(w*lx+(1-w)*(ctrl?ctrl.x:lx),35,PW-35);
  const ty=clamp(w*ly+(1-w)*(ctrl?ctrl.y:ly),35,PH-35);
- const k=clamp((dt||.033)*3.2,0,1);
+ /* v13: catch up faster the further the target is (a long diagonal left
+    the 2D camera seconds behind the ball at the old fixed rate) */
+ const gap=Math.hypot(tx-cam.x,ty-cam.y);
+ const k=clamp((dt||.033)*(3.2+gap/55),0,1);
  cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*k;return cam;}
 /* v12 replay card: small corner card, hard duration cap. The old card was
    a full-screen overlay with a 324x300 minimap in the centre and could
@@ -277,6 +315,11 @@ function ensureWeatherBtn(){
 function showReplay(team){
  const mo=document.getElementById('mo');const frames=replay.frames();
  if(!mo||!mo.classList.contains('show')||frames.length<8)return; /* v11: goal replay could pop over the post-match screens */
+ /* v13: the 3D goal replay in g3d is the replay; this minimap card is
+    only the fallback when 3D is off/failed. Both used to run at once,
+    the card sitting over the 3D replay. */
+ const _g=window.G3D;
+ if(_g&&_g.ready&&!_g.off&&_g.replayOn!==false)return;
  const M0=window.__M&&window.__M();
  if(M0&&M0.state&&M0.state!=='goal')return; /* v12: never cover live play */
  let ov=document.getElementById('fplusReplay');
@@ -362,15 +405,23 @@ function tick(){
     toast2('🌀 '+SHOTS[sel].name+' · '+shotReport(B,_gk).label);}
    else if(applyShot(B,SHOTS[sel],{gk:_gk,PW:_pt.PW||M.PW,PH:_pt.PH||M.PH})){
     B._fpDone=true;lastShotAt=now;
-    if(lastOwn.skT<=0){lastOwn.skty=SHOTS[sel].pose;
-     lastOwn.skT=.5;lastOwn.skDur=.5;}
+    /* v13: pose only, via _fpShotT (g3d reads it). Writing skty/skT here
+       gave the shooter the engine's skill speed multiplier (+35% for
+       .5s) and ball-follow arcs — a pose must not change physics. */
+    lastOwn._fpShotTy=SHOTS[sel].pose;lastOwn._fpShotT=.5;
     toast2('🌀 '+SHOTS[sel].name+' · '+shotReport(B,_gk).label);}}
-  (M.P||[]).forEach(p=>{const r=rolePose(p,B);if(!r)return;p._pose=r.pose;
-   if(r.pose==='keeper-dive'&&!p._fpDive){
+  (M.P||[]).forEach(p=>{
+   if(p._fpShotT>0)p._fpShotT-=_dt;
+   if(p._fpPoseT>0)p._fpPoseT-=_dt;
+   const r=rolePose(p,B);if(!r)return;p._pose=r.pose;
+   /* v13: never override the engine keeper's committed dive direction */
+   if(r.pose==='keeper-dive'&&!p._fpDive&&!p._dive&&!(p.gkDiveT>.2)){
     p._fpDive=true;p.sd=r.dir;p.gkDiveT=Math.max(p.gkDiveT||0,.5);/* v6: dive pose, no trip/slide */
     setTimeout(()=>{p._fpDive=false},1200);}
-   if((r.pose==='jockey'||r.pose==='block')&&p.skT<=0&&Math.random()<.012){
-    p.skty=9;p.skT=.35;p.skDur=.35;}});
+   /* v13: jockey/block crouch is visual only (_fpPoseT, read by g3d);
+      skT here handed random defenders +35% engine speed */
+   if((r.pose==='jockey'||r.pose==='block')&&!(p._fpPoseT>0)&&Math.random()<.012){
+    p._fpPoseT=.35;}});
  }catch(e){}
 }
 /* rAF-throttled: smooth on tablet, pauses when tab hidden */

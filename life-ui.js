@@ -136,8 +136,8 @@
         return '<button class="pbtn' + (cat === c[0] ? ' pri' : '') + '" data-cat="' + c[0] + '">' + c[1] + '</button>';
       }).join('') + '</div>';
       return head + list.map(function (a) {
-        var can = a.hours <= st.hoursLeft && a.money <= st.money;
-        return '<div class="act' + (can ? '' : ' off') + '" data-act="' + a.id + '"><div class="hd"><div class="ic">' + a.name.trim().slice(0, 1) +
+        var can = a.hours <= st.hoursLeft && a.money <= st.money && !(st.stats.fatigue >= 90 && a.eff.fatigue > 0) && ((st.doneToday || {})[a.id] || 0) < 2; /* v13 */
+        return '<div class="act' + (can ? '' : ' off') + '" data-act="' + a.id + '"><div class="hd"><div class="ic">' + (a.icon || a.name.trim().slice(0, 1)) + /* v13: أيقونة حقيقية */
           '</div><div class="body"><h3>' + a.name + '</h3><div class="meta">' + a.hours + ' ساعات' +
           (a.money ? ' • ' + a.money + ' ج.م' : '') + ' • +' + a.xp + ' XP</div></div><div class="chev">›</div></div>' +
           '<div class="chips">' + chips(a) + '</div></div>';
@@ -148,7 +148,7 @@
       if (!st.missions || !st.missions.length) return '<div class="row2"><button class="pbtn pri" id="hyRoll">اسحب مهام الأسبوع</button></div>';
       return st.missions.map(function (m) {
         var need = m.need.times || 1, ready = m.done >= need;
-        return '<div class="miss' + (m.claimed ? ' done' : '') + '">' + m.text +
+        return '<div class="miss' + (m.claimed ? ' done' : '') + '">' + esc(m.text) +
           '<div class="r">' + m.done + '/' + need + ' • مكافأة ' + m.reward.xp + ' XP</div>' +
           (ready && !m.claimed ? '<div class="row2" style="margin-top:7px"><button class="pbtn pri" data-claim="' + m.id + '">استلم المكافأة</button></div>' : '') + '</div>';
       }).join('');
@@ -159,9 +159,9 @@
         return '<button class="pbtn" data-post="' + t.id + '">' + t.name + '</button>';
       }).join('');
       var posts = (st.posts || []).slice(-6).reverse().map(function (p) {
-        var em = (p.replies || []).map(function (r) { return r.emoji; }).join(' ');
+        var em = (p.replies || []).map(function (r) { return esc(r.emoji); }).join(' ');
         return '<div class="post"><div class="e">' + em + '</div><div class="t">' + esc(p.text || '') +
-          '<div class="r">وصل ' + p.reach + ' متابع</div></div></div>';
+          '<div class="r">وصل ' + esc(p.reach) + ' متابع</div></div></div>';
       }).join('');
       return '<div class="row2">' + types + '</div>' + (posts || '<div class="miss">لا منشورات بعد</div>');
     }
@@ -170,7 +170,7 @@
       var cs = career() || {};
       var tabs = [['acts', 'الأنشطة'], ['miss', 'مهام الأسبوع'], ['feed', 'السوشيال']];
       $('hyWrap').innerHTML =
-        '<div class="top"><span>الموسم الأول • الأسبوع <b>' + st.week + '</b> • اليوم <b>' + st.day + '</b></span><span>الوقت المتاح اليوم <b>' + st.hoursLeft + '</b> ساعات <button class="pbtn pri" id="hyNextDay">🌙 يوم جديد</button></span></div>' +
+        '<div class="top"><span>الموسم ' + (Math.floor((st.week - 1) / 52) + 1) + ' • الأسبوع <b>' + st.week + '</b> • اليوم <b>' + st.day + '</b></span><span>الوقت المتاح اليوم <b>' + st.hoursLeft + '</b> ساعات <button class="pbtn pri" id="hyNextDay">🌙 يوم جديد</button></span></div>' +
         '<div class="pcard"><div class="ava">' + esc(String(cs.name || st.name || 'ك').trim().slice(0, 1)) + '</div><div class="who"><h2>' +
         esc(cs.name || st.name || 'لاعب') + '</h2><span>' + esc(clubName() || '—') + ' • المستوى ' + Math.floor(st.xp / 250 + 1) + '</span></div>' +
         '<div class="money">💰 ' + st.money.toLocaleString('en-US') + '<br><span style="color:#8fa6bd">👥 ' +
@@ -185,7 +185,7 @@
       root.querySelectorAll('[data-act]').forEach(function (e) {
         e.onclick = function () {
           var r = L.act(e.dataset.act);
-          toast(r.ok ? 'تم: ' + r.activity.name : (r.why === 'noHours' ? 'لا وقت كافٍ اليوم — اضغط يوم جديد' : r.why === 'exhausted' ? 'مرهق جدًا — ارتاح الأول' : 'لا مال كافٍ'));
+          toast(r.ok ? 'تم: ' + r.activity.name : (r.why === 'noHours' ? 'لا وقت كافٍ اليوم — اضغط يوم جديد' : r.why === 'exhausted' ? 'مرهق جدًا — ارتاح الأول' : r.why === 'repeat' ? 'عملت النشاط ده مرتين النهاردة — جرّب حاجة تانية' : 'لا مال كافٍ'));
           render();
         };
       });

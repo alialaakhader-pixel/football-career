@@ -26,12 +26,22 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     trainingGoals:Math.max(0,Math.floor(_num(_sv.trainingGoals,0))),
     trainingStreak:Math.max(0,Math.floor(_num(_sv.trainingStreak,0))),
     target:['left','center','right'].includes(_sv.target)?_sv.target:'center',
+    missionDay:typeof _sv.missionDay==='string'?_sv.missionDay:'',
     homeRested:Math.max(0,Math.floor(_num(_sv.homeRested,0))),
     homeMeals:Math.max(0,Math.floor(_num(_sv.homeMeals,0))),
     fitness:Math.max(0,Math.min(100,_num(_sv.fitness,50))),
     morale:Math.max(0,Math.min(100,_num(_sv.morale,60))),
     club:(_sv.club&&typeof _sv.club==='object'&&!Array.isArray(_sv.club))
       ?Object.fromEntries(Object.entries(_sv.club).filter(([,v])=>Number.isFinite(+v))) :{}};
+  /* v13: طابع زمني من المستقبل (ساعة الجهاز اتغيّرت/حفظ مستورد) كان يقفل
+     النوم والأكل والصور ومرافق النادي لأسابيع. أي وقت بعد الآن بدقيقة = صفر.
+     والمستوى يُعاد حسابه من XP بدل تصديق رقم محفوظ أكبر من الحقيقة. */
+  {const _now=Date.now(),_future=v=>v>_now+60000?0:v;
+   state.lastRest=_future(state.lastRest);state.lastMeal=_future(state.lastMeal);
+   for(const k in state.photoFans)state.photoFans[k]=_future(+state.photoFans[k]||0);
+   for(const k in state.club)state.club[k]=_future(+state.club[k]||0);
+   state.cash=Math.min(999999999,state.cash);state.xp=Math.min(999999999,state.xp);
+   state.level=Math.max(1,Math.floor(state.xp/250)+1);}
   const missions=[
     {id:'park',name:'زيارة الحديقة',desc:'امشِ إلى الحديقة العامة وخذ استراحة',reward:120,x:-30,z:-34,color:0x63e68c,icon:'🌳',fame:5},
     {id:'pitch',name:'تدريب إضافي',desc:'اذهب إلى ملعب التدريب',reward:180,x:31,z:8,color:0xffd35b,icon:'⚽',fame:12},
@@ -102,7 +112,8 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     if(x>-41&&x<-19&&z>-45&&z<-23)return .22;           // الحديقة
     if(Math.abs(x)>7.9&&Math.abs(x)<14.9)return .18;    // الرصيف
     if(x>18.4&&x<22.2&&z>30&&z<50)return .18;           // ساحة النادي
-    return .06;                                          // الأسفلت/الأرض
+    if(Math.abs(x)<7.9)return .06;                      // الأسفلت
+    return -.05;                                         // سطح الأرض نفسه (كان يطفو 11سم)
   }
   function box(parent,x,y,z,w,h,d,material){const k=w+'_'+h+'_'+d;if(!_geoCache.has(k)){const gg=new THREE.BoxGeometry(w,h,d);gg.userData.shared=true;_geoCache.set(k,gg)}const o=new THREE.Mesh(_geoCache.get(k),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
   function building(x,z,w,d,h,color,shop=false){
@@ -128,7 +139,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
   function bench(x,z){
     box(scene,x,.45,z,2.1,.12,.55,mat(0x684c32));box(scene,x,.82,z-.3,2.1,.55,.09,mat(0x684c32));
     for(const dx of [-.85,.85])box(scene,x+dx,.32,z,.12,.6,.45,mat(0x30363a));
-    obstacles.push({minX:x-1.05,maxX:x+1.05,minZ:z-.38,maxZ:z+.32});
+    obstacles.push({minX:x-1.05,maxX:x+1.05,minZ:z-.38,maxZ:z+.32,h:.95}); /* v13: ارتفاعه للكاميرا */
   }
   /* شخصية إجرائية بطول واقعي ~1.75م (كانت 2.35م) — بديل people.gltf غير المرئية */
   function makePerson(color=0x2867a8,skinTone=0xc88f68){
@@ -184,7 +195,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
         // The world usually opens before any match has run, so the game engine never loaded its
         // rig. Load a real animated character here instead of leaving the boxy placeholder.
         try{
-          const cg=await load('assets/Casual_Male.glb');
+          const cg=await Promise.race([load('assets/Casual_Male.glb'),new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),6000))]); /* v13: تحميل معلّق كان يجمّد شاشة التحميل للأبد */
           const clips={};(cg.animations||[]).forEach(c=>{clips[c.name]=c});
           rp={scene:cg.scene,clips};
         }catch(e){console.warn('life fallback rig',e)}
@@ -192,7 +203,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
       if(rp&&rp.scene){
         const model=SkeletonUtils.clone(rp.scene);
         const av=window.AVATAR&&window.AVATAR.on?window.AVATAR:(()=>{try{return JSON.parse(localStorage.getItem(window.AVK||'legend_av')||'null')}catch(_){return null}})();
-        styleLifePlayer(model,av);
+        styleLifePlayer(model,av);lifeAssets._avKey=JSON.stringify(av||{});
         const b=new THREE.Box3().setFromObject(model),sz=b.getSize(new THREE.Vector3()),s=1.78/Math.max(.001,sz.y);
         const bodyWidth=av&&av.b?av.b:1,bodyHeight=av&&av.h?av.h:1;
         model.scale.set(s*bodyWidth,s*bodyHeight,s*bodyWidth);model.position.y=-b.min.y*s*bodyHeight;
@@ -227,7 +238,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     for(const [x,z] of [[-13.6,-8],[13.6,23],[-13.6,43]]){
       bench(x,z);
       const bin= new THREE.Mesh(new THREE.CylinderGeometry(.32,.38,.9,12),mat(0x315b55));bin.position.set(x+(x<0?1:-1),.55,z+1.2);scene.add(bin);
-      obstacles.push({minX:x+(x<0?1:-1)-.36,maxX:x+(x<0?1:-1)+.36,minZ:z+.84,maxZ:z+1.56});
+      obstacles.push({minX:x+(x<0?1:-1)-.36,maxX:x+(x<0?1:-1)+.36,minZ:z+.84,maxZ:z+1.56,h:.92});
     }
     // Distant skyline gives the street a believable city edge without expensive geometry.
     // v8: لا مبنى أفق داخل ملعب التدريب/النادي/الحديقة/البيت.
@@ -330,7 +341,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
       const top=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.06,16),mat(0xe7dfcf));top.position.set(-13.8,.75,tz);top.castShadow=true;scene.add(top);
       const leg=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.7,8),mat(0x30363a));leg.position.set(-13.8,.45,tz);scene.add(leg);
       for(const cx of [-14.55,-13.05]){box(scene,cx,.45,tz,.42,.06,.42,mat(0x684c32));box(scene,cx,.22,tz,.36,.44,.36,mat(0x543d28))}
-      obstacles.push({minX:-14.85,maxX:-12.75,minZ:tz-.55,maxZ:tz+.55});
+      obstacles.push({minX:-14.85,maxX:-12.75,minZ:tz-.55,maxZ:tz+.55,h:.8});
     }
     const cafeSign=textSprite('☕ مقهى');cafeSign.position.set(-13.8,2.7,9);scene.add(cafeSign);
     const friend=makePerson(0x2e7d7b,0xa06a42);friend.position.set(-12.2,.18,9);friend.rotation.y=-Math.PI/2;scene.add(friend);
@@ -356,7 +367,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     clubBeacon.position.set(20.3,0,40);scene.add(clubBeacon);
     for(const bx of[-55,55]){box(scene,bx,.55,0,.8,1.1,134,mat(0x2e5b3a));obstacles.push({minX:bx-.5,maxX:bx+.5,minZ:-67,maxZ:67,h:1.1})}
     for(const bz of[-67,67]){box(scene,-33,.55,bz,44,1.1,.8,mat(0x2e5b3a));box(scene,33,.55,bz,44,1.1,.8,mat(0x2e5b3a));
-      for(const cx of[-5.5,-2.8,0,2.8,5.5])box(scene,cx,.4,bz,.5,.8,.5,mat(0xd86a2a));
+      for(const cx of[-6.8,6.8])box(scene,cx,.4,bz,.5,.8,.5,mat(0xd86a2a)); /* v13: الأقماع كانت في حارات العربيات ±3.2 فتخترقها */
       obstacles.push({minX:-55,maxX:55,minZ:bz-.5,maxZ:bz+.5,h:1.1})}
     addTrafficCar(-3.2,-58,0x285b88,6.8);addTrafficCar(3.2,22,0x9c3932,-6.1);
     player=lifeAssets.player||makePerson(0x172d52);
@@ -379,8 +390,8 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
        from the street it reads as a real roof with eaves and a ridge. */
     box(scene,-36,1.95,50.08,10,3.9,.2,wall);
     box(scene,-41,1.95,55,.2,3.9,10,wall);box(scene,-31,1.95,55,.2,3.9,10,wall);
-    box(scene,-38.78,2.05,60,4.45,3.8,.25,wall);box(scene,-33.22,2.05,60,4.45,3.8,.25,wall);box(scene,-36,3.05,60,1.1,1.8,.25,wall);
-    box(scene,-36.58,1.1,60,.16,2.2,.3,wood);box(scene,-35.42,1.1,60,.16,2.2,.3,wood);box(scene,-36,2.22,60,1.32,.16,.3,wood);
+    box(scene,-38.88,2.05,60,4.25,3.8,.25,wall);box(scene,-33.12,2.05,60,4.25,3.8,.25,wall);box(scene,-36,3.05,60,1.5,1.8,.25,wall); /* v13: باب 1.5م بدل 1.11م — الممر الفعّال كان 21سم بعد نصف قطر اللاعب */
+    box(scene,-36.78,1.1,60,.16,2.2,.3,wood);box(scene,-35.22,1.1,60,.16,2.2,.3,wood);box(scene,-36,2.22,60,1.72,.16,.3,wood);
     {const roofMat=mat(0x8a4a38,.85),trimMat=mat(0x65452f,.8);
      homeRoof=new THREE.Group();
      for(const side of[-1,1]){
@@ -422,14 +433,14 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
       {minX:-41.35,maxX:-40.65,minZ:49.8,maxZ:60.2},
       {minX:-31.35,maxX:-30.65,minZ:49.8,maxZ:60.2},
       {minX:-41.2,maxX:-30.8,minZ:49.72,maxZ:50.42},
-      {minX:-41.2,maxX:-36.55,minZ:59.7,maxZ:60.35},
-      {minX:-35.45,maxX:-30.8,minZ:59.7,maxZ:60.35},
+      {minX:-41.2,maxX:-36.75,minZ:59.7,maxZ:60.35},
+      {minX:-35.25,maxX:-30.8,minZ:59.7,maxZ:60.35},
       // أثاث البيت: سرير / كنبة / ترابيزة قهوة / ترابيزة أكل / كاونتر مطبخ
-      {minX:-39.9,maxX:-36.6,minZ:51.2,maxZ:54},
-      {minX:-34.9,maxX:-31.8,minZ:51.8,maxZ:53.3},
-      {minX:-34.4,maxX:-32.3,minZ:53.7,maxZ:54.8},
-      {minX:-36.7,maxX:-35.3,minZ:56.3,maxZ:57.3},
-      {minX:-34.95,maxX:-31.75,minZ:57.05,maxZ:57.95}
+      {minX:-39.9,maxX:-36.6,minZ:51.2,maxZ:54,h:.95},
+      {minX:-34.9,maxX:-31.8,minZ:51.8,maxZ:53.3,h:1.05},
+      {minX:-34.4,maxX:-32.3,minZ:53.7,maxZ:54.8,h:.48},
+      {minX:-36.7,maxX:-35.3,minZ:56.3,maxZ:57.3,h:.82},
+      {minX:-34.95,maxX:-31.75,minZ:57.05,maxZ:57.95,h:.98}
     );
     box(scene,-36,.12,63,4,.16,4,mat(0xb8a68b));box(scene,-36,3.3,60.55,2.3,.38,.18,mat(0x203d59));box(scene,-36,3.3,60.42,1.9,.18,.035,mat(0xd7ad55));
     homeMarker=new THREE.Mesh(new THREE.TorusGeometry(.95,.1,8,28),mat(0xffd36b,.35,.2));homeMarker.rotation.x=Math.PI/2;homeMarker.position.set(-36,.2,62.7);scene.add(homeMarker);
@@ -514,8 +525,8 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     for(const z of [32.2,47.8]){box(g,19.15,2.2,z,.13,4.4,.13,dark);const bulb=new THREE.Mesh(new THREE.SphereGeometry(.24,12,10),new THREE.MeshBasicMaterial({color:0xd8f4ff}));bulb.position.set(19.15,4.55,z);g.add(bulb)}
     const glow=new THREE.PointLight(0x2f9bff,20,27);glow.position.set(19.4,5.2,40);g.add(glow);
     // تصادم أثاث النادي: خزائن / مقعد / رف أثقال / جهاز مشي / أعمدة كشافات
-    obstacles.push({minX:21.25,maxX:21.85,minZ:31.1,maxZ:32.4},{minX:20.55,maxX:21.15,minZ:35.1,maxZ:37.6},
-      {minX:21.05,maxX:21.65,minZ:36.6,maxZ:38.6},{minX:20.7,maxX:21.7,minZ:41.6,maxZ:43.8},
+    obstacles.push({minX:21.25,maxX:21.85,minZ:31.1,maxZ:32.4},{minX:20.55,maxX:21.15,minZ:35.1,maxZ:37.6,h:.62},
+      {minX:21.05,maxX:21.65,minZ:36.6,maxZ:38.6,h:1.55},{minX:20.7,maxX:21.7,minZ:41.6,maxZ:43.8,h:1.8},
       {minX:18.97,maxX:19.33,minZ:32.02,maxZ:32.38},{minX:18.97,maxX:19.33,minZ:47.62,maxZ:47.98});
     if(clubBeacon){scene.remove(clubBeacon);clubBeacon=null}
     return true;
@@ -553,7 +564,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     showToast(msg);
   }
   function drawMissions(){
-    $('el6MissionList').innerHTML=missions.map(m=>'<div style="margin-top:5px;'+(_has(state.done,m.id)?'opacity:.4;text-decoration:line-through':'')+'">'+m.icon+' '+m.name+' <b>+'+m.reward+' XP</b></div>').join('')+'<div style="margin-top:6px;color:#9fdcff">🏟️ مرافق نادي EL6 شرق المدرب: غرفة ملابس • جيم • نفق ملعب</div>';
+    $('el6MissionList').innerHTML=missions.map(m=>'<div style="margin-top:5px;'+(_has(state.done,m.id)?'opacity:.4;text-decoration:line-through':'')+'">'+m.icon+' '+m.name+' <b>+'+m.reward+' XP • +'+Math.round(m.reward/8)+' 💰</b></div>').join('')+'<div style="margin-top:6px;color:#9fdcff">🏟️ مرافق نادي EL6 شرق المدرب: غرفة ملابس • جيم • نفق ملعب</div>';
     $('el6Stats').textContent='المستوى '+state.level+' • XP '+state.xp+' • 💰 '+state.cash+' • ⭐ شهرة '+state.popularity+' • 💪 لياقة '+state.fitness+' • 😊 معنويات '+state.morale+' • '+state.done.length+'/'+missions.length+' مهمات';
     const ts=$('el6TrainingStats');if(ts)ts.textContent='تدريبات التسديد: '+state.trainingShots+' • أهداف: '+state.trainingGoals+' • أفضل سلسلة: '+state.trainingStreak;
     $('el6Cash').textContent='💰 '+state.cash;
@@ -563,6 +574,9 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
   function resize(){if(!renderer||!camera)return;renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
   function grantDailyBonus(){
     const now=new Date(),today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+    /* v13: المهام الأربع كانت تُنجز مرة واحدة في العمر ثم يموت المسار.
+       تتجدد كل يوم (علاماتها تُبنى من done عند فتح العالم). */
+    if(state.missionDay!==today){state.missionDay=today;state.done=[];save()}
     if(state.lastBonus===today)return false;
     state.lastBonus=today;state.cash+=40;state.xp+=20;state.level=Math.max(state.level,Math.floor(state.xp/250)+1);save();return true;
   }
@@ -571,7 +585,9 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     if(active)return;active=true;const gen=++_startGen;root.classList.add('open');launch.style.display='none';
     dayClock=.28; /* v12: كل فتح صباح مضيء — dayClock كان يبقى من الجلسة السابقة فيفتح ليلًا أسود */
     drawMissions();const _ld=$('el6Loading');if(_ld)_ld.classList.add('show');
-    try{renderer=new THREE.WebGLRenderer({canvas,antialias:innerWidth>700,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;await loadLifeAssets();if(gen!==_startGen||!active)return;buildWorld();resize();drawMissions();if(_ld)_ld.classList.remove('show');$('el6Mission').style.display='block';if(grantDailyBonus())showToast('🎁 مكافأة دخول اليوم: +40 عملة و+20 XP');loop()}
+    try{renderer=new THREE.WebGLRenderer({canvas,antialias:innerWidth>1100&&(devicePixelRatio||1)<=1.5,alpha:false,powerPreference:'high-performance'}); /* v13: AA على تابلت DPR2 فوق pixelRatio 1.35 هدر GPU */renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;await loadLifeAssets();if(!lifeAssets.player)_assetsPromise=null; /* v13: فشل تحميل الشخصية لا يُخزّن للأبد — المحاولة الجاية تعيد التحميل */
+    try{const _av=window.AVATAR&&window.AVATAR.on?window.AVATAR:JSON.parse(localStorage.getItem(window.AVK||'legend_av')||'null');const _k=JSON.stringify(_av||{});if(lifeAssets.player&&lifeAssets._avKey!==_k){styleLifePlayer(lifeAssets.player,_av);lifeAssets._avKey=_k}}catch(_){}
+    if(gen!==_startGen||!active)return;const _bonus=grantDailyBonus();buildWorld();resize();drawMissions();if(_ld)_ld.classList.remove('show');$('el6Mission').style.display='block';if(_bonus)showToast('🎁 مكافأة دخول اليوم: +40 عملة و+20 XP • مهام اليوم تجددت');loop() /* v13: التجديد قبل بناء العلامات وإلا اختفت علامات مهام اليوم الجديد */}
     catch(e){console.error(e);stop();try{if(typeof toast==='function')toast('تعذر تشغيل عالم 3D على هذا الجهاز')}catch(_){}} /* v11: partial world/renderer leaked, and the error toast sat inside the closed root */
   }
   function stop(){_startGen++;active=false;homeInside=false;root.classList.remove('open');launch.style.display='';cancelAnimationFrame(raf);keys.forward=keys.back=keys.left=keys.right=keys.sprint=false;sprintHeld=false;lookPointer=null;
@@ -654,8 +670,10 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     }
     const clubPoint=nearestClubPoint();
     if(clubPoint){ensureClubFacilities(true);useClubPoint(clubPoint);return}
-    const fan=window.__el6NearestFan;
-    if(fan&&fan.distance<5){openFanChat(fan.npc);return}
+    /* v13: مشجع واقف جنب علامة مهمة كان يحجب المهمة (أولوية المحادثة على كل شيء) */
+    if(near&&nearDist<3&&!_has(state.done,near.id)){/* المهمة أولًا — تُنفّذ تحت */ }
+    else{const fan=window.__el6NearestFan;
+    if(fan&&fan.distance<3.2&&!(practiceBall&&Math.hypot(player.position.x-practiceBall.position.x,player.position.z-practiceBall.position.z)<3.6)){openFanChat(fan.npc);return}}
     if(practiceBall&&Math.hypot(player.position.x-practiceBall.position.x,player.position.z-practiceBall.position.z)<3.6&&performance.now()-lastShotAt>2200){
       lastShotAt=performance.now();const offsets={left:-1.7,center:0,right:1.7},targetX=31+offsets[state.target||'center'];
       ballFlight={start:practiceBall.position.clone(),end:new THREE.Vector3(targetX,.33,-7.6),t:0,resolved:false};
@@ -709,10 +727,19 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
       if(limbs)limbs.forEach((limb,i)=>{limb.rotation.x=swing*((i===0||i===3)?1:-1)});
       n.mesh.position.y=n.baseY+Math.abs(Math.sin(performance.now()*.0075*(n.speed/1.2)+n.phase))*.02;
     });
+    /* v13: المشاة كانوا يخترقون بعضهم واللاعب. فصل بسيط رخيص (10 وكلاء). */
+    for(let i=0;i<npcAgents.length;i++){const a=npcAgents[i].mesh.position;
+      const px=a.x-player.position.x,pz=a.z-player.position.z,pd=Math.hypot(px,pz);
+      if(pd>.001&&pd<.85){a.x=player.position.x+px/pd*.85;a.z=player.position.z+pz/pd*.85}
+      for(let j=i+1;j<npcAgents.length;j++){const b=npcAgents[j].mesh.position;
+        const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);
+        if(d>.001&&d<.8){const push=(.8-d)/2/d;a.x-=dx*push;a.z-=dz*push;b.x+=dx*push;b.z+=dz*push}}}
     traffic.forEach(car=>{const dir=Math.sign(car.speed);
       const ahead=o=>Math.abs(o.x-car.group.position.x)<1.5&&(o.z-car.group.position.z)*dir>0&&(o.z-car.group.position.z)*dir<6;
       const blockedAhead=ahead(player.position)||npcAgents.some(n=>ahead(n.mesh.position));
-      const v=blockedAhead?0:car.speed;
+      /* v13: فرملة/انطلاق تدريجيان بدل وقوف فوري من 24كم/س */
+      car.v=THREE.MathUtils.damp(car.v||0,blockedAhead?0:car.speed,blockedAhead?3.2:1.4,dt);
+      const v=car.v;
       car.group.position.z+=v*dt;car.wheels.forEach(w=>w.rotation.x+=v*dt/.31);
       if(car.speed>0&&car.group.position.z>76)car.group.position.z=-76;if(car.speed<0&&car.group.position.z< -76)car.group.position.z=76;});
     if(practiceKeeper){
@@ -727,6 +754,9 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     if(sunLight){const sa=dayClock*Math.PI*2;sunLight.position.set(player.position.x+Math.cos(sa)*55,18+52*daylight,player.position.z-28);sunLight.target.position.copy(player.position);sunLight.intensity=.5+1.8*daylight;sunLight.color.setRGB(1,.72+.17*daylight,.52+.38*daylight)}
     if(hemiLight)hemiLight.intensity=.85+1.1*daylight; /* v12: أرضية إضاءة — الليل غسق مقروء لا سواد */
     if(scene.background){scene.background.setRGB(.09+.48*daylight,.13+.56*daylight,.22+.59*daylight);scene.fog.color.copy(scene.background)}
+    {const _inHouse=Math.abs(player.position.x+36)<4.7&&player.position.z>50.4&&player.position.z<59.7;
+     if(_inHouse!==homeInside)homeInside=_inHouse; /* v13: كان يُزامن في المنظور الثالث فقط — دخول البيت بمنظور أول = لا نوم ولا أكل */
+     if(homeRoof)homeRoof.visible=!(homeInside&&!firstPerson);}
     if(firstPerson){
       camera.position.set(player.position.x,1.64,player.position.z);
       camera.rotation.set(viewPitch,viewYaw,0,'YXZ');
@@ -735,9 +765,6 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
       /* v9: inside the house the camera pulls in to 4.6m (was 9.2m through
          the walls/roof) and the roof hides; outside both restore. Walking
          through the doorway counts as entering, not only the teleport. */
-      const inHouse=Math.abs(player.position.x+36)<4.7&&player.position.z>50.4&&player.position.z<59.7;
-      if(inHouse!==homeInside)homeInside=inHouse;
-      if(homeRoof)homeRoof.visible=!homeInside;
       const camDist=homeInside?4.6:9.2;
       let dist=camDist;
       /* v12: فحص الكاميرا كان ثنائي الأبعاد: سور بارتفاع 1.1م يسحب الكاميرا
@@ -753,18 +780,23 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     window.__el6NearestFan=fan?{npc:fan,distance:fd}:null;
     ensureClubFacilities(); // بناء كسول: لا يفعل شيئًا إلا عند أول اقتراب من منطقة النادي
     nearClub=nearestClubPoint();
-    $('el6Action').style.opacity=(nearClub||fd<5||near&&best<4.5)?'1':'.55';
+    $('el6Action').style.opacity=(nearClub||fd<3.2||near&&best<4.5)?'1':'.55';
     const atBall=practiceBall&&Math.hypot(player.position.x-practiceBall.position.x,player.position.z-practiceBall.position.z)<3.6;
     const doorDistance=Math.hypot(player.position.x-homeDoor.x,player.position.z-homeDoor.z);
     const bedDistance=Math.hypot(player.position.x-homeBed.x,player.position.z-homeBed.z);
     const tableDistance=Math.hypot(player.position.x-homeTable.x,player.position.z-homeTable.z);
     if(homeInside)$('el6Action').textContent=player.position.z>58.7?'🚪 اخرج':bedDistance<3.1?'🛏️ استرح':tableDistance<2.6?'🍲 تناول وجبة':'تفاعل';
-    else $('el6Action').textContent=doorDistance<2.4?'🏠 ادخل بيتك':nearClub?nearClub.action:fd<5?'💬 تحدث مع المشجع':atBall?'⚽ سدد الكرة':near&&best<4.5?'ابدأ المهمة':'تفاعل';
+    else $('el6Action').textContent=doorDistance<2.4?'🏠 ادخل بيتك':nearClub?nearClub.action:near&&best<3?'ابدأ المهمة':atBall?'⚽ سدد الكرة':fd<3.2?'💬 تحدث مع المشجع':near&&best<4.5?'ابدأ المهمة':'تفاعل'; /* v13: نفس أولوية interact */
     missions.forEach(m=>{if(m.marker){m.marker.rotation.y+=dt*.65;const pulse=1+Math.sin(performance.now()*.003+m.x)*.055;m.marker.scale.setScalar(pulse)}});
     if(homeMarker){homeMarker.rotation.z+=dt*.55;homeMarker.scale.setScalar(1+Math.sin(performance.now()*.003)*.06)}
     clubMarkers.forEach((ring,i)=>{ring.rotation.z+=dt*.7;ring.scale.setScalar(1+Math.sin(performance.now()*.0035+i*2.1)*.07)});
     if(clubBeacon){clubBeacon.rotation.y+=dt*.6;clubBeacon.scale.setScalar(1+Math.sin(performance.now()*.003)*.06)}
     renderer.render(scene,camera);
+    /* v13: جودة تكيّفية للتابلت — لو الإطارات تقيلة نخفّض الدقة ثم الظل بدل تقطيع دائم */
+    if(dt>0){loop._ema=(loop._ema||dt)*.95+dt*.05;
+      if(loop._ema>.034&&!loop._q1){loop._q1=1;renderer.setPixelRatio(1);resize()}
+      else if(loop._ema>.05&&loop._q1&&!loop._q2){loop._q2=1;renderer.shadowMap.enabled=false;
+        scene.traverse(o=>{if(o.material)o.material.needsUpdate=true})}}
   }
   const _keyMap={w:'forward',W:'forward',ArrowUp:'forward',s:'back',S:'back',ArrowDown:'back',a:'left',A:'left',ArrowLeft:'left',d:'right',D:'right',ArrowRight:'right'};
   document.addEventListener('keydown',e=>{if(!active)return;const k=typeof e.key==='string'?e.key:'';if(k==='Shift'){keys.sprint=true;return}if(_keyMap[k]){keys[_keyMap[k]]=true;e.preventDefault()}});

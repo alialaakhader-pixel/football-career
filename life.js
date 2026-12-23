@@ -93,7 +93,7 @@
 
   var state = {
     v: 1,
-    day: 1, week: 1, hoursLeft: 10, postsToday: 0, lastAdWeek: -1, missionsWeek: 0,
+    day: 1, week: 1, hoursLeft: 10, postsToday: 0, lastAdWeek: -1, missionsWeek: 0, doneToday: {},
     money: 25000,
     xp: 0,
     stats: { fitness: 78, sharpness: 70, fatigue: 20, morale: 68, popularity: 12, fanRel: 45, mediaRel: 50 },
@@ -123,6 +123,9 @@
     state.money = num(s.money, 25000);
     state.xp = num(s.xp, 0);
     state.followers = num(s.followers, 1200);
+    state.doneToday = (s.doneToday && typeof s.doneToday === 'object' && !Array.isArray(s.doneToday))
+      ? Object.fromEntries(Object.entries(s.doneToday).filter(function (e) { return findAct(e[0]); })
+          .map(function (e) { return [e[0], Math.max(0, Math.min(9, Math.floor(+e[1]) || 0))]; })) : {};
     state.log = Array.isArray(s.log) ? s.log.filter(function (x) { return x && typeof x === 'object'; }).slice(-40) : [];
     state.posts = Array.isArray(s.posts) ? s.posts.filter(function (x) { return x && typeof x === 'object'; }).slice(-30) : [];
     /* v11: missions were trusted blindly — one entry without need/reward crashed
@@ -143,8 +146,20 @@
 
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
 
+  /* v13: جسر المسيرة — معنويات/علاقة جماهير «حياتي» تنعكس على S بدل جزيرة منفصلة */
+  function syncCareer(eff) {
+    try {
+      if (typeof S === 'undefined' || !S || typeof S !== 'object') return;
+      var n = function (v, d) { v = +v; return isFinite(v) ? v : d; };
+      if (eff.morale) S.morale = clamp(n(S.morale, 50) + eff.morale, 0, 100);
+      if (eff.fanRel) S.fanTrust = clamp(n(S.fanTrust, 50) + eff.fanRel, 0, 100);
+      if (eff.popularity) S.fame = Math.max(0, n(S.fame, 0) + Math.round(eff.popularity / 2));
+      if (typeof globalThis.save === 'function') globalThis.save(); /* v13: save المحلية كانت تحجب حفظ المسيرة */
+    } catch (e) {}
+  }
   function apply(eff) {
     if (!eff) return;
+    syncCareer(eff);
     Object.keys(eff).forEach(function (k) {
       if (k === 'money') { state.money = Math.max(0, state.money + eff[k]); return; }
       if (state.stats[k] == null) return;
@@ -161,6 +176,9 @@
     if (a.hours > state.hoursLeft) return { ok: false, why: 'noHours' };
     if (state.stats.fatigue >= 90 && a.eff.fatigue > 0) return { ok: false, why: 'exhausted' };
     if (a.money > state.money) return { ok: false, why: 'noMoney' };
+    /* v13: نفس النشاط كان يتكرر 10 مرات في اليوم (صور مع الجمهور ×10) */
+    if ((state.doneToday[id] || 0) >= 2) return { ok: false, why: 'repeat' };
+    state.doneToday[id] = (state.doneToday[id] || 0) + 1;
     state.hoursLeft -= a.hours;
     state.money -= a.money;
     apply(a.eff);
@@ -227,9 +245,10 @@
   function nextDay() {
     var w0 = state.week;
     state.day++; if (state.day % 7 === 1) state.week++;
-    state.hoursLeft = 10; state.postsToday = 0;
+    /* v13: ساعات اليوم الفاضية استشفاء — النوم المبكر لم يكن يكافأ */
+    state.stats.fatigue = clamp(state.stats.fatigue - 6 - Math.min(10, state.hoursLeft), 0, 100);
+    state.hoursLeft = 10; state.postsToday = 0; state.doneToday = {};
     if (state.week !== w0) rollMissions();
-    state.stats.fatigue = clamp(state.stats.fatigue - 6, 0, 100);
     save(); return state;
   }
 
@@ -242,7 +261,7 @@
     reset: function () {
       try { localStorage.removeItem(KEY); } catch (e) {}
       state.day = 1; state.week = 1; state.hoursLeft = 10; state.postsToday = 0;
-      state.lastAdWeek = -1; state.missionsWeek = 0; state.money = 25000; state.xp = 0;
+      state.lastAdWeek = -1; state.missionsWeek = 0; state.doneToday = {}; state.money = 25000; state.xp = 0;
       state.followers = 1200; state.log = []; state.missions = []; state.posts = [];
       state.stats = { fitness: 78, sharpness: 70, fatigue: 20, morale: 68, popularity: 12, fanRel: 45, mediaRel: 50 };
     }

@@ -107,13 +107,13 @@ ok(/⏭ تخطي/.test(g3d) && /_rpSkip/.test(g3d), '3D replay has a clear skip 
 ok(/now-G\._rpT0>4500/.test(g3d) && /M\.st<4\.2&&M\.st>\.6/.test(g3d),
   '3D replay window capped (3.6s window, 4.5s hard cap)');
 ok(/M\.t=G\._rpHold\.t/.test(g3d), 'match clock held during 3D replay');
-ok(/p\.gkDiveT\|\|0,p\.hit\|\|0/.test(g3d), 'replay frames carry keeper dive/hit (no resurrected fallen keeper)');
+ok(/d\[8\]=p\.gkDiveT\|\|0;d\[9\]=p\.hit\|\|0/.test(g3d), 'replay frames carry keeper dive/hit (no resurrected fallen keeper)');/* v13 pooled frames */
 
 /* ---- EL6 boards / crowd / shadows / rainbow ---- */
 ok(/BoxGeometry\(8\.6,5,8\.6\)/.test(g3d) && !/BoxGeometry\(15,8\.6,15\)/.test(g3d),
   'EL6 jumbotron shrunk from 15x8.6');
 ok(/PlaneGeometry\(2,3\.2\)[\s\S]{0,120}\),12\)/.test(g3d), 'EL6 banners 30 -> 12 and smaller');
-ok(/Math\.round\(w\/36\)/.test(g3d) && /BoxGeometry\(w,\.85,\.25\)/.test(g3d),
+ok(/Math\.round\(w\/13\.6\)/.test(g3d) && /BoxGeometry\(w,\.85,\.25\)/.test(g3d),/* v13: panel-aspect repeat, w/36 stretched text */
   'ad boards lower with fewer, less distorted repeats');
 ok(/seated legs/.test(g3d) && /BoxGeometry\(\.5,\.2,\.3\)/.test(g3d),
   'crowd gets seated legs and narrower (non-T-pose) shoulders');
