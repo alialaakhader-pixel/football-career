@@ -31,6 +31,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     homeMeals:Math.max(0,Math.floor(_num(_sv.homeMeals,0))),
     fitness:Math.max(0,Math.min(100,_num(_sv.fitness,50))),
     morale:Math.max(0,Math.min(100,_num(_sv.morale,60))),
+    followers:Math.max(0,_num(_sv.followers,1200)),form:Math.max(0,Math.min(100,_num(_sv.form,50))),fanTrust:Math.max(0,Math.min(100,_num(_sv.fanTrust,50))),
     club:(_sv.club&&typeof _sv.club==='object'&&!Array.isArray(_sv.club))
       ?Object.fromEntries(Object.entries(_sv.club).filter(([,v])=>Number.isFinite(+v))) :{}};
   /* v13: طابع زمني من المستقبل (ساعة الجهاز اتغيّرت/حفظ مستورد) كان يقفل
@@ -96,9 +97,9 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
   /* مرافق نادي EL6 شرق نقطة المدرب: ثلاث نقاط تفاعل أمام واجهة المبنى (x=22).
      cool = فترة الانتظار بالثواني قبل تكرار النشاط نفسه (تُحفظ في state.club). */
   const clubPoints=[
-    {id:'locker',name:'غرفة الملابس',icon:'👕',action:'👕 تجهيز في غرفة الملابس',x:20.3,z:34,color:0x35c4ff,cool:180,xp:20,life:{morale:8},career:{energy:3,morale:6},msg:'تجهزت ولبست طقم المباراة'},
-    {id:'gym',name:'الجيم',icon:'💪',action:'💪 تمرين في الجيم',x:20.3,z:40,color:0x63e68c,cool:240,xp:30,life:{fitness:6,morale:2},career:{energy:-6,morale:2},stamina:-15,msg:'أنهيت تمرين قوة في الجيم'},
-    {id:'tunnel',name:'نفق الملعب',icon:'🏟️',action:'🏟️ ادخل نفق الملعب',x:20.3,z:46,color:0xffd35b,cool:300,xp:25,life:{morale:6,popularity:15},career:{energy:2,morale:8},msg:'دخلت نفق الملعب وسط هتاف الجمهور'}
+    {id:'locker',name:'غرفة الملابس',icon:'👕',action:'👕 تجهيز في غرفة الملابس',x:20.3,z:34,color:0x35c4ff,cool:180,xp:20,life:{fitness:3,morale:8},msg:'تجهزت ولبست طقم المباراة'},
+    {id:'gym',name:'الجيم',icon:'💪',action:'💪 تمرين في الجيم',x:20.3,z:40,color:0x63e68c,cool:240,xp:30,life:{fitness:-6,morale:4,form:3},stamina:-15,msg:'أنهيت تمرين قوة في الجيم'},
+    {id:'tunnel',name:'نفق الملعب',icon:'🏟️',action:'🏟️ ادخل نفق الملعب',x:20.3,z:46,color:0xffd35b,cool:300,xp:25,life:{fitness:2,morale:8,popularity:15,fanTrust:3},msg:'دخلت نفق الملعب وسط هتاف الجمهور'}
   ];
   let clubBuilt=false,clubGroup=null,clubMarkers=[],clubBeacon=null,nearClub=null;
   const keys={forward:false,back:false,left:false,right:false,sprint:false},vel=new THREE.Vector3(),look=new THREE.Vector3();
@@ -532,45 +533,45 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     if(clubBeacon){scene.remove(clubBeacon);clubBeacon=null}
     return true;
   }
-  /* تكامل محروس مع حالة المسيرة العالمية S (قد تكون null أو غائبة):
-     يعدّل energy/morale ضمن 0..100 ويستدعي save() العالمية — وأي فشل لا يكسر وضع الحياة. */
-  function careerApply(dEnergy,dMorale){
-    try{
-      const cs=(typeof S!=='undefined')?S:null;
-      if(!cs||typeof cs!=='object')return null;
-      const out={energy:0,morale:0};
-      if(typeof cs.energy==='number'){const b=cs.energy;cs.energy=Math.max(0,Math.min(100,b+dEnergy));out.energy=Math.round(cs.energy-b)}
-      if(typeof cs.morale==='number'){const b=cs.morale;cs.morale=Math.max(0,Math.min(100,b+dMorale));out.morale=Math.round(cs.morale-b)}
-      if(typeof globalThis.save==='function')globalThis.save();
-      return out;
-    }catch(_){return null}
-  }
+  /* v16: مرافق النادي كانت تطبق التأثير مرتين — مرة عبر الحقول المربوطة
+     بـS (fitness=energy/morale/popularity=fame) ومرة عبر careerApply.
+     الآن مجموعة تأثير واحدة مربوطة بالمسيرة مباشرة. */
   function useClubPoint(p){
     const now=Date.now(),last=Number(state.club[p.id])||0,left=p.cool-Math.floor((now-last)/1000);
     if(last&&left>0){showToast('⏳ '+p.name+': انتظر '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+' قبل تكرار النشاط');return}
     state.club[p.id]=now;
     const parts=[];
     const bump=(key,delta,label,max)=>{if(!delta)return;const b=state[key];state[key]=Math.max(0,Math.min(max,b+delta));const d=Math.round(state[key]-b);if(d)parts.push(label+' '+(d>0?'+':'')+d)};
-    bump('fitness',p.life.fitness||0,'💪 لياقة',100);
+    bump('fitness',p.life.fitness||0,'⚡ طاقة المسيرة',100);
     bump('morale',p.life.morale||0,'😊 معنويات',100);
-    bump('popularity',p.life.popularity||0,'⭐ شهرة',1e9); /* v15: الشهرة الموحدة S.fame بلا سقف */
+    bump('form',p.life.form||0,'📈 فورمة',100);
+    bump('fanTrust',p.life.fanTrust||0,'❤️ ثقة الجماهير',100);
+    bump('popularity',p.life.popularity||0,'⭐ شهرة',1e9); /* الشهرة الموحدة S.fame بلا سقف */
     if(p.stamina){stamina=Math.max(0,Math.min(100,stamina+p.stamina));parts.push('🏃 إرهاق '+p.stamina)}
     state.xp+=p.xp;parts.push('+'+p.xp+' XP');
     const next=Math.floor(state.xp/250)+1,leveled=next>state.level;if(leveled)state.level=next;
     save();
-    const car=careerApply(p.career.energy||0,p.career.morale||0);
-    let msg=p.icon+' '+p.msg+' • '+parts.join(' • ');
-    if(car)msg+=' • مسيرة: طاقة '+(car.energy>=0?'+':'')+car.energy+'، معنويات '+(car.morale>=0?'+':'')+car.morale;
+    let msg=p.icon+' '+p.msg+' • '+parts.join(' • ')+' • مسيرتك: طاقة '+Math.round(state.fitness)+'، معنويات '+Math.round(state.morale);
     if(leveled)msg+=' • 🎉 مستوى '+next;
     showToast(msg);
   }
+  const egp=n=>(window.CAREER_TRUTH&&CAREER_TRUTH.formatEGP)?CAREER_TRUTH.formatEGP(n):Math.round(+n||0).toLocaleString('en-US')+' جنيه';
+  function careerId(){try{const cs=window.EL6Career&&window.EL6Career.get&&window.EL6Career.get();
+    if(cs&&cs.name)return cs.name+(cs.clubs&&cs.clubs[cs.club]?' • '+cs.clubs[cs.club].name:'')}catch(_){}return 'حياة اللاعب'}
   function drawMissions(){
-    $('el6MissionList').innerHTML=missions.map(m=>'<div style="margin-top:5px;'+(_has(state.done,m.id)?'opacity:.4;text-decoration:line-through':'')+'">'+m.icon+' '+m.name+' <b>+'+m.reward+' XP • +'+Math.round(m.reward/8)+' 💰</b></div>').join('')+'<div style="margin-top:6px;color:#9fdcff">🏟️ مرافق نادي EL6 شرق المدرب: غرفة ملابس • جيم • نفق ملعب</div>';
-    $('el6Stats').textContent='المستوى '+state.level+' • XP '+state.xp+' • 💰 '+state.cash+' • ⭐ شهرة '+state.popularity+' • 💪 لياقة '+state.fitness+' • 😊 معنويات '+state.morale+' • '+state.done.length+'/'+missions.length+' مهمات';
+    $('el6MissionList').innerHTML=missions.map(m=>'<div style="margin-top:5px;'+(_has(state.done,m.id)?'opacity:.4;text-decoration:line-through':'')+'">'+m.icon+' '+m.name+' <b>+'+m.reward+' XP • +'+egp(Math.round(m.reward/8))+'</b></div>').join('')+'<div style="margin-top:6px;color:#9fdcff">🏟️ مرافق نادي EL6 شرق المدرب: غرفة ملابس • جيم • نفق ملعب — كلها تنعكس على مسيرتك</div>';
+    /* v16: HUD يعرض أرقام المسيرة نفسها (مربوطة في career-truth) لا نسخة موازية */
+    $('el6Stats').textContent=careerId()+' • المستوى '+state.level+' • XP '+Math.round(state.xp)+' • ⭐ شهرة '+Math.round(state.popularity)+' • 👥 '+Math.round(state.followers)+' • ⚡ طاقة '+Math.round(state.fitness)+' • 📈 فورمة '+Math.round(state.form)+' • 😊 معنويات '+Math.round(state.morale)+' • ❤️ جماهير '+Math.round(state.fanTrust)+' • '+state.done.length+'/'+missions.length+' مهمات';
     const ts=$('el6TrainingStats');if(ts)ts.textContent='تدريبات التسديد: '+state.trainingShots+' • أهداف: '+state.trainingGoals+' • أفضل سلسلة: '+state.trainingStreak;
-    $('el6Cash').textContent='💰 '+state.cash;
+    $('el6Cash').textContent='💰 '+egp(state.cash);
   }
-  function save(){try{localStorage.setItem(STORE,JSON.stringify(state))}catch(_){}drawMissions()} /* v11: quota throw used to abort the interaction mid-way */
+  function save(){try{localStorage.setItem(STORE,JSON.stringify(state))}catch(_){}
+    /* v16: إحصائيات تدريب/مهام العالم تُحفظ داخل حفظ المسيرة نفسه */
+    try{const cs=window.EL6Career&&window.EL6Career.get&&window.EL6Career.get();
+      if(cs&&typeof cs==='object'&&cs.name){cs.lifeStats={trainingShots:state.trainingShots,trainingGoals:state.trainingGoals,
+        trainingStreak:state.trainingStreak,missionsDone:state.done.length,homeRested:state.homeRested,homeMeals:state.homeMeals};
+        if(window.EL6Career.save)window.EL6Career.save()}}catch(_){}
+    drawMissions()} /* v11: quota throw used to abort the interaction mid-way */
   function showToast(s){const t=$('el6Toast');t.textContent=s;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2400)}
   function resize(){if(!renderer||!camera)return;renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
   function grantDailyBonus(){
@@ -584,11 +585,13 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
   let _startGen=0;
   async function start(){
     if(active)return;active=true;const gen=++_startGen;root.classList.add('open');launch.style.display='none';
+    stamina=Math.max(5,Math.min(100,state.fitness)); /* v16: طاقة الجري تبدأ من طاقة مسيرتك لا 100 دائمًا */
+    try{const cs=window.EL6Career&&window.EL6Career.get&&window.EL6Career.get();if(cs&&cs.lifeStats){state.trainingShots=Math.max(state.trainingShots,+cs.lifeStats.trainingShots||0);state.trainingGoals=Math.max(state.trainingGoals,+cs.lifeStats.trainingGoals||0);state.trainingStreak=Math.max(state.trainingStreak,+cs.lifeStats.trainingStreak||0)}}catch(_){}
     dayClock=.28; /* v12: كل فتح صباح مضيء — dayClock كان يبقى من الجلسة السابقة فيفتح ليلًا أسود */
     drawMissions();const _ld=$('el6Loading');if(_ld)_ld.classList.add('show');
     try{renderer=new THREE.WebGLRenderer({canvas,antialias:innerWidth>1100&&(devicePixelRatio||1)<=1.5,alpha:false,powerPreference:'high-performance'}); /* v13: AA على تابلت DPR2 فوق pixelRatio 1.35 هدر GPU */renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;await loadLifeAssets();if(!lifeAssets.player)_assetsPromise=null; /* v13: فشل تحميل الشخصية لا يُخزّن للأبد — المحاولة الجاية تعيد التحميل */
     try{const _av=window.AVATAR&&window.AVATAR.on?window.AVATAR:JSON.parse(localStorage.getItem(window.AVK||'legend_av')||'null');const _k=JSON.stringify(_av||{});if(lifeAssets.player&&lifeAssets._avKey!==_k){styleLifePlayer(lifeAssets.player,_av);lifeAssets._avKey=_k}}catch(_){}
-    if(gen!==_startGen||!active)return;const _bonus=grantDailyBonus();buildWorld();resize();drawMissions();if(_ld)_ld.classList.remove('show');$('el6Mission').style.display='block';if(_bonus)showToast('🎁 مكافأة دخول اليوم: +40 عملة و+20 XP • مهام اليوم تجددت');loop() /* v13: التجديد قبل بناء العلامات وإلا اختفت علامات مهام اليوم الجديد */}
+    if(gen!==_startGen||!active)return;const _bonus=grantDailyBonus();buildWorld();resize();drawMissions();if(_ld)_ld.classList.remove('show');$('el6Mission').style.display='block';if(_bonus)showToast('🎁 مكافأة دخول اليوم: +40 جنيه و+20 XP • مهام اليوم تجددت');loop() /* v13: التجديد قبل بناء العلامات وإلا اختفت علامات مهام اليوم الجديد */}
     catch(e){console.error(e);stop();try{if(typeof toast==='function')toast('تعذر تشغيل عالم 3D على هذا الجهاز')}catch(_){}} /* v11: partial world/renderer leaked, and the error toast sat inside the closed root */
   }
   function stop(){_startGen++;active=false;homeInside=false;root.classList.remove('open');launch.style.display='';cancelAnimationFrame(raf);keys.forward=keys.back=keys.left=keys.right=keys.sprint=false;sprintHeld=false;lookPointer=null;
@@ -626,7 +629,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     const take=panel.querySelector('#el6TakePhoto'),back=panel.querySelector('#el6ReturnPhone'),anim=panel.querySelector('#el6PhoneAnim');
     take.onclick=()=>{take.disabled=true;anim.textContent='📱 🤳 📸';anim.animate([{transform:'translateY(0)'},{transform:'translateY(-18px) rotate(-12deg)'},{transform:'translateY(0)'}],{duration:850,easing:'ease-in-out'});back.disabled=false;showToast('اتصورت مع المشجع!')};
     back.onclick=()=>{photoCount++;const now=Date.now(),last=state.photoFans[fanId||'fan']||0;
-      if(now-last>600000){state.photoFans[fanId||'fan']=now;state.xp+=35;state.cash+=20;state.popularity=Math.max(0,state.popularity+25);save()}if(phoneProp&&phoneHand)phoneHand.remove(phoneProp);phoneProp=null;if(phoneArm&&armRest)phoneArm.quaternion.copy(armRest);armRest=null;panel.remove();photoBusy=false;showToast('رجّعت الموبايل للمشجع • +35 XP • +25 شهرة • الصور: '+photoCount)};
+      if(now-last>600000){state.photoFans[fanId||'fan']=now;state.xp+=35;state.cash+=20;state.popularity=Math.max(0,state.popularity+25);state.followers+=60;state.fanTrust=Math.min(100,state.fanTrust+2);save()}if(phoneProp&&phoneHand)phoneHand.remove(phoneProp);phoneProp=null;if(phoneArm&&armRest)phoneArm.quaternion.copy(armRest);armRest=null;panel.remove();photoBusy=false;showToast('رجّعت الموبايل للمشجع • +35 XP • +25 شهرة • الصور: '+photoCount)};
   }
   function openFanChat(npc){
     if(!npc||photoBusy)return;photoBusy=true;
@@ -636,7 +639,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     const panel=document.createElement('div');panel.style.cssText='position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:#020812d9;padding:18px;direction:rtl';
     panel.innerHTML='<div style="width:min(430px,94vw);padding:20px;border:1px solid #d9b75f;border-radius:20px;background:linear-gradient(145deg,#172b40,#08121e);text-align:center"><div style="font-size:40px">🗣️</div><h3 style="color:#ffe08a">حديث مع مشجع</h3><p style="color:#d5e1ed;line-height:1.8">"'+line+'"</p><div style="color:#9eb4c8;font-size:13px;margin:8px">'+(known?'قابلت المشجع ده قبل كده':'أول مرة تتكلم معاه')+'</div><button id="el6FanReply" style="border:0;border-radius:12px;padding:12px 16px;background:#e8bd59;color:#211707;font-weight:900;margin:5px">🤝 رد عليه</button><button id="el6FanPhoto" style="border:1px solid #7890a8;border-radius:12px;padding:12px 16px;background:#13263a;color:white;font-weight:800;margin:5px">📸 صورة معاه</button><button id="el6FanClose" style="border:0;border-radius:12px;padding:10px 16px;background:#26384a;color:white;margin:5px">إنهاء الحديث</button></div>';
     root.appendChild(panel);
-    panel.querySelector('#el6FanReply').onclick=()=>{if(!known){state.talked.push(id);state.popularity=Math.max(0,state.popularity+5);state.xp+=10;state.level=Math.max(state.level,Math.floor(state.xp/250)+1);save();showToast('كسبت احترام مشجع جديد • +5 شهرة • +10 XP')}else showToast('سعيد إنك قابلت المشجع مرة تانية!');panel.remove();photoBusy=false};
+    panel.querySelector('#el6FanReply').onclick=()=>{if(!known){state.talked.push(id);state.popularity=Math.max(0,state.popularity+5);state.followers+=15;state.fanTrust=Math.min(100,state.fanTrust+1);state.xp+=10;state.level=Math.max(state.level,Math.floor(state.xp/250)+1);save();showToast('كسبت احترام مشجع جديد • +5 شهرة • +10 XP')}else showToast('سعيد إنك قابلت المشجع مرة تانية!');panel.remove();photoBusy=false};
     panel.querySelector('#el6FanPhoto').onclick=()=>{panel.remove();photoBusy=false;openFanPhoto(id)};
     panel.querySelector('#el6FanClose').onclick=()=>{panel.remove();photoBusy=false};
   }
@@ -650,18 +653,18 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
       if(bedDistance<3.1){
         if(Date.now()-(state.lastRest||0)<600000){showToast('🛏️ لسه صاحي من النوم — ارجع بعد شوية');return}
         state.lastRest=Date.now();
-        stamina=100;state.homeRested++;state.xp+=15;state.level=Math.max(state.level,Math.floor(state.xp/250)+1);save();
+        stamina=100;state.fitness=100;state.morale=Math.min(100,state.morale+4);state.homeRested++;state.xp+=15;state.level=Math.max(state.level,Math.floor(state.xp/250)+1);save();
         // قرار المستخدم: النوم يقدّم تاريخ المسيرة يومًا واحدًا فقط — لا جولة ولا أسبوع.
         let dayTxt='';
         try{const cs=window.EL6Career&&window.EL6Career.get&&window.EL6Career.get();
           if(cs&&typeof cs==='object'&&typeof cs.week==='number'&&'name' in cs){cs.lifeDay=(cs.lifeDay||0)+1;dayTxt=' • 📅 يوم المسيرة '+cs.lifeDay;try{window.EL6Career.save()}catch(_){}}}catch(e){}
-        showToast('🛏️ استعدت طاقتك بالكامل • +15 XP'+dayTxt);return;
+        showToast('🛏️ استعدت طاقة مسيرتك بالكامل • معنويات +4 • +15 XP'+dayTxt);return;
       }
       if(tableDistance<2.6){
         if(Date.now()-(state.lastMeal||0)<180000){showToast('🍲 شبعان دلوقتي — استنى شوية قبل وجبة تانية');return}
-        if(state.cash<25){showToast('💰 رصيدك لا يكفي لشراء وجبة (25 عملة)');return}
-        state.lastMeal=Date.now();state.cash-=25;state.homeMeals++;stamina=Math.min(100,stamina+38);state.xp+=8;save();
-        showToast('🍲 تناولت وجبة واستعدت بعض الطاقة');return;
+        if(state.cash<25){showToast('💰 رصيدك لا يكفي لشراء وجبة (25 جنيه)');return}
+        state.lastMeal=Date.now();state.cash-=25;state.homeMeals++;stamina=Math.min(100,stamina+38);state.fitness=Math.min(100,state.fitness+10);state.morale=Math.min(100,state.morale+2);state.xp+=8;save();
+        showToast('🍲 تناولت وجبة بـ25 جنيه • طاقة مسيرتك +10');return;
       }
       showToast('اقترب من السرير للراحة أو من المطبخ لتناول وجبة');return;
     }
@@ -682,7 +685,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     }
     if(!near||nearDist>=4.5){showToast('اقترب من الكرة للتسديد، أو من مشجع/علامة مهمة للتفاعل');return}
     if(_has(state.done,near.id)){showToast('أنجزت هذه المهمة بالفعل');return}
-    state.done.push(near.id);state.xp+=near.reward;state.cash+=Math.round(near.reward/8);state.popularity=Math.max(0,state.popularity+(near.fame||5));
+    state.done.push(near.id);state.xp+=near.reward;state.cash+=Math.round(near.reward/8);state.popularity=Math.max(0,state.popularity+(near.fame||5));state.followers+=40;state.fanTrust=Math.min(100,state.fanTrust+3);state.morale=Math.min(100,state.morale+2);
     const next=Math.floor(state.xp/250)+1;if(next>state.level){state.level=next;showToast('🎉 مستوى جديد! وصلت للمستوى '+next)}else showToast('تمت المهمة: '+near.name+' • +'+near.reward+' XP');
     save();if(near.marker){scene.remove(near.marker);near.marker=null}near=null;
   }
@@ -702,7 +705,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     const blocked=(x,z)=>obstacles.some(o=>x>o.minX-.45&&x<o.maxX+.45&&z>o.minZ-.45&&z<o.maxZ+.45)||traffic.some(car=>Math.abs(x-car.group.position.x)<1.35&&Math.abs(z-car.group.position.z)<2.15);
     if(!blocked(nextX,player.position.z))player.position.x=nextX;else vel.x=0;
     if(!blocked(player.position.x,nextZ))player.position.z=nextZ;else vel.z=0;
-    const _st=Math.round(stamina);if(loop._st!==_st){loop._st=_st;$('el6StaminaFill').style.width=_st+'%';$('el6EnergyLabel').textContent='الطاقة '+_st+'%'}
+    const _st=Math.round(stamina);if(loop._st!==_st){loop._st=_st;$('el6StaminaFill').style.width=_st+'%';$('el6EnergyLabel').textContent='طاقة الجري '+_st+'% • طاقة المسيرة '+Math.round(state.fitness)+'%'}
     player.position.y+=(groundY(player.position.x,player.position.z)-player.position.y)*Math.min(1,dt*10);
     if(Math.hypot(vel.x,vel.z)>.15)player.rotation.y=Math.atan2(vel.x,vel.z);
     if(playerMixer){

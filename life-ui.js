@@ -116,7 +116,7 @@
       return order.map(function (k) {
         var v = Math.round(st.stats[k]), bad = (k === 'fatigue');
         return '<div class="stat' + (bad ? ' bad' : '') + '"><div class="row"><span>' + L.STATS[k].name + '</span><b>' + v +
-          '</b></div><div class="bar"><i style="width:' + v + '%"></i></div></div>';
+          '</b></div><div class="bar"><i style="width:' + Math.max(0, Math.min(100, v)) + '%"></i></div></div>';
       }).join('');
     }
 
@@ -124,7 +124,7 @@
       var out = [];
       Object.keys(a.eff).forEach(function (k) {
         var v = a.eff[k]; if (!v) return;
-        if (k === 'money') { out.push('<span class="chip m">' + (v > 0 ? '+' : '') + v + ' ج.م</span>'); return; }
+        if (k === 'money') { out.push('<span class="chip m">' + (v > 0 ? '+' : '') + v + ' جنيه</span>'); return; }
         var nm = L.STATS[k] ? L.STATS[k].name : k;
         var cls = v > 0 ? (k === 'fatigue' ? 'b' : 'g') : (k === 'fatigue' ? 'g' : 'b');
         out.push('<span class="chip ' + cls + '">' + nm + ' ' + (v > 0 ? '+' : '') + v + '</span>');
@@ -142,7 +142,7 @@
         var can = a.hours <= st.hoursLeft && a.money <= st.money && !(st.stats.fatigue >= 90 && a.eff.fatigue > 0) && ((st.doneToday || {})[a.id] || 0) < 2; /* v13 */
         return '<div class="act' + (can ? '' : ' off') + '" data-act="' + a.id + '"><div class="hd"><div class="ic">' + (a.icon || a.name.trim().slice(0, 1)) + /* v13: أيقونة حقيقية */
           '</div><div class="body"><h3>' + a.name + '</h3><div class="meta">' + a.hours + ' ساعات' +
-          (a.money ? ' • ' + a.money + ' ج.م' : '') + ' • +' + a.xp + ' XP</div></div><div class="chev">›</div></div>' +
+          (a.money ? ' • ' + a.money + ' جنيه' : '') + ' • +' + a.xp + ' XP</div></div><div class="chev">›</div></div>' +
           '<div class="chips">' + chips(a) + '</div></div>';
       }).join('') + '</div>';
     }
@@ -174,7 +174,7 @@
       var cs = career() || {};
       var tabs = [['acts', 'الأنشطة'], ['miss', 'مهام الأسبوع'], ['feed', 'السوشيال']];
       $('hyWrap').innerHTML =
-        '<div class="top"><span>الموسم ' + (Math.floor((st.week - 1) / 52) + 1) + ' • الأسبوع <b>' + st.week + '</b> • اليوم <b>' + st.day + '</b></span><span>الوقت المتاح اليوم <b>' + st.hoursLeft + '</b> ساعات <button class="pbtn pri" id="hyNextDay">🌙 يوم جديد</button></span></div>' +
+        '<div class="top"><span>الموسم ' + (cs.season || (Math.floor((st.week - 1) / 52) + 1)) + ' • جولة المسيرة <b>' + ((cs.week != null ? cs.week : st.week - 1) + 1) + '</b> • يوم حياتك <b>' + st.day + '</b></span><span>الوقت المتاح اليوم <b>' + st.hoursLeft + '</b> ساعات <button class="pbtn pri" id="hyNextDay">🌙 يوم جديد</button></span></div>' +
         '<div class="pcard"><div class="ava">' + esc(String(cs.name || st.name || 'ك').trim().slice(0, 1)) + '</div><div class="who"><h2>' +
         esc(cs.name || st.name || 'لاعب') + '</h2><span>' + esc(clubName() || '—') + ' • المستوى ' + Math.floor(st.xp / 250 + 1) + '</span></div>' +
         '<div class="money">💰 ' + st.money.toLocaleString('en-US') + '<br><span style="color:#8fa6bd">👥 ' +

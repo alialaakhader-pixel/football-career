@@ -24,6 +24,88 @@
     });
   }
 
+  /* ===== عملة واحدة: جنيه مصري في كل الشاشات =====
+     الجذر: fmtMoney في index كانت $ بينما حياة 2.0 تكتب ج.م، فالرقم نفسه
+     يظهر بعملتين. الصيغة الموحدة هنا، وindex/career-pro يستعملانها. */
+  function formatEGP(n) {
+    n = +n;
+    return (Number.isFinite(n) ? Math.round(n) : 0).toLocaleString('en-US') + ' جنيه';
+  }
+
+  /* ===== أسعار أطقم غرفة الملابس =====
+     الجذر: أطقم ui7 كانت 900..3500 بينما رصيد البداية 2000 جنيه والراتب
+     200/أسبوع، فأغلب العلّاقة مقفولة من أول يوم. الأسعار هنا على مقاس
+     اقتصاد اللعبة وسعر طقم replica واقعي في مصر: كلها في متناول رصيد
+     البداية، والفاخر وحده يحتاج ادخار أسابيع قليلة. تُطبق على
+     WARD13.items (نفس مرجع مصفوفة ui7) عند التركيب. */
+  /* نصوص عملة قديمة في ملفات خارج نطاق هذا الإصلاح (ui2/ui5/ui7 fallback):
+     $1,200 أو $12K أو ج.م تتحول كلها لصيغة جنيه واحدة عند العرض */
+  function replaceCurrencyText(t) {
+    if (typeof t !== 'string' || (t.indexOf('$') < 0 && t.indexOf('ج.م') < 0)) return t;
+    return t.replace(/\$(\d[\d,]*(?:\.\d+)?)(K)?/g, function (_, n, k) {
+      var v = parseFloat(String(n).replace(/,/g, '')) * (k ? 1000 : 1);
+      return formatEGP(v);
+    }).replace(/ج\.م/g, 'جنيه');
+  }
+  function fixCurrencyText(root) {
+    try {
+      if (!root || !root.ownerDocument) return;
+      var doc = root.ownerDocument;
+      var walker = doc.createTreeWalker(root, 4 /* SHOW_TEXT */, {
+        acceptNode: function (node) {
+          var parent = node.parentNode;
+          if (!parent || /^(SCRIPT|STYLE|TEXTAREA|INPUT|CANVAS)$/.test(parent.nodeName)) return 2;
+          return (node.nodeValue.indexOf('$') >= 0 || node.nodeValue.indexOf('ج.م') >= 0) ? 1 : 2;
+        }
+      });
+      var nodes = [], n;
+      while ((n = walker.nextNode())) nodes.push(n);
+      nodes.forEach(function (node) { node.nodeValue = replaceCurrencyText(node.nodeValue); });
+    } catch (e) {}
+  }
+
+  var KIT_PRICES = {
+    'home-green': 0, 'stripes-red': 300, 'hoops-blue': 450, 'sash-gold': 700,
+    'white-away': 550, 'purple-night': 900, 'sand-68': 750, 'black-gold': 1200
+  };
+  function applyKitPrices(items) {
+    if (!Array.isArray(items)) return items;
+    items.forEach(function (it) {
+      if (it && Object.prototype.hasOwnProperty.call(KIT_PRICES, it.id)) it.price = KIT_PRICES[it.id];
+    });
+    return items;
+  }
+
+  /* ===== مؤتمر صحفي: لا يقل عن 3 أسئلة أبدًا =====
+     الجذر: حزمة عمق المسيرة كانت شرطية كلها (إصابة/فورمة/عقد/هدافين/خصم)
+     فغالبًا تخرج بسؤال واحد = «زر بس». الحشو هنا أسئلة سياقية عامة
+     بإجابات وتأثيرات حقيقية حتى يكتمل المشهد دائمًا. */
+  var PRESS_FILLERS = [
+    { who: 'صحفي — الجمهور', q: 'إيه رسالتك لجمهورك هذا الأسبوع؟', a: [
+      ['هنقاتل على كل نقطة عشانكم', { morale: 4, media: 2, board: 1, fans: 4, xp: 8 }],
+      ['استعدوا، اللي جاي أحلى', { morale: 2, media: 4, board: 0, fans: 3, xp: 8 }],
+      ['شكرًا لدعمكم الدائم، أنتم السند', { morale: 5, media: 1, board: 2, fans: 5, xp: 8 }]] },
+    { who: 'صحفي — غرفة الملابس', q: 'علاقتك بزملائك والمدرب عاملة إيه اليومين دول؟', a: [
+      ['إحنا عيلة واحدة وهدفنا واحد', { morale: 5, media: 2, board: 3, fans: 2, xp: 8 }],
+      ['أنا مركز في شغلي وبس', { morale: 1, media: 1, board: 1, fans: 0, xp: 8 }],
+      ['المدرب بيطوّرني كل يوم', { morale: 4, media: 2, board: 4, fans: 1, xp: 8 }]] },
+    { who: 'صحفي — الطموح', q: 'طموحك الشخصي لآخر الموسم إيه؟', a: [
+      ['أكون أساسي وأساعد الفريق يصعد/ينافس', { morale: 4, media: 2, board: 3, fans: 3, xp: 8 }],
+      ['أبقى نجم الدوري الأول', { morale: 2, media: 5, board: -1, fans: 3, xp: 8 }],
+      ['أتطور خطوة بخطوة من غير استعجال', { morale: 5, media: 1, board: 3, fans: 2, xp: 8 }]] }
+  ];
+  function pressPackFill(qs, min) {
+    var out = Array.isArray(qs) ? qs.filter(function (q) {
+      return q && typeof q.q === 'string' && Array.isArray(q.a) && q.a.length >= 2;
+    }) : [];
+    var want = Math.max(3, Math.round(num(min, 3)));
+    for (var i = 0; out.length < want && i < PRESS_FILLERS.length; i++) {
+      var f = PRESS_FILLERS[i];
+      if (!out.some(function (q) { return q.q === f.q; })) out.push(f);
+    }
+    return out.slice(0, Math.max(want, 4));
+  }
+
   /* لقطة موحدة للعرض/الاختبار: اللياقة هي S.energy (نفس ما يعرضه الهب) */
   function snapshot(S) {
     if (!S || typeof S !== 'object') return null;
@@ -121,6 +203,34 @@
     return true;
   }
 
+  /* ربط عكسي: الإرهاق في «حياتي» هو 100 - طاقة المسيرة، لا رقمًا منفصلًا */
+  function bindInverse100(obj, prop, getS, field, win) {
+    if (!obj || typeof obj !== 'object') return false;
+    var desc = Object.getOwnPropertyDescriptor(obj, prop);
+    if (desc && desc.get && desc.get.__truth === 'inv:' + field) return true;
+    var backing = clamp(num(obj[prop], 20), 0, 100);
+    var getter = function () {
+      var S = null;
+      try { S = getS(); } catch (e) {}
+      if (S && typeof S === 'object' && Number.isFinite(+S[field])) return clamp(100 - (+S[field]), 0, 100);
+      return backing;
+    };
+    getter.__truth = 'inv:' + field;
+    Object.defineProperty(obj, prop, {
+      enumerable: true, configurable: true, get: getter,
+      set: function (v) {
+        backing = clamp(num(v, getter()), 0, 100);
+        var S = null;
+        try { S = getS(); } catch (e) {}
+        if (S && typeof S === 'object') {
+          S[field] = clamp(100 - backing, 0, 100);
+          scheduleCareerSave(win || (typeof window !== 'undefined' ? window : null));
+        }
+      }
+    });
+    return true;
+  }
+
   var P100 = { min: 0, max: 100 }, P0 = { min: 0 };
   function withWin(spec, win) {
     var o = { min: spec.min, max: spec.max, win: win };
@@ -136,6 +246,11 @@
       bindField(state.stats, 'morale', getS, 'morale', withWin(P100, win));
       bindField(state.stats, 'fanRel', getS, 'fanTrust', withWin(P100, win));
       bindField(state.stats, 'mediaRel', getS, 'media', withWin(P100, win));
+      /* v16: الشعبية هي شهرة المسيرة نفسها، والحدة هي الفورمة،
+         والإرهاق عكس الطاقة — كانت ثلاث جزر منفصلة في «حياتي» */
+      bindField(state.stats, 'popularity', getS, 'fame', withWin(P0, win));
+      bindField(state.stats, 'sharpness', getS, 'form', withWin(P100, win));
+      bindInverse100(state.stats, 'fatigue', getS, 'energy', win);
     }
     return true;
   }
@@ -146,6 +261,26 @@
     bindField(s, 'followers', getS, 'followers', withWin(P0, win));
     bindField(s, 'fitness', getS, 'energy', withWin(P100, win));
     bindField(s, 'morale', getS, 'morale', withWin(P100, win));
+    /* v16: طاقة حياة 2.0 وحدّتها وثقة وكيلها ومهاراتها كانت أرقامًا
+       موازية للمسيرة. الطاقة واللياقة حقل واحد (S.energy)، الحدة هي
+       الفورمة، الثقة هي ثقة الجماهير، والمهارات هي S.a نفسها. */
+    bindField(s, 'energy', getS, 'energy', withWin(P100, win));
+    bindField(s, 'sharp', getS, 'form', withWin(P100, win));
+    bindField(s, 'trust', getS, 'fanTrust', withWin(P100, win));
+    if (s.skills) {
+      var getA = function () {
+        var S = null;
+        try { S = getS(); } catch (e) {}
+        return (S && S.a && typeof S.a === 'object') ? S.a : null;
+      };
+      var P99 = { min: 20, max: 99 };
+      bindField(s.skills, 'pace', getA, 'pace', withWin(P99, win));
+      bindField(s.skills, 'shoot', getA, 'shoot', withWin(P99, win));
+      bindField(s.skills, 'pass', getA, 'pass', withWin(P99, win));
+      bindField(s.skills, 'dribble', getA, 'drib', withWin(P99, win));
+      bindField(s.skills, 'defend', getA, 'def', withWin(P99, win));
+      bindField(s.skills, 'physical', getA, 'phys', withWin(P99, win));
+    }
     return true;
   }
   function bindLifeMode(state, getS, win) {
@@ -155,6 +290,10 @@
     bindField(state, 'popularity', getS, 'fame', withWin(P0, win));
     bindField(state, 'fitness', getS, 'energy', withWin(P100, win));
     bindField(state, 'morale', getS, 'morale', withWin(P100, win));
+    /* v16: متابعو وفورمة وثقة جماهير عالم 3D من المسيرة نفسها */
+    bindField(state, 'followers', getS, 'followers', withWin(P0, win));
+    bindField(state, 'form', getS, 'form', withWin(P100, win));
+    bindField(state, 'fanTrust', getS, 'fanTrust', withWin(P100, win));
     /* المستوى مشتق من XP الموحد دائمًا، لا رقمًا محفوظًا منفصلًا */
     var desc = Object.getOwnPropertyDescriptor(state, 'level');
     if (!desc || !desc.get || desc.get.__truth !== 'level') {
@@ -178,8 +317,8 @@
     env = env || {};
     if (env.saveData) return false;
     if (env.coarse) return false; /* تابلت/موبايل: خفيف افتراضيًا، 3D باختيار اللاعب */
-    if (env.deviceMemory && env.deviceMemory <= 3) return false;
-    if (env.hardwareConcurrency && env.hardwareConcurrency <= 2) return false;
+    if (env.deviceMemory && env.deviceMemory < 4) return false;
+    if (env.hardwareConcurrency && env.hardwareConcurrency < 4) return false;
     return true;
   }
   function envFromWindow(win) {
@@ -291,6 +430,96 @@
       '</svg>';
   }
 
+  /* ===== غرفة الملابس: معاينة كبيرة ومحتوى حقيقي =====
+     الجذر: بانل العلّاقة (ui7، خارج ملفات هذا الإصلاح) معاينته 148px
+     وبلا أي معلومة رصيد/ملكية، فيبدو فارغًا على التابلت. هنا نكبّر
+     المعاينة ونضيف شريط حالة حي (رصيد بالجنيه/مملوك/لابس) ونضمن
+     معاينة مرسومة حتى لو فرغت الحاوية، دون لمس ui7. */
+  function installWardrobeEnhancer(win) {
+    try {
+      var doc = win.document;
+      if (!doc || doc.getElementById('ward16css')) return;
+      var st = doc.createElement('style'); st.id = 'ward16css';
+      st.textContent =
+        '.ward13 .wardtop{align-items:flex-start;gap:16px}' +
+        '.ward13 .preview{flex:0 0 min(300px,52vw)!important;max-width:52vw!important}' +
+        /* v16-cosmetic: 300px-wide svg is 480px tall (200x320) — head sat
+           above the card on landscape. Cap height, keep full player. */
+        '.ward13 .preview svg{width:auto!important;height:min(260px,34vh)!important;max-width:100%;margin:0 auto;display:block}' +
+        '.ward13 .garment svg{width:128px!important;height:128px!important}' +
+        '.ward13 .piece{width:128px!important}' +
+        '.ward16info{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 2px}' +
+        '.ward16info span{background:#0b1a28;border:1px solid #2c4478;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:800;color:#ffe08a}' +
+        '@media(max-width:560px){.ward13 .preview{flex-basis:min(220px,58vw)!important;max-width:58vw!important}}';
+      doc.head.appendChild(st);
+      var enhance = function () {
+        try { fixCurrencyText(doc.body); } catch (e) {}
+        try {
+          var cards = doc.querySelectorAll('.ward13');
+          cards.forEach(function (card) {
+            var S = null;
+            try { S = (win.EL6Career && win.EL6Career.get) ? win.EL6Career.get() : null; } catch (e) {}
+            var items = (win.WARD13 && win.WARD13.items) || [];
+            applyKitPrices(items);
+            var w = (S && S.wardrobe) || { owned: [], eq: null };
+            var eq = items.filter(function (i) { return i.id === w.eq; })[0];
+            var html = '<span>💰 رصيدك ' + formatEGP(S ? S.money : 0) + '</span>' +
+              '<span>👕 عندك ' + (w.owned ? w.owned.length : 0) + '/' + items.length + ' أطقم</span>' +
+              '<span>' + (eq ? 'لابس دلوقتي: ' + esc(eq.n) : 'لسه ما لبستش طقم') + '</span>' +
+              '<span>اسحب العلّاقة واضغط أي طقم للمعاينة الكبيرة</span>';
+            var info = card.querySelector('.ward16info');
+            if (!info) {
+              info = doc.createElement('div'); info.className = 'ward16info';
+              var top = card.querySelector('.wardtop');
+              if (top && top.parentNode) top.parentNode.insertBefore(info, top);
+              else card.appendChild(info);
+            }
+            if (info.innerHTML !== html) info.innerHTML = html;
+            var pv = card.querySelector('.preview');
+            if (pv && !pv.querySelector('svg') && items.length) {
+              var it = eq || items[0];
+              pv.innerHTML = kitPreviewSVG(it, win.AVATAR || {}, (S && S.name) || '') +
+                '<div class="cap">' + esc(it.n) + ' • معاينة</div>';
+            }
+          });
+        } catch (e) {}
+      };
+      enhance();
+      if (win.MutationObserver && doc.body) {
+        var pending = false;
+        new win.MutationObserver(function () {
+          if (pending) return; pending = true;
+          setTimeout(function () { pending = false; enhance(); }, 120);
+        }).observe(doc.body, { childList: true, subtree: true });
+      }
+      setInterval(enhance, 3000);
+    } catch (e) {}
+  }
+
+  /* ===== حارس زر الـ3D الثقيل (تفاوض ui7) =====
+     الجذر: زر «تشغيل الغرفة ثلاثية الأبعاد» في التفاوض يبدأ فك ضغط
+     غرفة+بدلة 12MB+ على الخيط الرئيسي فيجمد التابلت، ومهلة السباق
+     لا توقف فك الضغط الجاري. على اللمس/الضعيف نمنع البدء أصلًا
+     ونبقي الحوار الخفيف الكامل؛ سطح مكتب قوي يمر كما هو. */
+  function installHeavy3DGuard(win) {
+    try {
+      var doc = win.document;
+      if (!doc || win.__heavy3DGuard) return;
+      win.__heavy3DGuard = true;
+      doc.addEventListener('click', function (ev) {
+        var t = ev.target;
+        var btn = t && t.closest ? t.closest('#ld73d') : null;
+        if (!btn) return;
+        if (shouldLoad3D(envFromWindow(win))) return;
+        ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation();
+        btn.textContent = 'الغرفة الخفيفة شغالة على جهازك — كمّل التفاوض 🎙️';
+        btn.disabled = true;
+        var txt = doc.getElementById('ld7txt');
+        if (txt) txt.textContent = 'التفاوض شغال بالنسخة الخفيفة حتى لا يتجمد الجهاز — جاوب على المدير ووكيلك 🎙️';
+      }, true);
+    } catch (e) {}
+  }
+
   /* ===== تركيب المتصفح: ربط المرايا كلما ظهرت (موديولات مؤجلة) ===== */
   function install(win) {
     if (!win || win.__careerTruthInstalled) return;
@@ -310,8 +539,12 @@
       } catch (e) {}
       try { if (win.__EL6_LIFE_STATE) bindLifeMode(win.__EL6_LIFE_STATE, getS, win); } catch (e) {}
       try { if (win.AVATAR) bindName(win.AVATAR, getS, win); } catch (e) {}
+      try { if (win.WARD13 && win.WARD13.items) applyKitPrices(win.WARD13.items); } catch (e) {}
     };
     bindAll();
+    try { if (win.WARD13 && win.WARD13.items) applyKitPrices(win.WARD13.items); } catch (e) {}
+    installWardrobeEnhancer(win);
+    installHeavy3DGuard(win);
     /* life-mode/career-life-plus مؤجلة (module/defer) وLIFE.reset يستبدل
        stats: إعادة ربط دورية خفيفة تلتقط الظهور والاستبدال معًا */
     var ticks = 0;
@@ -328,6 +561,9 @@
     bindLife: bindLife, bindLifePlus: bindLifePlus, bindLifeMode: bindLifeMode,
     shouldLoad3D: shouldLoad3D, envFromWindow: envFromWindow, withDeadline: withDeadline,
     pressQuestionsValid: pressQuestionsValid, applyPressTotals: applyPressTotals,
-    kitPreviewSVG: kitPreviewSVG, install: install, esc: esc
+    kitPreviewSVG: kitPreviewSVG, install: install, esc: esc,
+    formatEGP: formatEGP, KIT_PRICES: KIT_PRICES, applyKitPrices: applyKitPrices,
+    pressPackFill: pressPackFill, bindInverse100: bindInverse100,
+    replaceCurrencyText: replaceCurrencyText, fixCurrencyText: fixCurrencyText
   };
 });

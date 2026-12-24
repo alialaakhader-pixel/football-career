@@ -35,6 +35,14 @@ function makePitch(scene){
  const goalMat=new THREE.MeshStandardMaterial({color:0xf4f4f0,roughness:.5});
  const goal=new THREE.Group();for(const [x,y,z,w,h,d] of [[-3.7,2.1,-36,.16,4.2,.16],[3.7,2.1,-36,.16,4.2,.16],[0,4.2,-36,7.5,.16,.16]]){const p=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),goalMat);p.position.set(x,y,z);goal.add(p)}scene.add(goal);
 }
+function fallbackActor(color,x,z){
+ const pivot=new THREE.Group();pivot.position.set(x,0,z);
+ const body=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.85,4,12),new THREE.MeshStandardMaterial({color,roughness:.8}));
+ body.position.y=1.0;body.castShadow=true;pivot.add(body);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.24,16,12),new THREE.MeshStandardMaterial({color:0xe8b98a,roughness:.7}));
+ head.position.y=1.82;head.castShadow=true;pivot.add(head);
+ return {pivot,root:pivot,mixer:null,fallback:true};
+}
 function run(kind,onFinish){
  const cfg=DRILLS[kind]||DRILLS.shoot;
  const overlay=document.createElement('div');overlay.className='ptScene';overlay.style.cssText='position:fixed;inset:0;padding:0;background:#07130e;z-index:100050;display:block;overflow:hidden';
@@ -53,18 +61,19 @@ function run(kind,onFinish){
  const coneMat=new THREE.MeshStandardMaterial({color:0xffa62b,roughness:.8}),cones=[];
  for(let i=0;i<7;i++){const z=5-i*5.2,x=(i%2?1:-1)*(i<4?3.2:5.5);const c=new THREE.Mesh(new THREE.ConeGeometry(.55,1.25,16),coneMat);c.position.set(x,.62,z);c.castShadow=true;scene.add(c);cones.push({mesh:c,hit:false})}
  const rings=[];for(let i=0;i<4;i++){const r=new THREE.Mesh(new THREE.TorusGeometry(1.3,.12,8,32),new THREE.MeshStandardMaterial({color:0x67f1bd,emissive:0x145f45}));r.position.set((i%2?1:-1)*8,.08,-i*12+5);r.rotation.x=Math.PI/2;scene.add(r);rings.push(r)}
- let actors=[],active=true,score=0,actions=0,success=0,time=cfg.seconds,last=performance.now(),keys={},joy={x:0,y:0},ballVel=new THREE.Vector3(),targetIdx=0,finished=false,modelFailed=false,raf=0;
+ let actors=[fallbackActor(0xf4f4f4,0,12)],active=true,score=0,actions=0,success=0,time=cfg.seconds,last=performance.now(),keys={},joy={x:0,y:0},ballVel=new THREE.Vector3(),targetIdx=0,finished=false,modelFailed=false,raf=0;
+ scene.add(actors[0].pivot);
  const hud=(id,v)=>{const e=$('#'+id);if(e)e.textContent=v};
  function scoreAdd(n,msg){score+=n;success++;hud('pt3score',score);hud('pt3hint',msg)}
- function end(){if(finished)return;finished=true;active=false;cancelAnimationFrame(raf);window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);renderer.dispose();overlay.remove();const targetCount=cfg.kind==='drib'?7:(cfg.kind==='phys'||cfg.kind==='pos'?4:Math.max(1,actions));const accuracy=clamp(success/targetCount,0,1);onFinish(clamp(.25+accuracy*.75,0,1),{score,actions,success,seconds:cfg.seconds-time})}
+ function end(){if(finished)return;finished=true;active=false;cancelAnimationFrame(raf);try{ro.disconnect()}catch(e){}window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);renderer.dispose();overlay.remove();const targetCount=cfg.kind==='drib'?7:(cfg.kind==='phys'||cfg.kind==='pos'?4:Math.max(1,actions));const accuracy=clamp(success/targetCount,0,1);onFinish(clamp(.25+accuracy*.75,0,1),{score,actions,success,seconds:cfg.seconds-time})}
  function down(e){keys[e.key.toLowerCase()]=true;if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(e.key.toLowerCase()))e.preventDefault()}
  function up(e){keys[e.key.toLowerCase()]=false}
  window.addEventListener('keydown',down);window.addEventListener('keyup',up);
  const joyEl=$('#pt3joy'),knob=$('#pt3knob');function joyMove(e){const r=joyEl.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),k=Math.min(1,48/Math.max(1,len));joy.x=dx*k/48;joy.y=dy*k/48;knob.style.transform=`translate(${joy.x*36}px,${joy.y*36}px)`}
  joyEl.addEventListener('pointerdown',e=>{joyEl.setPointerCapture(e.pointerId);joyMove(e)});joyEl.addEventListener('pointermove',e=>{if(e.buttons)joyMove(e)});joyEl.addEventListener('pointerup',()=>{joy={x:0,y:0};knob.style.transform=''});
  function action(type){if(!active)return;actions++;const dx=ball.position.x-actors[0].pivot.position.x,dz=ball.position.z-actors[0].pivot.position.z,dist=Math.hypot(dx,dz);
-  if(type==='pass'||type==='shoot'){if(dist<3.8){const aim=type==='shoot'?new THREE.Vector3(-ball.position.x*.12,0,-1):new THREE.Vector3((Math.random()-.5)*.9,0,-1);ballVel.copy(aim.normalize().multiplyScalar(type==='shoot'?22:14));ballVel.y=type==='shoot'?3.8:1.1;scoreAdd(type==='shoot'?12:8,type==='shoot'?'تسديدة!':'تمريرة!');}else hud('pt3hint','اقترب من الكرة أولاً')}
-  else scoreAdd(5,'أحسنت!')}
+  if(type==='pass'||type==='shoot'){if(dist<3.8){const aim=type==='shoot'?new THREE.Vector3(-ball.position.x*.12,0,-1):new THREE.Vector3((Math.random()-.5)*.9,0,-1);ballVel.copy(aim.normalize().multiplyScalar(type==='shoot'?22:14));ballVel.y=type==='shoot'?3.8:1.1;hud('pt3hint',type==='shoot'?'تسديدة!':'تمريرة!');}else hud('pt3hint','اقترب من الكرة أولاً')}
+  else hud('pt3hint','اقترب من الكرة أولاً')}
  $('#pt3shoot').onclick=()=>action('shoot');$('#pt3pass').onclick=()=>action('pass');
  function moveActor(dt){const p=actors[0].pivot;let x=joy.x,y=joy.y;if(keys.w||keys.arrowup)y=-1;if(keys.s||keys.arrowdown)y=1;if(keys.a||keys.arrowleft)x=-1;if(keys.d||keys.arrowright)x=1;const len=Math.hypot(x,y);if(len>1){x/=len;y/=len}const speed=7.2*(1-(window.__PTFATIGUE||0)/250);p.position.x=clamp(p.position.x+x*speed*dt,-24,24);p.position.z=clamp(p.position.z+y*speed*dt,-33,33);if(Math.abs(x)+Math.abs(y)>.05)p.rotation.y=Math.atan2(x,y);if(actors[0].mixer)actors[0].mixer.update(dt*(len>.05?1.25:.35))}
  function updateDrill(dt){const p=actors[0].pivot;
@@ -77,13 +86,15 @@ function run(kind,onFinish){
  }
  function resize(){let w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h){w=window.innerWidth;h=window.innerHeight}if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
  let ro=new ResizeObserver(resize);ro.observe(canvas);resize();
- loadModel().then(gltf=>{if(!active)return;const colors=['#f4f4f4','#f4f4f4','#f4f4f4','#f4f4f4','#f4f4f4','#d52b3d','#d52b3d'];const positions=[[0,0,12],[-8,0,-10],[8,0,-19],[-7,0,4],[7,0,5],[-4,0,-5],[4,0,-15]];positions.forEach((v,i)=>{const a=playerFrom(gltf,colors[i],v[0],v[2],i?0.94:1);scene.add(a.pivot);actors.push(a)});if(actors.length>1){actors[1].pivot.rotation.y=Math.PI;actors[2].pivot.rotation.y=Math.PI} }).catch(e=>{console.error('3D training model load failed',e);modelFailed=true;hud('pt3hint','تعذر تحميل مجسمات اللاعبين من assets/fb.');end()});
+ loadModel().then(gltf=>{if(!active)return;actors.forEach(a=>scene.remove(a.pivot));actors=[];const colors=['#f4f4f4','#f4f4f4','#f4f4f4','#f4f4f4','#f4f4f4','#d52b3d','#d52b3d'];const positions=[[0,0,12],[-8,0,-10],[8,0,-19],[-7,0,4],[7,0,5],[-4,0,-5],[4,0,-15]];positions.forEach((v,i)=>{const a=playerFrom(gltf,colors[i],v[0],v[2],i?0.94:1);scene.add(a.pivot);actors.push(a)});if(actors.length>1){actors[1].pivot.rotation.y=Math.PI;actors[2].pivot.rotation.y=Math.PI} }).catch(e=>{console.error('3D training model load failed',e);modelFailed=true;hud('pt3hint','تعذر تحميل مجسمات اللاعبين — التمرين شغال بالمجسم الاحتياطي')});
  function loop(now){if(!active)return;raf=requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;time-=dt;hud('pt3time',Math.max(0,Math.ceil(time)));moveActor(dt);updateDrill(dt);
   const p=actors[0]?.pivot;if(p){camera.position.lerp(new THREE.Vector3(p.position.x*.35,12,p.position.z+18),.08);camera.lookAt(p.position.x*.25,0,p.position.z-7)}
   actors.slice(1).forEach((a,i)=>{if(a.mixer)a.mixer.update(dt*.6);if(i<4)a.pivot.position.x+=(Math.sin(now*.0005+i)*.015);else{a.pivot.position.x+=Math.sin(now*.001+i)*dt*.35;a.pivot.position.x=clamp(a.pivot.position.x,-8,8)}});
   renderer.render(scene,camera);if(time<=0)end()}
  loadModel().catch(()=>{});
- // Keep the same session playable if the GLTF is still loading; start loop only after first model arrives.
- const start=()=>{if(modelFailed||!active)return;if(!actors.length){setTimeout(start,100);return}if(active)loop(performance.now())};start();
+ /* v16: render from frame one with the fallback actor. Waiting for the
+    GLTF before the first frame left a fully black screen for the whole
+    load (and forever if the model failed). */
+ resize();loop(performance.now());
 }
 window.G3DTraining={run,drills:DRILLS};

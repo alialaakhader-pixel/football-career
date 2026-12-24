@@ -28,10 +28,18 @@ export function play(cfg,done){
   (document.documentElement||document.body).appendChild(cv);
   const cap=document.createElement('div');cap.id='lockerCap';
   cap.style.cssText='position:fixed;left:0;top:0;width:'+innerWidth+'px;height:'+innerHeight+'px;z-index:99999;pointer-events:none;direction:rtl;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:8vh;opacity:0;transition:opacity .7s ease';
-  cap.innerHTML='<div style="font-size:10px;letter-spacing:.4em;color:#e5c46e;font-weight:900">MATCHDAY • EL6</div><div style="font-size:clamp(20px,5vw,34px);font-weight:1000;color:#fff;text-shadow:0 6px 26px #000;margin-top:8px">غرفة الملابس</div><div style="font-size:12px;color:#c3d0e6;margin-top:8px;text-shadow:0 3px 12px #000">استعداد قبل النزول…</div>';
+  /* v16: المشهد يعرض طقمك الملبوس فعلًا من العلّاقة واسمك، لا غرفة عامة */
+  let eqKit=null,playerName='';
+  try{const cs=window.EL6Career&&window.EL6Career.get&&window.EL6Career.get();
+    if(cs){playerName=cs.name||'';const items=(window.WARD13&&window.WARD13.items)||[];
+      eqKit=items.find(i=>cs.wardrobe&&i.id===cs.wardrobe.eq)||null}}catch(e){}
+  const escT=t=>String(t||'').replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]));
+  cap.innerHTML='<div style="font-size:10px;letter-spacing:.4em;color:#e5c46e;font-weight:900">MATCHDAY • EL6</div><div style="font-size:clamp(20px,5vw,34px);font-weight:1000;color:#fff;text-shadow:0 6px 26px #000;margin-top:8px">غرفة الملابس'+(playerName?' — '+escT(playerName):'')+'</div><div style="font-size:13px;color:#ffe08a;margin-top:8px;text-shadow:0 3px 12px #000">'+(eqKit?'لابس: '+escT(eqKit.n):'استعداد قبل النزول…')+'</div><div style="font-size:11px;color:#c3d0e6;margin-top:6px;text-shadow:0 3px 12px #000">اضغط في أي مكان للتخطي</div>';
   (document.documentElement||document.body).appendChild(cap);
 
-  const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+  let renderer;
+  try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true})}
+  catch(e){cv.remove();cap.remove();busy=false;done&&done();return} /* v16: فشل WebGL لا يترك بانل فارغًا معلقًا */
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
   renderer.setSize(innerWidth,innerHeight,false);
   const scene=new THREE.Scene();
@@ -78,7 +86,9 @@ export function play(cfg,done){
    const fr=new THREE.Mesh(new THREE.BoxGeometry(2.8,.12,.66),mat(0x0a0f22));fr.position.set(0,H-.02,z);scene.add(fr)}
   const door=new THREE.Mesh(new THREE.PlaneGeometry(1.1,2.1),mat(0x070b1c,{roughness:.9}));door.rotation.y=-Math.PI/2;door.position.set(W/2-.02,1.05,2.2);scene.add(door);
   const sg=new THREE.Mesh(new THREE.PlaneGeometry(.62,.2),glow(0xe8b94a));sg.rotation.y=-Math.PI/2;sg.position.set(W/2-.03,2.3,2.2);scene.add(sg);
-  const kitp=new THREE.Mesh(new THREE.BoxGeometry(.5,.1,.34),mat(0x1d3fb0,{roughness:.85}));kitp.position.set(-1.1,.57,.9);scene.add(kitp);
+  const kitCol=eqKit&&/^#[0-9a-f]{6}$/i.test(eqKit.c)?parseInt(eqKit.c.slice(1),16):0x1d3fb0;
+  const kitp=new THREE.Mesh(new THREE.BoxGeometry(.62,.12,.42),mat(kitCol,{roughness:.85}));kitp.position.set(-1.1,.58,.9);scene.add(kitp);
+  const kitp2=new THREE.Mesh(new THREE.BoxGeometry(.62,.05,.42),mat(eqKit&&/^#[0-9a-f]{6}$/i.test(eqKit.c2)?parseInt(eqKit.c2.slice(1),16):0xffffff,{roughness:.85}));kitp2.position.set(-1.1,.665,.9);scene.add(kitp2);
   for(const bx of [.9,1.25]){const bt=new THREE.Mesh(new THREE.BoxGeometry(.16,.09,.3),mat(0x111318,{roughness:.6,metalness:.3}));bt.position.set(bx,.565,.9);scene.add(bt)}
   // lights
   scene.add(new THREE.HemisphereLight(0xa9c6ff,0x0d1120,1.0));
@@ -98,7 +108,9 @@ export function play(cfg,done){
     if(k>=1)return finish();
     raf=requestAnimationFrame(tick);
   };
+  let finished=false;
   const finish=()=>{
+    if(finished)return;finished=true; /* v16: تخطي مزدوج كان ينادي done مرتين */
     cancelAnimationFrame(raf);cv.removeEventListener('pointerdown',skip);
     cv.style.opacity='0';cap.style.opacity='0';
     setTimeout(()=>{try{cv.remove();cap.remove();renderer.dispose()}catch(e){}busy=false;done&&done()},620);

@@ -151,9 +151,9 @@
     try {
       if (typeof S === 'undefined' || !S || typeof S !== 'object') return;
       var n = function (v, d) { v = +v; return isFinite(v) ? v : d; };
-      /* v15: stats.morale/fanRel مربوطة بـS.morale/fanTrust (career-truth)
-         فإضافتها هنا كانت مضاعفة. يبقى تحويل الشعبية لشهرة فقط. */
-      if (eff.popularity) S.fame = Math.max(0, n(S.fame, 0) + Math.round(eff.popularity / 2));
+      /* v16: كل الإحصائيات مربوطة بـS في career-truth (الشعبية=الشهرة،
+         الحدة=الفورمة، الإرهاق=100-الطاقة) فأي إضافة هنا مضاعفة. */
+      void eff; void n;
       if (typeof globalThis.save === 'function') globalThis.save(); /* v13: save المحلية كانت تحجب حفظ المسيرة */
     } catch (e) {}
   }
@@ -259,11 +259,15 @@
     /* v11: reset only deleted the key — the in-memory state survived and the
        next act/post/save() wrote the "reset" career straight back. */
     reset: function () {
+      /* v16: إعادة تعيين تقدم «حياتي» المحلي فقط. المال/XP/المتابعون
+         والإحصائيات مربوطة بالمسيرة — كتابة قيم افتراضية فوقها كانت
+         تمسح رصيد المسيرة (25000) وتصفّر XP، واستبدال stats كان يكسر
+         الربط. لذلك لا تُلمس هنا أبدًا. */
       try { localStorage.removeItem(KEY); } catch (e) {}
       state.day = 1; state.week = 1; state.hoursLeft = 10; state.postsToday = 0;
-      state.lastAdWeek = -1; state.missionsWeek = 0; state.doneToday = {}; state.money = 25000; state.xp = 0;
-      state.followers = 1200; state.log = []; state.missions = []; state.posts = [];
-      state.stats = { fitness: 78, sharpness: 70, fatigue: 20, morale: 68, popularity: 12, fanRel: 45, mediaRel: 50 };
+      state.lastAdWeek = -1; state.missionsWeek = 0; state.doneToday = {};
+      state.log = []; state.missions = []; state.posts = [];
+      save();
     }
   };
 })();

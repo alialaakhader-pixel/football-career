@@ -211,6 +211,146 @@
     return null;
   }
 
+
+  /* ---- v16 match/truth fixes -------------------------------------------
+     Pure helpers so node tests prove the exact logic the game runs. */
+
+  /* Possession: independent rounding gave 51+50=101%, and the first
+     sampled touch gave 100%-0%. Until enough samples exist the honest
+     display is 50-50; afterwards the second side is 100-first. */
+  function possessionPct(poss, minSamples) {
+    var a = Math.max(0, (poss && poss[0]) || 0), b = Math.max(0, (poss && poss[1]) || 0);
+    var total = a + b, min = minSamples == null ? 20 : minSamples;
+    if (!(total >= min) || total <= 0) return [50, 50];
+    var first = clamp(Math.round(a / total * 100), 0, 100);
+    return [first, 100 - first];
+  }
+
+  /* Clock: a leaked drill duration (9999) or NaN froze the display at 0'
+     for the whole match. Real matches are 30s..30min; anything else is
+     the 180s default. Minute is clamped and never runs backwards. */
+  function sanitizeDur(dur, fallback) {
+    var d = Number(dur);
+    if (!isFinite(d) || d < 30 || d > 1800) return fallback == null ? 180 : fallback;
+    return d;
+  }
+  function matchMinute(t, dur) {
+    var d = sanitizeDur(dur);
+    var tt = clamp(Number(t) || 0, 0, d);
+    return Math.min(90, Math.floor(tt / d * 90));
+  }
+  function monotonicMinute(prev, t, dur) {
+    return Math.max(clamp(Number(prev) || 0, 0, 90), matchMinute(t, dur));
+  }
+
+  /* Moments schedule: evenly spread, monotonic, inside 1..89. The HUD
+     ticks between entries (index.html) so the clock never jumps 51->73
+     in one frame. */
+  function momentMinutes(count, starter) {
+    var n = Math.max(1, Math.min(12, count | 0 || 1));
+    var lo = starter ? 6 : 52, hi = starter ? 86 : 82, out = [];
+    for (var i = 0; i < n; i++) {
+      var v = n === 1 ? Math.round((lo + hi) / 2) : Math.round(lo + (hi - lo) * i / (n - 1));
+      if (out.length && v <= out[out.length - 1]) v = out[out.length - 1] + 1;
+      out.push(Math.min(89, v));
+    }
+    return out;
+  }
+
+  /* A through ball stays a through ball however long the button is held:
+     hold-through used to become 'hlob' and was announced as a lob, often
+     to a man behind the carrier. Only the lob button makes a lob. */
+  function passKindFor(action, kind) {
+    if (action === 'through') return 'thr';
+    if (action === 'lob') return kind === 'hold' ? 'hlob' : 'lob';
+    if (action === 'pass') return kind === 'hold' ? 'lob' : kind === 'double' ? 'short' : 'ground';
+    return action;
+  }
+  function passLabel(mode, lob) {
+    if (mode === 'thr') return '🎯 تمريرة بينية!';
+    if (mode === 'cross') return '🎯 عرضية!';
+    if (mode === 'hlob') return '🚀 لوب قوي!';
+    if (mode === 'drv') return '🔥 تمريرة قوية!';
+    if (mode === 'short') return '➜ تمريرة قصيرة';
+    if (lob || mode === 'lob') return '🚀 لوب!';
+    return '';
+  }
+
+  /* Drill actors parked off-pitch carry t=2; renderers must map any
+     non-away team to the home kit instead of indexing teamKit[2]. */
+  function teamIndex(t) { return t === 1 ? 1 : 0; }
+
+  /* A save in a shooting drill is a failed attempt: zero points, never
+     a reward. Only goals (and corner targets) score. */
+  function drillOutcomePoints(outcome) {
+    return { goal: 100, cornerGoal: 150, save: 0, intercept: 0, miss: 0, out: 0, timeout: 0 }[outcome] || 0;
+  }
+
+  /* EL6 screens live beyond both goals, above the stands — never as a
+     centre-hung cube over the pitch that blocks the view and that the
+     wide/replay cameras fly through. */
+  function screenPlacement(L, Wd) {
+    return [
+      { x: L / 2, y: 20, z: -16, w: 12, h: 4.6, ry: 0 },
+      { x: L / 2, y: 20, z: Wd + 16, w: 12, h: 4.6, ry: Math.PI }
+    ];
+  }
+  function clampOutsideBox(pos, box, pad) {
+    var p = pad == null ? 1.2 : pad;
+    var inside = Math.abs(pos.x - box.x) < box.w / 2 + p &&
+                 Math.abs(pos.y - box.y) < box.h / 2 + p &&
+                 Math.abs(pos.z - box.z) < (box.d || 1) / 2 + p;
+    if (!inside) return pos;
+    /* push out along the shallowest axis (usually down/away) */
+    var dx = (box.w / 2 + p) - Math.abs(pos.x - box.x);
+    var dy = (box.h / 2 + p) - Math.abs(pos.y - box.y);
+    var dz = ((box.d || 1) / 2 + p) - Math.abs(pos.z - box.z);
+    if (dy <= dx && dy <= dz) pos.y = box.y - (box.h / 2 + p);
+    else if (dz <= dx) pos.z = box.z + (pos.z >= box.z ? 1 : -1) * ((box.d || 1) / 2 + p);
+    else pos.x = box.x + (pos.x >= box.x ? 1 : -1) * (box.w / 2 + p);
+    return pos;
+  }
+
+  /* Stats sanity: completed passes can never exceed attempted passes,
+     user goals can never exceed user shots, nothing negative/NaN. */
+  function sanitizeStats(st) {
+    st = st || {};
+    ['g','a','sh','pa','pc','paAll','pcAll','tk','lost','touch','saves','savesOpp','fouls','cl','sk'].forEach(function (k) {
+      var v = Number(st[k]); st[k] = isFinite(v) && v > 0 ? Math.floor(v) : 0;
+    });
+    if (st.pc > st.pa) st.pc = st.pa;
+    if (st.pcAll > st.paAll) st.pcAll = st.paAll;
+    if (st.sh > 0 && st.g > st.sh) st.g = st.sh;
+    return st;
+  }
+
+  /* End-of-match gate: the callback fires exactly once; a second press
+     while ending flushes immediately instead of being swallowed by an
+     over=true guard (the "إنهاء doesn't work" trap). */
+  function createEndGate(cb, delayMs, sched) {
+    var setT = (sched && sched.setTimeout) || setTimeout;
+    var clearT = (sched && sched.clearTimeout) || clearTimeout;
+    var state = 'idle', id = null, result;
+    function fire() {
+      if (state === 'done') return false;
+      state = 'done';
+      if (id != null) { try { clearT(id); } catch (e) {} id = null; }
+      cb(result);
+      return true;
+    }
+    return {
+      end: function (res) {
+        if (state === 'done') return false;
+        if (state === 'ending') return fire();
+        state = 'ending'; result = res;
+        id = setT(fire, delayMs == null ? 900 : delayMs);
+        return true;
+      },
+      flush: fire,
+      get state() { return state; }
+    };
+  }
+
   return {
     KITS: KITS, normName: normName, kitInfoFor: kitInfoFor, withKit: withKit,
     clubOptions: clubOptions, resolveMatchTeams: resolveMatchTeams,
@@ -218,6 +358,12 @@
     MOMENT_MS: MOMENT_MS, momentDeadlineMs: momentDeadlineMs,
     createOnceDeadline: createOnceDeadline,
     keeperSwayX: keeperSwayX, keeperDiveX: keeperDiveX,
-    fallClipFor: fallClipFor
+    fallClipFor: fallClipFor,
+    possessionPct: possessionPct, sanitizeDur: sanitizeDur,
+    matchMinute: matchMinute, monotonicMinute: monotonicMinute,
+    momentMinutes: momentMinutes, passKindFor: passKindFor, passLabel: passLabel,
+    teamIndex: teamIndex, drillOutcomePoints: drillOutcomePoints,
+    screenPlacement: screenPlacement, clampOutsideBox: clampOutsideBox,
+    sanitizeStats: sanitizeStats, createEndGate: createEndGate
   };
 });

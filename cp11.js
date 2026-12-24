@@ -122,14 +122,16 @@ function pressArt(){
   face(385,'#e0b08a','#4a2f18','#5b3a5e','#b7950b')+face(505,'#8a5636','#1a120a','#6e2f2f','#1e8449')+
   '<rect x="0" y="206" width="600" height="24" fill="#0a1424"/><rect x="0" y="206" width="600" height="4" fill="#ffd23f"/></svg>';
 }
+let _queued=null;
 function start(opts){
- if(busy){try{opts&&opts.done&&opts.done()}catch(e){}return} /* v10: caller continuation must never hang */
+ if(busy){_queued=opts||{};return} /* v16: طلب مؤتمر أثناء مؤتمر آخر كان يختفي بصمت فيبدو الزر ميتًا؛ يُنتظر دوره بدل إلغائه */
  busy=true;
  const s=QS();
  const root=document.createElement('div');root.id='pc11';
  const _ltc=document.createElement('style');_ltc.id='pc11ltc';_ltc.textContent=".lt3{position:absolute;left:18px;bottom:74px;display:flex;align-items:center;gap:10px;z-index:3;pointer-events:none;background:linear-gradient(90deg,rgba(6,14,30,.92),rgba(6,14,30,.35));border-left:4px solid #ffd23f;border-radius:6px;padding:7px 14px 7px 10px;box-shadow:0 6px 20px #0008}\n.lt3 b{color:#fff;font-size:15px;letter-spacing:.2px}\n.lt3 i{color:#ffd23f;font-style:normal;font-size:12px;opacity:.95}\n@media (max-width:520px){.lt3{bottom:64px;left:10px;padding:5px 10px}.lt3 b{font-size:13px}.lt3 i{font-size:11px}}";document.head.appendChild(_ltc);
  root.innerHTML='<div class="bar"><div>مؤتمر صحفي — '+esc(clubName())+'</div><div><button class="skip" id="sk11">تخطي</button></div></div><div class="flash"></div><div class="dlg"></div><div class="lt3"><b id="lt3n"></b><i id="lt3c"></i></div><div class="ld">' + pressArt() + '<div>جاري تجهيز المؤتمر الصحفي...</div></div>';
  document.body.appendChild(root);
+ document.body.classList.add('pressOn'); /* v16-cosmetic: hide version badge over answer buttons */
  try{const _n=root.querySelector('#lt3n'),_c=root.querySelector('#lt3c');const _nm=(opts&&opts.name)||(s&&s.name)||'';if(_n)_n.textContent=_nm;if(_c)_c.textContent=clubName();}catch(e){}
  let raf=0,renderer,scene,cam,shotT=0,shot=0,signCam=null,idx=0,closed=false,onResize=null;
  const tot={xp:0,media:0,fans:0,board:0,morale:0};
@@ -146,7 +148,8 @@ function start(opts){
   ['__pcNear','__pcHandAxes','__pcTryArms','__pcHands','__pcSetRaw','__pcSuit','__pcDiag','__pcHeads','__pcSnap','__pcSetView','__pcAuto','__pcView','__pcCam','__pcIdle','__pcJ','__pc11Shots','__pcShotN','__pc11Suit'].forEach(k=>{try{delete window[k]}catch(e){window[k]=null}});
   try{if(renderer){renderer.dispose();renderer.forceContextLoss();renderer=null}}catch(e){}
   try{const _s=document.getElementById('pc11ltc');if(_s)_s.remove()}catch(e){} /* v11: name-bar style was appended per conference and never removed */
-  root.remove();busy=false;then&&then()};
+  root.remove();document.body.classList.remove('pressOn');busy=false;then&&then();
+  if(_queued){const q=_queued;_queued=null;setTimeout(()=>start(q),60)}};
  root.querySelector('#sk11').onclick=()=>{if(idx>0&&!_summarized)summary();else close(opts&&opts.done)}; /* v13: تخطي بعد إجابات كان يضيّع تأثيرها */
  /* v15: الأسئلة تظهر فورًا فوق مشهد الصحفيين الخفيف؛ الـ3D تحسين خلفي
     لا بوابة. على اللمس/الضعيف لا يبدأ التحميل الثقيل أصلًا (كان يجمد
@@ -154,8 +157,9 @@ function start(opts){
     والأصول معًا — الوصول المتأخر بعد المهلة/الإنهاء لا يبني مشهدًا. */
  const _ld=root.querySelector('.ld');
  if(_ld){_ld.style.cssText='position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:flex-start;padding:52px 18px 0;z-index:1;pointer-events:none;text-align:center';
-  _ld.innerHTML=pressArt()+'<div id="pc11mode" style="font-size:13px;color:#9fe0b4">🎙️ المؤتمر شغال — جاوب على الصحفيين</div>'+
-   '<button id="pc113d" class="skip" style="pointer-events:auto;min-height:44px;padding:10px 16px">تشغيل الغرفة ثلاثية الأبعاد</button>';
+  const _can3D=!!(window.CAREER_TRUTH&&CAREER_TRUTH.shouldLoad3D(CAREER_TRUTH.envFromWindow(window)));
+  _ld.innerHTML=pressArt()+'<div id="pc11mode" style="font-size:13px;color:#9fe0b4">🎙️ المؤتمر شغال — جاوب على الصحفيين'+(_can3D?'':' (نسخة خفيفة على جهازك حتى لا يتجمد)')+'</div>'+
+   (_can3D?'<button id="pc113d" class="skip" style="pointer-events:auto;min-height:44px;padding:10px 16px">تشغيل الغرفة ثلاثية الأبعاد</button>':'');
   const _b=_ld.querySelector('#pc113d');if(_b)_b.onclick=()=>{ _b.remove();start3D(); };}
  let _3dStarted=false;
  function start3D(){
@@ -482,7 +486,9 @@ function start(opts){
     ['نقطة بره أرضنا مش وحشة، المهم منخسرش',{xp:6,media:1,fans:0,board:2,morale:1,kind:'calm'}],
     ['الحكم حرمنا من ضربة جزاء واضحة',{xp:4,media:4,fans:2,board:-2,morale:0,kind:'hot'}]]}
  ]:null;
- const _qs=_custom||(_ctx?[_ctx[0],QS_TXT[1],QS_TXT[2]]:QS_TXT);
+ let _qs=_custom||(_ctx?[_ctx[0],QS_TXT[1],QS_TXT[2]]:QS_TXT);
+ /* v16: حزمة مخصصة بسؤال واحد كانت تبدو «زر بس»؛ أكملها لثلاثة أسئلة */
+ try{if(window.CAREER_TRUTH&&CAREER_TRUTH.pressPackFill)_qs=CAREER_TRUTH.pressPackFill(_qs,3)}catch(e){}
  /* v15: ابدأ الأسئلة الآن، والـ3D تلقائيًا فقط على جهاز غير لمسي قوي
     وبعد خمول قصير حتى لا ينافس أول رسم/لمسة */
  ask();
@@ -498,7 +504,7 @@ function start(opts){
   shot=idx;shotT=0;try{if(window.__pcSetView)window.__pcSetView(idx)}catch(e){} /* v13: زاوية جديدة مع كل سؤال */
   const NM={lead:'قيادي',hot:'حاد المزاج',calm:'هادي',conf:'واثق',amb:'طموح',hum:'متواضع'};
   const dlg=root.querySelector('.dlg');
-  dlg.innerHTML='<div class="who">'+esc(q.who)+'</div><div class="say">'+esc(q.q)+'</div><div class="opts">'+
+  dlg.innerHTML='<div class="who">'+esc(q.who)+' • سؤال '+(idx+1)+' من '+_qs.length+'</div><div class="say">'+esc(q.q)+'</div><div class="opts">'+
    q.a.map((a,i)=>'<button class="o" data-i="'+i+'">'+esc(a[0])+' <b>'+(NM[(a[1]||{}).kind]||'')+'</b></button>').join('')+'</div>';
   let _answered=false;
   dlg.querySelectorAll('.o').forEach(b=>b.onclick=()=>{
@@ -518,7 +524,11 @@ function start(opts){
   shot=1;shotT=0;
   const s=QS();
   try{
-   if(s){
+   if(opts&&typeof opts.onTotals==='function'){
+    /* v16: المستدعي (عمق المسيرة) يطبق التأثير مرة واحدة على S وعمقه؛
+       التطبيق هنا أيضًا كان سيضاعف XP/الشهرة/المعنويات */
+    opts.onTotals({...tot});
+   } else if(s){
     /* v11: NaN in the save (xp/morale/media/board) propagated forever through
        Math.max/min. Finite-or-default for every field touched here. */
     const _n=(v,d)=>{v=+v;return Number.isFinite(v)?v:d};

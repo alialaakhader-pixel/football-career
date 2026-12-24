@@ -119,13 +119,38 @@ function css() {
     '#mo .gb{z-index:5;overflow:hidden}',
     /* decorative emoji strip used to run across the scorebug */
     '#mo #fplusCrowd{display:none!important}',
-    'body.matchOn #el6Build{display:none!important}'
+    'body.matchOn #el6Build{display:none!important}',
+    /* v16: إنهاء must always be tappable — above broadcast chips, the
+       loading pill and utility rows, and never pointer-events:none */
+    '#mo #mq{z-index:30!important;pointer-events:auto!important}',
+    '#mo #bcBug,#mo #bcStrip,#mo #bcTicker,#mo #bcPulse{pointer-events:none!important}',
+    '#ld3{pointer-events:none!important}#ld3 button{pointer-events:auto!important}',
+    /* v16: moments in portrait — canvas + HUD + message fit the frame,
+       exit button never sits on the score HUD */
+    '#ov.show{box-sizing:border-box;padding:calc(8px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom))}',
+    '#ov #hud{max-width:100%;flex-wrap:wrap;justify-content:center;text-align:center}',
+    '#ov #cv{max-height:calc(100dvh - 168px);width:auto;max-width:96vw}',
+    '#ov #msg{max-width:96vw;text-align:center}',
+    '#ov #ovExit{z-index:6;min-height:44px}',
+    '@media (orientation:portrait){#ov.show{gap:8px}#ov #hud{padding-inline-end:92px}}'
   );
   return out.join('\n');
 }
 var api = { BOXES: BOXES, rectOf: rectOf, overlaps: overlaps, css: css };
 g.HUDLAYOUT = api;
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
+/* v16: possession 100%/101% and frozen-clock fixes. cine.js computes
+   possession by rounding both sides independently (51+50=101) and shows
+   100-0 from the first sampled touch; its minute trusts any dur. Route
+   both through MatchCore's tested helpers. */
+try {
+  if (typeof window !== 'undefined' && window.BCAST && window.BCAST.logic && g.MatchCore) {
+    window.BCAST.logic.possession = function (poss) { return g.MatchCore.possessionPct(poss); };
+    window.BCAST.logic.minute = function (M) {
+      return M ? g.MatchCore.matchMinute(M.t || 0, M.dur) : 0;
+    };
+  }
+} catch (e) {}
 if (typeof document !== 'undefined' && document.head) {
   var st = document.createElement('style');
   st.id = 'hudLayout';
