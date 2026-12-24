@@ -76,16 +76,20 @@
 #hy .row2{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px}
 #hy .pbtn{border:1px solid #26466a;background:#0f2033;color:#cfe2f5;border-radius:11px;padding:8px 10px;font:700 11px Tahoma}
 #hy .pbtn.pri{background:linear-gradient(140deg,#ffd873,#c9922f);color:#1a1204;border-color:transparent}
-#hy .toast{position:fixed;pointer-events:none;top:auto;bottom:26px;height:auto;left:50%;transform:translateX(-50%);white-space:normal;background:#0b1a28ee;border:1px solid #ffd873;
+/* v18: كلاس خاص لا يشارك .toast العامة — تنظيفات التوست العامة في
+   index (toast()/endLive/قائمة الحياة) كانت تحذف #hyToast نفسه، فأول
+   نشاط (مؤتمر إضافي مثلًا) يخصم الوقت/الفلوس ويحفظ ثم يرمي TypeError
+   في toast() هنا ولا يصل render() أبدًا. */
+#hy .hyToast{position:fixed;pointer-events:none;top:auto;bottom:26px;height:auto;left:50%;transform:translateX(-50%);white-space:normal;background:#0b1a28ee;border:1px solid #ffd873;
   color:#ffe9b0;border-radius:12px;padding:10px 14px;font:800 12px Tahoma;z-index:200;display:none;max-width:86vw;text-align:center}
-#hy .toast.on{display:block}
+#hy .hyToast.on{display:block}
 #hy .x{position:fixed;top:10px;left:12px;z-index:2;border:1px solid #ffffff55;background:#17263b;color:#fff;border-radius:11px;padding:8px 12px;font-weight:800}
 `;
     document.head.appendChild(css);
 
     var root = document.createElement('section');
     root.id = 'hy';
-    root.innerHTML = '<button class="x" id="hyX">✕ رجوع</button><div class="wrap" id="hyWrap"></div><div class="toast" id="hyToast"></div>';
+    root.innerHTML = '<button class="x" id="hyX">✕ رجوع</button><div class="wrap" id="hyWrap"></div><div class="hyToast" id="hyToast"></div>';
     document.body.appendChild(root);
 
     /* the career save is the identity source: name, club and level come from the player
@@ -107,7 +111,15 @@
     var $ = function (id) { return document.getElementById(id); };
 
     function toast(msg) {
-      var t = $('hyToast'); t.textContent = msg; t.classList.add('on');
+      /* v18: لا ترمِ أبدًا بعد خصم النشاط — لو العنصر اختفى لأي سبب
+         أعد إنشاءه، حتى يصل render() دائمًا بعد act(). */
+      var t = $('hyToast');
+      if (!t) {
+        t = document.createElement('div');
+        t.className = 'hyToast'; t.id = 'hyToast';
+        root.appendChild(t);
+      }
+      t.textContent = msg; t.classList.add('on');
       clearTimeout(toast._t); toast._t = setTimeout(function () { t.classList.remove('on'); }, 2200);
     }
 
@@ -210,7 +222,7 @@
       var roll = $('hyRoll'); if (roll) roll.onclick = function () { L.rollMissions(); render(); };
     }
 
-    function open() { document.querySelectorAll('.toast').forEach(function (t) { t.remove(); });
+    function open() { document.querySelectorAll('.toast').forEach(function (t) { if (t.id !== 'hyToast') t.remove(); });
       clearTimeout(toast._t); var t0 = $('hyToast'); if (t0) t0.classList.remove('on');
       root.classList.add('open'); render(); }
     function close() { root.classList.remove('open');

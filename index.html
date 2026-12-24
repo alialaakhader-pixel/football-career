@@ -92,7 +92,7 @@ else document.addEventListener('DOMContentLoaded',function(){setTimeout(chk,4000
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic",system-ui,sans-serif}
 #app,#nav2,.nav{zoom:var(--z,1)}
-@media (orientation:landscape) and (min-width:700px){#app:not(.c2){max-width:760px}#nav2 div,.nav div{max-width:760px}}
+@media (orientation:landscape) and (min-width:700px){#app:not(.c2){max-width:min(1240px,calc(97vw/var(--z,1)))}#nav2 div,.nav div{max-width:min(1240px,calc(97vw/var(--z,1)))}}
 html,body{min-height:100%;background:#070d1f}
 #app{max-width:520px;margin:0 auto;min-height:100%;padding:12px 12px 90px}
 h1,h2,h3{margin:0}
@@ -268,8 +268,10 @@ input,select{background:#0a1226;border-color:var(--line);border-radius:6px 14px 
 .gb{transition:transform .1s}
 body.nofx #mlive i,body.nofx #msg3{animation:none}
 
-#app>*{animation:sIn .28s ease both}
-@keyframes sIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* v18: screens must be visible on the first frame. The old sIn started
+   every #app child at opacity:0 (stacked with .mn/.li fades in ui3), so
+   each navigation flashed an invisible screen while the tablet painted
+   backdrop-filters/shadows. No entrance animation on screen roots. */
 .card{box-shadow:0 6px 18px #0006,inset 0 1px 0 #ffffff12}
 .tile{transition:transform .15s,box-shadow .15s}.tile:active{transform:scale(.97)}
 .chip.on{box-shadow:0 0 12px var(--g)}
@@ -337,8 +339,36 @@ body #el6Build{left:auto;right:12px;bottom:calc((var(--navH) + 18px) * var(--z,1
 body.matchOn #el6Build{display:none!important}
 body.pressOn #el6Build{display:none!important} /* v16-cosmetic: badge sat on a press answer button */
 @media (orientation:landscape) and (min-width:700px){
- #app:not(.c2){max-width:1040px}
- #nav2 div,.nav div{max-width:1040px}
+ /* v18: max-width is in layout px but #app is zoomed by --z, so a fixed
+    1040px cap rendered as a narrow centre column (900px wrappers inside
+    it were ~63-81% of a 1280px tablet). Cap in visual terms instead and
+    let every screen wrapper fill the frame; multi-column grids must not
+    collapse to one column just because the viewport is <760px wide. */
+ #app:not(.c2){max-width:min(1240px,calc(97vw/var(--z,1)))}
+ #nav2 div,.nav div{max-width:min(1240px,calc(97vw/var(--z,1)))}
+ #app .mn,#app .cr,#app .mp,#app .pw6,#app .ph5,#app .phoneWrap{max-width:min(1240px,100%)!important;width:100%}
+ #app .cr .bt{max-width:100%!important}
+ #app .dg{grid-template-columns:1.05fr 1.15fr 1fr!important}
+ #app .pl{grid-template-columns:2.2fr 1fr!important}
+ #app .mp .c3{grid-template-columns:1.1fr 1fr!important}
+ #app .pw6{grid-template-columns:1.15fr .85fr!important}
+ #app .ph5{flex-direction:row!important}
+ #app .side5{flex:1;width:auto}
+ .scn svg{width:min(96vw,1100px)!important}
+ .scn .an{width:min(96vw,1100px)!important}
+}
+@media (orientation:landscape) and (min-width:1000px){
+ #app .cg{grid-template-columns:repeat(5,1fr)}
+}
+/* v18 penalty shootout in landscape: pitch keeps its true 360/520 aspect
+   at full height, score/message/buttons become a side column instead of
+   a portrait strip floating in the middle of a wide screen. */
+@media (orientation:landscape) and (min-width:600px){
+ #pkov{display:grid!important;grid-template-areas:"pkc pkh" "pkc pkm" "pkc pkb";grid-template-columns:auto minmax(220px,1fr);grid-template-rows:auto 1fr auto;align-items:center;background:radial-gradient(ellipse at 30% 0,#1d3a8a66,transparent 60%),#06101c!important}
+ #pkc{grid-area:pkc;height:100dvh!important;width:auto!important;aspect-ratio:360/520}
+ #pkh{grid-area:pkh;width:auto!important;font-size:18px;padding:16px!important}
+ #pkm{grid-area:pkm;font-size:19px;line-height:1.7;padding:16px!important}
+ #pkb{grid-area:pkb;padding:16px!important}
 }
 @media (orientation:landscape) and (max-height:540px){
  :root{--navH:42px}
@@ -362,8 +392,8 @@ body.pressOn #el6Build{display:none!important} /* v16-cosmetic: badge sat on a p
 }
 @media (max-width:760px){body .dg{grid-template-columns:1fr}}
 @media (pointer:coarse){
- .card,.tile,#nav2,.nav,#lifeOpen,#el6Build,.gb{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
- .fc:after{animation:none}
+ .card,.tile,#nav2,.nav,#lifeOpen,#el6Build,.gb,.li,.cc,.fm,#tn,.mn .hd span,.mchips span,.mdl>div,#mtop{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+ .fc:after,.playbig,.goldhero:before{animation:none!important}
 }
 @media (prefers-reduced-motion:reduce){
  *,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
@@ -375,7 +405,7 @@ body.pressOn #el6Build{display:none!important} /* v16-cosmetic: badge sat on a p
    intro.js بيتحمّل بعد السكربت ده، فالعلم لازم يتحط قبله. */
 (function(){try{var nav=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];
  if(nav&&nav.type==='reload'){sessionStorage.setItem('el6_intro_done','1');window.__el6Intro=true}}catch(e){}})();</script>
-<script src="intro.js?v=20261224-17"></script>
+<script src="intro.js?v=20261224-18"></script>
 <div id="app"></div>
 <div class="nav" id="nav" style="display:none"><div>
 <button data-t="hub"><span>🏠</span>الرئيسية</button>
@@ -889,7 +919,7 @@ function playMatch(){
  showOverlay(true);
  (function(){var H=fx.home?c:opp,A=fx.home?opp:c;var bd=x=>(window.clubBadge?clubBadge(x,20)+' ':'')+x.name;$('#hl').innerHTML=bd(H);$('#hr').innerHTML=bd(A)})(); /* v17: هوية بالاسم لا برقم id */
  let i=0;
- const mins=window.MatchCore?MatchCore.momentMinutes(moments.length,starter):moments.map((_,k)=>Math.round((starter?8+k*(80/moments.length):50+k*20)+RI(0,6))); /* v16: even schedule */
+ const mins=(window.MatchCore&&MatchCore.momentMinutes)?MatchCore.momentMinutes(moments.length,starter):moments.map((_,k)=>Math.round((starter?8+k*(80/moments.length):50+k*20)+RI(0,6))); /* v16: even schedule */
  let tg=0,og=0;
  // pre-sim team baseline goals scheduled over game
  const lamF=1.25*Math.pow((c.str+(o-c.str)*.15)/opp.str,2.2)*(fx.home?1.08:.95),lamA=1.25*Math.pow(opp.str/c.str,2.2)*(fx.home?.95:1.08);
@@ -1049,7 +1079,7 @@ function nationalTeam(){
   const ms=POS[S.pos].m.slice(0,4);let i=0;
   showOverlay(true);$('#hl').textContent='المنتخب';$('#hr').textContent=opp;
   const nx=()=>{if(i>=ms.length){showOverlay(false);return fin()}
-   {const mm=window.MatchCore?MatchCore.momentMinutes(ms.length,true)[i]:10+i*22;setHud2(`⏱ ${mm}' • ${tg} - ${og}`);
+   {const mm=(window.MatchCore&&MatchCore.momentMinutes)?MatchCore.momentMinutes(ms.length,true)[i]:10+i*22;setHud2(`⏱ ${mm}' • ${tg} - ${og}`);
    runMini(ms[i],mm,'🌍 المنتخب الوطني',sc=>{if(finDone)return;const k=ms[i];
     if(k==='shoot'&&sc>=.95){M.g++;tg++;M.rt+=1.2;beep(880,.5)}
     else if(k==='pass'&&sc>=.9&&Math.random()<.55){M.a++;tg++;M.rt+=1}
@@ -1267,12 +1297,12 @@ function mShoot(title,col,done){
   ctx.fillStyle='#fff';ctx.fillRect(goalL-4,52,goalR-goalL+8,5);ctx.fillRect(goalL-4,22,4,35);ctx.fillRect(goalR,22,4,35);
   ctx.fillStyle='#0003';ctx.fillRect(goalL,22,goalR-goalL,30);
   kt+=dt*ks;stageT+=dt;
-  kx=window.MatchCore?MatchCore.keeperSwayX(0,kt):180+Math.sin(kt)*58;
+  kx=(window.MatchCore&&MatchCore.keeperSwayX)?MatchCore.keeperSwayX(0,kt):180+Math.sin(kt)*58;
   /* v15: keeper visibly sways before the shot and dives (interpolated,
      leaning, gloves out) during it — before he teleported to a fixed
      spot and stood still for the whole ball flight. */
   const diveP=stage>=2?Math.min(1,anim):0;
-  const kcur=stage>=2?(window.MatchCore?MatchCore.keeperDiveX(kx0,gk,diveP):gk):kx;
+  const kcur=stage>=2?((window.MatchCore&&MatchCore.keeperDiveX)?MatchCore.keeperDiveX(kx0,gk,diveP):gk):kx;
   const lean=stage>=2?cl((gk-kx0)/70,-1,1)*Math.sin(diveP*Math.PI)*.9:Math.sin(kt)*.12;
   player(kcur,66,'#ffcf3a',1,{r:13,lean});
   ctx.fillStyle='#fff';ctx.strokeStyle='#0006';
@@ -1550,11 +1580,11 @@ function openLive0(cfg,cb){
  if(cfg.slots){cfg.slots.forEach((s,i)=>{const p=P[i];p.str=s.ovr;p.sp=72+(s.ovr-70)*.18;p.nm=s.name;if(s.a&&i===cfg.formH.findIndex(f=>f[0]==='FW')){p.at=s.a;p.sp=72+(s.a.pace-70)*.18}})}
  if(cfg.career){const u=P[cfg.userSlot];u.user=true;u.sp=72+(cfg.attrs.pace-70)*.18;u.str=(cfg.attrs.shoot+cfg.attrs.pass+cfg.attrs.drib)/3;u.at=cfg.attrs}
  LM={cfg,P,ball:{x:PW/2,y:PH/2,vx:0,vy:0,own:null,last:null,lastT:-9,prev:null,pt:0,pv:null},sc:[0,0],t:0,half:1,
-   dur:(cfg.drill?cfg.dur:(window.MatchCore?MatchCore.sanitizeDur(ST.half?ST.half*120:cfg.dur):(ST.half?ST.half*120:cfg.dur))), /* v16: مدة تالفة/مسربة من تدريب كانت تجمّد الساعة عند 0' */state:'kick',st:1.2,ctrl:cfg.career?cfg.userSlot:(cfg.formH?cfg.formH.findIndex(f=>f[0]==='FW'):4),cam:{x:PW/2,y:PH/2},cb,over:false,
+   dur:(cfg.drill?cfg.dur:((window.MatchCore&&MatchCore.sanitizeDur)?MatchCore.sanitizeDur(ST.half?ST.half*120:cfg.dur):(ST.half?ST.half*120:cfg.dur))), /* v16: مدة تالفة/مسربة من تدريب كانت تجمّد الساعة عند 0' */state:'kick',st:1.2,ctrl:cfg.career?cfg.userSlot:(cfg.formH?cfg.formH.findIndex(f=>f[0]==='FW'):4),cam:{x:PW/2,y:PH/2},cb,over:false,
    stats:{g:0,a:0,sh:0,pa:0,pc:0,tk:0,lost:0,touch:0,saves:0},fl:'',flT:0,swT:0,kick:0,pws:[...new Set([...(cfg.slots||[]).map(x=>x.pw).filter(Boolean),...(cfg.pwsExtra||[])])],pwCd:{ss:0,tb:0,mg:0},pwOn:{ss:0,tb:0,mg:0}};
  cfg.diffP=GP.diffProfile(typeof ST!=='undefined'?ST.ai:1);
- pwButtons();
- resetKick(0);try{if(cfg.drill){if(window.DRL)DRL.setup(LM)}else{const go=()=>{try{window.PREMATCH&&window.PREMATCH.start(cfg,5.2)}catch(e){}};if(window.LOCKER)window.LOCKER.play(cfg,go);else go()}}catch(e){}if(cfg.drill&&window.DRL)DRL.setup(LM);
+ pwButtons();window.__pause=false;{const _M=LM;setTimeout(()=>{if(LM===_M&&_M.state==='kick'&&_M.t===0)_M.st=Math.min(_M.st||0,.5)},18000)} /* v18: kickoff watchdog */
+ resetKick(0);try{if(cfg.drill){if(window.DRL)DRL.setup(LM)}else{const go=()=>{try{window.PREMATCH&&window.PREMATCH.start(cfg,5.2)}catch(e){}};if(window.LOCKER)window.LOCKER.play(cfg,go);else go()}}catch(e){console.error('drill setup',e)} /* v18: إعداد التدريب مرة واحدة */
  $('#mo').classList.add('show');let sh=document.getElementById('staminaHud');if(!sh){sh=document.createElement('div');sh.id='staminaHud';sh.style.cssText='position:absolute;z-index:7;top:43px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:5px;padding:4px 8px;border-radius:12px;background:#06101dcc;border:1px solid #ffffff35;color:#fff;font:800 10px sans-serif;pointer-events:none';sh.innerHTML='<span>⚡</span><div style="width:78px;height:6px;border-radius:6px;background:#ffffff35;overflow:hidden"><i id="staminaFill" style="display:block;width:100%;height:100%;background:#9cff57;border-radius:6px"></i></div>';$('#mo').appendChild(sh)}$('#mh1').textContent=cfg.homeName;$('#mh2').textContent=cfg.awayName;
  let last=performance.now();
  const step=n=>{if(!LM)return;if(ST.fps===30&&n-(window.__lt||0)<30){LRAF=requestAnimationFrame(step);return}window.__lt=n;const dt=Math.min(.04,(n-last)/1000);last=n;try{let padSlow=false;if(navigator.getGamepads){const pads=navigator.getGamepads();for(let gi=0;gi<pads.length;gi++){const gp=pads[gi];if(!gp||!gp.connected)continue;
@@ -1575,7 +1605,7 @@ function openLive0(cfg,cb){
   if(btn(4)&&!prev[4]){const now=performance.now();if(now-(lt[4]||0)<340){if(LM.ball.own===LM.P[LM.ctrl])IN.skill2='push';else IN.press=true;lt[4]=0}else lt[4]=now}
   if(btn(4))IN.sprint=true;else if(IN.pad&&!IN.sprintBtn)IN.sprint=false;
   for(let bi=0;bi<8;bi++)prev[bi]=btn(bi);
-  if(btn(7))padSlow=true;break}}const slow=!!(IN.slowBtn||padSlow);const fx=document.getElementById('slowmoFx');if(fx)fx.style.display=slow?'flex':'none';if(!window.__pause)liveStep(dt*(slow?.24:1));liveDraw()}catch(e){console.error(e);window.__liveErr=(window.__liveErr||'')+e.message}LRAF=requestAnimationFrame(step)};
+  if(btn(7))padSlow=true;break}}const slow=!!(IN.slowBtn||padSlow);const fx=document.getElementById('slowmoFx');if(fx)fx.style.display=slow?'flex':'none';if(!window.__pause){try{liveStep(dt*(slow?.24:1))}catch(e){console.error(e);window.__liveErr=(window.__liveErr||'')+e.message}}try{liveDraw()}catch(e){console.error(e);window.__liveErr=(window.__liveErr||'')+e.message}}catch(e){console.error(e);window.__liveErr=(window.__liveErr||'')+e.message}LRAF=requestAnimationFrame(step)};
  cancelAnimationFrame(LRAF);LRAF=requestAnimationFrame(step)}
 function resetKick(team){
  const M=LM;M.setPiece=null;M.P.forEach(p=>{p._sp=null;p.x=p.t?PW*(1-p.bx):PW*p.bx;p.y=p.t?PH*(1-p.by):PH*p.by;p.vx=p.vy=0;
@@ -1627,7 +1657,7 @@ function requestPass(c){const M=LM,B=M&&M.ball,o=B&&B.own;
  if(!o||o===c||o.t!==0||o.gk||o.user||(M.pressCd||0)>0||dist(o,c)>420)return false;
  M.pressCd=3;const dx=c.x-o.x,dy=c.y-o.y,l=Math.hypot(dx,dy)||1;
  flash('🙋 اطلب الكرة!');return doPass(o,dx/l,dy/l,false,false,dist(o,c)<170?'short':undefined)}
-function liveStep(dt){if(LM&&LM.cfg.drill&&window.DRL&&DRL.pre(LM,dt))return;const n=Math.max(1,Math.min(8,Math.ceil(dt/(1/120))));for(let i=0;i<n;i++){if(!LM||LM.over)break;liveStep0(dt/n)}try{if(window.PSK&&PSK.tick&&LM&&!LM.over)PSK.tick(LM,dt)}catch(e){}if(LM&&!LM.over&&LM.cfg.drill&&window.DRL)DRL.post(LM,dt)}
+function liveStep(dt){try{if(LM&&LM.cfg.drill&&window.DRL&&DRL.pre&&DRL.pre(LM,dt))return}catch(e){}const n=Math.max(1,Math.min(8,Math.ceil(dt/(1/120))));for(let i=0;i<n;i++){if(!LM||LM.over)break;liveStep0(dt/n)}try{if(window.PSK&&PSK.tick&&LM&&!LM.over)PSK.tick(LM,dt)}catch(e){}try{if(LM&&!LM.over&&LM.cfg.drill&&window.DRL&&DRL.post)DRL.post(LM,dt)}catch(e){}}
 function liveStep0(dt){
  const M=LM,B=M.ball;
  if(M.over)return;
@@ -1799,7 +1829,7 @@ function liveStep0(dt){
      past him and normal shots (<=285) were auto-caught with no dive. Now
      any on-target shot >170 crossing his reach is resolved once per shot:
      catch / parry wide / beaten, with a committed dive either way. */
-  if(window.MatchCore&&B.last&&!B.recv&&Math.hypot(B.vx,B.vy)>170){
+  if(window.MatchCore&&MatchCore.gkResolve&&B.last&&!B.recv&&Math.hypot(B.vx,B.vy)>170){
    const gk=M.P.find(q=>q.gk&&q.t!==B.last.t);
    const shotKey=(B.lastT||0)+':'+B.last.i+':'+B.last.t;
    if(gk&&B._gkKey!==shotKey){
@@ -2242,7 +2272,7 @@ function doPass(p,ix,iy,auto,lob,mode){const M=LM,B=M.ball,s=skill(p);if(mode===
  B.x=p.x+p.fx*14;B.y=p.y+p.fy*14;B.vx=(tx-B.x)/dd*SP;B.vy=(ty-B.y)/dd*SP;
  const T=Math.max(.15,dd/SP);
  B.h=lob?1.2:0;B.vh=lob?cl(.5*BP.G*T*(mode==='hlob'?1.16:1),18,120):(mode==='thr'&&dd>190?7:0);
- if(mode==='cross'||lob)B.lobTot=B.lob=Math.min(1.3,T*.85);{const lbl=window.MatchCore?MatchCore.passLabel(mode,lob):'';if(lbl)flash(lbl)} /* v16: اسم التمريرة من نوعها الحقيقي */
+ if(mode==='cross'||lob)B.lobTot=B.lob=Math.min(1.3,T*.85);{const lbl=(window.MatchCore&&MatchCore.passLabel)?MatchCore.passLabel(mode,lob):'';if(lbl)flash(lbl)} /* v16: اسم التمريرة من نوعها الحقيقي */
  if(p.t===0)LM.stats.paAll=(LM.stats.paAll||0)+1;
  if(p.user||p.t===0&&p===LM.P[LM.ctrl]){LM.stats.pa++;
   /* brief 1.5: passing grows with real use, on top of training */
@@ -2567,7 +2597,7 @@ function endLive(){
    try{ld3(false)}catch(e){} try{goHome()}catch(e){}} return}
  if(M.over){if(M._endGate)M._endGate.flush();if(M._finishEnd)M._finishEnd();return} /* v17: ضغطة تانية تنهي فورًا بنفسها */
  M.over=true;cancelAnimationFrame(LRAF);
- if(window.MatchCore)MatchCore.sanitizeStats(M.stats);
+ if(window.MatchCore&&MatchCore.sanitizeStats)MatchCore.sanitizeStats(M.stats);
  const res={tg:M.sc[0],og:M.sc[1],stats:M.stats,drill:M.drill};
  flash('صافرة النهاية',true);try{window.COMM&&COMM.emit('full')}catch(e){}
  /* v15: ending a match must return to the menu in-page. It used to leave
@@ -2591,7 +2621,7 @@ function endLive(){
   try{cb(res)}catch(e){console.error(e);try{goHome()}catch(_){}}
  };
  M._finishEnd=finishEnd;
- if(window.MatchCore){M._endGate=MatchCore.createEndGate(finishEnd,900);M._endGate.end(res)}
+ if(window.MatchCore&&MatchCore.createEndGate){M._endGate=MatchCore.createEndGate(finishEnd,900);M._endGate.end(res)}
  else setTimeout(finishEnd,900);
  /* v17 watchdog: بوابة الإنهاء لو علّقت (إعادة/ملخص بث ما خلصش) الماتش كان
     يفضل مفتوح والريلود هو المخرج الوحيد. الإنهاء مضمون بعد 1.7ث كحد أقصى. */
@@ -2605,7 +2635,7 @@ function liveDraw(){
   }catch(e){window.__liveErr=(window.__liveErr||'')+e.message;
    if(!liveDraw._errShown){liveDraw._errShown=1;
     ld3Fail('تعذّر رسم الملعب 3D لحظياً — جرّب تاني أو ارجع للقائمة',()=>{liveDraw._errShown=0;ld3(false)})}}
-  $('#msg3').textContent=M.flT>0?M.fl:'';$('#mh0').textContent=M.cfg.drill&&window.DRL?DRL.hud(M):`${M.sc[0]} - ${M.sc[1]}  \u2022  ${window.MatchCore?MatchCore.matchMinute(M.t,M.dur):Math.min(90,Math.floor(M.t/M.dur*90))}'`;return}
+  $('#msg3').textContent=M.flT>0?M.fl:'';$('#mh0').textContent=M.cfg.drill&&window.DRL?DRL.hud(M):`${M.sc[0]} - ${M.sc[1]}  \u2022  ${(window.MatchCore&&MatchCore.matchMinute)?MatchCore.matchMinute(M.t,M.dur):Math.min(90,Math.floor(M.t/M.dur*90))}'`;return}
  /* 3D only: never fall back to a 2D match. Small pill, not a fullscreen
     banner, and it removes itself above once rendering starts. */
  $('#mc').style.display='none';$('#m3').style.display='block';
@@ -2662,8 +2692,8 @@ $('#mqq').onclick=()=>{if(!window.G3D||!G3D.ready)return;G3D.noAuto=true;const c
   if(!LM){endLive();return} /* v17: خروج قسري بدل زر ميت */
   if(LM.over){endLive();return}
   if(b.dataset.arm){delete b.dataset.arm;b.textContent='إنهاء';b.style.background='';endLive();return}
-  b.dataset.arm='1';b.textContent='متأكد؟';b.style.background='#a1122a'; /* v17: نص يسع الزر (كان مقصوصًا) ولون تحذير */
-  setTimeout(()=>{if(b.dataset.arm){delete b.dataset.arm;b.textContent='إنهاء';b.style.background=''}},3000)};
+  b.dataset.arm='1';b.textContent='متأكد؟ إنهاء';b.style.background='#a1122a'; /* v18: تأكيد واضح ومهلة أطول — ضغطة واحدة كانت تبان زر ميت */
+  setTimeout(()=>{if(b.dataset.arm){delete b.dataset.arm;b.textContent='إنهاء';b.style.background=''}},5000)};
 })();
 /* quick match & career hook */
 function preMatch(cfg,next){
@@ -3190,43 +3220,43 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')window.close
 const _sl=setInterval(()=>{if(window.G3D&&G3D.ready){clearInterval(_sl);applySet()}},400);
 applySet();
 </script>
-<script src="crests.js?v=20261224-17"></script>
-<script src="match-core.js?v=20261224-17"></script>
-<script src="ui2.js?v=20261224-17"></script>
-<script src="match-sound.js?v=20261224-17"></script>
-<script src="ui3.js?v=20261224-17"></script>
-<script src="pro-skills.js?v=20261224-17"></script>
-<script src="controls-v11.js?v=20261224-17"></script>
-<script src="ui4.js?v=20261224-17"></script>
-<script src="ui5.js?v=20261224-17"></script>
-<script src="ui6.js?v=20261224-17"></script>
-<script src="ui7.js?v=20261224-17"></script>
-<script src="ui8.js?v=20261224-17"></script>
-<script src="cine.js?v=20261224-17"></script>
-<script src="cp10.js?v=20261224-17"></script>
-<script src="cp11.js?v=20261224-17"></script>
-<script src="career-pro.js?v=20261224-17"></script>
-<script src="training-pro.js?v=20261224-17"></script>
-<script type="module" src="training-3d.js?v=20261224-17"></script>
-<script defer src="drills.js?v=20261224-17"></script>
-<script src="save-io.js?v=20261224-17"></script>
-<script src="commentary.js?v=20261224-17"></script>
-<script defer src="events.js?v=20261224-17"></script>
-<script type="module" src="g3d.js?v=20261224-17"></script>
-<script src="prematch.js?v=20261224-17"></script>
-<script type="module" src="locker.js?v=20261224-17"></script>
-<script type="module" src="vip.js?v=20261224-17"></script>
-<script src="life.js?v=20261224-17"></script>
-<script src="life-ui.js?v=20261224-17"></script>
-<script type="module" src="life-mode.js?v=20261224-17"></script>
-<script defer src="career-life-plus.js?v=20261224-17"></script>
+<script src="crests.js?v=20261224-18"></script>
+<script src="match-core.js?v=20261224-18"></script>
+<script src="ui2.js?v=20261224-18"></script>
+<script src="match-sound.js?v=20261224-18"></script>
+<script src="ui3.js?v=20261224-18"></script>
+<script src="pro-skills.js?v=20261224-18"></script>
+<script src="controls-v11.js?v=20261224-18"></script>
+<script src="ui4.js?v=20261224-18"></script>
+<script src="ui5.js?v=20261224-18"></script>
+<script src="ui6.js?v=20261224-18"></script>
+<script src="ui7.js?v=20261224-18"></script>
+<script src="ui8.js?v=20261224-18"></script>
+<script src="cine.js?v=20261224-18"></script>
+<script src="cp10.js?v=20261224-18"></script>
+<script src="cp11.js?v=20261224-18"></script>
+<script src="career-pro.js?v=20261224-18"></script>
+<script src="training-pro.js?v=20261224-18"></script>
+<script type="module" src="training-3d.js?v=20261224-18"></script>
+<script defer src="drills.js?v=20261224-18"></script>
+<script src="save-io.js?v=20261224-18"></script>
+<script src="commentary.js?v=20261224-18"></script>
+<script defer src="events.js?v=20261224-18"></script>
+<script type="module" src="g3d.js?v=20261224-18"></script>
+<script src="prematch.js?v=20261224-18"></script>
+<script type="module" src="locker.js?v=20261224-18"></script>
+<script type="module" src="vip.js?v=20261224-18"></script>
+<script src="life.js?v=20261224-18"></script>
+<script src="life-ui.js?v=20261224-18"></script>
+<script type="module" src="life-mode.js?v=20261224-18"></script>
+<script defer src="career-life-plus.js?v=20261224-18"></script>
 <style>
 #lifeOpen{position:fixed;left:10px;bottom:12px;z-index:60;background:rgba(11,18,32,.9);color:#f5c34d;border:1px solid rgba(245,195,77,.55);
  border-radius:12px;padding:8px 12px;font:800 12px system-ui;box-shadow:0 4px 14px #0007;backdrop-filter:blur(6px);cursor:pointer}
 #lifeOpen:active{transform:scale(.96)}
 #lifeOv{position:fixed;inset:0;z-index:90;background:#050914;display:none}
 #lifeOv.on{display:block}
-body.matchOn>*:not(#mo):not(#lifeOv):not(#refCard):not(#refMsg){display:none!important}
+body.matchOn>*:not(#mo):not(#lifeOv):not(#refCard):not(#refMsg):not(#pauseOv):not(#setov):not(#ld3):not(#drRes):not(.toast):not(.ptScene):not(#ctlEdit){display:none!important} /* v18: pause/settings/edit/loading overlays live on body and must stay visible in a match */
 body.matchOn #lifeOpen{display:none!important}
 body.hubOn #el6LifeBtn,body.hubOn #el6lpBtn{display:none!important}
 body.hubOn #lifeOpen{display:none!important}
@@ -3319,13 +3349,13 @@ body.matchOn #el6Build{bottom:118px;left:8px;opacity:.9}
 #mh0,#mh1,#mh2{text-shadow:0 2px 8px #000c}
 #mo .mbtn, #mo button{backdrop-filter:blur(4px)}
 </style>
-<div id="el6Build">EL6 AAA • v2026.12.24-17</div>
+<div id="el6Build">EL6 AAA • v2026.12.24-18</div>
 <script>window.EL6_BUILD='2026.12.24-17';</script>
-<script src="career-truth.js?v=20261224-17"></script>
-<script src="audit-core.js?v=20261224-17"></script>
-<script src="audit-theme.js?v=20261224-17"></script>
-<script src="football-plus.js?v=20261224-17"></script>
-<script src="audio-v10.js?v=20261224-17"></script>
-<script src="hud-layout.js?v=20261224-17"></script>
+<script src="career-truth.js?v=20261224-18"></script>
+<script src="audit-core.js?v=20261224-18"></script>
+<script src="audit-theme.js?v=20261224-18"></script>
+<script src="football-plus.js?v=20261224-18"></script>
+<script src="audio-v10.js?v=20261224-18"></script>
+<script src="hud-layout.js?v=20261224-18"></script>
 </body>
 </html>

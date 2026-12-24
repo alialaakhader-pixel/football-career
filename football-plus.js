@@ -442,15 +442,16 @@ function pressBadge(){
    if(raw===_pbRaw)name=_pbName;
    else{_pbRaw=raw;const o=raw?JSON.parse(raw):null;name=(o&&o.name)||'لاعبك';_pbName=name;}}catch(e){}
   if(window.AVATAR&&window.AVATAR.name)name=window.AVATAR.name;
-  els.forEach(el=>{
-   if(el.querySelector&&!el.querySelector('.fplus-press')){
+  if(document.querySelector('.fplus-press'))return; /* v18 visual check: one badge only — appending to every nested [class*=press] stacked ~60 cards over the hub */
+  const el=[...els].find(e=>e.getBoundingClientRect&&e.getBoundingClientRect().width>200&&e.getBoundingClientRect().height>80);
+  if(el&&el.querySelector&&!el.querySelector('.fplus-press')){
     const d=document.createElement('div');d.className='fplus-press';
     d.style.cssText='position:absolute;left:50%;top:12px;transform:translateX(-50%);'+
      'z-index:8;background:linear-gradient(135deg,#0b2a4a,#123f6e);color:#fff;'+
      'border:1px solid #ffd23f88;border-radius:999px;padding:7px 16px;'+
      'font:900 14px system-ui;box-shadow:0 8px 24px #0009;white-space:nowrap';
     d.textContent='🎙️📸 '+name+' — نجم المؤتمر';
-    el.appendChild(d);}});
+    el.appendChild(d);}
  }catch(e){}
 }
 setInterval(pressBadge,900);

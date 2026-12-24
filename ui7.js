@@ -3,9 +3,9 @@
 const css=document.createElement('style');css.textContent=`
 #ng7{--fc-ball:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%201200%20700%27%20preserveAspectRatio%3D%27xMidYMid%20slice%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27s%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23071633%27%2F%3E%3Cstop%20offset%3D%27.55%27%20stop-color%3D%27%230b2a4a%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%230e5c36%27%2F%3E%3C%2FlinearGradient%3E%3CradialGradient%20id%3D%27g%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23ffffff%27%20stop-opacity%3D%27.95%27%2F%3E%3Cstop%20offset%3D%27.35%27%20stop-color%3D%27%23ffe98a%27%20stop-opacity%3D%27.45%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23ffe98a%27%20stop-opacity%3D%270%27%2F%3E%3C%2FradialGradient%3E%3ClinearGradient%20id%3D%27p%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%231b8244%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%230e5c36%27%2F%3E%3C%2FlinearGradient%3E%3Cpattern%20id%3D%27c%27%20width%3D%2716%27%20height%3D%2712%27%20patternUnits%3D%27userSpaceOnUse%27%3E%3Ccircle%20cx%3D%274%27%20cy%3D%274%27%20r%3D%272.6%27%20fill%3D%27%23ffffff%27%20opacity%3D%27.55%27%2F%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%279%27%20r%3D%272.6%27%20fill%3D%27%23ffd23f%27%20opacity%3D%27.5%27%2F%3E%3C%2Fpattern%3E%3C%2Fdefs%3E%3Crect%20width%3D%271200%27%20height%3D%27700%27%20fill%3D%27url%28%23s%29%27%2F%3E%3Cpolygon%20points%3D%27110%2C105%20430%2C360%2040%2C360%27%20fill%3D%27%23ffffff%27%20opacity%3D%27.07%27%2F%3E%3Cpolygon%20points%3D%271090%2C105%201160%2C360%20770%2C360%27%20fill%3D%27%23ffffff%27%20opacity%3D%27.07%27%2F%3E%3Ccircle%20cx%3D%27110%27%20cy%3D%27100%27%20r%3D%27120%27%20fill%3D%27url%28%23g%29%27%2F%3E%3Ccircle%20cx%3D%271090%27%20cy%3D%27100%27%20r%3D%27120%27%20fill%3D%27url%28%23g%29%27%2F%3E%3Cg%20fill%3D%27%23ffffff%27%3E%3Crect%20x%3D%2772%27%20y%3D%2766%27%20width%3D%2776%27%20height%3D%2734%27%20rx%3D%276%27%20fill%3D%27%230b1e3f%27%20stroke%3D%27%23ffd23f%27%2F%3E%3Crect%20x%3D%271052%27%20y%3D%2766%27%20width%3D%2776%27%20height%3D%2734%27%20rx%3D%276%27%20fill%3D%27%230b1e3f%27%20stroke%3D%27%23ffd23f%27%2F%3E%3Ccircle%20cx%3D%2792%27%20cy%3D%2783%27%20r%3D%277%27%2F%3E%3Ccircle%20cx%3D%27110%27%20cy%3D%2783%27%20r%3D%277%27%2F%3E%3Ccircle%20cx%3D%27128%27%20cy%3D%2783%27%20r%3D%277%27%2F%3E%3Ccircle%20cx%3D%271072%27%20cy%3D%2783%27%20r%3D%277%27%2F%3E%3Ccircle%20cx%3D%271090%27%20cy%3D%2783%27%20r%3D%277%27%2F%3E%3Ccircle%20cx%3D%271108%27%20cy%3D%2783%27%20r%3D%277%27%2F%3E%3C%2Fg%3E%3Crect%20x%3D%270%27%20y%3D%27168%27%20width%3D%271200%27%20height%3D%27168%27%20fill%3D%27%230b1e3f%27%2F%3E%3Crect%20x%3D%270%27%20y%3D%27178%27%20width%3D%271200%27%20height%3D%27142%27%20fill%3D%27url%28%23c%29%27%2F%3E%3Crect%20x%3D%270%27%20y%3D%27164%27%20width%3D%271200%27%20height%3D%278%27%20fill%3D%27%23ffd23f%27%2F%3E%3Crect%20x%3D%270%27%20y%3D%27322%27%20width%3D%271200%27%20height%3D%2718%27%20fill%3D%27%230e5c36%27%2F%3E%3Crect%20x%3D%27150%27%20y%3D%27300%27%20width%3D%27240%27%20height%3D%2722%27%20fill%3D%27%23ffd23f%27%20opacity%3D%27.85%27%2F%3E%3Crect%20x%3D%27810%27%20y%3D%27300%27%20width%3D%27240%27%20height%3D%2722%27%20fill%3D%27%23ffffff%27%20opacity%3D%27.85%27%2F%3E%3Cpolygon%20points%3D%270%2C700%20190%2C340%201010%2C340%201200%2C700%27%20fill%3D%27url%28%23p%29%27%2F%3E%3Cg%20fill%3D%27%23ffffff%27%20opacity%3D%27.07%27%3E%3Cpolygon%20points%3D%27190%2C340%20330%2C340%20250%2C700%200%2C700%27%2F%3E%3Cpolygon%20points%3D%27470%2C340%20610%2C340%20610%2C700%20430%2C700%27%2F%3E%3Cpolygon%20points%3D%27750%2C340%20890%2C340%20970%2C700%20790%2C700%27%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%27none%27%20stroke%3D%27%23ffffff%27%20stroke-opacity%3D%27.55%27%20stroke-width%3D%274%27%3E%3Cpolygon%20points%3D%2770%2C682%20225%2C362%20975%2C362%201130%2C682%27%2F%3E%3Cline%20x1%3D%27600%27%20y1%3D%27362%27%20x2%3D%27600%27%20y2%3D%27682%27%2F%3E%3Cellipse%20cx%3D%27600%27%20cy%3D%27520%27%20rx%3D%27150%27%20ry%3D%2752%27%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%27translate%281010%2C548%29%27%3E%3Cellipse%20cx%3D%270%27%20cy%3D%2786%27%20rx%3D%2786%27%20ry%3D%2716%27%20fill%3D%27%2304140b%27%20opacity%3D%27.45%27%2F%3E%3Ccircle%20r%3D%2778%27%20fill%3D%27%23ffffff%27%2F%3E%3Cpath%20d%3D%27M0-30%2029-9%2018%2025%20-18%2025%20-29-9Z%27%20fill%3D%27%23071633%27%2F%3E%3Cpath%20d%3D%27M0-78%2014-48%20-14-48Z%20M74-24%2040-6%2029-9%2046-34Z%20M46%2063%2018%2025%2034%208%2066%2030Z%20M-46%2063%20-66%2030%20-34%208%20-18%2025Z%20M-74-24%20-46-34%20-29-9%20-40-6Z%27%20fill%3D%27%2314532d%27%2F%3E%3Ccircle%20r%3D%2778%27%20fill%3D%27none%27%20stroke%3D%27%23ffd23f%27%20stroke-width%3D%275%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");position:fixed;inset:0;z-index:100100;background:linear-gradient(180deg,#071633,#04140b);color:#fff;direction:rtl;font-family:inherit}
 #ng7 canvas{display:block;width:100%;height:100%}
-#ng7 .cv7{position:absolute;inset:0;animation:fade7 .6s ease both}
+#ng7 .cv7{position:absolute;inset:0;animation:fade7 .25s ease both}
 #ng7 .vig7{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,#0000 45%,#0009 100%)}
-@keyframes fade7{from{opacity:0}to{opacity:1}}
+@keyframes fade7{from{opacity:.35}to{opacity:1}} /* v18: never fully invisible */
 #ng7 .fl7{position:absolute;inset:0;background:#fff;pointer-events:none;animation:fl7 .55s ease-out both}
 @keyframes fl7{0%{opacity:.9}100%{opacity:0}}
 #ng7 .ov7{position:absolute;inset:0;pointer-events:none}
@@ -49,9 +49,9 @@ function rounds(club,wage,sign){
    ]});
   R.push({who:'مدير النادي',say:'آخر حاجة قبل ما نمضي: مدة العقد. سنتين، ولا تلاتة، ولا نحط شرط جزائي يسمح لك تمشي في أي وقت؟',
    opts:[
-    {t:'سنتين وخلاص، أنا عايز أكون حر: '+money(1.16)+' في الأسبوع',k:'amb',wage:1.16,rel:0,xp:10,rep:1,drift:'press_good'},
-    {t:'تلاتة، أنا مبسوط إني هنا: '+money(1.06)+' في الأسبوع',k:'hum',wage:1.06,rel:2,xp:9,rep:0,drift:'praise'},
-    {t:'تلاتة بشرط جزائي، وخلّوا الباب مفتوح: '+money(1.13)+' في الأسبوع',k:'lead',wage:1.13,rel:1,xp:12,rep:1,drift:'praise'}
+    {t:'سنتين وخلاص، أنا عايز أكون حر: '+money(1.16)+' في الأسبوع',k:'amb',wage:1.16,years:2,rel:0,xp:10,rep:1,drift:'press_good'},
+    {t:'تلاتة، أنا مبسوط إني هنا: '+money(1.06)+' في الأسبوع',k:'hum',wage:1.06,years:3,rel:2,xp:9,rep:0,drift:'praise'},
+    {t:'تلاتة بشرط جزائي، وخلّوا الباب مفتوح: '+money(1.13)+' في الأسبوع',k:'lead',wage:1.13,years:3,release:true,rel:1,xp:12,rep:1,drift:'praise'}
    ]});
   return R;
  }
@@ -69,9 +69,9 @@ function rounds(club,wage,sign){
   ]});
  R.push({who:'مدير النادي',say:'آخر حاجة: مدة العقد. سنتين، ولا تلاتة، ولا نحط شرط جزائي يسمح لك تمشي في أي وقت؟',
   opts:[
-   {t:'سنتين وخلاص، أنا عايز أكون حر: '+money(1.18)+' في الأسبوع',k:'amb',wage:1.18,rel:0,xp:10,rep:1,drift:'press_good'},
-   {t:'تلاتة، أنا مبسوط هنا: '+money(1.08)+' في الأسبوع',k:'hum',wage:1.08,rel:2,xp:9,rep:0,drift:'praise'},
-   {t:'تلاتة بشرط جزائي، وخلّوا الباب مفتوح: '+money(1.15)+' في الأسبوع',k:'lead',wage:1.15,rel:1,xp:12,rep:1,drift:'praise'}
+   {t:'سنتين وخلاص، أنا عايز أكون حر: '+money(1.18)+' في الأسبوع',k:'amb',wage:1.18,years:2,rel:0,xp:10,rep:1,drift:'press_good'},
+   {t:'تلاتة، أنا مبسوط هنا: '+money(1.08)+' في الأسبوع',k:'hum',wage:1.08,years:3,rel:2,xp:9,rep:0,drift:'praise'},
+   {t:'تلاتة بشرط جزائي، وخلّوا الباب مفتوح: '+money(1.15)+' في الأسبوع',k:'lead',wage:1.15,years:3,release:true,rel:1,xp:12,rep:1,drift:'praise'}
   ]});
  return R;
 }
@@ -109,7 +109,7 @@ function start(opts){
   root.remove()};
  let sigTex=null,sigSrc=null,sigProg=0,sigOn=false,sigCache=null;
  try{const _sk=root.querySelector('#sk7ld');if(_sk)_sk.onclick=()=>{const d=root.querySelector('.ld7');if(d)d.remove()}}catch(e){} /* v15: إخفاء الشريط لا يغلق التفاوض */
- const total={wage:1,rel:0,xp:0,rep:0};
+ const total={wage:1,wageAmt:baseWage,years:null,release:false,rel:0,xp:0,rep:0};
  /* v14-career: الأصول 12MB+ وكانت الصفحة تتجمد دقايق قبل أي حوار. الحوار
     يظهر فورًا، والـ3D ييجي وراه لو وصل؛ التأخير/الفشل = وضع خفيف مش إغلاق. */
  /* v15: الجذر — الحوار كان يظهر فورًا لكن تحميل/فك ضغط الغرفة+البدلة
@@ -399,7 +399,13 @@ function start(opts){
   root.querySelectorAll('.o7').forEach(b=>b.onclick=()=>{
    if(_answered)return;_answered=true;
    const o=r.opts[+b.dataset.i];
-   total.wage*=o.wage;total.rel+=o.rel;total.xp+=o.xp;total.rep+=o.rep;
+   /* v18: نص كل اختيار يعرض رقمًا مطلقًا (base×المعامل، مثل 236) لكن
+      total.wage كان يضرب معاملات الجولات الثلاث في بعضها، فيوقّع
+      200×1.28×1.22×1.18=369 بعد اختيار 236. الرقم المعروض هو الرقم
+      المتفق عليه: آخر اختيار يحدد الراتب والمدة، لا حاصل الضرب. */
+   total.wage=o.wage;total.wageAmt=Math.round(baseWage*o.wage);
+   if(o.years){total.years=o.years;total.release=!!o.release}
+   total.rel+=o.rel;total.xp+=o.xp;total.rep+=o.rep;
    try{if(window.PERS)PERS.drift(o.drift)}catch(e){}
    idx++;shot++;shotT=0;
    if(idx<R.length)ui();else sign();
@@ -450,13 +456,19 @@ window.__ngSignBeat=()=>{try{idx=R.length;sign();return 'ok'}catch(e){window.__s
  let _signed=false;
  function sign(){
   if(_signed)return;_signed=true;finished=true; /* v10: double-tap multiplied wage twice */
+  const wageNow=total.wageAmt; /* v18: نفس الرقم المعروض في الاختيار الأخير */
+  const applyTerms=()=>{ /* المدة/الشرط المختاران يتحفظان كما اختيرا */
+   if(!total.years||typeof S==='undefined'||!S)return;
+   S.contract=total.years;
+   S.contractTerms=Object.assign({},S.contractTerms,{years:total.years,
+    releaseClause:total.release?Math.round(wageNow*52*total.years*1.2):0,
+    signedYear:S.year||2026});};
   if(SIGN){
-   const wageNow=Math.round(baseWage*total.wage);
    signCam={p:[0.86,1.74,0.70],l:[-0.02,0.775,0.27],fov:29};
    startSig();
    root.querySelector('.ov7').innerHTML='<div class="bar7"><div>التوقيع — '+esc(club)+'</div></div>'+
     '<div class="end7" id="end7" style="background:linear-gradient(#0000,#000c 62%);opacity:0;transition:opacity .55s ease"><b>تم الاتفاق</b>'+
-    '<div style="font-size:14px">'+esc(opts.name||'')+' • '+esc(club)+' • '+((typeof fmtMoney==='function')?fmtMoney(wageNow):'$'+wageNow.toLocaleString('en-US'))+' في الأسبوع</div>'+
+    '<div style="font-size:14px">'+esc(opts.name||'')+' • '+esc(club)+' • '+((typeof fmtMoney==='function')?fmtMoney(wageNow):'$'+wageNow.toLocaleString('en-US'))+' في الأسبوع'+(total.years?' • '+total.years+' مواسم':'')+'</div>'+
     '<svg class="sg7w" viewBox="0 0 300 80"><path d="M10 55 C 40 8, 62 82, 92 36 S 132 16, 152 56 S 192 76, 216 30 S 262 36, 292 16" stroke="#0b2a8a" stroke-width="3" fill="none" stroke-dasharray="600" stroke-dashoffset="600" style="animation:dr7 1.3s .3s forwards"/></svg>'+
     '<div style="font-size:13px;color:#9fe0b4">XP +'+total.xp+' • علاقة الإدارة '+(total.rel>=0?'+':'')+total.rel+' • سمعة +'+total.rep+'</div>'+
     '<button class="o7" id="ok7" style="margin-top:10px">ابدأ مسيرتي ▶</button></div>';
@@ -464,15 +476,15 @@ window.__ngSignBeat=()=>{try{idx=R.length;sign();return 'ok'}catch(e){window.__s
    root.querySelector('#ok7').onclick=()=>{closeScene();try{opts.done&&opts.done(wageNow)}catch(e){}
     /* v10: xp/rep/rel were displayed but never applied in sign mode; done()
        creates S synchronously, so apply on top of the fresh career */
-    try{if(typeof S!=='undefined'&&S){const _n=(v,d)=>{v=+v;return Number.isFinite(v)?v:d};S.xp=_n(S.xp,0)+total.xp;S.fame=Math.max(0,_n(S.fame,0)+total.rep);
+    try{if(typeof S!=='undefined'&&S){const _n=(v,d)=>{v=+v;return Number.isFinite(v)?v:d};S.wage=wageNow;applyTerms();S.xp=_n(S.xp,0)+total.xp;S.fame=Math.max(0,_n(S.fame,0)+total.rep);
      S.board=Math.max(0,Math.min(100,_n(S.board,50)+total.rel));if(typeof save==='function')save()}}catch(e){}};
    return;
   }
   root.querySelector('.ov7').innerHTML='<div class="fl7"></div><div class="bar7"><div>التوقيع — '+esc(club)+'</div></div>'+
-   '<div class="end7"><b>تم التوقيع</b><div>الراتب الجديد: '+((typeof fmtMoney==='function')?fmtMoney(Math.round(baseWage*total.wage)):'$'+Math.round(baseWage*total.wage).toLocaleString('en-US'))+' في الأسبوع</div>'+
+   '<div class="end7"><b>تم التوقيع</b><div>الراتب الجديد: '+((typeof fmtMoney==='function')?fmtMoney(wageNow):'$'+wageNow.toLocaleString('en-US'))+' في الأسبوع'+(total.years?' • '+total.years+' مواسم':'')+'</div>'+
    '<div style="font-size:13px;color:#9fe0b4">XP +'+total.xp+' • علاقة الإدارة '+(total.rel>=0?'+':'')+total.rel+' • سمعة +'+total.rep+'</div>'+
    '<button class="o7" id="ok7" style="margin-top:10px">تمام</button></div>';
-  try{const _n=(v,d)=>{v=+v;return Number.isFinite(v)?v:d};S.wage=Math.round(baseWage*total.wage);S.xp=_n(S.xp,0)+total.xp;S.fame=Math.max(0,_n(S.fame,0)+total.rep);S.board=Math.max(0,Math.min(100,_n(S.board,50)+total.rel));S.__negoSeason=S.season;if(typeof save==='function')save()}catch(e){}
+  try{const _n=(v,d)=>{v=+v;return Number.isFinite(v)?v:d};S.wage=wageNow;applyTerms();S.xp=_n(S.xp,0)+total.xp;S.fame=Math.max(0,_n(S.fame,0)+total.rep);S.board=Math.max(0,Math.min(100,_n(S.board,50)+total.rel));S.__negoSeason=S.season;if(typeof save==='function')save()}catch(e){}
   root.querySelector('#ok7').onclick=()=>{closeScene();try{if(S.tab==='hub')render()}catch(e){}};
  }
 }

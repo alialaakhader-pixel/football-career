@@ -177,7 +177,7 @@ function phoneApp(k){
  else if(k==='coach'){body=`<div class="pn nb"><h4>المدرب الخاص</h4><div style="text-align:center">المستوى ${S.coach}/3 — يضاعف تطور التدريب</div><button class="ch on" id="b1" style="display:block;margin:10px auto" ${S.coach>=3||S.money<3000*(S.coach+1)?'disabled':''}>ترقية — ${fmtMoney(3000*(S.coach+1))}</button></div>`}
  else if(k==='agent'){body=`<div class="pn nb"><h4>وكيل الأعمال</h4><div style="text-align:center">المستوى ${S.agent}/3 — عروض وراتب أفضل</div><button class="ch on" id="b2" style="display:block;margin:10px auto" ${S.agent>=3||S.money<4000*(S.agent+1)?'disabled':''}>ترقية — ${fmtMoney(4000*(S.agent+1))}</button></div>`}
  else if(k==='shop'){body=`<div class="pn nb"><h4>أخصائي تغذية وتعافي</h4><div style="text-align:center">يعيد 40 طاقة ويشفي الإصابة</div><button class="ch on" id="b3" style="display:block;margin:10px auto" ${S.money<1500?'disabled':''}>شراء — ${fmtMoney(1500)}</button></div>`}
- app.innerHTML=`<div style="max-width:700px;margin:0 auto">${back}${body}</div>`;
+ app.innerHTML=`<div class="phoneWrap" style="max-width:700px;margin:0 auto">${back}${body}</div>`;
  $('#bk').onclick=()=>rPhone();
  const buy=(id,cost,fn)=>$(id)&&($(id).onclick=()=>{if(S.money<cost)return;S.money-=cost;fn();save();toast('تم ✔');phoneApp(k)});
  buy('#b1',3000*(S.coach+1),()=>S.coach++);buy('#b2',4000*(S.agent+1),()=>S.agent++);buy('#b3',1500,()=>{S.energy=cl(S.energy+40,0,100);S.injury=0});

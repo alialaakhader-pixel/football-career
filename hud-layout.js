@@ -126,23 +126,34 @@ function css() {
     '#mo #mq{z-index:30!important;pointer-events:auto!important}',
     '#mo #bcBug,#mo #bcStrip,#mo #bcTicker,#mo #bcPulse{pointer-events:none!important}',
     '#ld3{pointer-events:none!important}#ld3 button{pointer-events:auto!important}',
-    /* v17 moments: the 360x600 canvas used to sit as a narrow strip with
-       a side message column eating the landscape frame. It now fills the
-       full height at its true 3:5 aspect (no distortion), HUD/message
-       overlay it, exit stays clear of the score. */
+    /* v18 moments: the logical pitch is portrait (360x600), so at true
+       aspect it can only ever be 60dvh wide. v17 centred that strip and
+       left the rest of a landscape screen empty (portrait moment in the
+       middle of a wide frame); stretching it (index v15 grid) distorted
+       players 2x. Root fix: compose the landscape frame around the true-
+       aspect pitch — score panel one side, message panel the other,
+       stadium backdrop filling the rest. Portrait keeps the overlay. */
     '#ov.show{box-sizing:border-box;padding:0;display:block}',
     '#ov #cv{display:block;margin:0 auto;height:100dvh;width:min(60dvh,100vw);max-width:100vw;max-height:100dvh;aspect-ratio:360/600;border:0;border-radius:0}',
     '#ov #hud{position:absolute;top:0;left:0;right:0;z-index:5;max-width:100%;flex-wrap:wrap;justify-content:center;text-align:center;background:linear-gradient(180deg,#04140bd9,transparent);padding:10px 110px 18px;box-sizing:border-box;pointer-events:none}',
     '#ov #msg{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:5;max-width:min(92vw,560px);text-align:center;background:#04140bd9;border:1px solid #ffffff33;border-radius:14px;padding:10px 16px;pointer-events:none}',
     '#ov #ovExit{z-index:6;min-height:44px}',
     '@media (orientation:portrait){#ov #hud{padding-inline-end:92px}#ov #cv{width:100vw;height:166.6vw;max-height:100dvh}}',
+    '@media (orientation:landscape) and (min-width:600px){' +
+      '#ov.show{display:grid;grid-template-areas:"hud cv msg";grid-template-columns:minmax(170px,1fr) auto minmax(170px,1fr);grid-template-rows:100dvh;align-items:center;column-gap:14px;padding:0 14px;background:radial-gradient(ellipse at 50% -10%,#2a6bff40,transparent 55%),repeating-linear-gradient(90deg,#0d2b18 0 90px,#0a2414 90px 180px)}' +
+      '#ov #cv{grid-area:cv;height:100dvh;width:60dvh;max-width:60dvh;box-shadow:0 0 0 2px #ffffff33,0 18px 50px #000a}' +
+      '#ov #hud{grid-area:hud;position:static;width:auto;max-width:none;flex-direction:column;gap:8px;padding:18px 14px;background:#04140bd9;border:1px solid #ffffff33;border-radius:16px;font-size:19px;line-height:1.5}' +
+      '#ov #msg{grid-area:msg;position:static;transform:none;width:auto;max-width:none;min-height:76px;display:flex;align-items:center;justify-content:center;font-size:20px;line-height:1.7;padding:18px 16px}' +
+      '#ov #msg:empty{visibility:hidden}' +
+    '}',
+    '@media (orientation:landscape) and (max-height:540px){#ov #hud{font-size:15px;padding:12px 10px}#ov #msg{font-size:16px;min-height:56px;padding:12px 10px}}',
     /* v17 control governance: utility buttons live in the pause menu,
        not scattered over the pitch; bTackle duplicates the shoot
        button defence face and never shows. */
     '#mo #mqq,#mo #mqc,#mo #gearM,#mo #fplusShot,#mo #fplusWeatherBtn,#mo #bCfg,#mo #bTackle{display:none!important}',
     '#mo #bPause{z-index:30!important;pointer-events:auto!important;background:#071633cc!important;color:#fff!important;border:1px solid #2a3a70!important;border-radius:8px!important;font-size:13px!important;font-weight:900;padding:6px 8px!important;min-height:0!important;white-space:nowrap}',
     '#pauseOv{position:fixed;inset:0;z-index:100060;background:rgba(3,8,16,.82);display:none;align-items:center;justify-content:center;direction:rtl;font-family:inherit}',
-    '#pauseOv.on{display:flex}',
+    '#pauseOv.on{display:flex!important}', /* v18: body.matchOn rule hid the pause menu */
     '#pauseOv .pcard{width:min(92vw,380px);background:linear-gradient(160deg,#10243a,#0a1422);border:1px solid #2c5a86;border-radius:18px;padding:18px;color:#fff;text-align:center}',
     '#pauseOv button{display:block;width:100%;margin:8px 0;padding:13px;border-radius:12px;border:1px solid #3b6c9a;background:#13314d;color:#fff;font-weight:800;font-family:inherit;font-size:15px}',
     '#pauseOv button.primary{border:0;background:#c6ff3d;color:#102000;font-weight:900}'
@@ -158,8 +169,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = api;
    both through MatchCore's tested helpers. */
 try {
   if (typeof window !== 'undefined' && window.BCAST && window.BCAST.logic && g.MatchCore) {
-    window.BCAST.logic.possession = function (poss) { return g.MatchCore.possessionPct(poss); };
-    window.BCAST.logic.minute = function (M) {
+    if (g.MatchCore.possessionPct) window.BCAST.logic.possession = function (poss) { return g.MatchCore.possessionPct(poss); };
+    if (g.MatchCore.matchMinute) window.BCAST.logic.minute = function (M) {
       return M ? g.MatchCore.matchMinute(M.t || 0, M.dur) : 0;
     };
   }
@@ -177,7 +188,12 @@ if (typeof document !== 'undefined' && document.head) {
    and duplicate/empty button suppression. Pure decisions live in
    controls-v11 (CTL11.contextFor/faceFor/buttonsToHide/createPause). */
 if (typeof document !== 'undefined') {
-  var pauseState = (g.CTL11 && CTL11.createPause) ? CTL11.createPause() : null;
+  var pauseState = (g.CTL11 && CTL11.createPause) ? CTL11.createPause()
+    : (function () { var manual = false, auto = false; return {
+        toggle: function () { manual = !manual; return this.paused; },
+        setAuto: function (v) { auto = !!v; return this.paused; },
+        resume: function () { manual = false; auto = false; return this.paused; },
+        get paused() { return manual || auto; }, get manual() { return manual; } }; })(); /* v18: pause never depends on a newer controls file */
   var lastCtx = null;
   var ATK_COL = { bShoot:'#ff6a3d', bPass:'#2fbf71', bThrough:'#35b6ff', bSk1:'#9b5cff', bSk2:'#45b8ff', bRun:'#e6f060', bPow:'#ff3d3d', bCur:'#3dd9ff' };
   function matchShown() {
@@ -196,7 +212,7 @@ if (typeof document !== 'undefined') {
     if (pauseState) pauseState.resume();
     applyPause();
     var el = document.getElementById(id);
-    if (el) el.click();
+    if (el) { el.click(); if (id === 'mq' && el.dataset && el.dataset.arm) el.click(); } /* v18: إنهاء من القائمة ينهي فعلًا، مش يسلّح بس */
   }
   function ensurePauseUI() {
     var mo = document.getElementById('mo');
@@ -227,15 +243,21 @@ if (typeof document !== 'undefined') {
           else proxy(id);
         };
       });
-      document.body.appendChild(ov);
+      (document.getElementById('mo') || document.body).appendChild(ov); /* v18: inside the match frame */
     }
   }
+  var lastMatch = null;
   function govern() {
     ensurePauseUI();
     if (!matchShown()) {
+      lastMatch = null;
       if (pauseState && pauseState.paused) { pauseState.resume(); applyPause(); }
       return;
     }
+    try { var curM = (typeof LM !== 'undefined') ? LM : null;
+      if (curM && curM !== lastMatch) { lastMatch = curM; if (pauseState.paused) { pauseState.resume(); } window.__pause = false; applyPause(); }
+    } catch (e) {}
+    if (pauseState.paused !== !!window.__pause) applyPause();
     /* duplicate ids: keep the first, hide the rest */
     var seen = {};
     document.querySelectorAll('#mo [id]').forEach(function (el) {
@@ -245,16 +267,17 @@ if (typeof document !== 'undefined') {
     /* team-possession context faces */
     try {
       var M = (typeof LM !== 'undefined') ? LM : null;
-      if (M && M.ball && g.CTL11) {
+      if (M && M.ball) {
         var ownTeam = M.ball.own ? M.ball.own.t : null;
-        var ctx = CTL11.contextFor(ownTeam, lastCtx, M.ball.y, 1000);
+        var ctx = (g.CTL11 && CTL11.contextFor) ? CTL11.contextFor(ownTeam, lastCtx, M.ball.y, 1000)
+          : (ownTeam === 0 ? 'atk' : ownTeam === 1 ? 'def' : (lastCtx || 'atk'));
         lastCtx = ctx;
         if (ctx === 'atk') {
           Object.keys(ATK_COL).forEach(function (id) {
             var b = document.getElementById(id);
             if (!b || b.dataset.ctx !== 'def') return;
             var lbl = b.querySelector('.ctxlbl');
-            var face = CTL11.faceFor(id, 'atk');
+            var face = (g.CTL11 && CTL11.faceFor) ? CTL11.faceFor(id, 'atk') : null;
             if (lbl && face && lbl.textContent !== face) lbl.textContent = face;
             if (face) b.setAttribute('aria-label', face);
             b.style.background = 'radial-gradient(circle at 35% 28%,#ffffff66,' + ATK_COL[id] + 'd9 52%,' + ATK_COL[id] + 'a6)';
@@ -265,7 +288,7 @@ if (typeof document !== 'undefined') {
     } catch (e) {}
     /* empty / duplicate action buttons */
     try {
-      if (g.CTL11) {
+      if (g.CTL11 && CTL11.buttonsToHide) {
         var list = [];
         document.querySelectorAll('#mo .gb').forEach(function (b) {
           if (!b.id || b.classList.contains('pwbtn')) return;

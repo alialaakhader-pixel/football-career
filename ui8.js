@@ -389,9 +389,9 @@ function summary(){
 const goSheet=e=>{
  const t=e.target;const g=t&&t.closest?t.closest('#go'):null;
  if(!g||sumOK)return;
- if(document.getElementById('cp8sum'))return;
  if(e.cancelable)e.preventDefault();
- e.stopPropagation();
+ e.stopPropagation(); /* v18 visual check: pointerup opens summary, the following click must not fall through to #go.onclick and start negotiation over it (double negotiate/story) */
+ if(document.getElementById('cp8sum'))return;
  summary();
 };
 document.addEventListener('click',goSheet,true);

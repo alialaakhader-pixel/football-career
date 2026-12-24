@@ -86,7 +86,7 @@ function qAnim(c,p,sp,dt){const A=c.A;let w={Idle:0,Walk:0,Jog:0,Run:0,Sprint:0,
     a one-shot from frame 0 (RecieveHit used to loop from a random time
     for only .35s, so the fall never read). */
  const has={};for(const k in A)has[k]=!!A[k];
- const fall=window.MatchCore?MatchCore.fallClipFor(p,has)
+ const fall=(window.MatchCore&&MatchCore.fallClipFor)?MatchCore.fallClipFor(p,has)
    :(p.hit>0&&A.RecieveHit?'RecieveHit':(p.lunge>0&&p.slide&&A.Roll?'Roll':null));
  if(fall&&fall!==c._fallClip){const a=A[fall];const want=fall==='RecieveHit'?.85:Math.max(.4,p.lunge||p.gkDiveT||.5);
   a.reset();a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;
@@ -102,14 +102,15 @@ function qAnim(c,p,sp,dt){const A=c.A;let w={Idle:0,Walk:0,Jog:0,Run:0,Sprint:0,
   else if(A.Sprint){w.Sprint=band(78,92);w.Run=1-w.Sprint}
   else w.Run=1;
   if(!A.Jog){w.Walk+=w.Jog;w.Jog=0}if(!A.Run){w.Jog+=w.Run;w.Run=0}}
- for(const k in w){const a=A[k];if(!a)continue;const cur=a.getEffectiveWeight();a.setEffectiveWeight(cur+(w[k]-cur)*Math.min(1,dt*9))}
+ for(const k in w){const a=A[k];if(!a)continue;const cur=a.getEffectiveWeight();a.setEffectiveWeight(cur+(w[k]-cur)*Math.min(1,(dt||1/60)*9))}
+ {let tot=0,first=null;for(const k in A){if(A[k]){tot+=A[k].getEffectiveWeight();if(!first)first=A[k]}}if(tot<.01&&first){first.setEffectiveWeight(1);first.play&&first.play()}} /* v18: no T-pose */
  /* Gait clips are real Mixamo locomotion (walk 8da20730, jog 93bbfe34, run mocaprun01):
     chest up-vector stays within ~17deg of vertical for the whole clip. The old q*
     clips were all one tripping/falling take and must never be used for locomotion. */
  A.Idle&&(A.Idle.timeScale=.32);A.Defeat&&(A.Defeat.timeScale=.22);A.Walk&&(A.Walk.timeScale=cl2(sp/15,.8,1.55));A.Jog&&(A.Jog.timeScale=cl2(sp/31,.85,1.5));
  A.Run&&(A.Run.timeScale=cl2(sp/62,.8,1.35));A.Sprint&&(A.Sprint.timeScale=cl2(sp/62,.9,1.45));
  if(A.Roll)A.Roll.timeScale=1.45;
- c.mixer.update(dt);if(c.fbones&&c.fbones.length){c.g.updateMatrixWorld(true);let by=1e9;const v=QV;c.fbones.forEach(b=>{b.getWorldPosition(v);c.g.worldToLocal(v);if(v.y<by)by=v.y});const sole=by+G.rpK*c.sc;if(isFinite(sole)){const lo=(c.A&&((c.A.Roll&&c.A.Roll.getEffectiveWeight()>.5)||(c.A.RecieveHit&&c.A.RecieveHit.getEffectiveWeight()>.5)||(c.A.GkDiveL&&c.A.GkDiveL.getEffectiveWeight()>.5)||(c.A.GkDiveR&&c.A.GkDiveR.getEffectiveWeight()>.5)))?-.95:-.3;const ty=cl2(c.o.position.y-sole,(c.baseY||0)+lo,(c.baseY||0)+.3);c.o.position.y+=(ty-c.o.position.y)*Math.min(1,dt*14)}}}
+ c.mixer.update(dt||1/60);if(c.fbones&&c.fbones.length){c.g.updateMatrixWorld(true);let by=1e9;const v=QV;c.fbones.forEach(b=>{b.getWorldPosition(v);c.g.worldToLocal(v);if(v.y<by)by=v.y});const sole=by+G.rpK*c.sc;if(isFinite(sole)){const lo=(c.A&&((c.A.Roll&&c.A.Roll.getEffectiveWeight()>.5)||(c.A.RecieveHit&&c.A.RecieveHit.getEffectiveWeight()>.5)||(c.A.GkDiveL&&c.A.GkDiveL.getEffectiveWeight()>.5)||(c.A.GkDiveR&&c.A.GkDiveR.getEffectiveWeight()>.5)))?-.95:-.3;const ty=cl2(c.o.position.y-sole,(c.baseY||0)+lo,(c.baseY||0)+.3);c.o.position.y+=(ty-c.o.position.y)*Math.min(1,dt*14)}}}
 
 /* ROOT FIX (black match): this file was reverted over the v13 live site, but
    assets/p/clips.json on live is the v10+ set (33 gf_/ua_/av_ clips) — the old
@@ -651,7 +652,7 @@ function buildStadium(){
  [[-9],[L+9]].forEach(([x])=>{const b=new THREE.Mesh(new THREE.BoxGeometry(.2,.8,Wd+30),ledM);b.position.set(x,6.2,Wd/2);scene.add(b)});
  const scC=document.createElement('canvas');scC.width=256;scC.height=96;const sx=scC.getContext('2d');sx.fillStyle='#0a1630';sx.fillRect(0,0,256,96);sx.fillStyle='#c6ff3d';sx.font='bold 34px sans-serif';sx.textAlign='center';sx.fillText('LEGEND CUP',128,44);sx.fillStyle='#19e3ff';sx.font='bold 22px sans-serif';sx.fillText('كأس الأساطير',128,78);
  const scT=new THREE.CanvasTexture(scC);scT.colorSpace=THREE.SRGBColorSpace;
- (window.MatchCore?MatchCore.screenPlacement(L,Wd):[{x:L/2,y:20,z:-16,w:12,h:4.6,ry:0},{x:L/2,y:20,z:Wd+16,w:12,h:4.6,ry:Math.PI}]).forEach(pl2=>{const s=new THREE.Mesh(new THREE.PlaneGeometry(pl2.w,pl2.h),new THREE.MeshBasicMaterial({map:scT}));s.position.set(pl2.x,pl2.y,pl2.z);s.rotation.y=pl2.ry;scene.add(s)});
+ ((window.MatchCore&&MatchCore.screenPlacement)?MatchCore.screenPlacement(L,Wd):[{x:L/2,y:20,z:-16,w:12,h:4.6,ry:0},{x:L/2,y:20,z:Wd+16,w:12,h:4.6,ry:Math.PI}]).forEach(pl2=>{const s=new THREE.Mesh(new THREE.PlaneGeometry(pl2.w,pl2.h),new THREE.MeshBasicMaterial({map:scT}));s.position.set(pl2.x,pl2.y,pl2.z);s.rotation.y=pl2.ry;scene.add(s)});
  { const n=90,pos=new Float32Array(n*3);const cp=[];for(let i=0;i<n;i++){const side=i%4,t=Math.random(),h=2+Math.random()*16,off=7+h*.55;let x,z;if(side===0){x=-off;z=t*Wd}else if(side===1){x=L+off;z=t*Wd}else if(side===2){z=-off;x=t*L}else{z=Wd+off;x=t*L}pos.set([x,h,z],i*3)}
   const gm=new THREE.BufferGeometry();gm.setAttribute('position',new THREE.BufferAttribute(pos,3));G.flashM=new THREE.PointsMaterial({color:0xffffff,size:1.6,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});G.flashP=new THREE.Points(gm,G.flashM);G.flashP.frustumCulled=false;scene.add(G.flashP);G.flashPos=pos}
  // floodlight towers
@@ -806,7 +807,7 @@ function buildRingStadium(L,Wd){
     flew straight through it. Placement is MatchCore.screenPlacement,
     shared with the fallback stadium and the camera clamp below. */
  const jum=new THREE.Group();
- (window.MatchCore?MatchCore.screenPlacement(L,Wd):[{x:L/2,y:20,z:-16,w:12,h:4.6,ry:0},{x:L/2,y:20,z:Wd+16,w:12,h:4.6,ry:Math.PI}])
+ ((window.MatchCore&&MatchCore.screenPlacement)?MatchCore.screenPlacement(L,Wd):[{x:L/2,y:20,z:-16,w:12,h:4.6,ry:0},{x:L/2,y:20,z:Wd+16,w:12,h:4.6,ry:Math.PI}])
  .forEach(pl2=>{
   const back=new THREE.Mesh(new THREE.BoxGeometry(pl2.w+.5,pl2.h+.5,.5),darkM);
   back.position.set(pl2.x-L/2,pl2.y,pl2.z-Wd/2);back.rotation.y=pl2.ry;jum.add(back);
@@ -949,7 +950,7 @@ G.init=async function(cb){
   const outM=new THREE.MeshStandardMaterial({color:0x1d4a2a,roughness:1});if(gd){const gt=gd.clone();gt.wrapS=gt.wrapT=THREE.RepeatWrapping;gt.repeat.set(56,56);gt.needsUpdate=true;outM.map=gt;outM.color.set(0x39543c)}const out=new THREE.Mesh(new THREE.PlaneGeometry(600,600),outM);out.rotation.x=-Math.PI/2;out.position.set(PW*SC/2,-.06,PH*SC/2);scene.add(out);
   if(!(await buildReal()))buildStadium();
   scene.add(goalMesh(0,-1));scene.add(goalMesh(PH*SC,1));G.realGoal=true;
-  ballM=new THREE.Mesh(new THREE.SphereGeometry(.155*FIELD_UNITS_PER_METER*(window.MatchCore?MatchCore.ballVisual().radiusMul:1.65),24,18),new THREE.MeshStandardMaterial({map:ballTex(),roughness:.45,metalness:.02}));scene.add(ballM);new THREE.TextureLoader().load('assets/ball_alrihla.jpg',t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;ballM.material.map=t;ballM.material.needsUpdate=true},undefined,()=>{});G.trail=[];G.th=[];for(let i=0;i<20;i++){const m=new THREE.Mesh(new THREE.SphereGeometry((.26-i*.008)*FIELD_UNITS_PER_METER,8,6),new THREE.MeshBasicMaterial({color:0xeaffff,transparent:true,opacity:.9-i*.03,depthWrite:false,blending:THREE.AdditiveBlending}));m.visible=false;scene.add(m);G.trail.push(m)}
+  ballM=new THREE.Mesh(new THREE.SphereGeometry(.155*FIELD_UNITS_PER_METER*((window.MatchCore&&MatchCore.ballVisual)?MatchCore.ballVisual().radiusMul:1.65),24,18),new THREE.MeshStandardMaterial({map:ballTex(),roughness:.45,metalness:.02}));scene.add(ballM);new THREE.TextureLoader().load('assets/ball_alrihla.jpg',t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;ballM.material.map=t;ballM.material.needsUpdate=true},undefined,()=>{});G.trail=[];G.th=[];for(let i=0;i<20;i++){const m=new THREE.Mesh(new THREE.SphereGeometry((.26-i*.008)*FIELD_UNITS_PER_METER,8,6),new THREE.MeshBasicMaterial({color:0xeaffff,transparent:true,opacity:.9-i*.03,depthWrite:false,blending:THREE.AdditiveBlending}));m.visible=false;scene.add(m);G.trail.push(m)}
   G._ball=ballM;ballM.castShadow=true;ballShadow=blobShadow(.30*FIELD_UNITS_PER_METER,.62);ballShadow.position.y=.04;scene.add(ballShadow);{const br=new THREE.Mesh(new THREE.RingGeometry(.62,.85,36),new THREE.MeshBasicMaterial({color:0xffe84a,transparent:true,opacity:.9,depthWrite:false,side:THREE.DoubleSide}));br.rotation.x=-Math.PI/2;br.position.y=.06;br.renderOrder=3;scene.add(br);G._ballRing=br}
   markerM=new THREE.Mesh(new THREE.ConeGeometry(.34,.8,4),new THREE.MeshBasicMaterial({color:0xffe84a}));markerM.rotation.x=Math.PI;scene.add(markerM);
   {const rg=new THREE.Mesh(new THREE.RingGeometry(1.5,1.95,40),new THREE.MeshBasicMaterial({color:0xffe84a,transparent:true,opacity:.95,depthWrite:false,side:THREE.DoubleSide}));rg.rotation.x=-Math.PI/2;rg.renderOrder=3;scene.add(rg);G._ctrlRing=rg;}
@@ -977,10 +978,10 @@ G.setup=function(M){
  const av=window.AVATAR&&window.AVATAR.on?window.AVATAR:null;
  const ai=M.cfg.career?M.cfg.userSlot:(M.cfg.formH?M.cfg.formH.findIndex(f=>f[0]==='FW'):-1);
  const SQ=[2,3,4,5,6,8,10,7,9,11,12,14,15,16,17,18,19,20,21,22,23];const tc=[0,0];
- const kitInfoOf=(name,kit,kit2,pat,shorts)=>window.MatchCore&&name&&MatchCore.kitInfoFor(name,kit).known?MatchCore.kitInfoFor(name,kit):{pri:kit,sec:kit2||'#ffffff',pat:pat||0,shorts:shorts||'#16203a'};
+ const kitInfoOf=(name,kit,kit2,pat,shorts)=>(window.MatchCore&&MatchCore.kitInfoFor&&name&&MatchCore.kitInfoFor(name,kit).known)?MatchCore.kitInfoFor(name,kit):{pri:kit,sec:kit2||'#ffffff',pat:pat||0,shorts:shorts||'#16203a'};
  const teamKit=[kitInfoOf(M.cfg.homeName,M.cfg.homeKit,M.cfg.homeKit2,M.cfg.homePat,M.cfg.homeShorts),
                 kitInfoOf(M.cfg.awayName,M.cfg.awayKit,M.cfg.awayKit2,M.cfg.awayPat,M.cfg.awayShorts)];
- M.P.forEach((p,i)=>{const ti=window.MatchCore?MatchCore.teamIndex(p.t):(p.t===1?1:0);const hex=p.gk?(ti?'#ffe600':'#20242c'):teamKit[ti].pri;const mine=av&&i===ai&&p.t===0;const sq=p.gk?1:SQ[Math.min(tc[ti]++,SQ.length-1)]||9;const c=makeChar(normHex(hex),mine?av:null,mine&&av.num?av.num:sq,p.gk?{pri:hex,sec:ti?'#141414':'#c6ff3d',pat:6,shorts:'#141414'}:teamKit[ti]);if(mine&&(av.name||av.num)){c.g.add(labelSprite(av.name,av.num))}scene.add(c.g);pl.push(c)});
+ M.P.forEach((p,i)=>{const ti=(window.MatchCore&&MatchCore.teamIndex)?MatchCore.teamIndex(p.t):(p.t===1?1:0);const hex=p.gk?(ti?'#ffe600':'#20242c'):teamKit[ti].pri;const mine=av&&i===ai&&p.t===0;const sq=p.gk?1:SQ[Math.min(tc[ti]++,SQ.length-1)]||9;let c;try{c=makeChar(normHex(hex),mine?av:null,mine&&av.num?av.num:sq,p.gk?{pri:hex,sec:ti?'#141414':'#c6ff3d',pat:6,shorts:'#141414'}:teamKit[ti])}catch(e){console.warn('makeChar',e);c={g:new THREE.Group(),mixer:null,A:{},q:true,ang:0,run:null,walk:null,la:null,ra:null}}if(mine&&(av.name||av.num)){try{c.g.add(labelSprite(av.name,av.num))}catch(e){}}scene.add(c.g);pl.push(c)});
  curKey=M;camPos.set(32,28,PH*SC*.7);try{stadiumDecor()}catch(e){}}
 function normHex(h){const c=new THREE.Color();try{c.set(h)}catch(e){c.set('#d33')}return '#'+c.getHexString()}
 function resize(){const w=cvs.clientWidth||360,h=cvs.clientHeight||600;const k=w+'x'+h;if(curSize!==k){curSize=k;renderer.setSize(w,h,false);if(composer)composer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}}
@@ -1064,7 +1065,7 @@ function renderCore(M){
    retry overlay instead of a silent black canvas. */
    curKey=M;pl.forEach(p=>{try{scene.remove(p.g)}catch(_){}});pl=[];
    G._setupErr=e;console.warn('G3D setup failed',e);throw e}}
- resize();const dt=Math.min(.05,clock.getDelta());
+ resize();const dt=Math.min(.05,clock.getDelta())||1/60; /* v18: dt=0 froze animation in bind pose */
  try{
   if(G.crowdGroups){
    const tt=performance.now()/1000;
@@ -1098,11 +1099,11 @@ function renderCore(M){
   c._lvx=p.vx||0;c._lvy=p.vy||0;
   c.g.rotation.x=c._leanX;c.g.rotation.z=c._leanZ+(p.skty===10&&p.skT>0?Math.sin(skP*Math.PI)*.1*(p.sd||1):0);
   if(p.skT>0)c.ang+=dt*0;c.g.rotation.order='YXZ';const rw=cl2((sp-42)/48,0,1),ww=sp>12?1-rw:0;
-  if(c.q){qAnim(c,p,sp,dt)}else{
+  try{if(c.q){qAnim(c,p,sp,dt)}else if(c.mixer&&c.run&&c.walk){
   c.run.setEffectiveWeight(rw);c.walk.setEffectiveWeight(sp>12?Math.max(ww,.001):1);
   const ts=sp>12?cl2(sp/24,.45,3.2):0;c.mixer.timeScale=ts;if(sp<=12){c.walk.time=idleT;c.run.time=0}c.mixer.update(dt);if(sp<=12)c.walk.time=idleT;c._af=((c._af||0)+1)%3;if(c._af===0)fixArms(c);
   // Only explicit slide actions may lower the fallback rig; routine AI tackles must not tip the whole player over.
-  if(p.lunge>0&&p.slide){c.g.rotation.x=Math.max(c.g.rotation.x,-.28);c.g.position.y=-.04}}
+  if(p.lunge>0&&p.slide){c.g.rotation.x=Math.max(c.g.rotation.x,-.28);c.g.position.y=-.04}}}catch(e){if(!c._animErr){c._animErr=1;console.warn('anim',e)}}
   if(c.sh){const gh=Math.max(0,c.g.position.y);c.sh.position.y=.035-gh;const gk=1+gh*.22;c.sh.scale.set(gk,gk,1);c.sh.material.opacity=Math.max(.16,.6/(1+gh*1.6))}
  if(p.cel>0){const t=2-p.cel;c.g.position.y=Math.abs(Math.sin(t*6))*(c.q?.28:.5);if(!c.q){c.g.rotation.y=c.ang+t*5;if(c.la){c.la.rotation.z=2.4;c.ra.rotation.z=-2.4}}}
   if(p.kk>0){p.kk-=dt;if(c.rleg&&!c.q){const k=Math.sin((1-p.kk/.3)*Math.PI);c.rleg.rotateX(-k*1.3)}}
@@ -1123,7 +1124,7 @@ function renderCore(M){
  if(Math.abs(tz-camLook.z)>26||Math.abs(tx-camLook.x)>26){camLook.x=tx;camLook.z=tz}
  camLook.x+=(tx-camLook.x)*Math.min(1,dt*4.5);camLook.z+=(tz-camLook.z)*Math.min(1,dt*4.5);
  {if(G.cm===5){const cx=PW*SC*.5,cz=PH*SC*.5;cam.position.set(cx,7.5,cz+2);cam.lookAt(cx,9,cz+26);}else{
-  const bc=window.MatchCore?MatchCore.broadcastCam({L:PW*SC,Wd:PH*SC,fx:camLook.x,fz:camLook.z,aspect:cam.aspect,mode:G.cm|0,drill:!!M.cfg.drill}):null;
+  const bc=(window.MatchCore&&MatchCore.broadcastCam)?MatchCore.broadcastCam({L:PW*SC,Wd:PH*SC,fx:camLook.x,fz:camLook.z,aspect:cam.aspect,mode:G.cm|0,drill:!!M.cfg.drill}):null;
   if(bc){cam.position.set(bc.pos.x,bc.pos.y,bc.pos.z);cam.lookAt(bc.look.x,bc.look.y,bc.look.z);
    if(!G.fp&&Math.abs(cam.fov-bc.fov)>.1){cam.fov+=(bc.fov-cam.fov)*Math.min(1,dt*5);cam.updateProjectionMatrix()}}
   else{cam.position.set(PW*SC/2+27,15.5,camLook.z);cam.lookAt(camLook.x,1.1,camLook.z)}}}
@@ -1137,7 +1138,7 @@ function renderCore(M){
  crowdTex.forEach((t,i)=>{t.offset.y=Math.abs(Math.sin(performance.now()/(380+i*37)))*.01});
  /* diagnostic camera hook: lets a test place the camera for close-up frames
     (legs, feet, poses) without changing gameplay. Never set in normal play. */
- try{if(window.MatchCore&&!G.fp){MatchCore.screenPlacement(PW*SC,PH*SC).forEach(b=>MatchCore.clampOutsideBox(cam.position,Object.assign({d:.6},b),1.4))}}catch(e){}
+ try{if(window.MatchCore&&MatchCore.screenPlacement&&MatchCore.clampOutsideBox&&!G.fp){MatchCore.screenPlacement(PW*SC,PH*SC).forEach(b=>MatchCore.clampOutsideBox(cam.position,Object.assign({d:.6},b),1.4))}}catch(e){}
  try{if(typeof window.__camHook==='function')window.__camHook(cam,scene)}catch(e){}
  if(composer)composer.render();else renderer.render(scene,cam);
  G.rainTick(Math.min(dt,.05));fpsN++;fpsA=fpsA*.95+(1/Math.max(dt,.001))*.05;if(QL===0&&fpsN>240&&fpsA<13&&!G.noAuto&&(G.rs||1)>0.5){G.rs=Math.max(0.5,(G.rs||1)*0.85);G.setQuality(QL,true);fpsN=0}if(fpsN>120&&fpsA<26&&!G.noAuto){if((G.rs||1)>0.74){G.rs=Math.max(0.72,(G.rs||1)*0.86);G.setQuality(QL,true)}else if(QL>0){QL--;G.setQuality(QL,true);G.autoDrop=QL}fpsN=0;fpsA=60}};

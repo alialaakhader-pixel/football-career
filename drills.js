@@ -20,10 +20,10 @@ function resolve(M,pts,msg,ok){const d=M.d;if(d.phase!=='fly'&&d.phase!=='ready'
 function finish(M){if(M.dEnd)return;M.dEnd=true;const d=M.d;const r=cl(d.score/d.max,0,1);M.drill={k:d.k,title:d.title,score:Math.round(d.score),max:d.max,ratio:r,ok:d.ok,n:d.n,N:d.N,log:d.log,time:M.t};say(M,'انتهى التمرين',true);M.dur=.0001;M.half=2;M.state='play';{const g=document.getElementById('drPw');g&&g.remove()}try{G3D.setProps([])}catch(e){}}
 // ---------- drills
 const D={};
-D.shoot={N:8,per:9,max:8*160,setup(M){const d=M.d;d.spots=(d.box?SPOTS_BOX:SPOTS_ALL).slice();d.tg=window.MatchCore?MatchCore.cornerTargets(GX0,GX1):[{id:'t1',k:'tgt',x:GX0+6,y:2,h:.55,r:7,c:'#ffd23a'},{id:'t2',k:'tgt',x:GX1-6,y:2,h:2.75,r:7,c:'#ffd23a'}]},
+D.shoot={N:8,per:9,max:8*160,setup(M){const d=M.d;d.spots=(d.box?SPOTS_BOX:SPOTS_ALL).slice();d.tg=(window.MatchCore&&MatchCore.cornerTargets)?MatchCore.cornerTargets(GX0,GX1):[{id:'t1',k:'tgt',x:GX0+6,y:2,h:.55,r:7,c:'#ffd23a'},{id:'t2',k:'tgt',x:GX1-6,y:2,h:2.75,r:7,c:'#ffd23a'}]},
  next(M){const d=M.d,s=d.spots[(d.n-1)%d.spots.length];place(M,s[0],s[1],0,-1);const g=M.gk1;g.park=false;g.hide=false;g.x=PW/2;g.y=34;g.vx=g.vy=0;g.gkDiveT=0;g.lunge=0;d.wall=null},
- goalAt(M){const r=window.MatchCore?MatchCore.drillGoalPoints(M.ball.x,M.ball.h||0,GX0,GX1):{pts:100,label:'هدف'};resolve(M,r.pts,r.label,true)}};
-D.set={N:5,per:12,max:5*160,setup(M){const d=M.d;d.spots=[[200,300],[324,290],[448,300],[110,230],'pen'];d.tg=window.MatchCore?MatchCore.cornerTargets(GX0,GX1):[{id:'t1',k:'tgt',x:GX0+6,y:2,h:.55,r:7,c:'#ffd23a'},{id:'t2',k:'tgt',x:GX1-6,y:2,h:2.75,r:7,c:'#ffd23a'}]},
+ goalAt(M){const r=(window.MatchCore&&MatchCore.drillGoalPoints)?MatchCore.drillGoalPoints(M.ball.x,M.ball.h||0,GX0,GX1):{pts:100,label:'هدف'};resolve(M,r.pts,r.label,true)}};
+D.set={N:5,per:12,max:5*160,setup(M){const d=M.d;d.spots=[[200,300],[324,290],[448,300],[110,230],'pen'];d.tg=(window.MatchCore&&MatchCore.cornerTargets)?MatchCore.cornerTargets(GX0,GX1):[{id:'t1',k:'tgt',x:GX0+6,y:2,h:.55,r:7,c:'#ffd23a'},{id:'t2',k:'tgt',x:GX1-6,y:2,h:2.75,r:7,c:'#ffd23a'}]},
  next(M){const d=M.d,s=d.spots[(d.n-1)%d.spots.length],g=M.gk1;g.park=false;g.hide=false;g.x=PW/2;g.y=34;g.vx=g.vy=0;g.gkDiveT=0;g.lunge=0;
   if(s==='pen'){place(M,PW/2,150,0,-1);M.opp.slice(0,4).forEach(p=>park(p,-900,-900,false));d.wall=null;say(M,'ضربة جزاء',true);return}
   const bx=s[0],by=s[1],dx=PW/2-bx,dy=-by,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L;place(M,bx-ux*13,by-uy*13,ux,uy);M.ball.x=bx;M.ball.y=by;
@@ -46,7 +46,12 @@ D.phys={N:99,per:999,max:18*80,setup(M){const d=M.d;d.timeLimit=45;d.ring=null;d
  newRing(M){const d=M.d,u=U(M);let x,y,k=0;do{x=rnd(80,568);y=rnd(200,860);k++}while(Math.hypot(x-u.x,y-u.y)<300&&k<30);d.ring={x,y}}};
 // ---------- hooks
 const DRL=window.DRL={
- setup(M){const k=M.cfg.drill,def=D[k];if(!def)return;const u=U(M);
+ setup(M){const k=M.cfg.drill,def=D[k];if(!def)return;
+  /* v18: الإعداد كان يُستدعى مرتين من index على نفس المباراة، والمرة
+     الثانية تعيد تصنيف اللاعبين بعد تحويل الزملاء لـt=2 فتخفيهم من
+     doPass (تمريرة مستحيلة) وتصفّر الانتظار. إعداد واحد لكل مباراة. */
+  if(M._drillSetupDone)return;M._drillSetupDone=true;
+  const u=U(M);
   M.dEnd=false;M.state='play';M.half=2;M.dur=9999;M.t=0;
   const mine=[],opp=[];M.P.forEach((p,i)=>{if(p.gk)return;if(p.t===0&&p!==u)mine.push(p);else if(p.t===1)opp.push(p)});
   M.gk0=M.P.find(p=>p.gk&&p.t===0);M.gk1=M.P.find(p=>p.gk&&p.t===1);M.mine=mine;M.opp=opp;M.hidden=[];
@@ -60,10 +65,13 @@ const DRL=window.DRL={
   M.stats={g:0,a:0,sh:0,pa:0,pc:0,tk:0,lost:0,touch:0};
   M.d=Object.assign({k,title:M.cfg.drillTitle+(M.cfg.lv>1?' • م'+M.cfg.lv:''),score:0,ok:0,n:0,N:def.N,max:def.max,log:[],phase:'wait',wt:1.2,box:M.cfg.box,mt:M.cfg.mates},{});
   const lv=M.cfg.lv||1;M.d.lv=lv;def.setup(M);if(k==='shoot'||k==='set'){M.gk1.str=62+(lv-1)*14;M.gk1.at=null}if(k==='drib'){M.d.timeLimit-=(lv-1)*5;(M.d.df||[]).forEach(p=>{p.sp=82+(lv-1)*24})}if(k==='pass'){D.pass.per=9-(lv-1)*1.5}M.dd=def;M.cfg.homeName=M.d.title;M.cfg.awayName='';
-  if(def.next&&k!=='drib'&&k!=='phys'){u.x=PW/2;u.y=700;place(M,PW/2,700,0,-1)}
-  else{place(M,PW/2,880,0,-1)}
-  M.ball.own=M.ball.own||null;
-  say(M,GOALS[k],true);M.flT=3.5;M.d.phase='wait';M.d.wt=2.2;M.d.n=0;M.fatigueF=f},
+  /* v18: البداية كانت انتظار 2.2ث واللاعب عند y=700 والكاميرا منحازة
+     للمرمى — ملعب فاضي في الكادر (لا لاعب لا مرمى) وعداد «محاولة 0/8»
+     ثابت. الآن أول محاولة جاهزة من أول فريم في مكانها الحقيقي:
+     اللاعب والحارس/الزملاء والمرمى في الكادر والعداد 1/N فورًا. */
+  M.d.n=1;M.d.phase='ready';M.d.timer=0;M.d.wt=0;
+  if(def.next)def.next(M);
+  say(M,GOALS[k],true);M.flT=3.5;M.fatigueF=f},
  pre(M,dt){return false},
  post(M,dt){const d=M.d;if(!d||M.dEnd)return;const B=M.ball,u=U(M),k=d.k;
   const props=[];
@@ -76,7 +84,7 @@ const DRL=window.DRL={
   else if(k==='shoot'||k==='set'){d.timer=(d.timer||0)+dt;
    if(d.phase==='ready'&&d.timer>D[k].per)resolve(M,0,'انتهى الوقت');
    else if(d.phase==='fly'){d.fly=(d.fly||0)+dt;
-    if(B.prev&&B.prev===M.gk1&&B.pt>=d.shotAt-.01)resolve(M,window.MatchCore?MatchCore.drillOutcomePoints('save'):0,'تصدى الحارس',false);
+    if(B.prev&&B.prev===M.gk1&&B.pt>=d.shotAt-.01)resolve(M,(window.MatchCore&&MatchCore.drillOutcomePoints)?MatchCore.drillOutcomePoints('save'):0,'تصدى الحارس',false);
     else if(B.own&&B.own!==u)resolve(M,0,B.own.gk?'تصدى الحارس':'اعترضها الجدار');
     else if(!B.own&&Math.hypot(B.vx,B.vy)<30&&d.fly>1)resolve(M,0,'أخطأت');
     else if(d.fly>4)resolve(M,0,'أخطأت')}

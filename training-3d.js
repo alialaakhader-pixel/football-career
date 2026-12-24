@@ -29,7 +29,9 @@ const DRILLS={
 };
 const GOAL_Z=-36,GOAL_HALF=3.7,GOAL_H=4.2;
 function playerFrom(gltf,color,x,z,scale=1){
- const root=SU.clone(gltf.scene);const box=new THREE.Box3().setFromObject(root),h=box.max.y-box.min.y;root.scale.setScalar(1.82/h*scale);
+ const root=SU.clone(gltf.scene);const box=new THREE.Box3().setFromObject(root),h=box.max.y-box.min.y;
+ if(!Number.isFinite(h)||h<.1)return fallbackActor(color,x,z); /* v18: نموذج تالف كان يخفي اللاعب (scale=Infinity) */
+ root.scale.setScalar(1.82/h*scale);
  const b=new THREE.Box3().setFromObject(root);root.position.y=-b.min.y;root.position.x=-(b.min.x+b.max.x)/2;root.position.z=-(b.min.z+b.max.z)/2;
  root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){const mats=Array.isArray(o.material)?o.material:[o.material];o.material=mats.map(m=>{const n=m.clone();if(/shirt|jersey|top/i.test(n.name))n.color.set(color);return n})}}});
  const pivot=new THREE.Group();pivot.add(root);pivot.position.set(x,0,z);
@@ -72,7 +74,7 @@ function run(kind,onFinish){
  const overlay=document.createElement('div');overlay.className='ptScene';overlay.style.cssText='position:fixed;inset:0;padding:0;background:#07130e;z-index:100050;display:block;overflow:hidden';
  const showShoot=['shoot','set'].includes(cfg.kind),showPass=['pass','team','pos'].includes(cfg.kind);
  overlay.innerHTML=`<div style="position:absolute;inset:0"><canvas id="pt3d" style="width:100%;height:100%;display:block;touch-action:none"></canvas></div>
- <div style="position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;direction:rtl;pointer-events:none"><div style="background:#06150ddd;padding:10px 14px;border-radius:12px"><b>${cfg.title}</b><div id="pt3goal" style="font-size:12px;color:#c8e4ce">${cfg.goal}</div></div><div style="background:#06150ddd;padding:10px 14px;border-radius:12px;text-align:center"><b id="pt3time">${cfg.seconds}</b><div style="font-size:12px">ثانية</div></div><div style="background:#06150ddd;padding:10px 14px;border-radius:12px;text-align:center"><b id="pt3score">0</b><div style="font-size:12px">نقاط</div></div></div>
+ <div style="position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;direction:rtl;pointer-events:none"><div style="background:#06150ddd;padding:10px 14px;border-radius:12px"><b>${cfg.title}</b><div id="pt3goal" style="font-size:12px;color:#c8e4ce">${cfg.goal}</div></div><div style="background:#06150ddd;padding:10px 14px;border-radius:12px;text-align:center"><b id="pt3time">${cfg.seconds}</b><div style="font-size:12px">ثانية</div></div><div style="background:#06150ddd;padding:10px 14px;border-radius:12px;text-align:center"><b id="pt3score">0</b><div style="font-size:12px">نقاط</div></div><div style="background:#06150ddd;padding:10px 14px;border-radius:12px;text-align:center"><b id="pt3att">0</b><div style="font-size:12px">محاولات</div></div><button id="pt3end" style="pointer-events:auto;border:0;border-radius:12px;padding:10px 16px;background:#a1122a;color:#fff;font-weight:900;font-family:inherit">إنهاء</button></div>
  <div style="position:absolute;bottom:14px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:end;direction:ltr;pointer-events:none"><div id="pt3joy" style="pointer-events:auto;width:118px;height:118px;border:2px solid #ffffff88;border-radius:50%;background:#10271caa;position:relative;touch-action:none"><div id="pt3knob" style="position:absolute;width:48px;height:48px;border-radius:50%;background:#d8efdfaa;left:33px;top:33px"></div></div><div style="display:flex;gap:10px;pointer-events:auto;direction:rtl">${showPass?'<button id="pt3pass" style="border:0;border-radius:50%;width:68px;height:68px;background:#39bde9;color:#05202a;font-weight:900">تمرير</button>':''}${showShoot?'<button id="pt3shoot" style="border:0;border-radius:50%;width:78px;height:78px;background:#d8ed43;color:#182000;font-weight:900">تسديد</button>':''}</div></div>
  <div style="position:absolute;bottom:140px;left:0;right:0;text-align:center;color:white;text-shadow:0 2px 4px #000;font-weight:800" id="pt3hint">${cfg.goal}</div>`;
  document.body.appendChild(overlay);
@@ -112,6 +114,7 @@ function run(kind,onFinish){
  function down(e){keys[e.key.toLowerCase()]=true;if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(e.key.toLowerCase()))e.preventDefault()}
  function up(e){keys[e.key.toLowerCase()]=false}
  window.addEventListener('keydown',down);window.addEventListener('keyup',up);
+ const endBtn=$('#pt3end');if(endBtn)endBtn.onclick=()=>end(); /* v18: إنهاء التدريب كان غير موجود أصلًا */
  const joyEl=$('#pt3joy'),knob=$('#pt3knob');
  function joyMove(e){const r=joyEl.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),k=Math.min(1,48/Math.max(1,len));joy.x=dx*k/48;joy.y=dy*k/48;knob.style.transform=`translate(${joy.x*36}px,${joy.y*36}px)`}
  joyEl.addEventListener('pointerdown',e=>{joyEl.setPointerCapture(e.pointerId);joyMove(e)});
@@ -121,7 +124,7 @@ function run(kind,onFinish){
   if(!active||ballState!=='owned')return;
   const u=actors[0].pivot;
   if(Math.hypot(ball.position.x-u.position.x,ball.position.z-u.position.z)>3.2){hud('pt3hint','اقترب من الكرة أولاً');return}
-  actions++;
+  actions++;hud('pt3att',actions); /* v18: عداد محاولات حقيقي يتحرك مع كل تسديدة/تمريرة */
   if(type==='shoot'){
    const aimX=clamp(-joy.y*3.6,-3.3,3.3);
    const dx=aimX-ball.position.x,dz=GOAL_Z-ball.position.z,l=Math.hypot(dx,dz)||1;
@@ -227,7 +230,12 @@ function run(kind,onFinish){
   hud('pt3time',Math.max(0,Math.ceil(time)));
   const pz0=moveActor(dt);updateDrill(dt,pz0);
   const u=actors[0].pivot;
-  const lookZ=clamp(u.position.z*.72+ball.position.z*.28,-26,26);
+  /* v18: في التسديد/الثابتة الكاميرا كانت مركزة على اللاعب (z=12)
+     والمرمى عند z=-36 خارج الكادر = ملعب فاضي. انحياز للمرمى حتى
+     اللاعب والمرمى والحارس في كادر واحد. */
+  const lookZ=['shoot','set'].includes(cfg.kind)
+    ?clamp(u.position.z*.42+GOAL_Z*.58,-30,10)
+    :clamp(u.position.z*.72+ball.position.z*.28,-26,26);
   camera.position.lerp(new THREE.Vector3(34,17,lookZ),.08);
   camera.lookAt(-2,0,lookZ);
   mates.forEach((m,i)=>{if(m.mixer)m.mixer.update(dt*.6);m.pivot.position.x+=Math.sin(now*.0006+i*2)*dt*.8});

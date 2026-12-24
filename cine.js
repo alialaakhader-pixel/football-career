@@ -643,7 +643,7 @@
    var now=Date.now();
    /* possession + attack entries + danger (sampled, cheap) */
    var own=M.ball&&M.ball.own;
-   if(M.state==='play'&&own&&(own.t===0||own.t===1)){
+   if(!window.__pause&&M.state==='play'&&own&&(own.t===0||own.t===1)){ /* v18: الاستحواذ ما يتحركش والماتش واقف */
     BC.poss[own.t]++;
     var PH=1000;try{PH=1000*(+(localStorage.getItem('legend_ps')||1)||1)}catch(e){}
     var prog=BC_LOGIC.progress(M.ball.y,own.t,PH);
