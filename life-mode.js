@@ -73,7 +73,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
   #el6Controls button{border:1px solid #ffffff55;background:#0b1b2dcc;color:white;border-radius:15px;font-size:22px;font-weight:900;touch-action:none}
   #el6Controls [data-move=forward]{grid-column:2;grid-row:1}#el6Controls [data-move=left]{grid-column:1;grid-row:2}#el6Controls [data-move=back]{grid-column:2;grid-row:2}#el6Controls [data-move=right]{grid-column:3;grid-row:2}
   #el6Action{position:absolute;right:18px;bottom:30px;border:0;border-radius:50%;width:78px;height:78px;background:linear-gradient(145deg,#ffe58a,#c38b2b);color:#231807;font-weight:1000;font-size:13px;box-shadow:0 5px 0 #79541d}#el6Aim{direction:ltr;position:absolute;left:50%;transform:translateX(-50%);bottom:112px;display:flex;gap:6px;padding:6px;border:1px solid #d6b45b88;border-radius:14px;background:#071321e8;z-index:3}#el6Aim button{border:1px solid #ffffff35;border-radius:10px;background:#182b40;color:#e9f2fb;padding:9px 11px;font-weight:800;font-size:12px}#el6Aim button.active{background:#e8bd59;color:#211707;border-color:#ffe08a}#el6TrainingStats{margin-top:7px;color:#d9e7f1;font-size:12px}
-  #el6Toast{position:absolute;left:50%;top:43%;transform:translate(-50%,-50%);background:#071321ed;border:1px solid #ffe08a;border-radius:15px;padding:16px 20px;text-align:center;display:none;max-width:85%;font-weight:800}
+  #el6Toast{position:absolute;pointer-events:none;left:50%;top:43%;transform:translate(-50%,-50%);background:#071321ed;border:1px solid #ffe08a;border-radius:15px;padding:16px 20px;text-align:center;display:none;max-width:85%;font-weight:800}
   #el6Toast.show{display:block}
   #el6Loading{position:absolute;inset:0;z-index:6;display:none;flex-direction:column;gap:10px;align-items:center;justify-content:center;background:radial-gradient(120% 90% at 50% 0%,#1d3d63,#0a1a2e 70%);color:#ffe08a;font-weight:900;font-size:17px;text-align:center;padding:20px}
   #el6Loading.show{display:flex}#el6Loading small{color:#b8c9d8;font-weight:700;font-size:13px}@media(min-width:850px){#el6Controls{left:30px;bottom:30px}#el6Mission{top:86px;width:300px}}
@@ -584,7 +584,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
   }
   let _startGen=0;
   async function start(){
-    if(active)return;active=true;const gen=++_startGen;root.classList.add('open');launch.style.display='none';
+    if(active)return;active=true;clearTimeout(toastTimer);$('el6Toast').classList.remove('show');document.querySelectorAll('.toast').forEach(t=>t.remove()); /* v17: بداية نظيفة من التوستات */const gen=++_startGen;root.classList.add('open');launch.style.display='none';
     stamina=Math.max(5,Math.min(100,state.fitness)); /* v16: طاقة الجري تبدأ من طاقة مسيرتك لا 100 دائمًا */
     try{const cs=window.EL6Career&&window.EL6Career.get&&window.EL6Career.get();if(cs&&cs.lifeStats){state.trainingShots=Math.max(state.trainingShots,+cs.lifeStats.trainingShots||0);state.trainingGoals=Math.max(state.trainingGoals,+cs.lifeStats.trainingGoals||0);state.trainingStreak=Math.max(state.trainingStreak,+cs.lifeStats.trainingStreak||0)}}catch(_){}
     dayClock=.28; /* v12: كل فتح صباح مضيء — dayClock كان يبقى من الجلسة السابقة فيفتح ليلًا أسود */
@@ -594,7 +594,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     if(gen!==_startGen||!active)return;const _bonus=grantDailyBonus();buildWorld();resize();drawMissions();if(_ld)_ld.classList.remove('show');$('el6Mission').style.display='block';if(_bonus)showToast('🎁 مكافأة دخول اليوم: +40 جنيه و+20 XP • مهام اليوم تجددت');loop() /* v13: التجديد قبل بناء العلامات وإلا اختفت علامات مهام اليوم الجديد */}
     catch(e){console.error(e);stop();try{if(typeof toast==='function')toast('تعذر تشغيل عالم 3D على هذا الجهاز')}catch(_){}} /* v11: partial world/renderer leaked, and the error toast sat inside the closed root */
   }
-  function stop(){_startGen++;active=false;homeInside=false;root.classList.remove('open');launch.style.display='';cancelAnimationFrame(raf);keys.forward=keys.back=keys.left=keys.right=keys.sprint=false;sprintHeld=false;lookPointer=null;
+  function stop(){_startGen++;active=false;clearTimeout(toastTimer);const _t=$('el6Toast');if(_t)_t.classList.remove('show'); /* v17: توست ما يفضلش عالق للزيارة الجاية */homeInside=false;root.classList.remove('open');launch.style.display='';cancelAnimationFrame(raf);keys.forward=keys.back=keys.left=keys.right=keys.sprint=false;sprintHeld=false;lookPointer=null;
     /* v11: an open fan chat/photo panel survived stop() — photoBusy stayed true
        forever, so no fan could ever be talked to again on the next visit. */
     photoBusy=false;root.querySelectorAll(':scope > div').forEach(d=>{if(d.id!=='el6Hud'&&d.id!=='el6Mission'&&d.id!=='el6Controls'&&d.id!=='el6Aim'&&d.id!=='el6Toast')d.remove()});

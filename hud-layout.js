@@ -36,6 +36,7 @@ var BOXES = [
   { id: 'mq',          sel: '#mq',              right: 8,   top: 8,   w: 64,  h: 36 },
   { id: 'mqq',         sel: '#mqq',             right: 80,  top: 8,   w: 64,  h: 36 },
   { id: 'mqc',         sel: '#mqc',             right: 152, top: 8,   w: 92,  h: 36 },
+  { id: 'bPause',      sel: '#bPause',          right: 252, top: 8,   w: 64,  h: 36 },
   { id: 'gearM',       sel: '#gearM',           right: 8,   top: 50,  w: 40,  h: 36 },
   { id: 'fplusShot',   sel: '#fplusShot',       right: 56,  top: 50,  w: 150, h: 36 },
   { id: 'fplusWeatherBtn', sel: '#fplusWeatherBtn', right: 214, top: 50, w: 104, h: 36 },
@@ -125,14 +126,26 @@ function css() {
     '#mo #mq{z-index:30!important;pointer-events:auto!important}',
     '#mo #bcBug,#mo #bcStrip,#mo #bcTicker,#mo #bcPulse{pointer-events:none!important}',
     '#ld3{pointer-events:none!important}#ld3 button{pointer-events:auto!important}',
-    /* v16: moments in portrait — canvas + HUD + message fit the frame,
-       exit button never sits on the score HUD */
-    '#ov.show{box-sizing:border-box;padding:calc(8px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom))}',
-    '#ov #hud{max-width:100%;flex-wrap:wrap;justify-content:center;text-align:center}',
-    '#ov #cv{max-height:calc(100dvh - 168px);width:auto;max-width:96vw}',
-    '#ov #msg{max-width:96vw;text-align:center}',
+    /* v17 moments: the 360x600 canvas used to sit as a narrow strip with
+       a side message column eating the landscape frame. It now fills the
+       full height at its true 3:5 aspect (no distortion), HUD/message
+       overlay it, exit stays clear of the score. */
+    '#ov.show{box-sizing:border-box;padding:0;display:block}',
+    '#ov #cv{display:block;margin:0 auto;height:100dvh;width:min(60dvh,100vw);max-width:100vw;max-height:100dvh;aspect-ratio:360/600;border:0;border-radius:0}',
+    '#ov #hud{position:absolute;top:0;left:0;right:0;z-index:5;max-width:100%;flex-wrap:wrap;justify-content:center;text-align:center;background:linear-gradient(180deg,#04140bd9,transparent);padding:10px 110px 18px;box-sizing:border-box;pointer-events:none}',
+    '#ov #msg{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:5;max-width:min(92vw,560px);text-align:center;background:#04140bd9;border:1px solid #ffffff33;border-radius:14px;padding:10px 16px;pointer-events:none}',
     '#ov #ovExit{z-index:6;min-height:44px}',
-    '@media (orientation:portrait){#ov.show{gap:8px}#ov #hud{padding-inline-end:92px}}'
+    '@media (orientation:portrait){#ov #hud{padding-inline-end:92px}#ov #cv{width:100vw;height:166.6vw;max-height:100dvh}}',
+    /* v17 control governance: utility buttons live in the pause menu,
+       not scattered over the pitch; bTackle duplicates the shoot
+       button defence face and never shows. */
+    '#mo #mqq,#mo #mqc,#mo #gearM,#mo #fplusShot,#mo #fplusWeatherBtn,#mo #bCfg,#mo #bTackle{display:none!important}',
+    '#mo #bPause{z-index:30!important;pointer-events:auto!important;background:#071633cc!important;color:#fff!important;border:1px solid #2a3a70!important;border-radius:8px!important;font-size:13px!important;font-weight:900;padding:6px 8px!important;min-height:0!important;white-space:nowrap}',
+    '#pauseOv{position:fixed;inset:0;z-index:100060;background:rgba(3,8,16,.82);display:none;align-items:center;justify-content:center;direction:rtl;font-family:inherit}',
+    '#pauseOv.on{display:flex}',
+    '#pauseOv .pcard{width:min(92vw,380px);background:linear-gradient(160deg,#10243a,#0a1422);border:1px solid #2c5a86;border-radius:18px;padding:18px;color:#fff;text-align:center}',
+    '#pauseOv button{display:block;width:100%;margin:8px 0;padding:13px;border-radius:12px;border:1px solid #3b6c9a;background:#13314d;color:#fff;font-weight:800;font-family:inherit;font-size:15px}',
+    '#pauseOv button.primary{border:0;background:#c6ff3d;color:#102000;font-weight:900}'
   );
   return out.join('\n');
 }
@@ -156,5 +169,132 @@ if (typeof document !== 'undefined' && document.head) {
   st.id = 'hudLayout';
   st.textContent = css();
   document.head.appendChild(st);
+}
+/* ---- v17 control governance -------------------------------------------
+   Pause button + menu (utility buttons live there, hidden on the pitch),
+   attack/defence faces by TEAM possession (ui4 keys on the controlled
+   player only, so a teammate carrying the ball showed defence faces),
+   and duplicate/empty button suppression. Pure decisions live in
+   controls-v11 (CTL11.contextFor/faceFor/buttonsToHide/createPause). */
+if (typeof document !== 'undefined') {
+  var pauseState = (g.CTL11 && CTL11.createPause) ? CTL11.createPause() : null;
+  var lastCtx = null;
+  var ATK_COL = { bShoot:'#ff6a3d', bPass:'#2fbf71', bThrough:'#35b6ff', bSk1:'#9b5cff', bSk2:'#45b8ff', bRun:'#e6f060', bPow:'#ff3d3d', bCur:'#3dd9ff' };
+  function matchShown() {
+    var mo = document.getElementById('mo');
+    return !!(mo && mo.classList.contains('show'));
+  }
+  function applyPause() {
+    var paused = pauseState ? pauseState.paused : false;
+    window.__pause = paused;
+    var ov = document.getElementById('pauseOv');
+    if (ov) ov.classList.toggle('on', paused && matchShown());
+    var b = document.getElementById('bPause');
+    if (b) b.textContent = paused ? '▶ استئناف' : '⏸ إيقاف';
+  }
+  function proxy(id) {
+    if (pauseState) pauseState.resume();
+    applyPause();
+    var el = document.getElementById(id);
+    if (el) el.click();
+  }
+  function ensurePauseUI() {
+    var mo = document.getElementById('mo');
+    if (!mo) return;
+    if (!document.getElementById('bPause')) {
+      var b = document.createElement('button');
+      b.id = 'bPause'; b.type = 'button'; b.textContent = '⏸ إيقاف';
+      b.setAttribute('aria-label', 'إيقاف مؤقت');
+      b.onclick = function () { if (pauseState) pauseState.toggle(); applyPause(); };
+      mo.appendChild(b);
+    }
+    if (!document.getElementById('pauseOv')) {
+      var ov = document.createElement('div');
+      ov.id = 'pauseOv';
+      ov.innerHTML = '<div class="pcard"><h2 style="margin:4px 0 12px">⏸ إيقاف مؤقت</h2>' +
+        '<button class="primary" data-p="resume">▶ استئناف اللعب</button>' +
+        '<button data-p="mqc">📷 الكاميرا</button>' +
+        '<button data-p="mqq">الجودة</button>' +
+        '<button data-p="bCfg">🎮 تخصيص التحكم</button>' +
+        '<button data-p="fplusShot">🌀 شكل الشوت</button>' +
+        '<button data-p="fplusWeatherBtn">🌦 الطقس</button>' +
+        '<button data-p="gearM">⚙️ الإعدادات</button>' +
+        '<button data-p="mq">🏁 إنهاء المباراة</button></div>';
+      ov.querySelectorAll('[data-p]').forEach(function (btn) {
+        btn.onclick = function () {
+          var id = btn.getAttribute('data-p');
+          if (id === 'resume') { if (pauseState) pauseState.resume(); applyPause(); }
+          else proxy(id);
+        };
+      });
+      document.body.appendChild(ov);
+    }
+  }
+  function govern() {
+    ensurePauseUI();
+    if (!matchShown()) {
+      if (pauseState && pauseState.paused) { pauseState.resume(); applyPause(); }
+      return;
+    }
+    /* duplicate ids: keep the first, hide the rest */
+    var seen = {};
+    document.querySelectorAll('#mo [id]').forEach(function (el) {
+      if (seen[el.id]) el.style.display = 'none';
+      seen[el.id] = 1;
+    });
+    /* team-possession context faces */
+    try {
+      var M = (typeof LM !== 'undefined') ? LM : null;
+      if (M && M.ball && g.CTL11) {
+        var ownTeam = M.ball.own ? M.ball.own.t : null;
+        var ctx = CTL11.contextFor(ownTeam, lastCtx, M.ball.y, 1000);
+        lastCtx = ctx;
+        if (ctx === 'atk') {
+          Object.keys(ATK_COL).forEach(function (id) {
+            var b = document.getElementById(id);
+            if (!b || b.dataset.ctx !== 'def') return;
+            var lbl = b.querySelector('.ctxlbl');
+            var face = CTL11.faceFor(id, 'atk');
+            if (lbl && face && lbl.textContent !== face) lbl.textContent = face;
+            if (face) b.setAttribute('aria-label', face);
+            b.style.background = 'radial-gradient(circle at 35% 28%,#ffffff66,' + ATK_COL[id] + 'd9 52%,' + ATK_COL[id] + 'a6)';
+            b.dataset.ctx = 'atk-team';
+          });
+        }
+      }
+    } catch (e) {}
+    /* empty / duplicate action buttons */
+    try {
+      if (g.CTL11) {
+        var list = [];
+        document.querySelectorAll('#mo .gb').forEach(function (b) {
+          if (!b.id || b.classList.contains('pwbtn')) return;
+          var vis = b.style.display !== 'none' && getComputedStyle(b).display !== 'none';
+          list.push({ id: b.id, label: (b.textContent || '').trim(), visible: vis || b.dataset.v17hide === '1' });
+        });
+        var hide = CTL11.buttonsToHide(list);
+        list.forEach(function (it) {
+          var b = document.getElementById(it.id);
+          if (!b) return;
+          if (hide.indexOf(it.id) >= 0) { b.style.display = 'none'; b.dataset.v17hide = '1'; }
+          else if (b.dataset.v17hide === '1') { b.style.display = ''; delete b.dataset.v17hide; }
+        });
+      }
+    } catch (e) {}
+  }
+  document.addEventListener('keydown', function (e) {
+    if (!matchShown()) return;
+    if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
+      if (pauseState) pauseState.toggle();
+      applyPause();
+    }
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (!pauseState) return;
+    if (document.hidden && matchShown()) { pauseState.setAuto(true); applyPause(); }
+    else if (!document.hidden && !pauseState.manual) { pauseState.setAuto(false); applyPause(); }
+  });
+  setInterval(govern, 150);
+  govern();
 }
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -25,9 +25,15 @@ const css=document.createElement('style');css.textContent=`
 `;
 document.head.appendChild(css);
 function esc(s){return String(s==null?'':s).replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]))}
-function kitCol(){try{return S.clubs[S.club].kit||'#2a8ae8'}catch(e){return '#2a8ae8'}}
-function clubName(){try{if(typeof myClub==='function')return myClub().name}catch(e){}try{return S.clubs[S.club].name}catch(e){return 'النادي'}}
 function QS(){try{return S||null}catch(e){return null}}
+/* v17: هوية واحدة من career-truth — لا clubs[0] (ريال مدريد) فوق
+   الأهلي/الزمالك عند أي فهرس فاسد أو قائمة مرتبة بغير الـid. */
+function truthClub(){try{const s=QS();if(s&&window.CAREER_TRUTH)return CAREER_TRUTH.repairIdentity(s)}catch(e){}return null}
+function kitCol(){try{const s=QS();if(s&&window.CAREER_TRUTH){const k=CAREER_TRUTH.clubKit(s);if(k)return k.c}}catch(e){}
+ try{const c=truthClub();if(c&&c.kit)return c.kit}catch(e){}return '#2a8ae8'}
+function clubName(){try{const c=truthClub();if(c&&c.name)return c.name}catch(e){}
+ try{if(typeof myClub==='function'){const m=myClub();if(m&&m.name)return m.name}}catch(e){}
+ try{const s=QS();if(s&&s.identity&&s.identity.club)return s.identity.club}catch(e){}return 'النادي'}
 const QS_TXT=[
  {who:'صحفي — التلفزيون',q:'مستوى الفريق النهاردة كان أقل من المتوقع. مين المسؤول من رأيك؟',
   a:[['أنا أول واحد بيتحمّل المسؤولية. الفريق بيتحسّن وأنا جزء منه',{xp:8,media:2,fans:-1,board:1,morale:1,kind:'lead'}],
@@ -123,8 +129,22 @@ function pressArt(){
   '<rect x="0" y="206" width="600" height="24" fill="#0a1424"/><rect x="0" y="206" width="600" height="4" fill="#ffd23f"/></svg>';
 }
 let _queued=null;
+function pressGateKey(opts,s){
+ if(opts&&opts.key)return String(opts.key);
+ const r=opts&&opts.result;
+ const extra=r?('match:'+r.tg+'-'+r.og):('q:'+String((opts&&opts.questions&&opts.questions[0]&&opts.questions[0].q)||'press').slice(0,60));
+ try{if(window.CAREER_TRUTH)return CAREER_TRUTH.pressKey(s,extra)}catch(e){}
+ return extra;
+}
 function start(opts){
- if(busy){_queued=opts||{};return} /* v16: طلب مؤتمر أثناء مؤتمر آخر كان يختفي بصمت فيبدو الزر ميتًا؛ يُنتظر دوره بدل إلغائه */
+ opts=opts||{};
+ const s0=QS();
+ const _gateKey=pressGateKey(opts,s0);
+ /* v17: مؤتمر المباراة/الأسبوع مرة واحدة — إعادة الفتح لا تزرع إحصائيات */
+ try{if(s0&&window.CAREER_TRUTH&&CAREER_TRUTH.pressClaimed(s0,_gateKey)){
+   if(typeof toast==='function')toast('🎙️ عملت مؤتمر الأسبوع ده خلاص — المؤتمر الجاي بعد الماتش الجاي');
+   if(opts.done)opts.done();return}}catch(e){}
+ if(busy){if(!_queued||pressGateKey(_queued,QS())!==_gateKey)_queued=opts;return} /* v16: طلب مؤتمر أثناء مؤتمر آخر كان يختفي بصمت فيبدو الزر ميتًا؛ يُنتظر دوره بدل إلغائه */
  busy=true;
  const s=QS();
  const root=document.createElement('div');root.id='pc11';
@@ -524,22 +544,31 @@ function start(opts){
   shot=1;shotT=0;
   const s=QS();
   try{
+   /* v17: الحجز قبل أي تأثير؛ نسخة ثانية من نفس المؤتمر تخرج بلا أرقام */
+   if(s&&window.CAREER_TRUTH&&!CAREER_TRUTH.claimPress(s,_gateKey)){
+     const d0=document.createElement('div');d0.className='sum';
+     d0.innerHTML='<b>المؤتمر ده اتعمل خلاص 🎙️</b><div class="row">تأثيره اتحسب مرة واحدة — مفيش زيادة مكررة</div><button id="pc11ok">تمام</button>';
+     root.appendChild(d0);
+     d0.querySelector('#pc11ok').onclick=()=>close(opts&&opts.done);
+     return;
+   }
    if(opts&&typeof opts.onTotals==='function'){
     /* v16: المستدعي (عمق المسيرة) يطبق التأثير مرة واحدة على S وعمقه؛
        التطبيق هنا أيضًا كان سيضاعف XP/الشهرة/المعنويات */
     opts.onTotals({...tot});
    } else if(s){
-    /* v11: NaN in the save (xp/morale/media/board) propagated forever through
-       Math.max/min. Finite-or-default for every field touched here. */
-    const _n=(v,d)=>{v=+v;return Number.isFinite(v)?v:d};
-    s.xp=_n(s.xp,0)+tot.xp;
-    s.fame=Math.max(0,_n(s.fame,0)+Math.max(-3,Math.min(4,Math.round((tot.media+tot.fans)/2))));
-    s.morale=Math.max(0,Math.min(100,_n(s.morale,50)+tot.morale));
-    s.media=Math.max(0,Math.min(100,_n(s.media,50)+tot.media));
-    s.board=Math.max(0,Math.min(100,_n(s.board,50)+tot.board));
-    /* v13: سطر «جماهير» في الملخص لم يكن يصل لثقة الجمهور الفعلية */
-    s.fanTrust=Math.max(0,Math.min(100,_n(s.fanTrust,50)+tot.fans));
-    s.followers=Math.max(0,_n(s.followers,0)+tot.fans*120);
+    /* v17: صيغة تأثير واحدة من career-truth لكل المؤتمرات */
+    if(window.CAREER_TRUTH)CAREER_TRUTH.applyPressTotals(s,tot);
+    else{
+     const _n=(v,d)=>{v=+v;return Number.isFinite(v)?v:d};
+     s.xp=Math.max(0,_n(s.xp,0)+tot.xp);
+     s.fame=Math.max(0,_n(s.fame,0)+Math.max(-3,Math.min(4,Math.round((tot.media+tot.fans)/2))));
+     s.morale=Math.max(0,Math.min(100,_n(s.morale,50)+tot.morale));
+     s.media=Math.max(0,Math.min(100,_n(s.media,50)+tot.media));
+     s.board=Math.max(0,Math.min(100,_n(s.board,50)+tot.board));
+     s.fanTrust=Math.max(0,Math.min(100,_n(s.fanTrust,50)+tot.fans));
+     s.followers=Math.max(0,_n(s.followers,0)+tot.fans*120);
+    }
     if(typeof save==='function')save();
    }
   }catch(e){}

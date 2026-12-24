@@ -20,10 +20,10 @@ function resolve(M,pts,msg,ok){const d=M.d;if(d.phase!=='fly'&&d.phase!=='ready'
 function finish(M){if(M.dEnd)return;M.dEnd=true;const d=M.d;const r=cl(d.score/d.max,0,1);M.drill={k:d.k,title:d.title,score:Math.round(d.score),max:d.max,ratio:r,ok:d.ok,n:d.n,N:d.N,log:d.log,time:M.t};say(M,'انتهى التمرين',true);M.dur=.0001;M.half=2;M.state='play';{const g=document.getElementById('drPw');g&&g.remove()}try{G3D.setProps([])}catch(e){}}
 // ---------- drills
 const D={};
-D.shoot={N:8,per:9,max:8*150,setup(M){const d=M.d;d.spots=(d.box?SPOTS_BOX:SPOTS_ALL).slice();d.tg=[{id:'t1',k:'tgt',x:GX0+12,y:2,h:2.6,r:9,c:'#ffd23a'},{id:'t2',k:'tgt',x:GX1-12,y:2,h:2.6,r:9,c:'#ffd23a'}]},
+D.shoot={N:8,per:9,max:8*160,setup(M){const d=M.d;d.spots=(d.box?SPOTS_BOX:SPOTS_ALL).slice();d.tg=window.MatchCore?MatchCore.cornerTargets(GX0,GX1):[{id:'t1',k:'tgt',x:GX0+6,y:2,h:.55,r:7,c:'#ffd23a'},{id:'t2',k:'tgt',x:GX1-6,y:2,h:2.75,r:7,c:'#ffd23a'}]},
  next(M){const d=M.d,s=d.spots[(d.n-1)%d.spots.length];place(M,s[0],s[1],0,-1);const g=M.gk1;g.park=false;g.hide=false;g.x=PW/2;g.y=34;g.vx=g.vy=0;g.gkDiveT=0;g.lunge=0;d.wall=null},
- goalAt(M){const x=M.ball.x,d=M.d;let pts=100,m='هدف';if(d.tg.some(t=>Math.abs(x-t.x)<22)){pts+=50;m='هدف في الزاوية!'}resolve(M,pts,m,true)}};
-D.set={N:5,per:12,max:5*150,setup(M){const d=M.d;d.spots=[[200,300],[324,290],[448,300],[110,230],'pen'];d.tg=D.shoot.setup(M)||d.tg;d.tg=[{id:'t1',k:'tgt',x:GX0+12,y:2,h:2.6,r:9,c:'#ffd23a'},{id:'t2',k:'tgt',x:GX1-12,y:2,h:2.6,r:9,c:'#ffd23a'}]},
+ goalAt(M){const r=window.MatchCore?MatchCore.drillGoalPoints(M.ball.x,M.ball.h||0,GX0,GX1):{pts:100,label:'هدف'};resolve(M,r.pts,r.label,true)}};
+D.set={N:5,per:12,max:5*160,setup(M){const d=M.d;d.spots=[[200,300],[324,290],[448,300],[110,230],'pen'];d.tg=window.MatchCore?MatchCore.cornerTargets(GX0,GX1):[{id:'t1',k:'tgt',x:GX0+6,y:2,h:.55,r:7,c:'#ffd23a'},{id:'t2',k:'tgt',x:GX1-6,y:2,h:2.75,r:7,c:'#ffd23a'}]},
  next(M){const d=M.d,s=d.spots[(d.n-1)%d.spots.length],g=M.gk1;g.park=false;g.hide=false;g.x=PW/2;g.y=34;g.vx=g.vy=0;g.gkDiveT=0;g.lunge=0;
   if(s==='pen'){place(M,PW/2,150,0,-1);M.opp.slice(0,4).forEach(p=>park(p,-900,-900,false));d.wall=null;say(M,'ضربة جزاء',true);return}
   const bx=s[0],by=s[1],dx=PW/2-bx,dy=-by,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L;place(M,bx-ux*13,by-uy*13,ux,uy);M.ball.x=bx;M.ball.y=by;
@@ -42,7 +42,7 @@ D.pass={N:10,per:9,max:10*140,setup(M){const d=M.d;d.mates=M.mine.slice(0,d.mt||
   let t;do{t=Math.floor(Math.random()*d.mates.length)}while(t===d.last&&d.mates.length>1);d.last=t;d.target=d.mates[t];d.t0=M.t;
   place(M,PW/2+rnd(-60,60),780,0,-1);say(M,'مرّر للزميل المضيء',false)}};
 D.phys={N:99,per:999,max:18*80,setup(M){const d=M.d;d.timeLimit=45;d.ring=null;d.rings=0},
- next(M){const d=M.d;if(d.n===1){const u=U(M);u.x=PW/2;u.y=860;u.fx=0;u.fy=-1;M.ctrl=M.cfg.userSlot;M.ball.own=M.hidden[0]||null;d.start=M.t;D.phys.newRing(M)}},
+ next(M){const d=M.d;if(d.n===1){place(M,PW/2,860,0,-1);d.start=M.t;D.phys.newRing(M)}},
  newRing(M){const d=M.d,u=U(M);let x,y,k=0;do{x=rnd(80,568);y=rnd(200,860);k++}while(Math.hypot(x-u.x,y-u.y)<300&&k<30);d.ring={x,y}}};
 // ---------- hooks
 const DRL=window.DRL={
@@ -93,14 +93,13 @@ const DRL=window.DRL={
    d.gates.forEach((g,i)=>{if(g.done)return;if(d.py>g.y&&u.y<=g.y){g.done=true;const inside=Math.abs(u.x-g.x)<=38;d.g++;if(inside){d.score+=100;d.ok++;d.log.push(['بوابة',100]);say(M,'+100 بوابة '+d.g+'/8')}else{d.log.push(['فاتتك البوابة',0]);say(M,'فاتتك البوابة')}}});
    d.cones.forEach(c=>{if(!c.hit&&dst(u,c)<13){c.hit=true;d.score-=15;d.log.push(['لمست قمعاً',-15]);say(M,'-15 لمست القمع')}});
    if(B.own&&B.own!==u){d.score-=20;d.log.push(['فقدت الكرة',-20]);say(M,'-20 فقدت الكرة');B.own=u;B.last=u;u.fx=0;u.fy=-1;d.df.forEach((p,i)=>{p.x=PW/2+(i?90:-90);p.y=Math.max(60,u.y-260-i*160);p.tcd=2.5})}
-   if(!B.own){B.own=u}
+   if(!B.own&&dst(u,B)>70){B.x=u.x+u.fx*13;B.y=u.y+u.fy*13;B.vx=B.vy=0;B.own=u;B.last=u}
    d.py=u.y;
    const g=d.gates.find(q=>!q.done);if(g)props.push({id:'pg',k:'ring',x:g.x,y:g.y,r:34,c:'#7dff9b'});
    d.cones.forEach((c,i)=>props.push({id:'c'+i,k:'cone',x:c.x,y:c.y,c:c.hit?'#ff3b3b':'#ff8a1f'}));
    if(!g||T<=0){if(!g)d.score+=Math.max(0,Math.round(T*2));d.max=8*100+Math.round(d.timeLimit*.5)*2*0+110;finish(M)}}
   else if(k==='phys'&&d.phase==='ready'){
    const T=d.timeLimit-(M.t-d.start);
-   if(M.ball.own!==M.hidden[0]){M.ball.own=M.hidden[0]||null}
    if(d.ring&&dst(u,d.ring)<26){d.rings++;d.score+=80;d.ok++;d.log.push(['دائرة',80]);say(M,'+80 '+d.rings);D.phys.newRing(M)}
    if(d.ring)props.push({id:'pr',k:'ring',x:d.ring.x,y:d.ring.y,r:26,c:'#7dff9b'});
    if(T<=0)finish(M)}
@@ -128,7 +127,7 @@ function kindFor(k){
  return{k:k,title:TITLES[k]}}
 function run(k,cb){
  const m=kindFor(k);
- if(!D[m.k]||typeof startLive!=='function'||typeof S==='undefined'||!S||!S.clubs||(window.G3D&&G3D.failed)){const o=old();return o&&o.run0?o.run0(k,cb):cb(.4,{score:0,actions:0,success:0,seconds:0})}
+ if(!D[m.k]||typeof startLive!=='function'||typeof S==='undefined'||!S||!S.clubs||(window.G3D&&G3D.failed)){const o=old();return o&&o.run0?o.run0(k,cb):cb(0,{score:0,actions:0,success:0,seconds:0})}
  let best=null;
  const go=()=>{const c=myClub();
   /* v16-cosmetic: training wears the selected club's real kit (name ->
@@ -146,7 +145,7 @@ function run(k,cb){
     if(typeof save==='function')save()}catch(e){}
    res.extra=extra;
    try{G3D.setProps([])}catch(e){}
-   const show=()=>overlay(res,go,()=>{const q=cl(.2+best.ratio*.8,0,1);$('#nav')&&($('#nav').style.display='block');cb(q,{score:best.score,actions:best.N,success:best.ok,seconds:Math.round(best.time)})});
+   const show=()=>overlay(res,go,()=>{const q=cl(best.ratio,0,1); /* v17: earned ratio only, no free floor */$('#nav')&&($('#nav').style.display='block');cb(q,{score:best.score,actions:best.N,success:best.ok,seconds:Math.round(best.time)})});
    // match overlay is removed by endLive's callback; wait a tick
    setTimeout(show,50)})};
  go()}

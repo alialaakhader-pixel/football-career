@@ -28,7 +28,9 @@
     const num = (v, d) => { v = +v; return Number.isFinite(v) ? v : d; };
     s.offers = (Array.isArray(s.offers) ? s.offers : [])
       .filter(o => o && typeof o === 'object' && typeof o.club === 'string')
-      .map(o => ({ club: o.club.slice(0, 60), salary: Math.max(0, num(o.salary, 0)),
+      .map(o => ({ club: o.club.slice(0, 60),
+        clubId: o.clubId == null || !Number.isFinite(+o.clubId) ? null : +o.clubId,
+        salary: Math.max(0, num(o.salary, 0)),
         bonus: Math.max(0, num(o.bonus, 0)),
         expiresWeek: o.expiresWeek == null ? null : Math.max(0, Math.floor(num(o.expiresWeek, 0))),
         countered: !!o.countered })).slice(-4);
@@ -76,20 +78,43 @@
   const root = document.createElement('section'); root.id = 'el6lp'; document.body.appendChild(root);
   let tab = 'day';
 
-  function careerName() { try { return (typeof S !== 'undefined' && S && (S.name || S.playerName)) || 'لاعب EL6' } catch (e) { return 'لاعب EL6' } }
-  function careerClub() { try { return (typeof S !== 'undefined' && S && S.clubs && S.clubs[S.club] && S.clubs[S.club].name) || s.club || '' } catch (e) { return s.club || '' } }
+  function careerS() { try { return (typeof S !== 'undefined' && S && typeof S === 'object') ? S : null } catch (e) { return null } }
+  function careerClubObj() {
+    const cs = careerS(); if (!cs) return null;
+    try { if (window.CAREER_TRUTH) return CAREER_TRUTH.repairIdentity(cs); } catch (e) {}
+    if (Array.isArray(cs.clubs)) {
+      return cs.clubs.find(c => c && +c.id === +cs.club) ||
+        cs.clubs.find(c => c && cs.identity && c.name === cs.identity.club) || null;
+    }
+    return null;
+  }
+  function careerName() { const cs = careerS(); return (cs && (cs.name || cs.playerName)) || 'لاعب EL6' }
+  /* v17: النادي من المسيرة وحدها؛ s.club مرآة تُزامن ولا تقود الهوية،
+     فلا تعيش في «أبطال العاصمة» هنا وفي الأهلي هناك */
+  function careerClub() {
+    const c = careerClubObj();
+    if (c) { s.club = c.name; return c.name; }
+    return s.club || '';
+  }
+  function isBound(prop) {
+    try { const d = Object.getOwnPropertyDescriptor(s, prop); return !!(d && d.get && d.get.__truth); }
+    catch (e) { return false; }
+  }
   /* v13: جسر المسيرة — حياة 2.0 كانت جزيرة: معنوياتها وشهرتها ومتابعوها لا
      يصلون للمسيرة أبدًا. الآن الفروق تنعكس على S (المال يبقى منفصلًا عمدًا
      حتى لا تُكسر موازنة اللعبة الأساسية). */
   function syncCareer(dMorale, dFame, dFollowers, dFanTrust) {
     try {
-      if (typeof S === 'undefined' || !S || typeof S !== 'object') return;
+      const cs = careerS(); if (!cs) return;
       const n = (v, d) => { v = +v; return Number.isFinite(v) ? v : d; };
-      /* v15: s.morale/fame/followers مربوطة بـS (career-truth) فلا مضاعفة؛
-         يبقى جسر ثقة الوكيل -> ثقة الجماهير فقط */
-      void dMorale; void dFame; void dFollowers;
-      if (dFanTrust) S.fanTrust = C(n(S.fanTrust, 50) + dFanTrust, 0, 100);
-      if (typeof globalThis.save === 'function') globalThis.save(); /* v13: save المحلية كانت تحجب حفظ المسيرة */
+      /* v17: الحقل المربوط بـS وصل أصلًا بكتابة s.*، فإعادة إضافته
+         مضاعفة (ثقة المؤتمر كانت تُحسب مرتين). الجسر فقط لما لم
+         يُربط بعد، وكل حقل على حدة. */
+      if (dMorale && !isBound('morale')) cs.morale = C(n(cs.morale, 60) + dMorale, 0, 100);
+      if (dFame && !isBound('fame')) cs.fame = Math.max(0, n(cs.fame, 0) + dFame);
+      if (dFollowers && !isBound('followers')) cs.followers = Math.max(0, n(cs.followers, 1200) + dFollowers);
+      if (dFanTrust && !isBound('trust')) cs.fanTrust = C(n(cs.fanTrust, 50) + dFanTrust, 0, 100);
+      if (typeof globalThis.save === 'function') globalThis.save();
     } catch (e) {}
   }
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -185,7 +210,7 @@
     }
     else if (k === 'agent') {
       s.trust = C(s.trust + 4, 0, 100);
-      if (s.offers.length < 4) { const _c = ['نادي العاصمة', 'اتحاد الساحل', 'نجوم المدينة', 'أبطال العاصمة', 'النسور'].find(x => x !== s.club && !s.offers.some(o => o.club === x)); if (_c) s.offers.push(mkOffer(_c)); } /* v13: عروض مكررة من نفس النادي */
+      if (s.offers.length < 4) { const _o = nextOffer(); if (_o) s.offers.push(_o); }
     }
     else { s.energy = C(s.energy + 22, 0, 100); s.morale = C(s.morale + 8, 0, 100); s.fitness = C(s.fitness + 4, 0, 100); syncCareer(4, 0, 0, 0) }
     s.hours -= a[4]; s.money -= a[5]; s.done.push(k);
@@ -203,15 +228,34 @@
     return { ok: true, act: k, injured };
   }
 
-  function mkOffer(club) {
-    return { club, salary: 1800 + s.fame * 100, bonus: 700 + s.fame * 40,
+  function mkOffer(club, clubId) {
+    return { club, clubId: clubId == null ? null : +clubId,
+      salary: 1800 + s.fame * 100, bonus: 700 + s.fame * 40,
       expiresWeek: s.week + 2, countered: false };
+  }
+  /* v17: العروض من أندية مسيرتك الحقيقية (نفس الدرجة أولًا ثم الأعلى)،
+     لا أندية وهمية تتناقض مع جدولك ومبارياتك */
+  function nextOffer() {
+    const cs = careerS(), me = careerClubObj();
+    if (cs && me && Array.isArray(cs.clubs)) {
+      const pool = cs.clubs.filter(c => c && +c.id !== +me.id &&
+        !s.offers.some(o => o.club === c.name))
+        .sort((a, b) => Math.abs(a.tier - me.tier) - Math.abs(b.tier - me.tier) ||
+          (b.str || 0) - (a.str || 0));
+      if (pool.length) {
+        const pick = pool[Math.floor(Math.random() * Math.min(4, pool.length))];
+        return mkOffer(pick.name, pick.id);
+      }
+      return null;
+    }
+    const fake = ['نادي العاصمة', 'اتحاد الساحل', 'نجوم المدينة', 'أبطال العاصمة', 'النسور']
+      .find(x => x !== s.club && !s.offers.some(o => o.club === x));
+    return fake ? mkOffer(fake, null) : null;
   }
   function negotiate() {
     if (s.lastNegotiateWeek === s.week) return { ok: false, reason: 'وكيلك طلب عروضاً هذا الأسبوع بالفعل' };
     s.lastNegotiateWeek = s.week;
-    const _pool = ['أبطال العاصمة', 'النسور', 'المستقبل الرياضي', 'اتحاد النجوم'].filter(x => x !== s.club && !s.offers.some(o => o.club === x));
-    if (_pool.length) s.offers.push(mkOffer(_pool[Math.floor(Math.random() * _pool.length)]));
+    const _o = nextOffer(); if (_o) s.offers.push(_o);
     s.offers = s.offers.slice(-4);
     save(); render();
     return { ok: true, offers: s.offers.length };
@@ -228,7 +272,7 @@
     if (rng() < 0.55) {
       o.salary = Math.round(o.salary * 1.15); o.bonus = Math.round(o.bonus * 1.1);
       s.trust = C(s.trust + 2, 0, 100);
-      log('وكيلك حسّن عرض ' + o.club + ' إلى ' + money(o.salary) + ' أسبوعياً');
+      log('وكيلك حسّن عرض ' + o.club + ' إلى ' + money(o.salary) + ' جنيه أسبوعياً');
       save(); render();
       return { ok: true, accepted: true, salary: o.salary };
     }
@@ -243,6 +287,29 @@
     if (s.week - s.lastTransferWeek < 4) return { ok: false, reason: 'لسه منتقل قريب — استنى ' + (4 - (s.week - s.lastTransferWeek)) + ' أسابيع' };
     s.lastTransferWeek = s.week; s.club = o.club; s.salary = o.salary;
     s.money += o.bonus; s.contract = 36; s.trust = C(s.trust + 8, 0, 100);
+    /* v17: القبول انتقال حقيقي في مصدر الحقيقة نفسه: نادٍ وراتب وعقد
+       وهوية، والمباريات المتبقية تُبنى ضد أندية درجة ناديك الجديد
+       (الملعوبة بنتائجها لا تُمس) فلا يتناقض الجدول مع المباريات */
+    const cs = careerS();
+    if (cs && Array.isArray(cs.clubs)) {
+      const target = cs.clubs.find(c => c && (o.clubId != null ? +c.id === +o.clubId : c.name === o.club));
+      if (target) {
+        cs.club = +target.id; cs.wage = Math.round(o.salary); cs.contract = 1; cs.bench = 0;
+        if (!cs.identity || typeof cs.identity !== 'object') cs.identity = {};
+        cs.identity.club = target.name;
+        if (Array.isArray(cs.fixtures)) {
+          const group = cs.clubs.filter(c => c && c.tier === target.tier && +c.id !== +target.id);
+          let gi = 0;
+          cs.fixtures = cs.fixtures.map(f => {
+            if (f && Array.isArray(f.score)) return f;
+            if (!group.length) return f;
+            const opp = group[gi % group.length]; gi++;
+            return { opp: +opp.id, home: gi % 2 === 1 };
+          });
+        }
+        if (typeof globalThis.save === 'function') globalThis.save();
+      }
+    }
     log('قبلت عرض ' + o.club + ' — راتب أسبوعي ' + money(o.salary) + ' جنيه');
     s.offers.splice(i, 1); save(); render();
     return { ok: true, club: o.club, bonus: o.bonus };
@@ -281,7 +348,12 @@
       s.day = 1; s.week++;
       /* v11: contract was decremented before the pay check, so the final week
          of every contract was never paid (36-week deal paid 35 salaries). */
-      if (s.salary > 0 && s.contract > 0) { s.money += s.salary; log('راتب ' + (s.club || 'النادي') + ' الأسبوعي: +' + money(s.salary) + ' جنيه') }
+      if (s.salary > 0 && s.contract > 0) {
+        /* v17: راتب المسيرة يُصرف أسبوعيًا من النادي نفسه؛ صرفه هنا
+           أيضًا كان راتبًا مزدوجًا لنفس الأسبوع */
+        if (careerS()) log('راتب ' + careerClub() + ' الأسبوعي يُصرف من النادي مع جولات الموسم');
+        else { s.money += s.salary; log('راتب ' + (s.club || 'النادي') + ' الأسبوعي: +' + money(s.salary) + ' جنيه') }
+      }
       s.contract = Math.max(0, s.contract - 1);
       if (s.contract === 0 && s.salary > 0) { /* v13: العقد كان ينتهي صامتًا والراتب يقف بلا تفسير */
         log('انتهى عقدك مع ' + (s.club || 'النادي') + ' — أنت حر الآن، اطلب عروضًا من وكيلك');
@@ -390,7 +462,10 @@
       C(s.trust, 0, 100) + '%"></i></div><button class="lpb" id="negotiate" ' +
       (s.lastNegotiateWeek === s.week ? 'disabled' : '') + '>طلب عروض انتقال</button>' +
       (s.lastNegotiateWeek === s.week ? '<p class="lpm">طلبت عروضاً هذا الأسبوع — التالي الأسبوع القادم.</p>' : '') + '</div>' +
-      '<div class="lpc"><h3>💼 العقد والحساب</h3><p>المدة المتبقية: ' + s.contract + ' أسبوع</p><b class="lps">' +
+      '<div class="lpc"><h3>💼 العقد والحساب</h3><p>' +
+      (careerS() ? 'ناديك: ' + esc(careerClub()) + ' • راتبك ' + money(careerS().wage || 0) + ' جنيه أسبوعياً • متبقي ' + (careerS().contract || 0) + ' موسم'
+                 : 'المدة المتبقية: ' + s.contract + ' أسبوع') +
+      '</p><b class="lps">' +
       money(s.money) + ' جنيه</b><p><button class="lpb" id="sponsor">البحث عن راعٍ</button></p>' +
       (s.sponsor ? '<div class="lpOffer">الراعي: ' + esc(s.sponsor.name) + ' • ' + s.sponsor.pay +
         ' جنيه أسبوعياً • متبقي ' + (s.sponsor.weeks || 8) + ' أسابيع<br><small>التزامك: ظهور إعلامي كل أسبوع' +

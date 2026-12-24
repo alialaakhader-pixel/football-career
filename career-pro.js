@@ -7,12 +7,25 @@ var KEY='legend_manager_pro_v1',Q=function(s){return typeof document!=='undefine
 '4-4-2':[['GK',50,94],['LB',16,76],['CB',39,81],['CB',61,81],['RB',84,76],['LM',15,53],['CM',39,58],['CM',61,58],['RM',85,53],['ST',38,29],['ST',62,29]],
 '3-5-2':[['GK',50,94],['CB',25,80],['CB',50,83],['CB',75,80],['LM',12,55],['CM',34,62],['DM',50,57],['CM',66,62],['RM',88,55],['ST',36,28],['ST',64,28]]};
 var RN={GK:'حارس',LB:'ظهير أيسر',CB:'قلب دفاع',RB:'ظهير أيمن',DM:'ارتكاز',CM:'وسط',CAM:'صانع لعب',LM:'جناح أيسر',RM:'جناح أيمن',LW:'جناح أيسر',RW:'جناح أيمن',ST:'مهاجم'};
-var POS=['GK','LB','CB','CB','RB','DM','CM','CM','LW','ST','RW'],N=['عمر سامي','آدم ناصر','يوسف عادل','كريم حسن','زياد محمود','مروان علي','سيف خالد','حمزة طارق','مالك إبراهيم','إياد مصطفى','أنس أحمد','رامي فؤاد','باسم رجب','حازم شريف','فارس أمين','ياسين نبيل','علي مراد','طارق جلال'],CL=['الأهلي','الزمالك','بيراميدز','ليفربول','مانشستر سيتي','ريال مدريد','برشلونة','بايرن ميونخ','الهلال','النصر'];
+var POS=['GK','LB','CB','CB','RB','DM','CM','CM','LW','ST','RW'],N=['عمر سامي','آدم ناصر','يوسف عادل','كريم حسن','زياد محمود','مروان علي','سيف خالد','حمزة طارق','مالك إبراهيم','إياد مصطفى','أنس أحمد','رامي فؤاد','باسم رجب','حازم شريف','فارس أمين','ياسين نبيل','علي مراد','طارق جلال'],CL=['الأهلي','الزمالك','بيراميدز','المصري','الإسماعيلي','الاتحاد السكندري','سموحة','إنبي','طلائع الجيش','غزل المحلة'] /* v17: دوري المدرب مصري — لا ريال/أوروبا فوق الأهلي والزمالك في جدول واحد */;
 var rand=(a,b)=>Math.floor(a+Math.random()*(b-a+1)),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 function fresh(){var r=N.map((n,i)=>({id:'p'+i,name:n,pos:POS[i%11],ovr:rand(62,82),age:rand(18,29),value:rand(5,90)*100000,wage:rand(3,18)*1000,stamina:100,goals:0,assists:0}));return{club:CL[0],season:2026,week:1,formation:'4-3-3',style:'متوازن',press:55,tempo:55,width:55,line:52,budget:65000000,roster:r,xi:r.slice(0,11).map(p=>p.id),bench:r.slice(11,16).map(p=>p.id),inbox:[{t:'مرحباً بك يا مدير',d:'تم تعيينك مديراً فنياً. جهّز تشكيلتك وابدأ الموسم.'}],wins:0,draws:0,losses:0,history:[]}}
 var M;try{M=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!M||!M.roster)M=fresh();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(M))}catch(e){}}
-function migrateManager(){if(!M.table||!Array.isArray(M.table)||M.table.length!==CL.length)M.table=CL.map(function(c,i){return{name:c,pts:0,gf:0,ga:0,pl:0,str:64+((i*7)%22)}});
+function migrateManager(){
+ /* v17: حفظ قديم بنادٍ أوروبي/جدول مختلط يُرحَّل لهوية الدوري المصري،
+    ونادي المدرب يتبع نادي مسيرتك لو كان في الدوري نفسه */
+ if(CL.indexOf(M.club)<0){
+  var careerClubName=null;
+  try{var cs=(typeof S!=='undefined'&&S)?S:null;
+   if(cs&&typeof window!=='undefined'&&window.CAREER_TRUTH){var rc=CAREER_TRUTH.repairIdentity(cs);if(rc)careerClubName=rc.name}}catch(e){}
+  M.club=CL.indexOf(careerClubName)>=0?careerClubName:CL[0];
+ }
+ var tableNames=Array.isArray(M.table)?M.table.map(function(x){return x&&x.name}):[];
+ if(!Array.isArray(M.table)||M.table.length!==CL.length||CL.some(function(c){return tableNames.indexOf(c)<0}))
+  M.table=CL.map(function(c,i){return{name:c,pts:0,gf:0,ga:0,pl:0,str:64+((i*7)%22)}});
+ M.table.forEach(function(r){['pts','gf','ga','pl'].forEach(function(k){r[k]=Math.max(0,Math.round(+r[k]||0))});
+  r.pts=Math.min(r.pts,r.pl*3)}); /* نقاط لا تتجاوز مباريات ملعوبة */
  if(!Array.isArray(M.market))M.market=[];if(typeof M.marketWeek!=='number')M.marketWeek=-1;
  M.roster.forEach(function(p){if(typeof p.morale!=='number')p.morale=60;if(typeof p.form!=='number')p.form=50;if(typeof p.apps!=='number')p.apps=0});
  if(!Array.isArray(M.bench))M.bench=[];if(!Array.isArray(M.inbox))M.inbox=[];if(!Array.isArray(M.history))M.history=[];return M}
@@ -53,8 +66,8 @@ var list=d.querySelector('#proRoster');M.roster.forEach(p=>{var e=document.creat
   p.morale=cl((p.morale||60)+(M.xi.includes(p.id)?3:-3),5,98);save();openManager()};
  e.appendChild(tb);list.appendChild(e)});
 d.querySelector('#openMarket').onclick=openMarket;d.querySelector('#managerPhone').onclick=openPhone;d.querySelector('#managerMatch').onclick=playMatch}
-function cinematic(p,done){var old=Q('#transferCine');if(old)old.remove();var d=document.createElement('div');d.id='transferCine';d.innerHTML='<div class="tcConf"></div><div class="tcBox"><div class="proMuted">TRANSFER DAY • إعلان رسمي</div><div class="tcSpot"><div class="tcPlayer">⚽</div></div><h1>مرحباً بك في '+M.club+'</h1><div style="color:#ffd23f;font-weight:900;font-size:22px">'+p.name+'</div><div class="tcPaper"><h2>عقد احتراف رسمي</h2><p>اللاعب: <b>'+p.name+'</b> • المركز: <b>'+(RN[p.pos]||p.pos)+'</b></p><p>مدة العقد: 4 مواسم • قيمة الصفقة: '+(p.value/1e6).toFixed(1)+' مليون</p><div class="tcSign">'+p.name.split(' ')[0]+' ✍</div><div style="color:#247b3b;font-weight:1000">تم التوقيع ✓</div></div><button class="proBtn" id="tcContinue">اعتماد الصفقة</button></div>';document.body.appendChild(d);d.querySelector('#tcContinue').onclick=()=>{d.remove();done()};setTimeout(()=>{if(d.isConnected)d.querySelector('#tcContinue').textContent='اعتماد الصفقة ✓'},1800)}
-function openMarket(){migrateManager();if(M.marketWeek!==M.week||!M.market.length){M.market=Array.from({length:8},(_,i)=>({id:'t'+M.season+'_'+i,name:N[rand(0,N.length-1)]+' '+['النجار','السيد','فتحي','منصور'][rand(0,3)],pos:POS[rand(0,10)],ovr:rand(65,91),age:rand(17,28),value:rand(1,18)*1e6,wage:rand(4,28)*1000,morale:65,form:55,apps:0}));M.marketWeek=M.week;save()}var targets=M.market;var d=layer(base('سوق الانتقالات','<div class="proCard"><h3>💼 كشافة النادي</h3><div class="proMuted">ميزانيتك '+(M.budget/1e6).toFixed(1)+' مليون • فاتورة الرواتب الأسبوعية '+dMoney(M.roster.reduce(function(s,p){return s+(p.wage||0)},0))+' • أهداف الكشافة تتجدد كل جولة</div></div><div id="marketList"></div>'));d.querySelector('#proBack').onclick=openManager;var list=d.querySelector('#marketList');targets.forEach(p=>{var c=document.createElement('div');c.className='proCard';c.innerHTML='<h3>'+p.name+'</h3><div class="proMuted">'+(RN[p.pos]||p.pos)+' • '+p.age+' سنة • تقييم '+p.ovr+'</div><div class="proMuted">قيمة الصفقة '+(p.value/1e6).toFixed(1)+'M • راتب '+(p.wage/1000)+'K</div><button class="proBtn" '+(M.budget<p.value?'disabled':'')+'>تفاوض وضم اللاعب</button>';c.querySelector('button').onclick=()=>{if(M.budget<p.value)return toast('الميزانية لا تكفي');cinematic(p,()=>{M.budget-=p.value;M.market=M.market.filter(function(x){return x!==p});M.roster.push(p);M.bench.push(p.id);M.inbox.unshift({t:'صفقة جديدة: '+p.name,d:'انضم اللاعب إلى '+M.club+' بعد توقيع العقد.'});save();toast('تم تسجيل اللاعب رسمياً');openManager()})};list.appendChild(c)})}
+function cinematic(p,done){var old=Q('#transferCine');if(old)old.remove();var d=document.createElement('div');d.id='transferCine';d.innerHTML='<div class="tcConf"></div><div class="tcBox"><div class="proMuted">TRANSFER DAY • إعلان رسمي</div><div class="tcSpot"><div class="tcPlayer">⚽</div></div><h1>مرحباً بك في '+M.club+'</h1><div style="color:#ffd23f;font-weight:900;font-size:22px">'+p.name+'</div><div class="tcPaper"><h2>عقد احتراف رسمي</h2><p>اللاعب: <b>'+p.name+'</b> • المركز: <b>'+(RN[p.pos]||p.pos)+'</b></p><p>مدة العقد: 4 مواسم • قيمة الصفقة: '+dMoney(p.value)+'</p><div class="tcSign">'+p.name.split(' ')[0]+' ✍</div><div style="color:#247b3b;font-weight:1000">تم التوقيع ✓</div></div><button class="proBtn" id="tcContinue">اعتماد الصفقة</button></div>';document.body.appendChild(d);d.querySelector('#tcContinue').onclick=()=>{d.remove();done()};setTimeout(()=>{if(d.isConnected)d.querySelector('#tcContinue').textContent='اعتماد الصفقة ✓'},1800)}
+function openMarket(){migrateManager();if(M.marketWeek!==M.week||!M.market.length){M.market=Array.from({length:8},(_,i)=>({id:'t'+M.season+'_'+i,name:N[rand(0,N.length-1)]+' '+['النجار','السيد','فتحي','منصور'][rand(0,3)],pos:POS[rand(0,10)],ovr:rand(65,91),age:rand(17,28),value:rand(1,18)*1e6,wage:rand(4,28)*1000,morale:65,form:55,apps:0}));M.marketWeek=M.week;save()}var targets=M.market;var d=layer(base('سوق الانتقالات','<div class="proCard"><h3>💼 كشافة النادي</h3><div class="proMuted">ميزانيتك '+dMoney(M.budget)+' • فاتورة الرواتب الأسبوعية '+dMoney(M.roster.reduce(function(s,p){return s+(p.wage||0)},0))+' • أهداف الكشافة تتجدد كل جولة</div></div><div id="marketList"></div>'));d.querySelector('#proBack').onclick=openManager;var list=d.querySelector('#marketList');targets.forEach(p=>{var c=document.createElement('div');c.className='proCard';c.innerHTML='<h3>'+p.name+'</h3><div class="proMuted">'+(RN[p.pos]||p.pos)+' • '+p.age+' سنة • تقييم '+p.ovr+'</div><div class="proMuted">قيمة الصفقة '+(p.value/1e6).toFixed(1)+'M • راتب '+(p.wage/1000)+'K</div><button class="proBtn" '+(M.budget<p.value?'disabled':'')+'>تفاوض وضم اللاعب</button>';c.querySelector('button').onclick=()=>{if(M.budget<p.value)return toast('الميزانية لا تكفي');cinematic(p,()=>{M.budget-=p.value;M.market=M.market.filter(function(x){return x!==p});M.roster.push(p);M.bench.push(p.id);M.inbox.unshift({t:'صفقة جديدة: '+p.name,d:'انضم اللاعب إلى '+M.club+' بعد توقيع العقد.'});save();toast('تم تسجيل اللاعب رسمياً');openManager()})};list.appendChild(c)})}
 function playMatch(){var strength=avg(starters()),opp=rand(61,88),tac=(M.style==='ضغط عالٍ'?2:M.style==='استحواذ'?1.5:M.style==='مرتدات سريعة'?1.2:0)+(M.press-50)/18+(M.tempo-50)/30,home=rand(0,1),chance=cl(.5+(strength-opp)/90+tac/35+(home?.08:0),.12,.86),win=Math.random()<chance,draw=!win&&Math.random()<.22,score=win?[rand(1,4),rand(0,1)]:draw?[rand(0,2),rand(0,2)]:[rand(0,1),rand(1,4)];if(draw)score[1]=score[0];M.wins+=win?1:0;M.draws+=draw?1:0;M.losses+=!win&&!draw?1:0;M.week++;M.budget+=win?750000:draw?300000:100000;M.history.unshift({week:M.week-1,score:score,opp:opp,win:win,draw:draw});M.inbox.unshift({t:'نتيجة الجولة '+(M.week-1)+': '+score[0]+' - '+score[1],d:'قوة فريقك '+strength+' • قوة الخصم '+opp+'. '+(win?'فوز مهم!':draw?'تعادل.':'خسارة، راجع خطتك.')});var xiNow=starters();
  for(var gi=0;gi<score[0];gi++){var scorer=xiNow[rand(7,10)]||xiNow[rand(0,10)];if(scorer){scorer.goals=(scorer.goals||0)+1;scorer.morale=cl((scorer.morale||60)+5,0,100)}
   var maker=xiNow[rand(4,10)];if(maker&&maker!==scorer)maker.assists=(maker.assists||0)+1}
@@ -74,7 +87,7 @@ function openPhone(){var d=layer('<div class="proPhone"><div class="proTop"><but
 function phoneEsc(v){return String(v??'').replace(/[&<>"']/g,function(c){return c==='&'?'&amp;':c==='<'?'&lt;':c==='>'?'&gt;':c==='"'?'&quot;':'&#39;'})}
 function phoneData(){try{return JSON.parse(localStorage.getItem('legend_player_phone_v1'))||{messages:[]}}catch(e){return{messages:[]}}}
 function playerPhone(view){
- var s=typeof S!=='undefined'&&S?S:null,store=phoneData(),name=s?s.name:'لاعب جديد',club=s&&s.clubs&&s.clubs[s.club]?s.clubs[s.club].name:'أكاديمية الناشئين',age=s?s.age:16;
+ var s=typeof S!=='undefined'&&S?S:null,store=phoneData(),name=s?s.name:'لاعب جديد',club=s?dClub(s).name:'أكاديمية الناشئين',age=s?s.age:16;
  var tabs=[['home','⌂','الرئيسية'],['messages','✉','الرسائل'],['agent','♙','الوكيل'],['club','⚽','النادي'],['calendar','▦','المواعيد']];
  var d=layer('<div class="proPhone proSmartphone"><div class="phoneStatus"><span>9:41 ◉</span><span>◈ 5G ▰</span></div><div class="phoneHead"><button class="proBtn dark" id="phoneClose">×</button><div><b>FC MOBILE</b><small>مركز اللاعب الذكي</small></div><span class="phoneAvatar">⚽</span></div><div class="phoneIdentity"><div class="phoneGlow"></div><div class="phoneAvatarBig">👤</div><div><b>'+phoneEsc(name)+'</b><small>'+phoneEsc(club)+' • '+age+' سنة</small></div><span class="phoneOnline">● متصل</span></div><main id="phoneScreen"></main><nav class="phoneNav">'+tabs.map(t=>'<button data-pv="'+t[0]+'"><span>'+t[1]+'</span><small>'+t[2]+'</small></button>').join('')+'</nav><div class="phoneHomeBar"></div></div>');
  function go(v){
@@ -176,7 +189,18 @@ function dCl(v,a,b){return Math.max(a,Math.min(b,dNum(v,a)))}
 function dHash(s){var h=2166136261;s=String(s);for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
 function dRng(seed){var a=dHash(seed);return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function dPick(rng,arr){return arr[Math.min(arr.length-1,Math.floor(rng()*arr.length))]}
-function dClub(ctx){return ctx&&Array.isArray(ctx.clubs)?(ctx.clubs[ctx.club]||ctx.clubs[0]||{name:'ناديك',tier:2,str:55}):{name:'ناديك',tier:2,str:55}}
+function dClub(ctx){
+ /* v17: محلّل هوية واحد — لا clubs[0] (ريال مدريد) بديلًا عن ناديك */
+ try{if(ctx&&typeof window!=='undefined'&&window.CAREER_TRUTH){
+  var rc=CAREER_TRUTH.repairIdentity(ctx);if(rc)return rc}}catch(e){}
+ if(ctx&&Array.isArray(ctx.clubs)){
+  var byId=ctx.clubs.filter(function(c){return c&&+c.id===+ctx.club})[0];
+  if(byId)return byId;
+  var idName=ctx.identity&&ctx.identity.club;
+  var byName=idName?ctx.clubs.filter(function(c){return c&&c.name===idName})[0]:null;
+  if(byName)return byName;
+ }
+ return{name:(ctx&&ctx.identity&&ctx.identity.club)||'ناديك',tier:2,str:55}}
 function dTier(ctx){return dCl(dClub(ctx).tier==null?2:dClub(ctx).tier,0,2)}
 function dOvr(ctx){var a=(ctx&&ctx.a)||{},w={ST:[.2,.35,.05,.2,0,.2],W:[.3,.2,.15,.3,0,.05],CAM:[.1,.2,.35,.25,0,.1],CM:[.1,.1,.3,.15,.2,.15],CB:[.1,0,.1,.05,.45,.3],GK:[0,0,.1,0,.6,.3]}[ctx&&ctx.pos]||[.15,.15,.25,.15,.15,.15];
  return Math.round(D_ATTRS.reduce(function(s,k,i){return s+dNum(a[k],50)*w[i]},0))}
@@ -295,12 +319,32 @@ function dRace(ctx,D){
 }
 
 /* --- الجدول والجدول الزمني وكشف الخصم --- */
+function dPlayedFixtures(ctx){
+ return (Array.isArray(ctx&&ctx.fixtures)?ctx.fixtures:[]).filter(function(f){
+  return f&&Array.isArray(f.score)&&f.score.length>=2&&
+   Number.isFinite(+f.score[0])&&Number.isFinite(+f.score[1])});
+}
 function dTable(ctx){
  if(!ctx||!Array.isArray(ctx.clubs)||!ctx.clubs.length)return[];
- var tier=dTier(ctx);
+ var tier=dTier(ctx),me=dClub(ctx);
+ /* v17: صف ناديك يُشتق من نتائج مبارياتك المسجلة نفسها (مصدر واحد)،
+    فلا يقول الجدول لعبت ٥ والمباريات تقول ٣. بقية الصفوف من الحفظ
+    مع سقف منطقي: النقاط لا تتجاوز ٣×المباريات. */
+ var played=dPlayedFixtures(ctx),my=null;
+ if(played.length){
+  my={pl:played.length,pts:0,gf:0,ga:0};
+  played.forEach(function(f){
+   var gf=f.home?+f.score[0]:+f.score[1],ga=f.home?+f.score[1]:+f.score[0];
+   my.gf+=gf;my.ga+=ga;my.pts+=gf>ga?3:gf===ga?1:0});
+ }
  var rows=ctx.clubs.filter(function(c){return c.tier===tier}).map(function(c){
-  return{id:c.id,name:c.name,str:dNum(c.str,55),pl:dNum(c.pl,0),pts:dNum(c.pts,0),gf:dNum(c.gf,0),ga:dNum(c.ga,0),
-   gd:dNum(c.gf,0)-dNum(c.ga,0),mine:c.id===ctx.club};
+  var mine=+c.id===+me.id||c.name===me.name;
+  var pl=mine&&my?my.pl:Math.max(0,Math.round(dNum(c.pl,0)));
+  var pts=mine&&my?my.pts:Math.min(pl*3,Math.max(0,Math.round(dNum(c.pts,0))));
+  var gf=mine&&my?my.gf:Math.max(0,Math.round(dNum(c.gf,0)));
+  var ga=mine&&my?my.ga:Math.max(0,Math.round(dNum(c.ga,0)));
+  return{id:c.id,name:c.name,str:dNum(c.str,55),pl:pl,pts:pts,gf:gf,ga:ga,
+   gd:gf-ga,mine:mine};
  }).sort(function(a,b){return b.pts-a.pts||b.gd-a.gd||b.gf-a.gf||b.str-a.str});
  rows.forEach(function(r,i){r.pos=i+1;
   r.zone=i===0?'بطل':i<4?'قاري':i>=rows.length-2?'هبوط':i>=rows.length-4?'خطر':'وسط';
@@ -308,27 +352,40 @@ function dTable(ctx){
   r.gapAbove=i?rows[i-1].pts-r.pts:0;r.gapBelow=i<rows.length-1?r.pts-rows[i+1].pts:0;});
  return rows;
 }
+function dOpp(ctx,f){
+ if(!ctx||!Array.isArray(ctx.clubs)||!f)return{name:'خصم',str:55};
+ return ctx.clubs.filter(function(c){return c&&+c.id===+f.opp})[0]||
+  (ctx.clubs[f.opp]&&+ctx.clubs[f.opp].id===+f.opp?ctx.clubs[f.opp]:{name:'خصم',str:55});
+}
 function dFixtures(ctx){
  if(!ctx||!Array.isArray(ctx.fixtures))return[];
  var me=dClub(ctx).name;
+ /* v17: الحالة من وجود النتيجة لا من رقم الأسبوع — أسبوع متقدم بلا
+    نتائج كان يعرض مباريات «لعبت» بلا نتيجة، ونتيجة مسجلة بعد
+    الأسبوع كانت تظهر «قادمة». القادمة هي أول مباراة بلا نتيجة. */
+ var nextIdx=ctx.fixtures.findIndex(function(f){
+  return !(f&&Array.isArray(f.score)&&f.score.length>=2)});
  return ctx.fixtures.map(function(f,i){
-  var opp=(ctx.clubs&&ctx.clubs[f.opp])||{name:'خصم',str:55};
+  var opp=dOpp(ctx,f);
+  var hasScore=!!(f&&Array.isArray(f.score)&&f.score.length>=2);
   return{round:i+1,opp:opp.name,oppStr:dNum(opp.str,55),home:!!f.home,
    label:f.home?me+' × '+opp.name:opp.name+' × '+me,
-   score:Array.isArray(f.score)?f.score.slice():null,
-   status:i<dNum(ctx.week,0)?'played':i===dNum(ctx.week,0)?'next':'upcoming'};
+   score:hasScore?[+f.score[0],+f.score[1]]:null,
+   status:hasScore?'played':i===nextIdx?'next':'upcoming'};
  });
 }
 function dScout(ctx,D){
- var fx=Array.isArray(ctx.fixtures)?ctx.fixtures[dNum(ctx.week,0)]:null;
+ var fxList=Array.isArray(ctx.fixtures)?ctx.fixtures:[];
+ var fxIdx=fxList.findIndex(function(f){return !(f&&Array.isArray(f.score)&&f.score.length>=2)});
+ var fx=fxIdx>=0?fxList[fxIdx]:null;
  if(!fx)return null;
- var opp=(ctx.clubs&&ctx.clubs[fx.opp])||{name:'خصم',str:55,tier:dTier(ctx)};
+ var opp=dOpp(ctx,fx);
  var table=dTable(ctx),oppRow=table.find(function(x){return x.id===fx.opp}),myRow=table.find(function(x){return x.mine});
  var last=null;
- (ctx.fixtures||[]).forEach(function(f,i){if(i<dNum(ctx.week,0)&&f.opp===fx.opp&&Array.isArray(f.score))last={round:i+1,score:f.score.slice(),home:!!f.home}});
+ (ctx.fixtures||[]).forEach(function(f,i){if(f.opp===fx.opp&&Array.isArray(f.score))last={round:i+1,score:f.score.slice(),home:!!f.home}});
  var diff=dNum(dClub(ctx).str,55)-dNum(opp.str,55)+(fx.home?3:-3);
  var threat=dCl(Math.round(50-diff*3.2),5,95);
- return{opp:opp.name,oppStr:dNum(opp.str,55),home:!!fx.home,round:dNum(ctx.week,0)+1,
+ return{opp:opp.name,oppStr:dNum(opp.str,55),home:!!fx.home,round:fxIdx+1,
   oppPos:oppRow?oppRow.pos:null,myPos:myRow?myRow.pos:null,oppPts:oppRow?oppRow.pts:null,
   threat:threat,lastMeeting:last,
   verdict:threat>=68?'خصم خطير — العب بتوازن ولا تفتح الملعب بدري':threat<=38?'أنت المرشح الأقوى — اضغط من أول دقيقة':'مباراة متكافئة — التفاصيل الصغيرة هتحسمها',
@@ -1143,7 +1200,9 @@ function dSnapshot(ctx){
 /* --- خطة الأسبوع والإرث وتوقعات الجوائز/العقد وأسئلة صحفية سياقية --- */
 function dLegacy(ctx,D){
  D=D||dEnsure(ctx);var car=ctx.career||{},st=ctx.st||{};
- var apps=dNum(car.apps,dNum(st.apps,0)),goals=dNum(car.goals,dNum(st.goals,0)),ast=dNum(car.ast,dNum(st.ast,0));
+ /* v17: career = مواسم سابقة وst = الموسم الحالي؛ الإجمالي مجموعهما
+    كما تعرضه شاشة الإحصائيات، لا أحدهما بديلًا عن الآخر */
+ var apps=dNum(car.apps,0)+dNum(st.apps,0),goals=dNum(car.goals,0)+dNum(st.goals,0),ast=dNum(car.ast,0)+dNum(st.ast,0);
  var score=Math.round(apps*2+goals*14+ast*9+(D.awards||[]).length*90+(D.traits||[]).length*55+
    Math.max(0,dNum(D.level,1)-1)*35+dCl(ctx.fame,0,100)*2+dNum(D.totals&&D.totals.matches,0)*1.5);
  var tiers=[[0,'واعد 🌱'],[250,'نجم صاعد ⭐'],[700,'نجم الفريق 🔥'],[1500,'أيقونة النادي 🏟️'],[3000,'أسطورة حية 👑'],[5500,'خالد في التاريخ 🏆']];
@@ -1389,13 +1448,26 @@ function openDepth(view){
  d.querySelectorAll('[data-dtab]').forEach(function(b){b.onclick=function(){openDepth(b.dataset.dtab)}});
  d.querySelectorAll('[data-dplan]').forEach(function(b){b.onclick=function(){openDepth(b.dataset.dplan)}});
  var fp=d.querySelector('#depthFullPress');if(fp)fp.onclick=function(){
+   /* v17: المؤتمر الكامل مرة واحدة في الأسبوع — الزر كان قابلًا
+      للتكرار بلا حد فيزرع XP/شهرة/متابعين كل ضغطة */
+   var pressGateKey=(typeof window!=='undefined'&&window.CAREER_TRUTH)
+     ?CAREER_TRUTH.pressKey(ctx,'full'):('s'+dNum(ctx.season,1)+':w'+dNum(ctx.week,0)+':full');
+   if(typeof window!=='undefined'&&window.CAREER_TRUTH&&CAREER_TRUTH.pressClaimed(ctx,pressGateKey)){
+     toast('🎙️ عملت مؤتمر الأسبوع ده خلاص — المؤتمر الجاي بعد الماتش الجاي');return;
+   }
    var qs=dPressPack(ctx,D);
    /* v16: مشهد كامل دائمًا (3+ أسئلة)؛ أي فشل في مشهد cp11 يقع على
       مشهد خفيف بأسئلة/إجابات/تأثير بدل زر ميت، والتأثير يُطبق مرة
       واحدة على S وعمق المسيرة معًا عبر onTotals. */
-   var applyTotals=function(tot){
+   var totalsApplied=false;
+   var applyTotals=function(tot,claimHere){
+     if(totalsApplied)return;totalsApplied=true;
      tot=tot||{};
-     if(window.CAREER_TRUTH)CAREER_TRUTH.applyPressTotals(ctx,tot);
+     if(window.CAREER_TRUTH){
+       /* cp11 حجز المفتاح قبل onTotals؛ المشهد الخفيف يحجز هنا */
+       var applied=claimHere?CAREER_TRUTH.applyPressTotals(ctx,tot,pressGateKey):true;
+       if(!applied){toast('🎙️ المؤتمر ده اتحسب خلاص — مفيش زيادة مكررة');return;}
+     }
      else{ctx.xp=Math.max(0,dNum(ctx.xp,0)+dNum(tot.xp,0));
        ctx.morale=dCl(dNum(ctx.morale,60)+dNum(tot.morale,0),0,100);
        ctx.fanTrust=dCl(dNum(ctx.fanTrust,50)+dNum(tot.fans,0),0,100);}
@@ -1411,14 +1483,16 @@ function openDepth(view){
    var lightScene=function(){
      var idx=0,tot={xp:0,media:0,fans:0,board:0,morale:0};
      var step=function(){
-       if(idx>=qs.length){applyTotals(tot);toast('انتهى المؤتمر الصحفي 🎙️');openDepth('plan');return;}
+       if(idx>=qs.length){applyTotals(tot,true);toast('انتهى المؤتمر الصحفي 🎙️');openDepth('plan');return;}
        var q=qs[idx];
        var dd=layer(base('🎙️ مؤتمر صحفي — سؤال '+(idx+1)+' من '+qs.length,
          '<div class="proCard"><p class="proMuted">'+phoneEsc(q.who||'صحفي')+'</p><h3>'+phoneEsc(q.q)+'</h3>'+
          q.a.map(function(a,i){return '<button class="proBtn dark" data-pa="'+i+'" style="display:block;width:100%;margin:7px 0;text-align:right">'+phoneEsc(a[0])+'</button>'}).join('')+
          '<p class="proMuted">كل رد يغيّر معنوياتك وشهرتك وثقة الجمهور والإدارة فعليًا.</p></div>'));
-       dd.querySelector('#proBack').onclick=function(){if(idx>0)applyTotals(tot);openDepth('plan')};
+       dd.querySelector('#proBack').onclick=function(){if(idx>0)applyTotals(tot,true);openDepth('plan')};
+       var answered=false;
        dd.querySelectorAll('[data-pa]').forEach(function(b){b.onclick=function(){
+         if(answered)return;answered=true;
          var e=q.a[+b.dataset.pa][1]||{};
          ['xp','media','fans','board','morale'].forEach(function(k){tot[k]+=+(e[k]||0)});
          idx++;step();
@@ -1429,7 +1503,7 @@ function openDepth(view){
    close();
    if(typeof window.openPress3D==='function'){
      try{
-       window.openPress3D({questions:qs,name:ctx.name,onTotals:applyTotals,
+       window.openPress3D({questions:qs,name:ctx.name,key:pressGateKey,onTotals:applyTotals,
          done:function(){openDepth('plan')}});
        return;
      }catch(e){/* يقع للمشهد الخفيف تحت */}

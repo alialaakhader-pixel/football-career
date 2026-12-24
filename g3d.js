@@ -949,8 +949,8 @@ G.init=async function(cb){
   const outM=new THREE.MeshStandardMaterial({color:0x1d4a2a,roughness:1});if(gd){const gt=gd.clone();gt.wrapS=gt.wrapT=THREE.RepeatWrapping;gt.repeat.set(56,56);gt.needsUpdate=true;outM.map=gt;outM.color.set(0x39543c)}const out=new THREE.Mesh(new THREE.PlaneGeometry(600,600),outM);out.rotation.x=-Math.PI/2;out.position.set(PW*SC/2,-.06,PH*SC/2);scene.add(out);
   if(!(await buildReal()))buildStadium();
   scene.add(goalMesh(0,-1));scene.add(goalMesh(PH*SC,1));G.realGoal=true;
-  ballM=new THREE.Mesh(new THREE.SphereGeometry(.155*FIELD_UNITS_PER_METER,24,18),new THREE.MeshStandardMaterial({map:ballTex(),roughness:.45,metalness:.02}));scene.add(ballM);new THREE.TextureLoader().load('assets/ball_alrihla.jpg',t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;ballM.material.map=t;ballM.material.needsUpdate=true},undefined,()=>{});G.trail=[];G.th=[];for(let i=0;i<20;i++){const m=new THREE.Mesh(new THREE.SphereGeometry((.26-i*.008)*FIELD_UNITS_PER_METER,8,6),new THREE.MeshBasicMaterial({color:0xeaffff,transparent:true,opacity:.9-i*.03,depthWrite:false,blending:THREE.AdditiveBlending}));m.visible=false;scene.add(m);G.trail.push(m)}
-  G._ball=ballM;ballShadow=blobShadow(.19*FIELD_UNITS_PER_METER,.5);ballShadow.position.y=.04;scene.add(ballShadow);
+  ballM=new THREE.Mesh(new THREE.SphereGeometry(.155*FIELD_UNITS_PER_METER*(window.MatchCore?MatchCore.ballVisual().radiusMul:1.65),24,18),new THREE.MeshStandardMaterial({map:ballTex(),roughness:.45,metalness:.02}));scene.add(ballM);new THREE.TextureLoader().load('assets/ball_alrihla.jpg',t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;ballM.material.map=t;ballM.material.needsUpdate=true},undefined,()=>{});G.trail=[];G.th=[];for(let i=0;i<20;i++){const m=new THREE.Mesh(new THREE.SphereGeometry((.26-i*.008)*FIELD_UNITS_PER_METER,8,6),new THREE.MeshBasicMaterial({color:0xeaffff,transparent:true,opacity:.9-i*.03,depthWrite:false,blending:THREE.AdditiveBlending}));m.visible=false;scene.add(m);G.trail.push(m)}
+  G._ball=ballM;ballM.castShadow=true;ballShadow=blobShadow(.30*FIELD_UNITS_PER_METER,.62);ballShadow.position.y=.04;scene.add(ballShadow);{const br=new THREE.Mesh(new THREE.RingGeometry(.62,.85,36),new THREE.MeshBasicMaterial({color:0xffe84a,transparent:true,opacity:.9,depthWrite:false,side:THREE.DoubleSide}));br.rotation.x=-Math.PI/2;br.position.y=.06;br.renderOrder=3;scene.add(br);G._ballRing=br}
   markerM=new THREE.Mesh(new THREE.ConeGeometry(.34,.8,4),new THREE.MeshBasicMaterial({color:0xffe84a}));markerM.rotation.x=Math.PI;scene.add(markerM);
   {const rg=new THREE.Mesh(new THREE.RingGeometry(1.5,1.95,40),new THREE.MeshBasicMaterial({color:0xffe84a,transparent:true,opacity:.95,depthWrite:false,side:THREE.DoubleSide}));rg.rotation.x=-Math.PI/2;rg.renderOrder=3;scene.add(rg);G._ctrlRing=rg;}
   P(.5,'تحميل اللاعبين');gltf=await withTimeout(new Promise((res,rej)=>new GLTFLoader().load('assets/player.glb',res,undefined,rej)),25000,'player.glb');
@@ -965,7 +965,7 @@ G.setProps=function(list){if(!scene)return;if(!propG){propG=new THREE.Group();sc
  const seen={};const tm=performance.now()/1000;
  (list||[]).forEach(o=>{seen[o.id]=1;let m=propM[o.id];if(m&&m.userData.k!==o.k){propG.remove(m);m=null}
   if(!m){const mk=o.c+o.k;const mat=propMat[mk]||(propMat[mk]=o.k==='cone'?new THREE.MeshStandardMaterial({color:o.c,roughness:.6}):new THREE.MeshBasicMaterial({color:o.c,transparent:true,opacity:.85,side:THREE.DoubleSide,depthWrite:false}));
-   m=o.k==='cone'?new THREE.Mesh(new THREE.ConeGeometry(.32,.8,10),mat):o.k==='ring'?new THREE.Mesh(new THREE.RingGeometry(.78,1,32),mat):new THREE.Mesh(new THREE.CircleGeometry(1,24),mat);
+   m=o.k==='cone'?new THREE.Mesh(new THREE.ConeGeometry(.32,.8,10),mat):o.k==='ring'?new THREE.Mesh(new THREE.RingGeometry(.78,1,32),mat):new THREE.Mesh(new THREE.SphereGeometry(1,18,14),new THREE.MeshBasicMaterial({color:o.c,transparent:true,opacity:.92,depthWrite:false}));
    if(o.k==='ring')m.rotation.x=-Math.PI/2;m.userData.k=o.k;propG.add(m);propM[o.id]=m}
   m.visible=true;const s=(o.r||10)*SC;
   if(o.k==='cone'){m.position.set(o.x*SC,.4,o.y*SC)}
@@ -1107,18 +1107,26 @@ function renderCore(M){
  if(p.cel>0){const t=2-p.cel;c.g.position.y=Math.abs(Math.sin(t*6))*(c.q?.28:.5);if(!c.q){c.g.rotation.y=c.ang+t*5;if(c.la){c.la.rotation.z=2.4;c.ra.rotation.z=-2.4}}}
   if(p.kk>0){p.kk-=dt;if(c.rleg&&!c.q){const k=Math.sin((1-p.kk/.3)*Math.PI);c.rleg.rotateX(-k*1.3)}}
  });
- {const B0=M.ball;G.th.unshift([B0.x*SC,.3+(B0.h||0)*SC,B0.y*SC]);if(G.th.length>60)G.th.pop();/* the trail belongs to a curling shot: it runs while the spin is live, newest point at the ball */const cvOn=!!(M.ball.cv&&M.ball.cv.t>0);G.trail.forEach((m,i)=>{const h=G.th[i*3];m.visible=!!(h&&cvOn&&G.fx!==false);if(m.visible)m.position.set(h[0],h[1],h[2])})}
- const B=M.ball;ballM.position.set(B.x*SC,.12*FIELD_UNITS_PER_METER+(B.h||0)*SC,B.y*SC);{const bs=Math.hypot(B.vx||0,B.vy||0);if(bs>1){BAX.set((B.vy||0)/bs,0,-(B.vx||0)/bs);ballM.rotateOnWorldAxis(BAX,bs*SC*dt/(.155*FIELD_UNITS_PER_METER)*((B.h||0)>2?.55:1))}if(B.cv&&B.cv.w)ballM.rotation.y+=B.cv.w*dt*2.2;}ballShadow.position.x=B.x*SC;ballShadow.position.z=B.y*SC;{const bh=B.h||0;ballShadow.scale.setScalar(1+bh/45);ballShadow.material.opacity=Math.max(.05,.4/(1+bh/28))}
+ {const B0=M.ball;G.th.unshift([B0.x*SC,.3+(B0.h||0)*SC,B0.y*SC]);if(G.th.length>60)G.th.pop();/* the trail belongs to a curling shot: it runs while the spin is live, newest point at the ball */const cvOn=!!((M.ball.cv&&M.ball.cv.t>0)||Math.hypot(M.ball.vx||0,M.ball.vy||0)>330);G.trail.forEach((m,i)=>{const h=G.th[i*3];m.visible=!!(h&&cvOn&&G.fx!==false);if(m.visible)m.position.set(h[0],h[1],h[2])})}
+ const B=M.ball;ballM.position.set(B.x*SC,.26*FIELD_UNITS_PER_METER+(B.h||0)*SC,B.y*SC);{const bs=Math.hypot(B.vx||0,B.vy||0);if(bs>1){BAX.set((B.vy||0)/bs,0,-(B.vx||0)/bs);ballM.rotateOnWorldAxis(BAX,bs*SC*dt/(.256*FIELD_UNITS_PER_METER)*((B.h||0)>2?.55:1))}if(B.cv&&B.cv.w)ballM.rotation.y+=B.cv.w*dt*2.2;}ballM.visible=true;ballShadow.position.x=B.x*SC;ballShadow.position.z=B.y*SC;if(G._ballRing){G._ballRing.visible=!B.own||B.own.t!==0;G._ballRing.position.x=B.x*SC;G._ballRing.position.z=B.y*SC;const rp=1+.12*Math.sin(performance.now()/160);G._ballRing.scale.set(rp,rp,1)}{const bh=B.h||0;ballShadow.scale.setScalar(1+bh/45);ballShadow.material.opacity=Math.max(.12,.62/(1+bh/28))}
  const c=M.P[M.ctrl];if(c){markerM.position.set(c.x*SC,2.9+Math.sin(performance.now()/180)*.18,c.y*SC);markerM.visible=markerM.position.distanceTo(cam.position)>6;markerM.rotation.y+=.08;if(G._ctrlRing){G._ctrlRing.visible=true;G._ctrlRing.position.set(c.x*SC,.24,c.y*SC);const rs=1+.06*Math.sin(performance.now()/220);G._ctrlRing.scale.set(rs,rs,1)}}else if(G._ctrlRing)G._ctrlRing.visible=false;if(false){}
- const fx=B.own?B.own.x:B.x,fy=B.own?B.own.y:B.y;
- const tx=fx*SC*.85+PW*SC*.15,tz=fy*SC;
- /* v16-cosmetic: drill attempts teleport the player (700 -> spot); the
-    slow lerp left him cropped at the bottom edge with the goal far away.
-    Snap on a teleport-sized jump, and frame drills closer/less look-ahead
-    so the player sits in frame instead of under it. */
- if(Math.abs(tz-8-camLook.z)>28||Math.abs(tx-camLook.x)>28){camLook.x=tx;camLook.z=tz-8}
- camLook.x+=(tx-camLook.x)*Math.min(1,dt*4);camLook.z+=(tz-8-camLook.z)*Math.min(1,dt*4);
- {if(G.cm===5){const cx=PW*SC*.5,cz=PH*SC*.5;cam.position.set(cx,7.5,cz+2);cam.lookAt(cx,9,cz+26);}else{const CM=CAMS[G.cm|0];const nearGoal=Math.min(fy,PH-fy)<PH*.3;const wanted=nearGoal?-4.6:0;G._dynamicZoom=(G._dynamicZoom||0)+(wanted-(G._dynamicZoom||0))*Math.min(1,dt*2.8);const playerFocus=M.cfg.career&&M.P[M.cfg.userSlot]?M.P[M.cfg.userSlot]:c;const fxCam=playerFocus?playerFocus.x*SC:camLook.x;const focusX=camLook.x*.78+fxCam*.22;const dr=!!M.cfg.drill,zf=dr?.72:1,hf=dr?.8:1,lf=dr?.35:1;cam.position.set(focusX*.9+PW*SC*.05+CM[2]*zf,CM[0]*hf+G._dynamicZoom,camLook.z+CM[1]*zf);cam.lookAt(focusX,1.45,camLook.z-CM[3]*lf)}}
+ /* v17 broadcast framing: focus = ball blended with the controlled/user
+    player, led by ball velocity toward the attack; drills bias toward the
+    goal so ball + keeper + corner targets share the frame. Camera itself
+    comes from MatchCore.broadcastCam (side-on, clamped inside the pitch,
+    never behind a keeper). Snap on teleport-sized jumps (drill attempts). */
+ const uP=(M.cfg.career&&M.P[M.cfg.userSlot])?M.P[M.cfg.userSlot]:c;
+ const fx=B.x*.68+(uP?uP.x:B.x)*.32;
+ let fy=B.y*.68+(uP?uP.y:B.y)*.32+(B.vy||0)*.045;
+ if(M.cfg.drill&&(M.cfg.drill==='shoot'||M.cfg.drill==='set'))fy=fy*.55+18*.45;
+ const tx=fx*SC,tz=fy*SC;
+ if(Math.abs(tz-camLook.z)>26||Math.abs(tx-camLook.x)>26){camLook.x=tx;camLook.z=tz}
+ camLook.x+=(tx-camLook.x)*Math.min(1,dt*4.5);camLook.z+=(tz-camLook.z)*Math.min(1,dt*4.5);
+ {if(G.cm===5){const cx=PW*SC*.5,cz=PH*SC*.5;cam.position.set(cx,7.5,cz+2);cam.lookAt(cx,9,cz+26);}else{
+  const bc=window.MatchCore?MatchCore.broadcastCam({L:PW*SC,Wd:PH*SC,fx:camLook.x,fz:camLook.z,aspect:cam.aspect,mode:G.cm|0,drill:!!M.cfg.drill}):null;
+  if(bc){cam.position.set(bc.pos.x,bc.pos.y,bc.pos.z);cam.lookAt(bc.look.x,bc.look.y,bc.look.z);
+   if(!G.fp&&Math.abs(cam.fov-bc.fov)>.1){cam.fov+=(bc.fov-cam.fov)*Math.min(1,dt*5);cam.updateProjectionMatrix()}}
+  else{cam.position.set(PW*SC/2+27,15.5,camLook.z);cam.lookAt(camLook.x,1.1,camLook.z)}}}
  if(G.pmCine)G.pmCine(dt);else if(G.camOv)G.camOv(dt);
  {const cp=!G.camOv&&!G.pmCine&&M.P.find(p=>p.cel>.5&&p.cel<1.95);if(cp){const px=cp.x*SC,pz=cp.y*SC,cz=PH*SC/2,dz=pz<cz?1:-1;const ct=Math.min(1,Math.max(0,(1.95-cp.cel)/1.45)),ca=ct*1.15,cr=8.2-ct*2.1;const tp=new THREE.Vector3(px+Math.sin(ca)*cr+.8,3.1-ct*.9,pz+dz*Math.cos(ca)*cr);if(!G._cu||!G._cp)G._cp=tp.clone();else G._cp.lerp(tp,Math.min(1,dt*6));cam.position.copy(G._cp);cam.fov+=(32-cam.fov)*Math.min(1,dt*3);cam.lookAt(px,2.9,pz);cam.updateProjectionMatrix();G._cu=1;markerM.visible=false}else if(G._cu){cam.fov+=(46-cam.fov)*Math.min(1,dt*6);cam.updateProjectionMatrix();if(Math.abs(cam.fov-46)<.5){cam.fov=46;cam.updateProjectionMatrix();G._cu=0}}}
  if(G.fp){const c4=M.P[M.ctrl];if(c4){const ex=c4.x*SC,ez=c4.y*SC,B3=M.ball;const bwx=B3.x*SC,bwz=B3.y*SC,dx=bwx-ex,dz=bwz-ez,bd=Math.hypot(dx,dz)||.001;let vx=c4.fx||0,vy=c4.fy||1;if(bd>.3&&bd<26){const dot=(dx*vx+dz*vy)/bd;if(dot>-.45){const w=Math.min(.8,.5+(1-dot)*.18);vx=vx*(1-w)+dx/bd*w;vy=vy*(1-w)+dz/bd*w}}G._fvx=G._fvx===undefined?vx:G._fvx+(vx-G._fvx)*Math.min(1,dt*7);G._fvy=G._fvy===undefined?vy:G._fvy+(vy-G._fvy)*Math.min(1,dt*7);const near=bd<11,tl=near?Math.max(4.6,Math.min(7.5,bd+2.4)):9;const ax=ex+G._fvx*tl,az=ez+G._fvy*tl,ay=near?.12:1.05;G._fax=G._fax===undefined?ax:G._fax+(ax-G._fax)*Math.min(1,dt*7);G._fay=G._fay===undefined?ay:G._fay+(ay-G._fay)*Math.min(1,dt*7);G._faz=G._faz===undefined?az:G._faz+(az-G._faz)*Math.min(1,dt*7);const sp4=Math.hypot(c4.vx||0,c4.vy||0),bob=Math.sin(performance.now()/125)*.02*(sp4>20?1:.3);cam.position.set(ex,1.66+bob,ez);cam.lookAt(G._fax,G._fay,G._faz);if(cam.fov!==76){cam.fov=76;cam.updateProjectionMatrix()}if(pl[M.ctrl])pl[M.ctrl].g.visible=false;markerM.visible=false;if(G._ctrlRing)G._ctrlRing.visible=false}}

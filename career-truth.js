@@ -41,8 +41,8 @@
   /* نصوص عملة قديمة في ملفات خارج نطاق هذا الإصلاح (ui2/ui5/ui7 fallback):
      $1,200 أو $12K أو ج.م تتحول كلها لصيغة جنيه واحدة عند العرض */
   function replaceCurrencyText(t) {
-    if (typeof t !== 'string' || (t.indexOf('$') < 0 && t.indexOf('ج.م') < 0)) return t;
-    return t.replace(/\$(\d[\d,]*(?:\.\d+)?)(K)?/g, function (_, n, k) {
+    if (typeof t !== 'string' || !/[$€£]|ج\.م/.test(t)) return t;
+    return t.replace(/[$€£](\d[\d,]*(?:\.\d+)?)(K)?/g, function (_, n, k) {
       var v = parseFloat(String(n).replace(/,/g, '')) * (k ? 1000 : 1);
       return formatEGP(v);
     }).replace(/ج\.م/g, 'جنيه');
@@ -55,13 +55,89 @@
         acceptNode: function (node) {
           var parent = node.parentNode;
           if (!parent || /^(SCRIPT|STYLE|TEXTAREA|INPUT|CANVAS)$/.test(parent.nodeName)) return 2;
-          return (node.nodeValue.indexOf('$') >= 0 || node.nodeValue.indexOf('ج.م') >= 0) ? 1 : 2;
+          return /[$€£]|ج\.م/.test(node.nodeValue) ? 1 : 2;
         }
       });
       var nodes = [], n;
       while ((n = walker.nextNode())) nodes.push(n);
       nodes.forEach(function (node) { node.nodeValue = replaceCurrencyText(node.nodeValue); });
     } catch (e) {}
+  }
+
+
+  /* ===== هوية نادٍ واحدة (v17) =====
+     الجذر: كل شاشة كانت تخمّن النادي بطريقتها، وأي تخمين فاشل يقع على
+     clubs[0] وهو ريال مدريد في ترتيب index — فيظهر ريال فوق الأهلي/
+     الزمالك. الحل: محلّل واحد: بالـid أولًا، ثم اسم identity.club،
+     ولا رجوع أبدًا لأول نادٍ في القائمة. repairIdentity يزامن
+     S.club وS.identity.club على نفس النادي فلا تتناقض الشاشات. */
+  function resolveClub(S) {
+    if (!S || typeof S !== 'object' || !Array.isArray(S.clubs) || !S.clubs.length) return null;
+    var clubs = S.clubs.filter(function (c) { return c && typeof c === 'object' && c.name; });
+    if (!clubs.length) return null;
+    var id = +S.club;
+    if (Number.isFinite(id)) {
+      var byId = clubs.filter(function (c) { return +c.id === id; })[0];
+      if (byId) return byId;
+    }
+    var idName = S.identity && typeof S.identity.club === 'string' ? S.identity.club.trim() : '';
+    if (idName) {
+      var byName = clubs.filter(function (c) { return c.name === idName; })[0];
+      if (byName) return byName;
+    }
+    /* قوائم قديمة بلا id: الفهرس نفسه هو الهوية، بشرط أن يكون داخل الحدود */
+    if (Number.isFinite(id) && S.clubs[id] && S.clubs[id].name &&
+        (S.clubs[id].id == null || +S.clubs[id].id === id)) return S.clubs[id];
+    return null;
+  }
+  function repairIdentity(S) {
+    var club = resolveClub(S);
+    if (!club) return null;
+    if (Number.isFinite(+club.id)) S.club = +club.id;
+    if (!S.identity || typeof S.identity !== 'object') S.identity = {};
+    S.identity.club = club.name;
+    if (typeof S.name === 'string' && S.name.trim()) S.identity.name = S.name;
+    return club;
+  }
+  /* طقم النادي الأساسي: الأهلي أحمر/أبيض، الزمالك أبيض بخطوط حمراء،
+     وغيرهما لون kit المسجل للنادي نفسه — لا أخضر افتراضي فوق نادٍ أحمر. */
+  var CLUB_KITS = {
+    'الأهلي': { c: '#d22222', c2: '#ffffff', pat: 0 },
+    'الزمالك': { c: '#f4f4f4', c2: '#d22222', pat: 1 },
+    'ريال مدريد': { c: '#eeeeee', c2: '#c9a03e', pat: 0 }
+  };
+  function clubKit(S) {
+    var club = resolveClub(S);
+    if (!club) return null;
+    var known = CLUB_KITS[club.name];
+    if (known) return { id: 'home-green', n: 'طقم ' + club.name + ' الأساسي', club: club.name,
+      c: known.c, c2: known.c2, pat: known.pat, price: 0, tag: 'طقم النادي' };
+    var c = /^#[0-9a-f]{6}$/i.test(club.kit || '') ? club.kit : '#2277cc';
+    var lum = (0.299 * parseInt(c.slice(1, 3), 16) + 0.587 * parseInt(c.slice(3, 5), 16) +
+      0.114 * parseInt(c.slice(5, 7), 16)) / 255;
+    return { id: 'home-green', n: 'طقم ' + club.name + ' الأساسي', club: club.name,
+      c: c, c2: lum > 0.62 ? '#141a2e' : '#ffffff', pat: 0, price: 0, tag: 'طقم النادي' };
+  }
+  /* القطعة الأساسية في العلّاقة (home-green تاريخيًا) تصبح طقم ناديك
+     فعلًا في الاسم واللون والنقشة، ولون المباراة legend_hk يتبعها ما
+     دمت لم تختر طقمًا آخر بنفسك. */
+  function applyClubKit(items, S, win) {
+    var kit = clubKit(S);
+    if (!kit || !Array.isArray(items)) return kit;
+    items.forEach(function (it) {
+      if (it && it.id === 'home-green') {
+        it.n = kit.n; it.c = kit.c; it.c2 = kit.c2; it.pat = kit.pat; it.tag = kit.tag; it.price = 0;
+      }
+    });
+    try {
+      var eq = S.wardrobe && S.wardrobe.eq;
+      if (win && win.localStorage && (!eq || eq === 'home-green')) {
+        win.localStorage.setItem('legend_hk', kit.c);
+        win.localStorage.setItem('legend_kp', String(kit.pat));
+        if (win.AVATAR) win.AVATAR.kit = kit.c;
+      }
+    } catch (e) {}
+    return kit;
   }
 
   var KIT_PRICES = {
@@ -117,7 +193,8 @@
       fame: Math.max(0, num(S.fame, 0)),
       followers: Math.max(0, num(S.followers, 1200)),
       fanTrust: clamp(num(S.fanTrust, 50), 0, 100),
-      xp: Math.max(0, num(S.xp, 0))
+      xp: Math.max(0, num(S.xp, 0)),
+      club: (resolveClub(S) || {}).name || ''
     };
   }
 
@@ -315,10 +392,17 @@
      بزر صريح؛ على سطح المكتب يبدأ بعد خمول قصير وبمهلة صارمة. */
   function shouldLoad3D(env) {
     env = env || {};
+    /* v17: الخفيف هو الافتراضي، والثقيل استثناء يحتاج إثبات قوة.
+       الجذر: بيئة مجهولة (لا deviceMemory في متصفحات كثيرة، وpointer
+       قد لا يكون coarse على تابلت بوضع سطح مكتب) كانت تُحسب «قوية»
+       فيبدأ فك ضغط 12MB+ تلقائيًا ويجمد التفاوض/المؤتمر، ومهلة
+       Promise.race لا توقف فك الضغط الجاري أصلًا. الآن: لا تحميل إلا
+       سطح مكتب غير لمسي بذاكرة وأنوية معروفة وقوية. */
     if (env.saveData) return false;
-    if (env.coarse) return false; /* تابلت/موبايل: خفيف افتراضيًا، 3D باختيار اللاعب */
-    if (env.deviceMemory && env.deviceMemory < 4) return false;
-    if (env.hardwareConcurrency && env.hardwareConcurrency < 4) return false;
+    if (env.coarse !== false) return false;
+    if (env.maxTouchPoints > 0) return false;
+    if (!(env.deviceMemory >= 4)) return false;
+    if (!(env.hardwareConcurrency >= 4)) return false;
     return true;
   }
   function envFromWindow(win) {
@@ -327,6 +411,7 @@
     try { coarse = !!(win.matchMedia && win.matchMedia('(pointer:coarse)').matches); } catch (e) {}
     return {
       coarse: coarse,
+      maxTouchPoints: nav.maxTouchPoints || 0,
       deviceMemory: nav.deviceMemory || 0,
       hardwareConcurrency: nav.hardwareConcurrency || 0,
       saveData: !!(nav.connection && nav.connection.saveData)
@@ -363,8 +448,28 @@
         q.a.every(function (a) { return Array.isArray(a) && typeof a[0] === 'string' && a[0].length > 0; });
     });
   }
-  function applyPressTotals(S, tot) {
+  /* v17: مؤتمر واحد = تأثير واحد. مفتاح المباراة/الأسبوع يُحجز في
+     الحفظ نفسه، فإعادة فتح المؤتمر أو تكرار الزر لا تزرع XP/شهرة. */
+  function pressKey(S, extra) {
+    var season = S ? Math.round(num(S.season, 1)) : 1;
+    var week = S ? Math.round(num(S.week, 0)) : 0;
+    return 's' + season + ':w' + week + ':' + String(extra || 'press');
+  }
+  function claimPress(S, key) {
+    if (!S || typeof S !== 'object' || !key) return true; /* بلا حفظ/مفتاح: لا حجز */
+    if (!S.__pressDone || typeof S.__pressDone !== 'object') S.__pressDone = {};
+    if (S.__pressDone[key]) return false;
+    S.__pressDone[key] = 1;
+    var keys = Object.keys(S.__pressDone);
+    if (keys.length > 80) keys.slice(0, keys.length - 80).forEach(function (k) { delete S.__pressDone[k]; });
+    return true;
+  }
+  function pressClaimed(S, key) {
+    return !!(S && key && S.__pressDone && S.__pressDone[key]);
+  }
+  function applyPressTotals(S, tot, key) {
     if (!S || typeof S !== 'object' || !tot) return null;
+    if (key && !claimPress(S, key)) return null; /* مكرر: لا تأثير ثانٍ */
     S.xp = Math.max(0, num(S.xp, 0) + num(tot.xp, 0));
     S.fame = Math.max(0, num(S.fame, 0) + clamp(Math.round((num(tot.media, 0) + num(tot.fans, 0)) / 2), -3, 4));
     S.morale = clamp(num(S.morale, 50) + num(tot.morale, 0), 0, 100);
@@ -453,16 +558,43 @@
         '@media(max-width:560px){.ward13 .preview{flex-basis:min(220px,58vw)!important;max-width:58vw!important}}';
       doc.head.appendChild(st);
       var enhance = function () {
-        try { fixCurrencyText(doc.body); } catch (e) {}
+        /* v17: مسح عملة على body كله مع كل mutation كان ينافس حوار
+           التفاوض/المؤتمر على الخيط الرئيسي. العملة تُصلح فقط داخل
+           البانلات المعروفة، ولا عمل أصلًا أثناء غرفة تفاوض/مؤتمر. */
+        try {
+          if (!doc.getElementById('ng7') && !doc.getElementById('pc11')) {
+            doc.querySelectorAll('.ward13,#proLayer,#el6lp').forEach(function (el) { fixCurrencyText(el); });
+          }
+        } catch (e) {}
         try {
           var cards = doc.querySelectorAll('.ward13');
           cards.forEach(function (card) {
             var S = null;
             try { S = (win.EL6Career && win.EL6Career.get) ? win.EL6Career.get() : null; } catch (e) {}
+            if (S) repairIdentity(S);
             var items = (win.WARD13 && win.WARD13.items) || [];
             applyKitPrices(items);
+            var clubKitNow = applyClubKit(items, S, win);
+            /* العلّاقة قد تكون رُسمت قبل معرفة النادي (أخضر): حدّث
+               قطعة الطقم الأساسي في مكانها اسمًا ولونًا */
+            if (clubKitNow) {
+              var piece = card.querySelector('.piece[data-id="home-green"]');
+              if (piece) {
+                var label = piece.querySelector('b');
+                if (label && label.textContent !== clubKitNow.n) label.textContent = clubKitNow.n;
+                var garment = piece.querySelector('.garment');
+                if (garment && garment.getAttribute('data-clubkit') !== clubKitNow.c) {
+                  garment.setAttribute('data-clubkit', clubKitNow.c);
+                  garment.querySelectorAll('path').forEach(function (pathEl, pi) {
+                    if (pi === 0) pathEl.setAttribute('fill', clubKitNow.c);
+                    else pathEl.setAttribute('stroke', clubKitNow.c2);
+                  });
+                }
+              }
+            }
             var w = (S && S.wardrobe) || { owned: [], eq: null };
-            var eq = items.filter(function (i) { return i.id === w.eq; })[0];
+            var eq = items.filter(function (i) { return i.id === w.eq; })[0] ||
+              items.filter(function (i) { return i.id === 'home-green'; })[0];
             var html = '<span>💰 رصيدك ' + formatEGP(S ? S.money : 0) + '</span>' +
               '<span>👕 عندك ' + (w.owned ? w.owned.length : 0) + '/' + items.length + ' أطقم</span>' +
               '<span>' + (eq ? 'لابس دلوقتي: ' + esc(eq.n) : 'لسه ما لبستش طقم') + '</span>' +
@@ -477,7 +609,7 @@
             if (info.innerHTML !== html) info.innerHTML = html;
             var pv = card.querySelector('.preview');
             if (pv && !pv.querySelector('svg') && items.length) {
-              var it = eq || items[0];
+              var it = eq || clubKitNow || items[0];
               pv.innerHTML = kitPreviewSVG(it, win.AVATAR || {}, (S && S.name) || '') +
                 '<div class="cap">' + esc(it.n) + ' • معاينة</div>';
             }
@@ -487,12 +619,19 @@
       enhance();
       if (win.MutationObserver && doc.body) {
         var pending = false;
-        new win.MutationObserver(function () {
-          if (pending) return; pending = true;
-          setTimeout(function () { pending = false; enhance(); }, 120);
+        new win.MutationObserver(function (muts) {
+          /* حوار التفاوض/المؤتمر يغيّر DOM باستمرار؛ لا نوقظ المحسّن له */
+          var relevant = muts.some(function (m) {
+            var n = m.target;
+            return !(n && n.closest && n.closest('#ng7,#pc11'));
+          });
+          if (!relevant || pending) return; pending = true;
+          setTimeout(function () { pending = false; enhance(); }, 250);
         }).observe(doc.body, { childList: true, subtree: true });
       }
-      setInterval(enhance, 3000);
+      setInterval(function () {
+        if (doc.querySelector('.ward13,#proLayer,#el6lp')) enhance();
+      }, 3000);
     } catch (e) {}
   }
 
@@ -531,6 +670,13 @@
       try { return (typeof S !== 'undefined') ? S : null; } catch (e) { return null; }
     };
     var bindAll = function () {
+      try {
+        var S0 = getS();
+        if (S0) {
+          repairIdentity(S0);
+          if (win.WARD13 && win.WARD13.items) applyClubKit(win.WARD13.items, S0, win);
+        }
+      } catch (e) {}
       try { if (win.LIFE && typeof win.LIFE.state === 'function') bindLife(win.LIFE.state(), getS, win); } catch (e) {}
       try {
         if (win.EL6CareerLifePlus && typeof win.EL6CareerLifePlus._state === 'function') {
@@ -561,6 +707,9 @@
     bindLife: bindLife, bindLifePlus: bindLifePlus, bindLifeMode: bindLifeMode,
     shouldLoad3D: shouldLoad3D, envFromWindow: envFromWindow, withDeadline: withDeadline,
     pressQuestionsValid: pressQuestionsValid, applyPressTotals: applyPressTotals,
+    resolveClub: resolveClub, repairIdentity: repairIdentity,
+    clubKit: clubKit, applyClubKit: applyClubKit,
+    pressKey: pressKey, claimPress: claimPress, pressClaimed: pressClaimed,
     kitPreviewSVG: kitPreviewSVG, install: install, esc: esc,
     formatEGP: formatEGP, KIT_PRICES: KIT_PRICES, applyKitPrices: applyKitPrices,
     pressPackFill: pressPackFill, bindInverse100: bindInverse100,

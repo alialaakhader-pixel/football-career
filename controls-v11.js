@@ -138,7 +138,64 @@ function fitZoom(w, h) {
   const z = land ? Math.min(w / 848, h / 480) : Math.min(w / 544, h / 760);
   return Math.max(land ? .72 : .8, Math.min(z, 2.2));
 }
-const api = { clamp, HOLD_MS, DOUBLE_MS, SWITCH_GAP, setCfg, getCfg, joyVector, joySprint, smooth, flickDir, chargeFrac, switchGate, syncSprint, buzz, pressKind, padVector, knobOffset, fitZoom };
+/* ---- v17 control-context + button governance (pure, unit-tested) ----
+   Root defect: button faces keyed on "the controlled player owns the
+   ball", so while a TEAMMATE had it (career especially) the pad showed
+   defence faces (افتكاك/ضغط/انزلاق) during our own attack. Context is a
+   TEAM state: our team in possession = attack faces whoever carries it;
+   opponents in possession = defence; loose ball keeps the last context
+   (no flicker) unless it is deep in one half. */
+function contextFor(ballOwnTeam, prev, ballY, PH) {
+  if (ballOwnTeam === 0) return 'atk';
+  if (ballOwnTeam === 1) return 'def';
+  if (prev === 'atk' || prev === 'def') return prev;
+  if (Number.isFinite(ballY) && PH) return ballY < PH / 2 ? 'atk' : 'def';
+  return 'atk';
+}
+/* Attack/defence faces per button id (labels only; ui4 owns icons). */
+const FACES = {
+  bShoot: ['شوت', 'افتكاك'], bPass: ['تمرير', 'ضغط'],
+  bThrough: ['بينية', 'انزلاق'], bThr: ['بينية', 'انزلاق'],
+  bSk1: ['مهارة', 'احتواء'], bSk2: ['لوب', 'تشتيت'],
+  bRun: ['سرعة', 'تشتيت'], bPow: ['باور شوت', 'افتكاك'],
+  bCur: ['منحنية', 'انزلاق'], bSwitch: ['تبديل', 'تبديل'],
+  bSlow: ['تبطيء', 'تبطيء']
+};
+function faceFor(id, ctx) {
+  const f = FACES[id]; if (!f) return null;
+  return ctx === 'def' ? f[1] : f[0];
+}
+/* Which visible buttons to hide: empty (no label), exact duplicates of an
+   earlier visible button, and the known duplicate pair bThr/bThrough +
+   bTackle (its job lives on the shoot button's defence face).
+   Input: [{id,label,visible}] in DOM order. Returns ids to hide. */
+function buttonsToHide(list) {
+  const hide = [], seenLabel = {}, ids = {};
+  (list || []).forEach(b => { if (b && b.visible) ids[b.id] = 1; });
+  (list || []).forEach(b => {
+    if (!b || !b.visible) return;
+    const label = String(b.label || '').trim();
+    if (b.id === 'bTackle') { hide.push(b.id); return; }
+    if (b.id === 'bThr' && ids.bThrough) { hide.push(b.id); return; }
+    if (!label) { hide.push(b.id); return; }
+    if (seenLabel[label]) { hide.push(b.id); return; }
+    seenLabel[label] = b.id;
+  });
+  return hide;
+}
+/* Pause is a toggle with a reason: auto-pause (tab hidden) must not
+   unpause a manual pause, and resume only clears its own pause. */
+function createPause() {
+  let manual = false, auto = false;
+  return {
+    toggle() { manual = !manual; return this.paused; },
+    setAuto(v) { auto = !!v; return this.paused; },
+    resume() { manual = false; auto = false; return this.paused; },
+    get paused() { return manual || auto; },
+    get manual() { return manual; }
+  };
+}
+const api = { clamp, HOLD_MS, DOUBLE_MS, SWITCH_GAP, setCfg, getCfg, joyVector, joySprint, smooth, flickDir, chargeFrac, switchGate, syncSprint, buzz, pressKind, padVector, knobOffset, fitZoom, contextFor, FACES, faceFor, buttonsToHide, createPause };
 g.CTL11 = api;
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

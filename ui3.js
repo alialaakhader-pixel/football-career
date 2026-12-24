@@ -259,6 +259,7 @@ function splash(){
 window._oldHome=window.homeScreen;
 window.homeScreen=function(){
  $('#nav').style.display='none';$('#nav2').style.display='none';
+ try{const f=document.getElementById('lifeFab');if(f)f.style.display=''}catch(_){}
  if(window.hideTopbar)hideTopbar(); /* v16: panel must not cover menu cards */
  document.body.classList.remove('hubOn');
  const has=!!S;
@@ -281,7 +282,7 @@ const POSG=[['هجوم',[['RW','جناح أيمن'],['LW','جناح أيسر'],[
 function lows(){const ks=CF.lg==='all'?Object.keys(LG):[CF.lg];let a=[];ks.forEach(k=>LG[k].c[2].forEach(n=>a.push({k,n,o:ovrOfName(n)})));return a}
 window.createFlow=window.renderStart=function(){
  if(window.hideTopbar)hideTopbar();
- try{['el6LifeBtn','el6lpBtn','lifeOpen'].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display='none'})}catch(_){}
+ try{['lifeFab','lifeMenu'].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display='none'})}catch(_){} /* v17: زر الحياة الواحد */
  $('#nav').style.display='none';$('#nav2').style.display='none';
  const q=CF.q.trim(),list=lows().filter(c=>!q||c.n.includes(q));
  app.innerHTML=`<div class="cr"><div class="tp"><button class="dk" style="padding:9px 16px;font-size:14px" id="bk">‹ رجوع</button><div><h2>اختر ناديك</h2><small>الخطوة 1 / 3</small></div></div>
@@ -411,7 +412,7 @@ window.rTable=function(){
  if(sub==='table'){baseTable();app.insertAdjacentHTML('afterbegin',seg)}
  else{
   let body='';
-  if(sub==='fix'){body=`<div class="pn nb"><table class="lt" style="font-size:13px"><tr style="color:#8d9bc4"><td>الجولة</td><td>المباراة</td><td>النتيجة</td></tr>${(S.fixtures||[]).map((f,i)=>{const o=S.clubs[f.opp]||{name:'—'},c=myClub();return `<tr class="${i===S.week?'me':''}"><td>${i+1}</td><td>${f.home?c.name+' - '+o.name:o.name+' - '+c.name}</td><td>${f.res||'—'}</td></tr>`}).join('')}</table></div>`}
+  if(sub==='fix'){body=`<div class="pn nb"><table class="lt" style="font-size:13px"><tr style="color:#8d9bc4"><td>الجولة</td><td>المباراة</td><td>النتيجة</td></tr>${(S.fixtures||[]).map((f,i)=>{const o=S.clubs[f.opp]||{name:'—'},c=myClub(),played=i<S.week,res=played?(f.score?f.score[0]+' - '+f.score[1]:(f.res||'لُعبت')):'—';return `<tr class="${i===S.week?'me':''}"><td>${i+1}</td><td>${f.home?c.name+' - '+o.name:o.name+' - '+c.name}</td><td>${res}</td></tr>`}).join('')}</table></div>`} /* v17: النتيجة من score (كل مسارات اللعب) وللملعوب بس */
   else if(sub==='news'){body=`<div class="pn nb">${(S.log.slice(-15).reverse()).map(t=>`<div style="font-size:13px;margin:8px 0">• ${String(t).replace(/^\[\d+\]\s*/,'')}</div>`).join('')||'<div class="mut">لا أخبار</div>'}</div>`}
   else{if(!S.tOff||S.tOffWk!==S.week){const o=genOffers();S.tOff=o.map(f=>({cid:f.club.id,wage:f.wage,years:f.years,role:f.role}));S.tOffWk=S.week}
    const tl=S.tOff.map(f=>{const c=S.clubs[f.cid];if(!c)return'';const ri=roleInfo({club:c}),on=S.fav===f.cid;return `<div class="card" style="border-top:3px solid ${c.kit};margin:8px 0"><div class="row" style="gap:10px">${clubBadge(c,40)}<div style="flex:1"><b style="color:${c.kit}">${c.name}</b><div class="mut" style="font-size:12px">${TIERS[c.tier]} • قوة ${c.str} • ${f.years} مواسم</div></div><div style="text-align:left"><b class="pos">${fmtMoney(f.wage)}</b><div class="mut" style="font-size:11px">أسبوعياً</div></div></div><div style="display:flex;gap:6px;margin-top:8px;align-items:center"><span class="chip" style="color:${ri[1]}">${ri[0]}</span><button class="chip ${on?'on':''}" data-fav="${f.cid}" style="margin-right:auto">${on?'✓ مفضّل لنهاية الموسم':'☆ ضعه في المفضلة'}</button></div></div>`}).join('');

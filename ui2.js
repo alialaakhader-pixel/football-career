@@ -98,10 +98,10 @@ function playerCard(){const c=myClub();const T=[['مباريات',S.career.apps+
  <div style="margin-top:8px">${[['اللياقة',S.energy,'#ffd23f'],['المعنويات',S.morale,'#35d06a'],['الفورمة',S.form,'#ffd23f']].map(([n,v,c2])=>`<div class="ob"><span>${n}</span><b>${Math.round(v)}</b></div><div class="pr"><i style="width:${v}%;background:${c2}"></i></div>`).join('')}</div>`}
 
 function fxStrip(){const fx=S.fixtures||[],a=Math.max(0,Math.min((S.week||0)-1,fx.length-8));
- return `<div class="fxs">${fx.slice(a,a+8).map((f,i)=>{const w=a+i,o=(f&&S.clubs[f.opp])||{name:'—'};return `<div class="fxc ${w===S.week?'cur':''} ${w<S.week?'done':''}"><i>${w===S.week?'التالية':'دوري'}</i><b>${o.name||'—'}</b><s>${dateOf(w)} ${f.home?'• على أرضك':'• خارج'}</s></div>`}).join('')}</div>`}
+ return `<div class="fxs">${fx.slice(a,a+8).map((f,i)=>{const w=a+i,o=(f&&S.clubs[f.opp])||{name:'—'},done=w<S.week,sc=done&&f.score?f.score[0]+' - '+f.score[1]:'';return `<div class="fxc ${w===S.week?'cur':''} ${done?'done':''}"><i>${w===S.week?'التالية':done?'انتهت':'دوري'}</i><b>${o.name||'—'}</b><s>${sc||dateOf(w)+' '+(f.home?'• على أرضك':'• خارج')}</s></div>`}).join('')}</div>`} /* v17: نتيجة الملعوبة بس، الجاية ما تتكشفش */
 
 function miniTable(){const t=sorted(),me2=t.findIndex(x=>x.id===S.club),a=Math.max(0,Math.min(me2-3,t.length-8));
- return `<div class="pn nb"><h4>${TIERS[myClub().tier]} • المركز ${me2+1}</h4><table class="lt">${t.slice(a,a+8).map((c,i)=>`<tr class="${c.id===S.club?'me':''}"><td>${a+i+1}</td><td>${window.crestSVG?crestSVG(c.id,c.kit,16,{name:c.name})+' '+c.name:c.name}</td><td>${c.pl}</td><td>${c.pts}</td></tr>`).join('')}</table></div>`}
+ return `<div class="pn nb"><h4>${TIERS[myClub().tier]} • المركز ${me2+1}</h4><table class="lt">${t.slice(a,a+8).map((c,i)=>`<tr class="${c.id===S.club?'me':''}"><td>${a+i+1}</td><td>${clubBadge(c,16)+' '+c.name}</td><td>${c.pl}</td><td>${c.pts}</td></tr>`).join('')}</table></div>`}
 
 function newsList(){const l=S.log.slice(-6).reverse();const items=l.length?l:['أهلاً بك في '+myClub().name];
  return items.map((t,i)=>`<div><b>${i?'النادي':'المدرب'}:</b> ${String(t).replace(/^\[\d+\]\s*/,'')}</div>`).join('')}
@@ -148,7 +148,7 @@ const _train=window.train;
 
 window.rTable=function(){
  const t=sorted();
- app.innerHTML=`<div class="pl" style="grid-template-columns:1.6fr 1fr"><div class="pn nb"><h4 style="text-align:right;font-size:17px;color:#fff">${TIERS[myClub().tier]} — الموسم ${S.season}</h4><table class="lt" style="font-size:14px"><tr style="color:#8d9bc4"><td>#</td><td>النادي</td><td>لعب</td><td>له</td><td>عليه</td><td>+/-</td><td>نقاط</td></tr>${t.map((c,i)=>`<tr class="${c.id===S.club?'me':''} ${i===0?'pro':i===t.length-1?'rel':''}"><td>${i+1}</td><td>${window.crestSVG?crestSVG(c.id,c.kit,17,{name:c.name})+' '+c.name:'● '+c.name}</td><td>${c.pl}</td><td>${c.gf}</td><td>${c.ga}</td><td>${c.gf-c.ga}</td><td><b>${c.pts}</b></td></tr>`).join('')}</table><div class="mut" style="margin-top:8px;font-size:12px"><span style="color:#35d06a">▎</span> الأول يصعد/يتوّج • <span style="color:#ff5d6c">▎</span> الأخير يهبط (باستثناء الدرجة الأدنى) • <span style="color:#ffd23f">■</span> فريقك</div></div>
+ app.innerHTML=`<div class="pl" style="grid-template-columns:1.6fr 1fr"><div class="pn nb"><h4 style="text-align:right;font-size:17px;color:#fff">${TIERS[myClub().tier]} — الموسم ${S.season}</h4><table class="lt" style="font-size:14px"><tr style="color:#8d9bc4"><td>#</td><td>النادي</td><td>لعب</td><td>له</td><td>عليه</td><td>+/-</td><td>نقاط</td></tr>${t.map((c,i)=>`<tr class="${c.id===S.club?'me':''} ${i===0?'pro':i===t.length-1?'rel':''}"><td>${i+1}</td><td>${clubBadge(c,17)+' '+c.name}</td><td>${c.pl}</td><td>${c.gf}</td><td>${c.ga}</td><td>${c.gf-c.ga}</td><td><b>${c.pts}</b></td></tr>`).join('')}</table><div class="mut" style="margin-top:8px;font-size:12px"><span style="color:#35d06a">▎</span> الأول يصعد/يتوّج • <span style="color:#ff5d6c">▎</span> الأخير يهبط (باستثناء الدرجة الأدنى) • <span style="color:#ffd23f">■</span> فريقك</div></div>
  <div>${fxStrip().replace('class="fxs"','class="fxs" style="flex-direction:column;overflow:visible"')}</div></div>`;topbar()};
 
 window.rHistory=function(){
@@ -205,11 +205,21 @@ function prep(){
 }
 window.prep=prep;
 
-/* original procedural crest (crests.js), not a shirt icon */
+/* v17 هوية النادي بالاسم لا برقم id: ui3 بيبدّل CLUBNAMES حسب الدوري
+   (الأهلي id=0 في مصر، ريال مدريد id=0 في القائمة الأصلية)، فالشعار
+   بالـid كان بيحط هوية ريال مدريد فوق الأهلي وبرشلونة فوق الزمالك.
+   بناخد نسخة القائمة الأصلية قبل التبديل، والشعار الأصلي يُستخدم بس
+   لو الاسم مطابق لهوية الـid فعلًا؛ غير كده درع بلون الطقم وحروف الاسم. */
+const CANON_CLUBS=(typeof CLUBNAMES!=='undefined'?CLUBNAMES.slice():[]);
 window.clubBadge=function(c,sz){sz=sz||46;c=c||{};
- if(window.crestSVG)return crestSVG(c.id,c.kit,sz,{name:c.name||''});
- return `<svg width="${sz}" height="${sz}" viewBox="0 0 40 44" style="flex:none"><path d="M20 3 L35 8 V20 C35 29 28 35 20 39 C12 35 5 29 5 20 V8 Z" fill="${c.kit||'#8899aa'}" stroke="#ffffff55" stroke-width="1.5"/></svg>`};
-if(S&&S.clubs)S.clubs.forEach((c,i)=>{const ix=(typeof c.id==='number'&&c.id>=0&&c.id<24)?c.id:i;if(CLUBNAMES[ix]&&c.name!==CLUBNAMES[ix]){c.name=CLUBNAMES[ix];c.kit=KITS[ix]}}); /* v15: by id, not position */
+ if(window.crestSVG&&typeof c.id==='number'&&CANON_CLUBS[c.id]===c.name)
+  return crestSVG(c.id,c.kit,sz,{name:c.name||''});
+ const ini=String(c.name||'?').replace(/^(نادي|فريق)\s*/,'').replace(/^ال/,'').trim().slice(0,2)||'?';
+ const light=/^#(f|e)/i.test(c.kit||'');
+ return `<svg width="${sz}" height="${Math.round(sz*1.1)}" viewBox="0 0 40 44" style="flex:none;vertical-align:-3px" role="img" aria-label="${c.name||''}"><path d="M20 3 L35 8 V20 C35 29 28 35 20 39 C12 35 5 29 5 20 V8 Z" fill="${c.kit||'#8899aa'}" stroke="#ffffff88" stroke-width="1.5"/><text x="20" y="26" text-anchor="middle" font-size="12" font-weight="900" fill="${light?'#16203a':'#fff'}">${ini}</text></svg>`};
+/* v17: اتشالت إعادة تسمية الأندية بالـid هنا — كانت بتشتغل قبل ما ui3
+   يطبّق الدوري، فتقلب الأهلي/الزمالك لريال مدريد/برشلونة في أول رندر.
+   applyLeague في ui3 هو صاحب الهوية الوحيد. */
 
 /* ===== live match HUD like the reference ===== */
 const hc=document.createElement('style');
@@ -227,7 +237,7 @@ body #staminaHud{top:44px!important}
 #mlive{top:44px!important;left:calc(50% - 168px)!important;transform:none!important}
 body #msg3{top:76px!important;left:170px!important;right:170px!important;font-size:20px!important;line-height:1.25;overflow-wrap:break-word}
 #mq,#mqc,#mqq{left:auto!important;top:8px!important;height:36px;min-height:36px;background:#071633cc!important;color:#fff!important;border:1px solid #2a3a70!important;border-radius:8px!important;font-size:12px!important;padding:6px 8px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:6}
-#mq{right:12px!important;width:64px}#mqq{right:84px!important;width:64px}#mqc{right:156px!important;width:92px}
+#mq{right:12px!important;width:auto!important;min-width:64px}#mq[data-arm]{background:#a1122a!important;border-color:#ff8a9a!important}#mqq{right:84px!important;width:64px}#mqc{right:156px!important;width:92px}
 body #gearM{left:auto!important;right:12px!important;top:52px!important;width:40px!important;height:40px!important;z-index:6}
 body #bCfg{left:auto!important;right:60px!important;top:52px!important;height:40px;min-height:40px!important;max-width:132px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:6}
 .pwbtn{top:100px!important;bottom:auto!important;width:62px!important;height:62px!important;font-size:18px!important;z-index:5}
@@ -352,7 +362,7 @@ window.render=function(){
  $('#nav2').style.display='none';
  $('#nav').style.display='block';tn.style.display='flex';app.classList.add('c2');
  const __tabs={hub:rHub,profile:rProfile,table:rTable,phone:rPhone,history:rHistory,shop:rPhone};const __f=__tabs[S.tab];if(typeof __f==='function')__f();else{S.tab='hub';rHub()}
- try{const __h=S.tab==='hub';document.body.classList.toggle('hubOn',__h);['el6LifeBtn','el6lpBtn'].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display=__h?'none':''})}catch(e){}
+ try{const __h=S.tab==='hub';document.body.classList.toggle('hubOn',__h);const __fab=document.getElementById('lifeFab');if(__fab)__fab.style.display=''}catch(e){} /* v17: زر حياة واحد، والهب بيخفيه بـCSS */
  topbar(); /* v16: footer/top panel data refreshed on every render, not only some tabs */
  window.scrollTo(0,0)};
 if(S)render();

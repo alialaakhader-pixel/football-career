@@ -220,9 +220,13 @@
      display is 50-50; afterwards the second side is 100-first. */
   function possessionPct(poss, minSamples) {
     var a = Math.max(0, (poss && poss[0]) || 0), b = Math.max(0, (poss && poss[1]) || 0);
-    var total = a + b, min = minSamples == null ? 20 : minSamples;
+    var total = a + b, min = minSamples == null ? 12 : minSamples;
     if (!(total >= min) || total <= 0) return [50, 50];
-    var first = clamp(Math.round(a / total * 100), 0, 100);
+    /* v17: samples arrive every 260ms, so the old min-20 gate still showed
+       100%-0% after ~5s of one team holding the ball. A symmetric prior
+       (40 pseudo-samples a side) keeps early reads honest and a 92/8 cap
+       means the display can never claim total possession. */
+    var first = clamp(Math.round((a + 40) / (total + 80) * 100), 8, 92);
     return [first, 100 - first];
   }
 
@@ -351,8 +355,77 @@
     };
   }
 
+  /* ---- v17 broadcast camera ---------------------------------------------
+     Root defect: every default camera sat BEHIND the play on the pitch's
+     long axis (cam z = focus z + 31, looking -z), so on a landscape screen
+     the pitch ran vertically, the touchlines were cropped and the players
+     were small; near the own goal the camera ended up behind the keeper.
+     The broadcast/game/wide/side cameras are now side-on from the east
+     touchline: pitch length runs horizontally, the attacking goal (-z)
+     is screen-right, and the look point is clamped inside the pitch so
+     the camera can never sit behind either keeper. Input is already
+     camera-relative in index.html (camInput reads the camera direction),
+     so the stick stays screen-true after the rotation.
+     World axes: x = pitch width 0..L, z = pitch length 0..Wd (attack -z).
+     mode: 0 TV, 1 behind (kept, clamped), 2 wide, 3 side close, 4 game. */
+  function broadcastCam(o) {
+    o = o || {};
+    var L = o.L || 84.24, Wd = o.Wd || 130;
+    var aspect = clamp(Number(o.aspect) || 1.6, 0.4, 2.6);
+    var land = aspect >= 1.05;
+    var fx = clamp(Number(o.fx) || L / 2, 6, L - 6);
+    var fz = clamp(Number(o.fz) || Wd / 2, 4, Wd - 4);
+    var mode = o.mode | 0;
+    if (mode === 1) { /* behind the player, but never behind the keeper:
+                         clamp z inside the pitch and lift near the goal */
+      var bz = clamp(fz + (land ? 17 : 21), 10, Wd - 5);
+      var lift = fz > Wd - 26 ? 5 : 0;
+      return { pos: { x: clamp(fx, 10, L - 10), y: (land ? 10.5 : 13) + lift, z: bz },
+               look: { x: fx, y: 1.2, z: clamp(fz - 7, 2, Wd - 2) },
+               fov: land ? 48 : 54, side: false };
+    }
+    var spec = mode === 2 ? { d: 46, h: 27, fov: 44 }        /* wide */
+             : mode === 3 ? { d: 21, h: 10.5, fov: 46 }      /* side close */
+             : mode === 4 ? { d: 31, h: 18, fov: 44 }        /* game */
+             :              { d: 27, h: 15.5, fov: 43 };     /* TV default */
+    if (o.drill) { spec = { d: spec.d * 0.82, h: spec.h * 0.85, fov: spec.fov }; }
+    if (!land) { /* portrait frame: pull back + widen so the length fits */
+      spec = { d: spec.d * 1.45, h: spec.h * 1.35, fov: Math.min(58, spec.fov + 10) };
+    }
+    /* look point: inside the pitch, biased to centre-x so far-touchline
+       play is not tiny, z clamped away from both goal lines */
+    var lookX = clamp(L / 2 + (fx - L / 2) * 0.55, 14, L - 14);
+    var lookZ = clamp(fz, 15, Wd - 15);
+    return { pos: { x: L / 2 + spec.d, y: spec.h, z: lookZ },
+             look: { x: lookX, y: 1.1, z: lookZ },
+             fov: spec.fov, side: true };
+  }
+  /* Ball readability: real radius read as a few white pixels at broadcast
+     distance. Visual radius + ground ring are presentation-only. */
+  function ballVisual() { return { radiusMul: 1.65, ringR: 0.85, ringOpacity: 0.9 }; }
+  /* Corner targets for shooting drills: four, tight to the posts/bar.
+     The old two targets sat 23u from centre with a 22u bonus radius, so
+     EVERY goal counted as a corner goal. Bonus radius is now 10u. */
+  function cornerTargets(GX0, GX1) {
+    return [
+      { id: 't1', k: 'tgt', x: GX0 + 6, y: 2, h: 0.55, r: 7, c: '#ffd23a' },
+      { id: 't2', k: 'tgt', x: GX1 - 6, y: 2, h: 0.55, r: 7, c: '#ffd23a' },
+      { id: 't3', k: 'tgt', x: GX0 + 6, y: 2, h: 2.75, r: 7, c: '#ffd23a' },
+      { id: 't4', k: 'tgt', x: GX1 - 6, y: 2, h: 2.75, r: 7, c: '#ffd23a' }
+    ];
+  }
+  function drillGoalPoints(ballX, ballH, GX0, GX1) {
+    var nearPost = Math.min(Math.abs(ballX - (GX0 + 6)), Math.abs(ballX - (GX1 - 6))) < 10;
+    var top = (ballH || 0) > 14;
+    if (nearPost && top) return { pts: 175, corner: true, label: 'هدف في الزاوية العلوية!' };
+    if (nearPost) return { pts: 150, corner: true, label: 'هدف في الزاوية!' };
+    return { pts: 100, corner: false, label: 'هدف' };
+  }
+
   return {
     KITS: KITS, normName: normName, kitInfoFor: kitInfoFor, withKit: withKit,
+    broadcastCam: broadcastCam, ballVisual: ballVisual,
+    cornerTargets: cornerTargets, drillGoalPoints: drillGoalPoints,
     clubOptions: clubOptions, resolveMatchTeams: resolveMatchTeams,
     segPointDist: segPointDist, gkIntercept: gkIntercept, gkResolve: gkResolve,
     MOMENT_MS: MOMENT_MS, momentDeadlineMs: momentDeadlineMs,
