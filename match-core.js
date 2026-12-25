@@ -134,8 +134,11 @@
     var gk = o.gk, speed = Math.hypot(o.vx || 0, o.vy || 0);
     var str = gk.str == null ? 70 : gk.str;
     var height = o.height || 0;
-    var reach = 24 + str * 0.14 - clamp((height - 8) * 0.55, 0, 13) - (o.chip ? 5 : 0);
-    reach = clamp(reach, 15, 40);
+    /* reach is a dive, not the whole goal: 24+0.14*str gave a 70-str keeper 33.8u
+       (~2.6 m) each side, so a shot 2 m wide was still 'savable' without moving.
+       14+0.11*str = 21.7u at 70 str, and the corners now beat him. */
+    var reach = 14 + str * 0.11 - clamp((height - 8) * 0.55, 0, 13) - (o.chip ? 5 : 0);
+    reach = clamp(reach, 12, 28);
     var seg = segPointDist(o.px, o.py, o.x, o.y, gk.x, gk.y);
     /* trajectory must be heading at this goal and cross near the mouth */
     var toward = o.goalY === 0 ? (o.vy < -20) : (o.vy > 20);
