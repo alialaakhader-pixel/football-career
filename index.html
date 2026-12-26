@@ -1795,7 +1795,16 @@ function liveStep0(dt){
        body spin, so the foot and the ball stay together through the 360. */
     const _th=pr*Math.PI*2*(o.sd||1),_rr=9,_cf=Math.cos(_th)*_rr,_cr=Math.sin(_th)*_rr;
     skOx=o.fx*_cf-o.fy*_cr;skOy=o.fy*_cf+o.fx*_cr;B.h=Math.max(0,(B.h||0)-dt*70)}
-   else if(o.skty===9||o.skty===10){skOx=-o.fy*(o.sd||1)*arc*7;skOy=o.fx*(o.sd||1)*arc*7;B.h=Math.max(0,(B.h||0)-dt*70)}
+   else if(o.skty===9){
+    /* v28 elastico: the ball is pushed one way then flicked back across the
+       body - a double sweep, not a single 0.5 m bump. */
+    const _e=Math.sin(pr*Math.PI*2)*12*(o.sd||1);
+    skOx=-o.fy*_e;skOy=o.fx*_e;B.h=Math.max(0,(B.h||0)-dt*70)}
+   else if(o.skty===10){
+    /* v28 direction change: the ball is pushed out to the new side and stays
+       there while the body cuts, instead of snapping back to the old line. */
+    const _e=pr*11*(o.sd||1);
+    skOx=-o.fy*_e;skOy=o.fx*_e;B.h=Math.max(0,(B.h||0)-dt*70)}
    else B.h=Math.max(0,(B.h||0)-dt*70)}
   else if(B.h)B.h=Math.max(0,B.h-dt*90);
   const bx=o.x+o.fx*stride-o.fy*lateral+skOx,by=o.y+o.fy*stride+o.fx*lateral+skOy;const follow=pace>85?11:pace>12?16:24;B.x+=(bx-B.x)*Math.min(1,dt*follow);B.y+=(by-B.y)*Math.min(1,dt*follow);B.vx=o.vx;B.vy=o.vy;B.last=o;
@@ -3239,7 +3248,7 @@ const _sl=setInterval(()=>{if(window.G3D&&G3D.ready){clearInterval(_sl);applySet
 applySet();
 </script>
 <script src="crests.js?v=20261224-18"></script>
-<script src="match-core.js?v=20261226-4"></script>
+<script src="match-core.js?v=20261226-5"></script>
 <script src="ui2.js?v=20261224-18"></script>
 <script src="match-sound.js?v=20261224-18"></script>
 <script src="ui3.js?v=20261224-18"></script>
@@ -3260,7 +3269,7 @@ applySet();
 <script src="save-io.js?v=20261224-18"></script>
 <script src="commentary.js?v=20261224-18"></script>
 <script defer src="events.js?v=20261224-18"></script>
-<script type="module" src="g3d.js?v=20261226-4"></script>
+<script type="module" src="g3d.js?v=20261226-5"></script>
 <script src="prematch.js?v=20261224-18"></script>
 <script type="module" src="locker.js?v=20261224-18"></script>
 <script type="module" src="vip.js?v=20261224-18"></script>
