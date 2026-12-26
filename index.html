@@ -1968,7 +1968,7 @@ const GP={
  saveChance(o){let pc=.84+o.k*.12-o.corner*.50-GP.clamp((o.speed-430)/2600,0,.30)
    -GP.clamp(((o.height||0)-10)/160,0,.28)-(o.fin?.16:0)-(o.chip?.22:0)-(o.tired||0)*.08;
   return GP.clamp(pc,.05,.93)},
- shotError(o){let e=(1-o.skill)*38+o.dist*.035+(o.pressure<55?18:o.pressure<85?8:0)
+ shotError(o){let e=(1-o.skill)*62+o.dist*.035+(o.pressure<55?18:o.pressure<85?8:0)
    +GP.clamp(o.speed-60,0,60)*.22;
   return e*(o.mode==='pow'?1.7:o.mode==='crv'?.55:o.mode==='chip'?.8:1)*(1+(o.tired||0)*.35)},
  carrierChoice(o){let shoot=(o.gd<150?.55:o.gd<230?.34:o.gd<320?.16:.04)
@@ -2274,7 +2274,7 @@ function doPass(p,ix,iy,auto,lob,mode){const M=LM,B=M.ball,s=skill(p);if(mode===
  if(lob&&Math.abs(p.x-PW/2)>PW*.32&&Math.abs(best.x-PW/2)<PW*.30)ty+=dir*18;/* cross toward goal */
  tx=cl(tx,18,PW-18);ty=cl(ty,18,PH-18);
  if(line!==null&&mode==='thr'){const ta=p.t===0?PH-ty:ty;if(ta>line+4)ty=p.t===0?PH-(line+4):line+4}
- const err=(1-s.pa)*(26+d*.05)*(pressure<55?1.35:1)*(1-.3*((typeof ST!=='undefined'&&ST.assist)||0))*(mode==='short'?.4:mode==='drv'?1.2:mode==='thr'?1.1:1)*(1+(100-(p.stamina==null?100:p.stamina))/100*.3)*(p.t===1&&M.cfg.diffP?M.cfg.diffP.err:1);
+ const err=(1-s.pa)*(36+d*.05)*(pressure<55?1.35:1)*(1-.3*((typeof ST!=='undefined'&&ST.assist)||0))*(mode==='short'?.4:mode==='drv'?1.2:mode==='thr'?1.1:1)*(1+(100-(p.stamina==null?100:p.stamina))/100*.3)*(p.t===1&&M.cfg.diffP?M.cfg.diffP.err:1);
  tx+=(Math.random()-.5)*err;ty+=(Math.random()-.5)*err;
  const dd=Math.hypot(tx-p.x,ty-p.y)||1;
  const SP=lob?cl(165*pd.spd,130,242):cl(groundSP(dd/BP.U),110,300);
@@ -3233,7 +3233,7 @@ const _sl=setInterval(()=>{if(window.G3D&&G3D.ready){clearInterval(_sl);applySet
 applySet();
 </script>
 <script src="crests.js?v=20261224-18"></script>
-<script src="match-core.js?v=20261225-2"></script>
+<script src="match-core.js?v=20261226-3"></script>
 <script src="ui2.js?v=20261224-18"></script>
 <script src="match-sound.js?v=20261224-18"></script>
 <script src="ui3.js?v=20261224-18"></script>
@@ -3254,7 +3254,7 @@ applySet();
 <script src="save-io.js?v=20261224-18"></script>
 <script src="commentary.js?v=20261224-18"></script>
 <script defer src="events.js?v=20261224-18"></script>
-<script type="module" src="g3d.js?v=20261225-2"></script>
+<script type="module" src="g3d.js?v=20261226-3"></script>
 <script src="prematch.js?v=20261224-18"></script>
 <script type="module" src="locker.js?v=20261224-18"></script>
 <script type="module" src="vip.js?v=20261224-18"></script>
