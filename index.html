@@ -2135,7 +2135,12 @@ function skChoice(ci){const l=Math.hypot(ci?ci.x:0,ci?ci.y:0);if(!LM||!LM.P)retu
  const c=LM.P[LM.ctrl]||{},fx=c.fx||0,fy=(c.fy===undefined?-1:c.fy),rx=-fy,ry=fx;
  if(l<=.35)return 'roulette';
  const fwd=(ci.x*fx+ci.y*fy)/l,side=(ci.x*rx+ci.y*ry)/l;
- if(fwd<-.45)return 'back';if(Math.abs(side)>.5)return side>0?'sr':'sl';if(fwd>.5)return 'rainbow';return 'push'}
+ if(fwd<-.45)return 'back';
+ if(Math.abs(side)>.75)return side>0?'sr':'sl';
+ if(Math.abs(side)>.35&&fwd>.35)return 'elastico';
+ if(fwd>.6)return 'rainbow';
+ if(fwd<-.15)return 'heel';
+ return 'stepover'}
 function skillMove(c,mode,ci,sprinting){const M=LM,B=M.ball;
  /* FC-Mobile style: tap = contextual skill, flick/hold = chosen skill.
     Only with the ball, with a cooldown so it cannot be spammed. */
@@ -2162,6 +2167,10 @@ function skillMove(c,mode,ci,sprinting){const M=LM,B=M.ball;
  else if(mode==='rainbow'){ty=7;name='رينبو فليك';spd=188;dur=.72;cd=1.5;const tx=hasDir?dx:fx,tyv=hasDir?dy:fy;c.vx=tx*spd;c.vy=tyv*spd}
  else if(mode==='roulette'){ty=1;name='روليت 360';spd=148;dur=.62;c.sd=side!==0?(side>0?1:-1):-(c.sd||1);const tx=hasDir?dx:fx,tyv=hasDir?dy:fy;c.vx=tx*spd;c.vy=tyv*spd}
  else if(mode==='back'){ty=4;name='سحب الكرة';spd=95;dur=.6;c.vx=-fx*spd;c.vy=-fy*spd}
+ else if(mode==='elastico'){ty=9;name='إلاستيكو';spd=178;dur=.52;c.sd=side!==0?(side>0?1:-1):-(c.sd||1);const tx=hasDir?dx:fx,tyv=hasDir?dy:fy;c.vx=tx*spd+rx*c.sd*55;c.vy=tyv*spd+ry*c.sd*55}
+ else if(mode==='stepover'){ty=0;name='ستيب أوفر';spd=158;dur=.55;c.sd=side!==0?(side>0?1:-1):-(c.sd||1);const tx=hasDir?dx:fx,tyv=hasDir?dy:fy;c.vx=tx*spd+rx*c.sd*46;c.vy=tyv*spd+ry*c.sd*46}
+ else if(mode==='heel'){ty=8;name='كعب لكعب';spd=172;c.sd=side>=0?1:-1;c.vx=fx*spd*.85+rx*c.sd*66;c.vy=fy*spd*.85+ry*c.sd*66}
+ else if(mode==='feint'){ty=2;name='خدعة الجسم';spd=152;c.sd=side!==0?(side>0?1:-1):-(c.sd||1);c.vx=c.vx*.3+rx*c.sd*132+fx*25;c.vy=c.vy*.3+ry*c.sd*132+fy*25}
  else if(mode==='sl'||mode==='sr'){const b=ci&&ci.basis?ci.basis:{rx:1,ry:0},sg=mode==='sl'?-1:1;
   ty=10;name=sg<0?'تغيير اتجاه يسار':'تغيير اتجاه يمين';c.sd=sg*((b.rx*rx+b.ry*ry)>=0?1:-1);
   spd=168;dur=.5;c.vx=b.rx*sg*spd+fx*35;c.vy=b.ry*sg*spd+fy*35}
@@ -3248,7 +3257,7 @@ const _sl=setInterval(()=>{if(window.G3D&&G3D.ready){clearInterval(_sl);applySet
 applySet();
 </script>
 <script src="crests.js?v=20261224-18"></script>
-<script src="match-core.js?v=20261226-5"></script>
+<script src="match-core.js?v=20261229-6"></script>
 <script src="ui2.js?v=20261224-18"></script>
 <script src="match-sound.js?v=20261224-18"></script>
 <script src="ui3.js?v=20261224-18"></script>
@@ -3269,7 +3278,7 @@ applySet();
 <script src="save-io.js?v=20261224-18"></script>
 <script src="commentary.js?v=20261224-18"></script>
 <script defer src="events.js?v=20261224-18"></script>
-<script type="module" src="g3d.js?v=20261226-5"></script>
+<script type="module" src="g3d.js?v=20261229-6"></script>
 <script src="prematch.js?v=20261224-18"></script>
 <script type="module" src="locker.js?v=20261224-18"></script>
 <script type="module" src="vip.js?v=20261224-18"></script>
