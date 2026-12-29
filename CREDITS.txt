@@ -115,3 +115,12 @@ EVALUATED, DOWNLOADED, NOT SHIPPED:
 NOT USED: any EA/FC extracted asset, any commercial-game asset, any
 real player's likeness. Faces are procedural variation over the game's
 existing body map plus the CC0 hair/beard geometry above.
+
+
+FIRST-PERSON ARMS (life mode)
+"FREE GameReady [FPS Female Arms]" by BAMEN (https://sketchfab.com/bamenwo05)
+https://sketchfab.com/3d-models/free-gameready-fps-female-arms-007f5dd998ad4376943ed6fb3dfa2e15
+Licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/).
+Files: assets/arms/scene.gltf + scene.bin + textures (baseColor, metallicRoughness,
+normal 4K), license.txt kept alongside. Used by life.html; the running bob is
+procedural code, not part of the model.
