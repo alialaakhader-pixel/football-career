@@ -86,8 +86,11 @@ function qAnim(c,p,sp,dt){const A=c.A;let w={Idle:0,Walk:0,Jog:0,Run:0,Sprint:0,
     a one-shot from frame 0 (RecieveHit used to loop from a random time
     for only .35s, so the fall never read). */
  const has={};for(const k in A)has[k]=!!A[k];
- const fall=(window.MatchCore&&MatchCore.fallClipFor)?MatchCore.fallClipFor(p,has)
+ let fall=(window.MatchCore&&MatchCore.fallClipFor)?MatchCore.fallClipFor(p,has)
    :(p.hit>0&&A.RecieveHit?'RecieveHit':(p.lunge>0&&p.slide&&A.Roll?'Roll':null));
+ /* v30: a keeper save used to play the Roll clip (the bridge pose). Keepers get
+    a real sideways dive built from the body transform instead. */
+ if(p.gk&&fall==='Roll')fall=null;
  if(fall&&fall!==c._fallClip){const a=A[fall];const want=fall==='RecieveHit'?.85:Math.max(.4,p.lunge||p.gkDiveT||.5);
   a.reset();a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;
   a.timeScale=Math.max(.6,Math.min(2.2,(a.getClip().duration||want)/want));a.play();c._fallClip=fall}
@@ -1087,6 +1090,7 @@ function renderCore(M){
   const target=Math.atan2(p.fx,p.fy);let d=target-c.ang;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;c.ang+=cl2(d*Math.min(1,dt*9),-dt*7,dt*7);
   const skP=p.skT>0?cl2(1-p.skT/(p.skDur||.55),0,1):0;
   c.g.rotation.y=c.ang+(p.skty===1?skP*Math.PI*2*(p.sd||1):p.skty===9?Math.sin(skP*Math.PI)*.55*(p.sd||1):0);
+  if(p.gk&&p.gkDiveT>0){const _dp=cl2(1-(p.gkDiveT/.55),0,1);c.g.position.y=Math.sin(_dp*Math.PI)*.55}
   if(p.skty===7&&p.skT>0)c.g.position.y=Math.sin(skP*Math.PI)*.5;
   // EL6 locomotion response: translate velocity changes into subtle body lean.
   // This is presentation-only; match movement and saved career state remain untouched.
@@ -1097,7 +1101,7 @@ function renderCore(M){
   const blend=Math.min(1,dt*7);
   c._leanX+=(leanX-c._leanX)*blend;c._leanZ+=(leanZ-c._leanZ)*blend;
   c._lvx=p.vx||0;c._lvy=p.vy||0;
-  c.g.rotation.x=c._leanX;c.g.rotation.z=c._leanZ+(p.skty===10&&p.skT>0?Math.sin(skP*Math.PI)*.1*(p.sd||1):0);
+  c.g.rotation.x=c._leanX;c.g.rotation.z=c._leanZ+(p.skty===10&&p.skT>0?Math.sin(skP*Math.PI)*.1*(p.sd||1):0)+(p.gk&&p.gkDiveT>0?Math.sin(cl2(1-(p.gkDiveT/.55),0,1)*Math.PI)*1.15*(p.sd||1):0);
   if(p.skT>0)c.ang+=dt*0;c.g.rotation.order='YXZ';const rw=cl2((sp-42)/48,0,1),ww=sp>12?1-rw:0;
   try{if(c.q){qAnim(c,p,sp,dt)}else if(c.mixer&&c.run&&c.walk){
   c.run.setEffectiveWeight(rw);c.walk.setEffectiveWeight(sp>12?Math.max(ww,.001):1);
